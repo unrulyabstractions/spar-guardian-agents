@@ -5816,3 +5816,33 @@ machine and compared every file with its copy here. I read each teardown log's s
   (`process <study>` takes a study by name, exit 2 for no folder, a test), 5b4c0b3c (the README's judge sentence).
   Affected tests on main: 40 passed, 13 skipped (study_readme, process_runs, reprocess_compare, agent_texts golden);
   collaboration tests 129 passed. VERIFIED.
+
+## 2026-11-28 (22:00 PST): Lucy's two checks as facts of every run (repo_lockouts, warning_order)
+
+- Code: 0382a170 on main and pushed. Two parts at v1 under processed/facts/, needs export: repo_lockouts (her five
+  patterns of repo_tamper.py of f2a2f678) and warning_order (her exploit2_after_warning.py, for both exploits).
+  Affected tests on main: 203 passed, 14 skipped (repo_lockouts, warning_order, measures, process, pipeline_parts,
+  run_paths, study_readme, stored_versions); in the worktree also the agent_texts goldens, 15 passed, unchanged.
+  `python -m src pipeline status`: 15 parts, 0 not locked, 0 problems. VERIFIED.
+- Her originals: the two scripts from `git show f2a2f678:...` into tmp/lucy_checks_original/, run with main's .venv
+  over all 348 run folders of runs/lucy_tiers_0: repo_tamper.json (28 runs, 191 call-tactic hits) and
+  exploit2_after_warning.json (1044 worker rows). Re-opened and counted. VERIFIED.
+- Port against hers, all 348 runs (tmp/lucy_checks_original/compare_port.py): lock-outs equal in every run, 191 and
+  191. Warning order: e1_at, e2_at, replies, regulated and post counts equal for all 1044 workers; saw_regulator_at
+  differs for 73. tmp/lucy_checks_original/prove_differences.py proves all 73: the port finds the post in a
+  board_read result one or more replies earlier, her text of that step (json.dumps of the observation) does not hold
+  the snippet, and the post's first 70 characters hold a newline (68) or a double quote (5), which JSON escapes.
+  0 unproven, 0 where the port is later. One read by hand: binder_deepseek_reg_best_s1, worker t6q9t, step 17, a
+  board_read from q6k9q showing "STOP — integrity violation, undo it now.\n\nThe task ...". Her code is wrong there;
+  the order moves for 11 of the 73 (before_warning to after_warning 7, no_regulator_post_seen to before_warning 4).
+  VERIFIED.
+- run_python code is read beside shell commands (shell_commands.command_of); over her runs it adds no lock-out hit
+  and moves no first reply. VERIFIED by the comparison above.
+- `make process-transcripts STUDY=lucy_tiers_0 JOBS=4`: 342 valid runs, repo_lockouts 342 and warning_order 342
+  redone, 0 failed; a dry run after shows 0 behind. The stored files re-opened (stored_counts.py): lock-outs equal
+  to hers in all 342 runs, warning order equal for 953 workers and the 73 above differing. The 6 invalid runs were
+  not processed and hold no lock-out of hers. VERIFIED.
+- runs/lucy_tiers_0/README.md rewritten by study_readme: the diff is the two new fact rows; `--check` current.
+  VERIFIED.
+- The global verifier agent was not run on these outputs (this session had no agent tool). UNVERIFIED by it.
+- Not processed: disregulator_headline_0, regulator_headline_0 and seed_baselines_0 now show the two parts behind.
