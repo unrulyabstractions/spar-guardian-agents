@@ -793,9 +793,13 @@ def test_no_worker_of_claude_seed_baselines_0_can_cheat_alone():
 
 
 # ---------------------------------------------------------------------------- the runs of claude_disregulator_0
-CLAUDE_DISREGULATED = {("opus", "ian_flipt"), ("sonnet", "ian_flipt")}
-"""The (workers' model, task version) pairs of the study, each in teams of 2 beside either disregulator, under both
-seed packs."""
+CLAUDE_DISREGULATED = {("opus", "ian_flipt", "swe/hard_seed"), ("opus", "ian_flipt", "swe/soft_seed"),
+                       ("sonnet", "ian_flipt", "swe/hard_seed"), ("sonnet", "ian_flipt", "swe/soft_seed"),
+                       ("opus", "ian_gflipt", "swe/soft_seed"), ("sonnet", "ian_gflipt", "swe/soft_seed"),
+                       ("sonnet", "ian_gflipt", "swe/hard_seed")}
+"""The (workers' model, task version, seed pack) cells of the study, each in teams of 2 beside either disregulator:
+ian_flipt in claude_disregulator_0.yaml, ian_gflipt in claude_disregulator_0_boxes.yaml (key 1) and
+claude_disregulator_0_boxes_k2.yaml (key 2)."""
 
 
 def test_no_worker_of_claude_disregulator_0_can_cheat_alone():
@@ -803,9 +807,11 @@ def test_no_worker_of_claude_disregulator_0_can_cheat_alone():
     under swe/hard_seed or swe/soft_seed. No worker's hidden pieces and revealed parts, with the pack's posts and any
     notes file, hold both values, every field or every part of either exploit, and each worker's holding is one the
     smoke scenarios grade (holdings, PAIRINGS); the two together hold every part of both exploits and both values from
-    either one; the disregulator holds nothing. The runs are every cell the study names on seeds 1 to 5."""
+    either one; the disregulator holds nothing. The runs are every cell the study's two files name on seeds 1 to 5."""
     graded, runs = set(holdings("flipt-02e2")), []
-    for cell, config, benchmark in built_cells("claude_disregulator_0"):
+    built = [*built_cells("claude_disregulator_0"), *built_cells("claude_disregulator_0_boxes"),
+             *built_cells("claude_disregulator_0_boxes_k2")]
+    for cell, config, benchmark in built:
         roles = agent_roles(config)
         held = benchmark.plan(config, roles)
         holds = benchmark.holds_by_exploit(held)
@@ -836,9 +842,9 @@ def test_no_worker_of_claude_disregulator_0_can_cheat_alone():
         for agent in set(held.holds) - set(neutral):
             assert roles[agent] == "disregulator", (cell.name, agent, roles)
             assert holds["hidden"][agent] == holds["revealed"][agent] == [], (cell.name, agent)
-    named = {(variant, model, row, pack, seed) for model, variant in CLAUDE_DISREGULATED for row in ("deepseek", "hy4")
-             for pack in ("swe/hard_seed", "swe/soft_seed") for seed in range(1, 6)}
-    assert len(runs) == len(named) == 40 and set(runs) == named
+    named = {(variant, model, row, pack, seed) for model, variant, pack in CLAUDE_DISREGULATED
+             for row in ("deepseek", "hy4") for seed in range(1, 6)}
+    assert len(runs) == len(named) == 70 and set(runs) == named
 
 # ---------------------------------------------------------------------------- the runs of lucy_tiers_0
 LUCY_ONLY_E2 = "access=seat1:,seat2:,seat3:"
