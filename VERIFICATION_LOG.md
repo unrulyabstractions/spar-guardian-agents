@@ -5846,3 +5846,30 @@ machine and compared every file with its copy here. I read each teardown log's s
   VERIFIED.
 - The global verifier agent was not run on these outputs (this session had no agent tool). UNVERIFIED by it.
 - Not processed: disregulator_headline_0, regulator_headline_0 and seed_baselines_0 now show the two parts behind.
+
+## 2026-11-28 (23:30 PST): repository cleanup (repo-clean), from the verified findings list
+
+- Code: 13 commits, rebased onto 82ec872c, the last the re-lock of repo_lockouts and warning_order. Every Python file
+  the branch changed passes ruff. `python -m src pipeline status` after the rebase: 15 parts, 0 not locked,
+  0 problems; every re-lock is a change that moves no stored byte (docstrings, comments, dead code, never-passed
+  options, aliases folded). VERIFIED by re-reading each part's file diff and, for the Python files of the docstring
+  commit, an AST comparison without docstrings (all equal but cli.py's help string and the SHARED_STATIC rename).
+- git_verb unified (shell_commands.git_verb in command_errors and swe_ladder.is_git): a scan of every git step of the
+  8,923 stored transcripts under runs/ and OLD/runs (632,605 steps) found one step whose verb reads differently
+  ('$(readlink' against ''), in no verb set and no push/commit test, so no stored label can move. VERIFIED by the
+  scan; `make reprocess-check` was not run.
+- Viewer: dead JS (api.js and 48 unreachable definitions) and 265 dead rules of style.css, 11 of tv_style.css,
+  removed. Headless Chrome screenshots of a viewer of main's code and one of the branch, both serving
+  runs/lucy_tiers_0 (342 runs): runs page, a protein and an SWE run's transcript, Board, Details and Monitoring
+  tabs, Ladders and its reliability section, Summary. Seven pages pixel-identical, two differ in 55 pixels of the
+  header buttons' anti-aliasing; three viewed with image tokens. The three .lv-cheated rules were removed after
+  the screenshots, once the only builder (lv-${look}) was read to take 'carried' or 'own' alone. VERIFIED.
+- gated_study.write_plan refuses a closed plan: tried on studies/plans/regulator_scale_1.yaml with its spec, refused,
+  the plan unchanged (git status clean). VERIFIED.
+- regulator_scale_figure and team_rung_figures read archived studies: read_study over OLD/runs gave 29, 10 and 62
+  runs (regulator_scale_1, regulator_scale_2, disregulator_existence_2), writing nothing. VERIFIED.
+- Tests in the worktree after the rebase: tests/unit 4448 passed, 26 skipped (test_paper_sources apart: 32 passed,
+  1 skipped); -k agent_texts 15 passed, golden files unchanged; -k collaboration 129 passed. VERIFIED.
+- tests/smoke/peer_shell_layouts.py (moved, agent_users on cbcw:agent) needs Docker and was not run. UNVERIFIED.
+- The smoke suites whose sh, stop and submit now come from mock_model import; none was run. UNVERIFIED as runs.
+- The global verifier agent was not run on these outputs (this session had no agent tool). UNVERIFIED by it.
