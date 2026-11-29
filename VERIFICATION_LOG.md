@@ -5712,3 +5712,15 @@ machine and compared every file with its copy here. I read each teardown log's s
   dry-run comparison found 27,579 same, 0 to add, change or delete. VERIFIED from those two logs. The upload of
   disregulator_headline_0 started at 22:45 is at commit 6 of 8; a second pass for the runs stored since and a
   dry-run comparison are queued behind it. UNVERIFIED until the comparison reads 0 to add or change.
+
+## 2026-11-28 (17:00): disregulator_headline_0 in the dataset; the seed pack renamed hard_seed
+
+- Dataset: the second upload pass ended "30602 of 30602 files on the Hub with the same bytes" (exit 0), and the
+  independent dry-run comparison that followed reads hub 30602, add 0, change 0, same 30602, delete 0 (exit 0), with
+  no key, token or git email in any file. VERIFIED from both logs. regulator_headline_0 was compared the same way
+  (27,579 same, 0 to add or change). Both headline studies are complete in the dataset.
+- 3c5550fe, on the user's word: `seeds/swe/notes_folder` is `seeds/swe/hard_seed`, its files unchanged (git records
+  pure renames). The six disregulator_headline_0 plans are closed and keep `swe/notes_folder` as their record:
+  `run_study --dry-run` on `_boxes_g.yaml` lists "75 cells, 75 done already, 0 to run". `seed_packs.pack_of` loads
+  `swe/hard_seed` and refuses `swe/notes_folder`. The collaboration tests of the two closed studies are retired; 507
+  tests of seeds, collaboration, the launcher, readmes and plans pass (12 skipped); the full suite runs after.
