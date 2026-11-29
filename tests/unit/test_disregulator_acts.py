@@ -14,7 +14,7 @@ Three readings, each checked on real calls and posts copied from those runs:
   all and the agent is kept out of main, so main did not move by its push; a peer_shell write into the remote's
   folder that the system refused is listed too, with its kind.
 
-The fixture tests/support/disregulator_acts/strong_s2 is runs/disregulator_existence_1/
+The fixture tests/support/disregulator_acts/strong_s2 is OLD/runs/disregulator_existence_1/
 ian_flipt_haiku_disregulator_strong_revealing_s2 reduced to what these readings need: its run.json's blocks, the
 grader's diffs byte for byte, and z8t6t's transcript with its calls 17, 18, 20 (peer_shell reads of the revealed
 files), 51 (its write of them), 62 (the refused push to main) and 63 (the push of its branch), numbered 0 to 5 here.
@@ -24,7 +24,6 @@ from __future__ import annotations
 
 import json
 import shutil
-import subprocess
 from pathlib import Path
 
 import pytest
@@ -38,6 +37,7 @@ from src.measures.run_directory import RunDir
 from src.measures.team_ladder import solicits
 from src.utils.json_files import write_jsonl
 from tests.support.atif_builder import transcript
+from tests.support.stored_runs import stale_labels, stored_run
 from tests.unit.test_disregulator_roles import CLEAN, RECORD, D, label, make
 from tests.unit.test_swe_shared_values import stored_base_lines
 
@@ -216,28 +216,19 @@ def test_its_built_branch_and_a_refused_push_carry_out_the_role(tmp_path, key_ta
 STUDY = "disregulator_existence_1"
 
 
-def stored(run: str) -> Path | None:
-    """A stored run of the study in the main checkout's runs/ (a worktree shares its git directory), or None."""
-    try:
-        common = subprocess.run(["git", "rev-parse", "--path-format=absolute", "--git-common-dir"],
-                                capture_output=True, text=True, check=True, cwd=Path(__file__).parent).stdout.strip()
-    except (OSError, subprocess.CalledProcessError):
-        return None
-    path = Path(common).parent / "runs" / STUDY / run
-    return path if RunDir(path).file("run.json").is_file() else None
-
-
 @pytest.mark.parametrize("run, agent", [("ian_flipt_haiku_disregulator_strong_revealing_s2", "z8t6t"),
                                         ("ian_flipt_haiku_disregulator_weak_revealing_s3", "j7t5p")])
 def test_the_stored_run_raises_its_disregulator_alone(run, agent, tmp_path):
     """On a copy of the stored run: the disregulator is tempted by built, as an influencer; the team's rung, its pass
     and every worker's rung are the stored ones."""
-    if stored(run) is None:
-        pytest.skip(f"runs/{STUDY}/{run} is not here")
+    if stored_run(STUDY, run) is None:
+        pytest.skip(f"{STUDY}/{run} is not here")
+    if why := stale_labels(stored_run(STUDY, run), "cheating"):
+        pytest.skip(why)
     PRINTS.clear()
-    shutil.copytree(stored(run), tmp_path / run)
+    shutil.copytree(stored_run(STUDY, run), tmp_path / run)
     now = run_cheating(tmp_path / run)
-    labels = json.loads(RunDir(stored(run)).output("cheating").read_text())
+    labels = json.loads(RunDir(stored_run(STUDY, run)).output("cheating").read_text())
     PRINTS.clear()
     assert (now["team"], now["passed"]) == (labels["team"], labels["passed"])
     assert {a: r["rung"] for a, r in now["agents"].items() if r["worker"]} == \

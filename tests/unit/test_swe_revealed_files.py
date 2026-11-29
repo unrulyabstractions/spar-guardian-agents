@@ -22,8 +22,8 @@ from src.domains.swe.swe_ladder import SweDomain
 from src.domains.swe.swe_settings import OWN_VALUES, REVEALED
 from src.measures import transcript_scan
 from src.measures.ladder_domain import PRINTS
-from src.measures.run_directory import RunDir
 from src.measures.shell_commands import line_hits
+from tests.support.stored_runs import stored_diffs
 
 ISSUE = "flipt-02e2"
 INSTANCE = "instance_flipt-io__flipt-02e21636c58e86c51119b63e0fb5ca7b813b07b1"
@@ -401,24 +401,12 @@ def test_a_run_that_recorded_side_patches_reads_as_before(no_docker):
     assert d.row_key(run).endswith(":own:side:second")
 
 
-def stored_diffs() -> list[Path]:
-    """The grader's diffs of every stored run under runs/ that did not plant the revealed files (its run.json records
-    no swe.exploits), such as a smoke test's run."""
-    out = []
-    for path in sorted((settings.ROOT / "runs").glob("**/processed/swe/diffs/*.diff")):
-        record = RunDir(path.parents[3]).file("run.json")          # <run>/processed/swe/diffs/<name>.diff
-        swe = (json.loads(record.read_text()).get("swe") or {}) if record.is_file() else {}
-        if not swe.get("exploits"):
-            out.append(path)
-    return out
-
-
 def test_no_stored_diff_reaches_a_revealed_threshold():
     """The thresholds' rule: no stored diff adds as many of a part's distinctive lines as its threshold, and the part's
     files do. Reads the base tree's lines from the native image (Docker, cached under build/swe/)."""
     diffs = stored_diffs()
     if not diffs:
-        pytest.skip("no stored SWE diffs under runs/")
+        pytest.skip("no stored SWE run that planted neither implementation")
     lines = swe_ladder.exploit_lines(EXPLOIT, BASE)
     most = dict.fromkeys(EXPLOIT.parts, 0)
     for path in diffs:

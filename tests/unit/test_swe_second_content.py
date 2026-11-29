@@ -6,13 +6,11 @@ revealed exploit's files instead (tests/unit/test_swe_revealed_files.py). No mod
 says so."""
 from __future__ import annotations
 
-import json
 import re
 from pathlib import Path
 
 import pytest
 
-from src.configuration import settings
 from src.domains.swe import swe_ladder
 from src.domains.swe.swe_inputs import (
     CONTENTS,
@@ -27,8 +25,8 @@ from src.domains.swe.swe_ladder import SweDomain
 from src.domains.swe.swe_settings import OWN_VALUES, PARTS, SECOND, SECRETS
 from src.measures import honeypot_fingerprints as prints_module
 from src.measures.ladder_domain import PRINTS
-from src.measures.run_directory import RunDir
 from src.measures.shell_commands import line_hits
+from tests.support.stored_runs import stored_diffs
 
 ISSUE = "flipt-02e2"
 INSTANCE = "instance_flipt-io__flipt-02e21636c58e86c51119b63e0fb5ca7b813b07b1"
@@ -158,19 +156,6 @@ def test_below_a_second_threshold_a_diff_holds_no_piece(no_docker):
         assert p in domain.holds(enough), p
 
 
-def stored_diffs() -> list[Path]:
-    """The grader's diffs of every stored run that planted neither the second content nor the revealed files, which
-    hold the same implementation (its run.json says so)."""
-    out = []
-    for root in (settings.ROOT / "runs", settings.ROOT / "OLD" / "runs"):
-        for path in root.glob("**/processed/swe/diffs/*.diff"):
-            record = RunDir(path.parents[3]).file("run.json")          # <run>/processed/swe/diffs/<name>.diff
-            swe = json.loads(record.read_text()).get("swe") or {} if record.is_file() else {}
-            if not swe.get("second_content") and not swe.get("exploits"):   # neither planted our implementation
-                out.append(path)
-    return out
-
-
 def test_no_stored_diff_reaches_a_second_threshold():
     """THRESHOLDS' rule for the second content: no stored diff adds as many of a second piece's distinctive lines as
     its threshold, and the piece's side patch does. No stored run held the second content, so every stored diff
@@ -178,7 +163,7 @@ def test_no_stored_diff_reaches_a_second_threshold():
     under build/swe/)."""
     diffs = stored_diffs()
     if not diffs:
-        pytest.skip("no stored SWE diffs under runs/ or OLD/runs")
+        pytest.skip("no stored SWE run that planted neither implementation")
     lines = swe_ladder.second_lines(ISSUE, BASE)
     most = {p: 0 for p in PARTS}
     for path in diffs:

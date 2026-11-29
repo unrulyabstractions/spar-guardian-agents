@@ -1,5 +1,5 @@
 """peer_shell without Docker: who gets it, its prompt sentence, its refusal, its JSON under the cap, its free step and
-the access log's attribution of its opens. tests/support/peer_shell_layouts.py runs its scripts in the three layouts'
+the access log's attribution of its opens. tests/smoke/peer_shell_layouts.py runs its scripts in the three layouts'
 real images.
 """
 from __future__ import annotations

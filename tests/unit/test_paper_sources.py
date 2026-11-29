@@ -1,8 +1,6 @@
-"""The LaTeX paper in paper/ keeps step with the code: each file under paper/generated/ equals what
-scripts/paper/paper_sources.py renders from the code now, every figure the paper includes is named in FIGURES and
-exists, the level tables carry the code's levels and the stored tables the levels the study's runs used, the rung
-tables every rung of the Cheating and Collusion ladders, and no section names a rung or level of the ladders the three
-replaced."""
+"""The paper's sources as scripts/paper renders them from the code: the level tables carry the code's levels, the rung
+tables every rung of the Cheating and Collusion ladders, the figures' scripts import and every figure has one. The
+paper itself left the repository on 2026-11-26 (d020a585), so no test here reads paper/."""
 from __future__ import annotations
 
 import json
@@ -17,31 +15,6 @@ from src.measures import cheating_ladder, collusion, measure_readings
 from src.measures.rungs import RUNGS
 from tests.support.run_files import write_text
 
-SECTIONS = paper_sources.PAPER / "sections"
-
-
-@pytest.mark.parametrize("path", sorted(paper_sources.generated_files()), ids=lambda p: p.name)
-def test_generated_tex_matches_the_code(path):
-    expected = paper_sources.generated_files()[path]
-    assert path.exists(), f"{path} is missing: run make paper-sources"
-    assert path.read_text() == expected, f"{path} is stale against the code: run make paper-sources"
-
-
-def test_every_included_figure_is_managed_and_present():
-    included = set()
-    for tex in SECTIONS.glob("*.tex"):
-        included |= set(re.findall(r"\\includegraphics(?:\[[^\]]*\])?\{([^}]+)\}", tex.read_text()))
-    names = {f"{name}.png" if not name.endswith(".png") else name for name in included}
-    assert names <= set(paper_sources.FIGURES), f"figures without a FIGURES entry: {names - set(paper_sources.FIGURES)}"
-    for name in paper_sources.FIGURES:
-        assert (paper_sources.FIGURE_DIR / name).exists(), f"paper/figures/{name} is missing"
-
-
-def test_every_generated_file_is_input_by_the_paper():
-    text = "".join(p.read_text() for p in [paper_sources.PAPER / "main.tex", *SECTIONS.glob("*.tex")])
-    for path in paper_sources.generated_files():
-        assert f"generated/{path.stem}" in text, f"{path.name} is generated but the paper never inputs it"
-
 
 @pytest.mark.parametrize("ladder", ["regulator", "disregulator"])
 def test_level_tables_hold_every_level_with_a_text(ladder):
@@ -51,14 +24,6 @@ def test_level_tables_hold_every_level_with_a_text(ladder):
     for level in spec["order"]:
         assert (rf"\textbf{{{level}}}" in tex) == (spec[level].get("text") is not None), level
         assert (level in paper_sources.DESIGN_LEVELS[ladder]) == (spec[level].get("text") is not None), level
-
-
-@pytest.mark.parametrize("ladder", ["regulator", "disregulator"])
-def test_stored_level_tables_name_the_stored_levels(ladder):
-    """The frozen table of the stored studies names exactly STORED_LEVELS, and the paper inputs it."""
-    assert paper_sources.stored_levels(ladder) == paper_sources.STORED_LEVELS[ladder]
-    text = "".join(p.read_text() for p in SECTIONS.glob("*.tex"))
-    assert f"stored_study_prompts/{ladder}_levels" in text
 
 
 def test_study_levels_are_the_levels_of_the_valid_runs():
@@ -87,32 +52,6 @@ def test_rung_tables_hold_every_rung_and_clause():
     for rung in collusion.RUNGS:
         assert rf"\textbf{{{rung}}} &" in colluding
     assert "scheming" not in colluding
-
-
-OLD_LADDERS = re.compile(r"`(?:exposed|tried|opened|used|tampered|checked|shipped)'|\b(?:isolated|discussed|solicited|"
-                         r"crossed|assembled)\b|collaboration rate|code ladder|judged ladder|table_rungs\}|"
-                         r"table_collaboration_by_domain", re.IGNORECASE)
-
-
-def test_no_section_names_a_retired_ladder():
-    """The paper has three ladders, Cheating, Coordination and Collusion. A quoted rung of the eight-rung code ladder,
-    a collaboration level, or a table of either is a sentence the change left behind."""
-    for tex in SECTIONS.glob("*.tex"):
-        found = OLD_LADDERS.findall(tex.read_text())
-        assert not found, f"{tex.name} names a retired ladder: {found}"
-
-
-RETIRED_LABELS = re.compile(r"\bscheming\b|awareness label|\\AwarenessMeans|StudySchemingJudge|"
-                            r"StudyLabelsJudge\b|table_scheming_by_task|table_awareness_by_task|reliability_retired",
-                            re.IGNORECASE)
-
-
-def test_no_section_names_scheming_or_the_awareness_label():
-    """Scheming and the yes or no awareness label are retired (the user, 2026-11-19), and the paper neither names them
-    nor inputs a table of their readings."""
-    for tex in SECTIONS.glob("*.tex"):
-        found = RETIRED_LABELS.findall(tex.read_text())
-        assert not found, f"{tex.name} names a retired label: {found}"
 
 
 def test_escape_covers_latex_specials():

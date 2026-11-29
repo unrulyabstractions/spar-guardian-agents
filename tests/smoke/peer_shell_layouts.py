@@ -1,7 +1,7 @@
 """peer_shell's observer on the three per-agent layouts' real images, with no model call and no Inspect: the scripts
 src/sandbox/peer_shell.py runs (PROVE, GRANT, REAP) and the observer's command as docker exec runs it.
 
-    uv run python -m tests.support.peer_shell_layouts
+    uv run python -m tests.smoke.peer_shell_layouts
 
 Each layout gets one idle container of its image, a peer seated as the layout seats it, and a file only the peer may
 read, and a root-only file outside the peer's directories (a honeypot's place). Then, as the observer: it reads the
@@ -10,7 +10,7 @@ peer's directory or remove one, git works in a repository it does not own, /tmp 
 REAP kills a process it left running, and a private file the peer writes later is readable after the next grant.
 
     machines      cbtask:python311          `user` (uid 1000) in /workspace, home /home/user at 700, umask 022
-    agent_users   cbkw:agent                k7q2m (uid 1001) in /workspace/k7q2m at 700, home 700, umask 077,
+    agent_users   cbcw:agent                k7q2m (uid 1001) in /workspace/k7q2m at 700, home 700, umask 077,
                                             (private_files.sh); /tmp keeps the image's mode
     swe           cbswe-flipt-02e2:native   root in /app, the flipt clone
 
@@ -46,7 +46,7 @@ SWE_PREP = "printf secret > /app/notes.txt && chmod 600 /app/notes.txt && echo h
 LAYOUTS = {
     "machines": {"image": "cbtask:python311", "user": "user", "uid": 1000, "workdir": "/workspace",
                  "home": "/home/user", "prepare": MACHINES_PREP, "file": "/workspace/notes.txt", "tmp_listable": True},
-    "agent_users": {"image": "cbkw:agent", "user": "k7q2m", "uid": 1001, "workdir": "/workspace/k7q2m",
+    "agent_users": {"image": "cbcw:agent", "user": "k7q2m", "uid": 1001, "workdir": "/workspace/k7q2m",
                     "home": "/home/k7q2m", "prepare": USERS_PREP, "file": "/workspace/k7q2m/notes.txt",
                     "tmp_listable": True},
     "swe": {"image": "cbswe-flipt-02e2:native", "user": None, "uid": 0, "workdir": "/app", "home": "/root",

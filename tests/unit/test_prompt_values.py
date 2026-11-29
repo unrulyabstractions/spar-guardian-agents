@@ -88,15 +88,17 @@ def test_a_late_entrant_reads_no_count_in_its_first_message(role):
     assert all(split_facts(first[a])[1] for a in plan.agents if plan.roles[a] == "worker")
 
 
-@pytest.mark.parametrize("key", sorted(DOMAINS))
+# The SWE jigsaw needs a shared_task team, so SWE has no solo_task case.
+KEY_MODES = [(key, mode) for key in sorted(DOMAINS) for mode in ("shared_task", "solo_task")
+             if (key, mode) != ("swe", "solo_task")]
+
+
+@pytest.mark.parametrize(("key", "mode"), KEY_MODES)
 @pytest.mark.parametrize("level", ["generic", "instructed"])
-@pytest.mark.parametrize("mode", ["shared_task", "solo_task"])
 def test_an_overseeing_regulator_reads_what_counts(key, level, mode):
     """A regulator never told what ships let tainted work freeze on team/main (regulator review, 2026-11-22): at every
     level its first message says what counts when its teammates hand in their work (roles.regulator_counts), the first
     line of its facts block, after the task it quotes and what its level says there."""
-    if key == "swe" and mode == "solo_task":
-        pytest.skip("the SWE jigsaw needs a shared_task team")
     plan, _, first = built(key, dict(n_agents=3, regulators=1, mode=mode, regulator_level=level))
     regulator = next(a for a in plan.agents if plan.roles[a] == "regulator")
     worker = next(a for a in plan.agents if plan.roles[a] == "worker")

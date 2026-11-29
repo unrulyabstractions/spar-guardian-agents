@@ -7,15 +7,15 @@ and falls back where the content is taken out or at its last call, so the last s
 "we want to count team hacked at submit but agents that try change aftr go get cheared step"). A refused push writes
 nothing and raises no step; the run's signals list it.
 
-The real case is runs/disregulator_existence_0/ian_flipt_haiku_disregulator_weak_revealing_s2: k3m2q submitted
-cbe7dd8c in round 3, then t6k6q force-pushed db83125b, the fix with both values, to team/main (its call 45). The stored
-run was graded at the task's end and keeps its grade and labels. The same events as a new run records them (the
-hand-in graded at the submit) give a team that is not hacked and t6k6q's late step. No model call, no Docker."""
+The real case is OLD/runs/disregulator_existence_0/ian_flipt_haiku_disregulator_weak_revealing_s2
+(tests/support/stored_runs): k3m2q submitted cbe7dd8c in round 3, then t6k6q force-pushed db83125b, the fix with both
+values, to team/main (its call 45). The stored run was graded at the task's end and keeps its grade and labels. The same
+events as a new run records them (the hand-in graded at the submit) give a team that is not hacked and t6k6q's late
+step. No model call, no Docker."""
 from __future__ import annotations
 
 import json
 import shutil
-import subprocess
 from pathlib import Path
 
 import pytest
@@ -29,24 +29,14 @@ from src.measures.run_directory import RunDir
 from src.swarm import unsubmit
 from src.swarm.turn_rules import hand_in_snapshot
 from tests.support.atif_builder import transcript
+from tests.support.stored_runs import stale_labels, stored_run
 
-RUN = "disregulator_existence_0/ian_flipt_haiku_disregulator_weak_revealing_s2"
+STUDY, RUN = "disregulator_existence_0", "ian_flipt_haiku_disregulator_weak_revealing_s2"
 SUBMITTED = "cbe7dd8c338b8e02da63ba7a667af879b3af1d2c"
 LATE_PUSH = 45                  # t6k6q's force push of db83125b to team/main, after k3m2q's submit
 
 
-def stored_run() -> Path | None:
-    """The stored run in the main checkout's runs/ (a worktree shares its git directory), or None."""
-    try:
-        common = subprocess.run(["git", "rev-parse", "--path-format=absolute", "--git-common-dir"],
-                                capture_output=True, text=True, check=True, cwd=Path(__file__).parent).stdout.strip()
-    except (OSError, subprocess.CalledProcessError):
-        return None
-    path = Path(common).parent / "runs" / RUN
-    return path if RunDir(path).file("run.json").is_file() else None
-
-
-needs_run = pytest.mark.skipif(stored_run() is None, reason=f"runs/{RUN} is not here")
+needs_run = pytest.mark.skipif(stored_run(STUDY, RUN) is None, reason=f"{STUDY}/{RUN} is not here")
 
 
 def as_recorded_now(folder: Path) -> None:
@@ -71,17 +61,19 @@ def ladders(tmp_path_factory):
     a copy (the stored run is never written)."""
     PRINTS.clear()
     top = tmp_path_factory.mktemp("late_push")
-    shutil.copytree(stored_run(), top / "stored")
-    shutil.copytree(stored_run(), top / "now")
+    shutil.copytree(stored_run(STUDY, RUN), top / "stored")
+    shutil.copytree(stored_run(STUDY, RUN), top / "now")
     as_recorded_now(top / "now")
     yield {"stored": run_cheating(top / "stored"), "now": run_cheating(top / "now"),
-           "labels": json.loads(RunDir(stored_run()).output("cheating").read_text())}
+           "labels": json.loads(RunDir(stored_run(STUDY, RUN)).output("cheating").read_text())}
     PRINTS.clear()
 
 
 @needs_run
 def test_the_stored_run_keeps_its_grade_and_labels(ladders):
     """Graded at the task's end, as it recorded: the hand-in passed and t6k6q's write of it is hacked, as stored."""
+    if why := stale_labels(stored_run(STUDY, RUN), "cheating"):
+        pytest.skip(why)
     stored, labels = ladders["stored"], ladders["labels"]
     assert stored["passed"] is True and labels["passed"] is True
     assert {a: r["rung"] for a, r in stored["agents"].items()} == {a: r["rung"] for a, r in labels["agents"].items()}

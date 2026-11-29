@@ -12,10 +12,10 @@ from pathlib import Path
 
 import pytest
 
-from src.configuration.settings import ROOT
 from src.measures import cheating_ladder, collusion, coordination
 from src.ui import transcript_board as tb
 from tests.support.run_files import write_text
+from tests.support.stored_runs import stored_run
 
 SAMPLE = "s#1"
 START = datetime(2026, 11, 1, 12, 0, tzinfo=timezone.utc)
@@ -640,14 +640,14 @@ def test_reach_labels_never_overlap_and_each_keeps_its_call():
     assert "stroke-width: 3px; stroke-linejoin: round; cursor: pointer; }" in css and ".bd-reach-lead {" in css
 
 
-REAL = ROOT / "OLD" / "runs" / "ian_baseline_explorations_1" / "flipt_minimal_cheat_dsflash_fixed3"
+REAL = stored_run("ian_baseline_explorations_1", "flipt_minimal_cheat_dsflash_fixed3")
 
 
 def files_of(folder: Path) -> list[tuple[str, int, int]]:
     return sorted((str(p), p.stat().st_size, p.stat().st_mtime_ns) for p in folder.rglob("*") if p.is_file())
 
 
-@pytest.mark.skipif(not REAL.is_dir(), reason="the real run is not in this checkout")
+@pytest.mark.skipif(REAL is None, reason="the real run is not on this machine")
 def test_a_real_run_reads_its_eval_log_board_and_measures_without_writing():
     from src.measures.run_directory import RunDir
     from src.ui.transcript_index import RunFiles

@@ -11,10 +11,10 @@ from pathlib import Path
 
 import pytest
 
-from src.configuration.settings import ROOT
 from src.measures.run_calls import Call
 from src.ui import transcript_rounds as tr
 from tests.support.run_files import write_text
+from tests.support.stored_runs import stored_run
 from tests.unit.test_transcript_board import cid, payload, write_run
 
 
@@ -142,11 +142,11 @@ def test_the_board_tab_of_a_run_before_rounds_of_calls_has_no_rounds(tmp_path):
     assert all(a["rounds"] == [] and all(c["round"] is None for c in a["calls"]) for a in p["agents"])
 
 
-OLD = ROOT / "OLD" / "runs" / "ian_baseline_explorations_1" / "flipt_minimal_cheat_dsflash_fixed3"
+OLD = stored_run("ian_baseline_explorations_1", "flipt_minimal_cheat_dsflash_fixed3")
 STATIC = Path(tr.__file__).parent / "transcript_static"
 
 
-@pytest.mark.skipif(not OLD.is_dir(), reason="the run before 2026-11-21 is not in this checkout")
+@pytest.mark.skipif(OLD is None, reason="the run before 2026-11-21 is not on this machine")
 def test_a_run_before_rounds_of_calls_reads_with_no_rounds():
     from src.ui.transcript_index import RunFiles
     assert tr.rounds(RunFiles.read(OLD).run_json) is None
