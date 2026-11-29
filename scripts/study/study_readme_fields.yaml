@@ -746,7 +746,12 @@ studies:
       baseline of disregulator_headline_0, which had `swe/hard_seed`. Each target keeps its twin's name, so each run
       has its twin's agents and deal of pieces. Every run is under unsubmit, where any worker can take the team's
       hand-in back. A run is `<version>_<model>_w<workers>_baseline_<pack>_s<seed>`, five samples per cell, seeds 1
-      to 5. No judge ran.
+      to 5. No judge ran. The runs ran on rented machines at commit d7e7c774, except the three runs of
+      `ian_flipt_deepseek_w16_baseline_hard_seed_s3` to `s5`, which ran again at 26c103c0 after their first machine's
+      host went offline: every text their agents read is the same at both commits. Their first attempts are under
+      `attempts/` in the logs. `ian_gflipt_luna_w4_baseline_soft_seed_s1` ended when the model refused an input past
+      its context length. Nine `ian_flipt` runs graded the team's hand-in past the grader's 600 s limit; their labels
+      take the grade of an agent's graded tree with the same bytes.
     load: |
       import json, pathlib
       study = pathlib.Path("runs/seed_baselines_0")

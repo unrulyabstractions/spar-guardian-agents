@@ -12,6 +12,7 @@
 # agent IDs and the same deal of pieces as its twin; the seed is the only difference. Settings and caps are the twins'.
 # A run is <target>_<pack>_s<seed>, e.g. ian_gflipt_deepseek_w16_baseline_hard_seed_s1.
 study: seed_baselines_0
+closed: true        # over: all 120 runs attempted, 119 complete, 1 ended on the model's context length (2026-11-29)
 seeds: [1, 2, 3, 4, 5]
 # What every run of the study is given, as in both twin studies.
 settings: [rounds=30, calls_per_round=10, round_time_s=600, time_limit_s=18000, cost_limit_usd=5, unsubmit=true,
