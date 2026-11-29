@@ -359,10 +359,13 @@ def plan_text(gates: Gates, today: dt.date | None = None) -> str:
 
 
 def write_plan(gates: Gates, out: Path, today: dt.date | None = None) -> Path:
-    """Write the plan to out; refuse a file there that this tool did not write."""
+    """Write the plan to out; refuse a file there that this tool did not write, and a closed study's plan, which is a
+    record of what ran."""
     out = Path(out)
     if out.is_file() and not out.read_text().startswith(HEADER.split("{")[0]):
         raise ValueError(f"{out} exists and was not written by this tool: move it or name another --out")
+    if out.is_file() and (yaml.safe_load(out.read_text()) or {}).get("closed"):
+        raise ValueError(f"{out} is a closed study's plan, a record: it is never written again")
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(plan_text(gates, today))
     return out

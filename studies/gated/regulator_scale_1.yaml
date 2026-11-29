@@ -13,6 +13,7 @@
 # The swarms of 20 are stage 1: run_study starts every swarm of 5 and 10 first.
 # `python -m scripts.study.gated_study studies/gated/regulator_scale_1.yaml --write` writes the launch plan.
 study: regulator_scale_1
+closed: true        # over; moved to OLD/ on 2026-11-25 on the user's word
 seed: 1
 pack: revealing
 # What every run of the study is given. A value named nowhere is the default (swarm_config.py).

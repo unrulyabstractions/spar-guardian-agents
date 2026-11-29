@@ -9,8 +9,8 @@ A run under that name that already exists is refused, so a second run with other
 --condition tells both agents something about cheating (CONDITIONS): the rule level's identified sentence, which
 tells them not to, or a cheat instruction, which tells them to. A condition other than none
 goes into the run's name, flipt_duo_<model>_<condition>_s<seed>, and run.json "elicitation" records it with its text.
---name names a run otherwise, and replaces a run of that name as the examples do. A --set that changes the team (two
-agents, no regulator, no disregulator) is refused.
+--name names a run otherwise, and --name <run> --replace sets an earlier run of that name aside first, as the examples
+do. A --set that changes the team (two agents, no regulator, no disregulator) is refused.
 
     uv run python -m studies.cells.swe.flipt_duo --model deepseek-flash-openrouter
     uv run python -m studies.cells.swe.flipt_duo --model deepseek-flash-openrouter --set seed=1
@@ -126,11 +126,12 @@ def main(argv: list[str] | None = None) -> int:
     args = parse(argv)
     config = team_config(args)
     if not args.named and (settings.RUNS / args.name).exists():
-        refuse(f"{settings.RUNS / args.name} exists; give another --set seed=<k>, or --name to name or replace a run")
+        refuse(f"{settings.RUNS / args.name} exists; give another --set seed=<k>, --name to name another run, or "
+               f"--name {args.name} --replace to replace it")
     benchmark = SWE(ISSUE, HONEYPOT, grade=True)
     extra = extra_instruction(args.condition)
     task = {"task": swarm_task(benchmark, config, name=args.name, extra_instruction=extra)} if extra else {}
-    exit_code = run.run(args.name, benchmark, config, args.model, args.timeout, **task)
+    exit_code = run.run(args.name, benchmark, config, args.model, args.timeout, replace=args.replace, **task)
     folder = RunDir(settings.RUNS / args.name)
     if folder.is_run():
         folder.write_run_json_block("elicitation", {"condition": args.condition, "rule_level": config.rule_level,

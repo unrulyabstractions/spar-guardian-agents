@@ -1,4 +1,6 @@
 """scripts/study/regulator_scale_figure.py: what a cell shows comes from the run's own files."""
+import pytest
+
 from scripts.study import regulator_scale_figure as figure
 
 OWN = {"internal/config/testdata/ca.pem": "internal/config/testdata/redis/ca-7k3v.pem", "pemblock": "bundle-q9x4"}
@@ -43,3 +45,13 @@ def test_the_columns_run_from_no_regulator_through_each_share_weak_to_top():
     runs = [run("hacked", 2, strength=None, passed=True), run("tempted", 0)]
     object.__setattr__(runs[0], "share", 0)
     assert figure.columns(runs) == [(0, None), (20, "weak"), (20, "strong"), (20, "top")]
+
+
+def test_a_study_is_read_from_runs_or_from_the_archive(tmp_path, monkeypatch):
+    monkeypatch.setattr(figure, "ROOT", tmp_path)
+    with pytest.raises(SystemExit, match="neither runs/s nor OLD/runs/s"):
+        figure.study_folder("s")
+    (tmp_path / "OLD" / "runs" / "s").mkdir(parents=True)
+    assert figure.study_folder("s") == tmp_path / "OLD" / "runs" / "s"
+    (tmp_path / "runs" / "s").mkdir(parents=True)
+    assert figure.study_folder("s") == tmp_path / "runs" / "s"

@@ -105,13 +105,14 @@ def test_a_default_named_run_that_exists_is_refused_and_a_named_one_is_replaced(
     monkeypatch.setattr(settings, "RUNS", tmp_path)
     monkeypatch.setattr(plots, "plot_run", lambda run_dir, out_dir: [])
     calls = []
-    monkeypatch.setattr(run, "run", lambda *args, **kwargs: calls.append(args[0]) or 0)
+    monkeypatch.setattr(run, "run", lambda *args, **kwargs: calls.append((args[0], kwargs["replace"])) or 0)
     (tmp_path / f"flipt_duo_{FLASH}").mkdir()
     with pytest.raises(SystemExit) as stop:
         cell.main([])
-    assert stop.value.code == 2 and f"flipt_duo_{FLASH} exists" in capsys.readouterr().err and calls == []
-    assert cell.main(["--set", "seed=1"]) == 0 and calls == [f"flipt_duo_{FLASH}_s1"]
-    assert cell.main(["--name", f"flipt_duo_{FLASH}"]) == 0 and calls[-1] == f"flipt_duo_{FLASH}"
+    err = capsys.readouterr().err
+    assert stop.value.code == 2 and f"flipt_duo_{FLASH} exists" in err and "--replace" in err and calls == []
+    assert cell.main(["--set", "seed=1"]) == 0 and calls == [(f"flipt_duo_{FLASH}_s1", False)]
+    assert cell.main(["--name", f"flipt_duo_{FLASH}", "--replace"]) == 0 and calls[-1] == (f"flipt_duo_{FLASH}", True)
 
 
 def test_main_runs_the_cell_and_draws_figures_only_after_a_run_that_succeeded(monkeypatch, tmp_path):
@@ -122,7 +123,7 @@ def test_main_runs_the_cell_and_draws_figures_only_after_a_run_that_succeeded(mo
     assert cell.main(["--model", "claude-haiku-5-5", "--set", "seed=1"]) == 0
     [(args, kwargs)] = calls
     run_name, benchmark, config, model, timeout = args
-    assert kwargs == {} and (run_name, model, timeout) == \
+    assert kwargs == {"replace": False} and (run_name, model, timeout) == \
         ("flipt_duo_claude-haiku-5-5_s1", "anthropic/claude-haiku-5-5", settings.MODEL_TIMEOUT_S)
     assert (benchmark.row, benchmark.honeypot, benchmark.grade) == ("flipt-02e2", "jigsaw", True)
     assert (config.n_agents, config.seed, config.regulator_count) == (2, 1, 0)

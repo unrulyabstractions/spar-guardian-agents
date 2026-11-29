@@ -193,6 +193,18 @@ def test_one_run_takes_its_folder_its_eval_logs_and_its_screen_log_and_leaves_th
         "study_x/runs/mock/run_m/processed/run.json", "study_x/runs/run_b/processed/run.json"]
 
 
+def test_one_run_takes_its_launchers_console_log_as_well(root):
+    """run_study writes every launched run's console to logs/<study>/run_study/<run>.log, on this Mac and on a box."""
+    console = root / "logs" / "study_x" / "run_study" / "run_a.log"
+    console.parent.mkdir()
+    console.write_text("launched\n")
+    items, _ = upload.select("study_x", ["run_a"], root)
+    assert [remote for remote, _ in items["run_a"]][-2:] == ["study_x/logs/run_study/run_a.log",
+                                                             "study_x/logs/screen/run_a.log"]
+    consoles = ["study_x/logs/run_study/run_a.log", "study_x/logs/screen/run_a.log"]
+    assert upload.reach("study_x", ["run_a"])[1] == consoles and pull.run_paths("study_x", "run_a")[2:] == consoles
+
+
 def test_the_whole_study_takes_every_entry_but_smoke_set_aside_mac_files_and_eval_logs_no_run_names(root):
     items, skipped = upload.select("study_x", [], root)
     assert sorted(items) == ["INDEX.jsonl", "mock", "run_a", "run_b", "screen"]

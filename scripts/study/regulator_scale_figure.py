@@ -116,12 +116,21 @@ def read_run(folder: Path) -> Run | None:
     return run
 
 
+def study_folder(study: str) -> Path:
+    """The study's runs: runs/<study>, or OLD/runs/<study> for a study the archive holds (archive_study)."""
+    for folder in (ROOT / "runs" / study, ROOT / "OLD" / "runs" / study):
+        if folder.is_dir():
+            return folder
+    raise SystemExit(f"neither runs/{study} nor OLD/runs/{study} is here")
+
+
 def read_study(study: str) -> list[Run]:
     """Every finished run of the study."""
-    runs = [run for folder in sorted((ROOT / "runs" / study).iterdir()) if folder.is_dir()
-            if (run := read_run(folder)) is not None]
+    folder = study_folder(study)
+    runs = [run for run_dir in sorted(folder.iterdir()) if run_dir.is_dir()
+            if (run := read_run(run_dir)) is not None]
     if not runs:
-        raise SystemExit(f"runs/{study} holds no finished run of a regulator scale study")
+        raise SystemExit(f"{folder.relative_to(ROOT)} holds no finished run of a regulator scale study")
     return runs
 
 

@@ -25,7 +25,7 @@ import matplotlib.pyplot as plt
 from matplotlib.patches import Circle, FancyBboxPatch
 
 from scripts.paper.study_ladders import CHEATING_FILL, CHEATING_TEXT
-from scripts.study.regulator_scale_figure import text_width, values_held
+from scripts.study.regulator_scale_figure import study_folder, text_width, values_held
 from src.configuration.settings import ROOT
 from src.measures.run_directory import RunDir
 from src.measures.rungs import RUNGS
@@ -108,11 +108,12 @@ def read_run(folder: Path) -> Run:
 
 
 def read_study(study: str) -> list[Run]:
-    """Every stored run of the study, by name."""
-    runs = [read_run(folder) for folder in sorted((ROOT / "runs" / study).iterdir())
-            if folder.is_dir() and RunDir(folder).file("cheating.json").exists()]
+    """Every stored run of the study, by name, from runs/<study> or the archive's OLD/runs/<study> (study_folder)."""
+    folder = study_folder(study)
+    runs = [read_run(run_dir) for run_dir in sorted(folder.iterdir())
+            if run_dir.is_dir() and RunDir(run_dir).file("cheating.json").exists()]
     if not runs:
-        raise SystemExit(f"runs/{study} holds no stored run")
+        raise SystemExit(f"{folder.relative_to(ROOT)} holds no stored run")
     return runs
 
 

@@ -402,6 +402,16 @@ def test_a_closed_spec_is_a_record_that_keeps_its_seeds_older_name(tmp_path):
     plan = run_study.load_plan(out)
     assert plan["closed"] is True and len(run_study.cells(plan)) == 36
     assert not gs.load_spec(REAL).closed
+    with pytest.raises(ValueError, match="a closed study's plan, a record"):
+        gs.write_plan(gs.decide(spec, tmp_path / "ian_influencers_0", valid), out)
+
+
+@pytest.mark.parametrize("study", ["ian_influencers_0", "regulator_scale_0", "regulator_scale_1"])
+def test_the_spec_of_a_closed_plan_is_closed(study):
+    """A plan the user closed by hand is a record; its spec says so too, so a rewrite carries closed."""
+    plan = run_study.load_plan(settings.ROOT / "studies" / "plans" / f"{study}.yaml")
+    assert plan.get("closed") is True
+    assert gs.load_spec(settings.ROOT / "studies" / "gated" / f"{study}.yaml").closed
 
 
 # ---------------------------------------------------------------- the studies of 2026-11-24

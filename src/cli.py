@@ -299,11 +299,12 @@ def cmd_pipeline(args: argparse.Namespace) -> int:
     progress.step("Pipeline parts")
     progress.detail("registry", progress.short(registry.path))
     states = {name: pipeline_parts.state(registry, name) for name in pipeline_parts.order(registry)}
+    width = max(map(len, states), default=0) + 1
     for name, state in states.items():
         part = registry.parts[name]
         version = "-" if part.version is None else f"v{part.version}"
         needs = f"needs {', '.join(part.needs)}" if part.needs else ""
-        progress.detail(f"{name:<18}{part.kind:<10}{version:<5}{state:<11}{needs}".rstrip())
+        progress.detail(f"{name:<{width}}{part.kind:<10}{version:<5}{state:<11}{needs}".rstrip())
     found = pipeline_parts.problems(registry)
     for problem in found:
         progress.detail("problem", problem)

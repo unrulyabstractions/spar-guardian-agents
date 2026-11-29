@@ -35,6 +35,9 @@ PROG = "python scripts/hf/upload_runs_to_hf.py"
 OLD_LAYOUT = "set_aside_"
 """logs/<study>/set_aside_*/ hold old-layout copies of runs made again (a run folder and its log side by side). They
 never go, and --delete-stale deletes the Hub's copies of them when no local file of runs/<study>/ names them."""
+CONSOLE_LOGS = ("run_study", "screen")
+"""The folders of logs/<study>/ that hold a run's console log as <run>.log: run_study/, where every launched run of a
+study writes it, and screen/, where the example screens write theirs."""
 COMMIT_FILES = 4000
 """The most files one commit adds: a commit of tens of thousands times out at the Hub's gateway (504). A study's
 deletes go in its last commit, after every add has landed."""
@@ -122,8 +125,9 @@ def select(study: str, runs: list[str], root: Path = ROOT) -> tuple[dict[str, li
             if not run or Path(run).is_absolute() or ".." in Path(run).parts or not (runs_dir / run).is_dir():
                 refuse(f"no run runs/{study}/{run}/")
             logs, stray = logs_in(logs_dir, runs_dir, run, f"{study}/logs/{run}")
-            items[run] = (files_in(runs_dir / run, f"{study}/runs/{run}") + logs
-                          + files_in(logs_dir / "screen" / f"{run}.log", f"{study}/logs/screen/{run}.log"))
+            consoles = [pair for folder in CONSOLE_LOGS
+                        for pair in files_in(logs_dir / folder / f"{run}.log", f"{study}/logs/{folder}/{run}.log")]
+            items[run] = files_in(runs_dir / run, f"{study}/runs/{run}") + logs + consoles
             skipped += [path.relative_to(logs_dir).as_posix() for path in stray]
     else:
         names = sorted({p.name for folder in (runs_dir, logs_dir) if folder.is_dir() for p in folder.iterdir()})
@@ -148,7 +152,7 @@ def reach(study: str, runs: list[str]) -> tuple[list[str], list[str]]:
         return [f"{study}/runs/", f"{study}/logs/"], []
     runs = [run.strip("/").removeprefix(f"runs/{study}/") for run in runs]
     return ([prefix for run in runs for prefix in (f"{study}/runs/{run}/", f"{study}/logs/{run}/")],
-            [f"{study}/logs/screen/{run}.log" for run in runs])
+            [f"{study}/logs/{folder}/{run}.log" for run in runs for folder in CONSOLE_LOGS])
 
 
 def in_reach(remote: str, folders: list[str], single: list[str]) -> bool:

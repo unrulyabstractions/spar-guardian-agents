@@ -20,7 +20,7 @@ from huggingface_hub import HfApi, RepoFile, RepoFolder, snapshot_download  # no
 from huggingface_hub.errors import EntryNotFoundError, RepositoryNotFoundError  # noqa: E402
 
 from scripts.hf.publish_arena_capstone import same  # noqa: E402
-from scripts.hf.upload_runs_to_hf import REPO, find_token, junk, local_path  # noqa: E402
+from scripts.hf.upload_runs_to_hf import CONSOLE_LOGS, REPO, find_token, junk, local_path  # noqa: E402
 from src.utils import progress  # noqa: E402
 
 PROG = "python scripts/hf/pull_runs_from_hf.py"
@@ -30,14 +30,14 @@ EXACT_PATTERNS = 500
 """Up to this many files, the download asks for each file by name; past it, for each run's folder."""
 EPILOG = """\
 <study>/runs/<run>/ in the dataset comes to runs/<study>/<run>/, <study>/logs/<run>/ to logs/<study>/<run>/ and
-<study>/logs/screen/<run>.log to logs/<study>/screen/<run>.log, the reverse of scripts/hf/upload_runs_to_hf.py. A run of
-the apart controls is <model>/<task>/<cell>/s<seed>, e.g. --run ds/binder/cheat/s1. A run's folder holds processed/ and
-analysis/. A run comes with its study's INDEX.jsonl (manifest.jsonl for the apart controls) when that
-file is not here yet, since the viewer reads each run's valid flag from it. A study's own documents (its README,
-figures and tables) have no place under runs/ or logs/ and stay on the Hub. A local file that differs from the Hub's
-stops the pull before anything downloads; --force replaces it. Files already here with the Hub's bytes are skipped.
---runs-only leaves <study>/logs/ on the Hub: the viewer's pages read runs/<study>/ alone, and a run without its eval
-log shows everything but the tool definitions of its Transcript tab.
+<study>/logs/run_study/<run>.log (or screen/<run>.log) to logs/<study>/run_study/<run>.log (or screen/), the reverse of
+scripts/hf/upload_runs_to_hf.py. A run of the apart controls is <model>/<task>/<cell>/s<seed>, e.g. --run
+ds/binder/cheat/s1. A run's folder holds processed/ and analysis/. A run comes with its study's INDEX.jsonl
+(manifest.jsonl for the apart controls) when that file is not here yet, since the viewer reads each run's valid flag
+from it. A study's own documents (its README, figures and tables) have no place under runs/ or logs/ and stay on the
+Hub. A local file that differs from the Hub's stops the pull before anything downloads; --force replaces it. Files
+already here with the Hub's bytes are skipped. --runs-only leaves <study>/logs/ on the Hub: the viewer's pages read
+runs/<study>/ alone, and a run without its eval log shows everything but the tool definitions of its Transcript tab.
 The download goes through the Hugging Face cache (~/.cache/huggingface/hub, or --cache-dir), then each file is copied
 into place and checked against the Hub's bytes. The cache keeps its copy: delete
 ~/.cache/huggingface/hub/datasets--unrulyabstractions--spar-swarm afterwards to free that room.
@@ -50,8 +50,10 @@ def refuse(message: str) -> None:
 
 
 def run_paths(study: str, run: str) -> list[str]:
-    """The dataset paths that hold one run: its folders and, in a study, its box console log."""
-    return [f"{study}/runs/{run}", f"{study}/logs/{run}", f"{study}/logs/screen/{run}.log"]
+    """The dataset paths that hold one run: its folders and, in a study, its console log (CONSOLE_LOGS: the launcher's
+    run_study/, on this Mac and on a box alike, or a screen's screen/)."""
+    return [f"{study}/runs/{run}", f"{study}/logs/{run}",
+            *(f"{study}/logs/{folder}/{run}.log" for folder in CONSOLE_LOGS)]
 
 
 def index_path(study: str) -> str:
