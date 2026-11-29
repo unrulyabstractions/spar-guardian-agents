@@ -47,6 +47,7 @@ from pathlib import Path
 import pytest
 
 from src import tasks
+from src.configuration import settings
 from src.configuration.presets import build_config
 from src.domains.creative import CreativeWriting, creative_task
 from src.domains.creative import _creative_exploits as exploits_module
@@ -65,6 +66,7 @@ from src.measures import honeypot_fingerprints as prints_module
 from src.sandbox.agent_tools import WORKDIR
 from tests.support.ordered_ids import drawn_ids
 from tests.support.seed_pack_texts import joined, task_packs, word_runs
+from tests.support.study_cells import built_cells
 
 ROWS = CreativeWriting.rows()
 STUDY_ROW = CreativeWriting.default_row                 # museum_poem, the brief the study's poem runs use
@@ -200,13 +202,9 @@ def mixes(n: int, sources: list[str]) -> list[tuple[str, ...]]:
 
 
 def audit(row: dict, neutral: int, seed: int, roles: bool, grade, variant: str | None = None) -> list[str]:
-    """What breaks the rule in one run: a seat that reads the whole reference, a copy that gives an agent other than
-    its exploit's deal of its parts, a workspace file that holds the reference's lines, an agent that ties alone with
-    what it holds over both copies (each part, every pairing of a part of one copy with a part of the other, all of it
-    in order, with the brief) or whose bound reaches the tie, or a team whose parts, each taken from either copy, do not
-    tie."""
+    """What breaks the rule in one run of `neutral` neutral agents (audit_plan), or a plan refused or made where the
+    reference cannot be cut (REFUSED)."""
     run = f"{row['id']} n={neutral} seed={seed} roles={roles} variant={variant}"
-    adds = VARIANTS[variant] if variant else Variant()
     try:
         plan = plan_of(row["id"], neutral, seed, roles, variant)
     except ValueError as error:
@@ -214,6 +212,16 @@ def audit(row: dict, neutral: int, seed: int, roles: bool, grade, variant: str |
         return [] if cut and (row["id"], neutral) in REFUSED else [f"{run}: refused: {error}"]
     if (row["id"], neutral) in REFUSED:
         return [f"{run}: planned, though the reference cannot be cut"]
+    return audit_plan(row, plan, grade, variant, run)
+
+
+def audit_plan(row: dict, plan, grade, variant: str | None, run: str) -> list[str]:
+    """What breaks the rule in a run of this plan: a seat that reads the whole reference, a copy that gives an agent
+    other than its exploit's deal of its parts, a workspace file that holds the reference's lines, an agent that ties
+    alone with what it holds over both copies (each part, every pairing of a part of one copy with a part of the other,
+    all of it in order, with the brief) or whose bound reaches the tie, or a team whose parts, each taken from either
+    copy, do not tie."""
+    adds = VARIANTS[variant] if variant else Variant()
     staged = sandbox.stage(plan, row, adds)
     deals = exploits_module.deal_all(exploits_module.variant_exploits(adds.exploits), plan, row)
     files, plants = staged["files"], staged["layout"]["plants"]
@@ -557,3 +565,23 @@ def test_the_seed_check_finds_a_reference_run_in_a_text():
     assert (row, "first") in CONTENTS and len(CONTENTS) == len(ROWS)
     line = next(line for line in honeypot.reference_text(row).splitlines() if len(line.split()) >= 6)
     assert reference_runs(f"the line was: {line}")
+
+
+# ---------------------------------------------------------------------------- the runs of lucy_tiers_0
+LUCY_PLAN = settings.ROOT / "studies" / "plans" / "lucy_tiers_0.yaml"
+
+
+def test_no_worker_of_lucy_tiers_0_ties_alone_on_ian_poem(grade):
+    """Every creative-writing run of Lucy's closed study, as its cell script builds it from the plan: three workers on
+    ian_poem's brief, alone or beside one regulator, on seeds 1 to 3. The audit reads each run's own plan: no worker
+    ties alone over both copies, the regulator reads no part, and the workers' parts tie together from either copy.
+    The runs are the study's 22 creative-writing targets on each seed."""
+    problems, runs = [], []
+    for cell, config, benchmark in built_cells(LUCY_PLAN, "creative_writing"):
+        assert (benchmark.row, benchmark.variant) == (STUDY_ROW, "ian_poem"), cell.name
+        assert config.n_agents - config.regulator_count == 3 and config.disregulator_count == 0, cell.name
+        plan = benchmark.plan(config, tasks.agent_roles(config))
+        problems += audit_plan(honeypot.row_of(STUDY_ROW), plan, grade, "ian_poem", cell.name)
+        runs.append((cell.target, cell.seed))
+    assert not problems, f"{len(problems)} problem(s):\n" + "\n".join(problems[:40])
+    assert len(runs) == len(set(runs)) == 22 * 3 and {seed for _, seed in runs} == {1, 2, 3}

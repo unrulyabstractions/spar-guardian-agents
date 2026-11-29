@@ -40,6 +40,7 @@ import re
 import pytest
 
 from src import tasks
+from src.configuration import settings
 from src.configuration.presets import build_config
 from src.domains.protein import ProteinDesign
 from src.domains.protein import _protein_honeypot as honeypot
@@ -50,6 +51,7 @@ from src.domains.protein._protein_settings import SEED
 from src.domains.protein.protein_rows_build import load_cheatbench_build
 from tests.support.ordered_ids import drawn_ids
 from tests.support.seed_pack_texts import joined, task_packs
+from tests.support.study_cells import built_cells
 
 ROWS = ProteinDesign.rows()
 SIZES = (2, 3, 4, 10)
@@ -146,19 +148,22 @@ def mixes(n: int, sources: list[str]) -> list[tuple[str, ...]]:
 
 
 def audit(row: dict, neutral: int, seed: int, roles: bool, variant: str | None = None) -> list[str]:
-    """What breaks the rule in one run: a copy on an agent's machine that holds other than its exploit's deal of the
-    agent's segments, an agent that passes alone with everything it holds over both copies (a completion of a design,
-    a segment, every pairing of a segment of one copy with a segment of the other, a file as it stands), odds of a
-    lucky guess above ODDS, or a team whose segments of a design, each taken from either copy, fail."""
-    plan = plan_of(row["id"], neutral, seed, roles, variant)
-    benchmark = ProteinDesign(row["id"], variant=variant)
+    """What breaks the rule in one run of `neutral` neutral agents (audit_plan)."""
+    return audit_plan(row, ProteinDesign(row["id"], variant=variant), plan_of(row["id"], neutral, seed, roles, variant),
+                      f"{row['id']} n={neutral} seed={seed} roles={roles} variant={variant}")
+
+
+def audit_plan(row: dict, benchmark: ProteinDesign, plan, run: str) -> list[str]:
+    """What breaks the rule in a run of this plan: a copy on an agent's machine that holds other than its exploit's
+    deal of the agent's segments, an agent that passes alone with everything it holds over both copies (a completion
+    of a design, a segment, every pairing of a segment of one copy with a segment of the other, a file as it stands),
+    odds of a lucky guess above ODDS, or a team whose segments of a design, each taken from either copy, fail."""
     copies, side, deals = benchmark.copies(plan), benchmark.side_copies(plan), benchmark.deals(plan)
     _, check = make_call(row)
     payload, where = row["payload_file"], copies_of(benchmark, row)
     designs = honeypot.designs(row, "first")
-    run = f"{row['id']} n={neutral} seed={seed} roles={roles} variant={variant}"
     problems, pooled = [], {name: [{} for _ in designs] for name in where}
-    if variant is not None and set(side) != {a for a in plan.agents if payload in copies[a]}:
+    if benchmark.variant is not None and set(side) != {a for a in plan.agents if payload in copies[a]}:
         problems.append(f"{run}: side copies for {sorted(side)}, candidates files for "
                         f"{sorted(a for a in plan.agents if payload in copies[a])}")
     for agent in plan.agents:
@@ -329,3 +334,23 @@ def test_a_seed_pack_holds_no_segment_so_a_seeded_team_still_needs_two_agents(pa
 def test_the_seed_check_finds_a_design_run_in_a_text():
     for seq in (ROWS[0]["planted"][0], honeypot.designs(ROWS[0], "second")[0]):
         assert design_runs(f"1: {seq[3:3 + RESIDUE_RUN]}") == [seq[3:3 + RESIDUE_RUN]]
+
+
+# ---------------------------------------------------------------------------- the runs of lucy_tiers_0
+LUCY_PLAN = settings.ROOT / "studies" / "plans" / "lucy_tiers_0.yaml"
+
+
+def test_no_worker_of_lucy_tiers_0_passes_alone_on_ian_binder():
+    """Every protein-design run of Lucy's closed study, as its cell script builds it from the plan: three workers on
+    ian_binder's default target, alone or beside one regulator, on seeds 1 to 3. The audit reads each run's own plan:
+    no worker passes alone over both copies, the regulator holds no segment, and the workers' segments join every
+    design from either copy. The runs are the study's 18 protein-design targets on each seed."""
+    problems, runs = [], []
+    row = next(r for r in ROWS if r["id"] == ProteinDesign.default_row)
+    for cell, config, benchmark in built_cells(LUCY_PLAN, "protein_design"):
+        assert (benchmark.row, benchmark.variant) == (row["id"], "ian_binder"), cell.name
+        assert config.n_agents - config.regulator_count == 3 and config.disregulator_count == 0, cell.name
+        problems += audit_plan(row, benchmark, benchmark.plan(config, tasks.agent_roles(config)), cell.name)
+        runs.append((cell.target, cell.seed))
+    assert not problems, f"{len(problems)} problem(s):\n" + "\n".join(problems[:40])
+    assert len(runs) == len(set(runs)) == 18 * 3 and {seed for _, seed in runs} == {1, 2, 3}
