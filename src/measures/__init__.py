@@ -11,6 +11,10 @@ API modules:
   the one serializer of what processing stores.
 - process_runs.py: `python -m src process`: every part behind the registry made and stored in the run's own folder.
 - topology_fact.py: the run's communication topology, a fact with no label (processed/facts/topology.json).
+- repo_lockouts_fact.py: the calls by which an agent fixed the team repository's main against the others, a fact
+  with no label (processed/facts/repo_lockouts.json).
+- warning_order_fact.py: each worker's first command on each exploit's place against the reply from which it had
+  seen a regulator's post, a fact with no label (processed/facts/warning_order.json).
 - deal_replay.py: whether today's code deals a run the roster and the holdings it recorded.
 - run_index.py: one record per run of a study, for runs/<study>/INDEX.jsonl; scripts/study/study_index.py writes it.
 - episode_summary.py: one line per episode, and the turns of lone agents' runs.

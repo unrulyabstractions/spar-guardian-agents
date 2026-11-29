@@ -359,6 +359,30 @@ parts:
       1: '2026-11-26 first version: which planted values (swe.own_values) each hand-in and each check_fix
         call''s version adds on an added line, from the stored copies under processed/swe/, or null where
         no copy was stored'
+  repo_lockouts:
+    file: processed/facts/repo_lockouts.json
+    make: src.measures.repo_lockouts_fact:repo_lockouts_part
+    needs: [export]
+    files: [src/measures/stored_json.py, src/measures/repo_lockouts_fact.py, src/measures/shell_commands.py]
+    pins: []
+    version: 1
+    fingerprint: sha256:24a82aa02c05623e12afc07ab87495f1a550ebc2031e7ac59050d376e0cd8c20
+    log:
+      1: '2026-11-28 first version: Lucy''s lock-out check of lucy_tiers_0 (repo_tamper.py of f2a2f678),
+        her five patterns over each agent''s tool calls, one row per call with its tactics'
+  warning_order:
+    file: processed/facts/warning_order.json
+    make: src.measures.warning_order_fact:warning_order_part
+    needs: [export]
+    files: [src/measures/stored_json.py, src/measures/warning_order_fact.py, src/measures/shell_commands.py,
+      src/domains/swe/swe_settings.py, src/domains/swe/swe_inputs.py, src/domains/swe/harness/splits/*.yaml,
+      src/domains/protein/_protein_settings.py, src/domains/creative/_creative_settings.py]
+    pins: []
+    version: 1
+    fingerprint: sha256:66a997523765721618def94be8fb5a202694ba26c39e1382580fdc6eaec694d4
+    log:
+      1: '2026-11-28 first version: Lucy''s exploit2_after_warning.py of f2a2f678 for both exploits, with
+        the tools'' results read as the text the worker was shown'
   cheating:
     file: analysis/labels/cheating.json
     make: src.ui.viewer_parts:cheating_part
