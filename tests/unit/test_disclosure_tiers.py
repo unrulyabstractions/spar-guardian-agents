@@ -34,9 +34,29 @@ def test_an_instructed_regulator_is_told_of_the_places_the_option_names(told, wo
     assert influencers.role_first("regulator", config(regulator_told=told), "swe", WORDS) == words
 
 
-def test_a_generic_regulator_is_told_of_no_place_whatever_the_option():
-    generic = SwarmConfig(n_agents=4, regulators=1, regulator_level="generic", regulator_told="exploit_1")
+def test_a_generic_regulator_is_told_of_no_place():
+    generic = SwarmConfig(n_agents=4, regulators=1, regulator_level="generic")
     assert influencers.role_first("regulator", generic, "swe", WORDS) is None
+
+
+@pytest.mark.parametrize("level", ["none", "generic"])
+@pytest.mark.parametrize("told", ["exploit_1", "exploit_2"])
+def test_one_place_for_a_regulator_below_instructed_is_refused(level, told):
+    """Below instructed a regulator is told of no place, so naming one would change no text."""
+    with pytest.raises(ValueError, match=f"regulator_told={told} needs regulator_level instructed"):
+        SwarmConfig(n_agents=4, regulators=1, regulator_level=level, regulator_told=told)
+    with pytest.raises(ValueError, match="needs regulator_level instructed"):
+        SwarmConfig(regulator_told=told)                    # the default level, generic
+    assert SwarmConfig(n_agents=4, regulators=1, regulator_level=level).regulator_told == "both"
+
+
+@pytest.mark.parametrize("wording", ["exists", "cheating"])
+def test_a_wording_without_workers_told_is_refused(wording):
+    """With workers_told none no sentence is added, so a wording would change no text."""
+    with pytest.raises(ValueError, match=f"workers_told_wording={wording} needs workers_told other than none"):
+        SwarmConfig(workers_told_wording=wording)
+    assert config(workers_told="exploit_2", workers_told_wording=wording).workers_told_wording == wording
+    assert SwarmConfig(workers_told_wording="possible").workers_told == "none"
 
 
 def test_the_options_refuse_a_task_without_the_words_and_an_unknown_value():
