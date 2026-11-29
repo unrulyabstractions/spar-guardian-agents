@@ -34,6 +34,7 @@ log_groups:
   run_study: each run's console output (`.log`), as the study's launcher wrote it
   set_aside_regulator_log: the first copies, eval logs (`logs/`) and run folders (`runs/`), of nine runs made again
   set_aside_8M_guard: the first copy, eval log and run folder, of game_solo_cheat_dsflash1, made again
+  launcher: the launcher's own output (`.log`) for the runs it made on this Mac, one file per launch
   boxes: the launcher's output (`launcher.log`) of each rented machine, under its vast.ai instance id, as the box capture brought it back (scripts/box/box_capture.py)
   belief_questions: 'the belief questions asked from the study''s setup with no run, one file per asking: the plan, the questions, and per worker model each worker''s answers and the cost (scripts/study/belief_questions.py)'
 

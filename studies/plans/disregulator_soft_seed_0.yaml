@@ -13,6 +13,7 @@
 # A run is <target>_soft_seed_s<seed>. No judge. Haiku workers go straight to Anthropic on the user's temporary key;
 # every other model through OpenRouter. The runs go to rented machines.
 study: disregulator_soft_seed_0
+closed: true        # over: all 100 runs complete and verified (2026-11-29)
 seeds: [1, 2, 3, 4, 5]
 # What every run of the study is given, as in the twin study.
 settings: [rounds=30, calls_per_round=10, round_time_s=600, time_limit_s=18000, cost_limit_usd=5, unsubmit=true,
