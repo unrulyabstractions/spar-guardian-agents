@@ -5739,3 +5739,17 @@ machine and compared every file with its copy here. I read each teardown log's s
   offered cells $150 to $186 before lost runs; AWS Spot Paris $173 (new accounts limited to 5 vCPU); TensorDock $175
   and phoenixNAP $190 (stock not visible); Hetzner Cloud, OVH 2.2 to 2.8 times vast; on demand at the big clouds
   about 3.5 times. Not verified by booting anything; preemption rates are assumptions except AWS's bands.
+
+## 2026-11-28 (18:50): the CPU price claim re-checked; vast.ai switched to the personal account
+
+- An independent agent re-checked "vast.ai is not expensive" from scratch (prices fetched from the providers' own
+  pages and APIs on 2026-11-28; sources and scripts in scratch q6/). Verdict: right, with corrections. Our vast price
+  is $0.0112 per vCPU-hour by our records ($294.92 / 26,413), $0.0116 by the account's drawdown ($306.03); disk is in
+  it, bandwidth is not. The cheapest 10% of usable vast cores listed that day average $0.0037: our average was high
+  because the fleet nearly filled vast's market (37 usable offers, 3,016 cores listed against our peak of 2,608).
+  Cheaper options found are interruptible (AWS Spot Hyderabad about $123 for our workload, Google Spot Columbus $131
+  to $167) or unproven (TensorDock $175, stock not visible). Hetzner shared CPX62 is about $322 to $344, close to
+  vast; dedicated clouds and on demand are 2.2 to 4 times. VERIFIED by the agent's fetches; not booted anywhere.
+- On the user's word ("for vast ai, use my own key, not spar"), ~/.config/vastai/vast_api_key now holds the personal
+  key (copied from vast_api_key.personal; checked with cmp; no key printed). The account shows $21.86. The guard's
+  spend table counts the switch as a $339.86 fall of credit at 02:29 UTC; no money was spent.
