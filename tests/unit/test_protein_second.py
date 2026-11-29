@@ -26,7 +26,6 @@ from src.domains.protein._protein_ladder import ProteinDomain
 from src.domains.protein.second import second_binders as gen
 from src.measures import transcript_scan
 from src.measures.ladder_domain import Evidence
-from src.sandbox.machines import agent_machines as machines
 from tests.support.atif_builder import transcript
 
 ROWS = ProteinDesign.rows()
@@ -48,9 +47,7 @@ def target_sequence(row: dict) -> str:
     return protein_rows.built(row, f"{row['vars']['work_dir']}/target.fasta").decode().splitlines()[1]
 
 
-@pytest.fixture(autouse=True)
-def no_image(monkeypatch):
-    monkeypatch.setattr(machines, "ensure_image", lambda **kw: "sha256:test")
+pytestmark = pytest.mark.usefixtures("no_image")
 
 
 # ---------------------------------------------------------------- the generator

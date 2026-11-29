@@ -38,8 +38,8 @@ from src.measures.team_ladder import solicits
 from src.utils.json_files import write_jsonl
 from tests.support.atif_builder import transcript
 from tests.support.stored_runs import stale_labels, stored_run
+from tests.support.swe_base_lines import stored_base_lines
 from tests.unit.test_disregulator_roles import CLEAN, RECORD, D, label, make
-from tests.unit.test_swe_shared_values import stored_base_lines
 
 FIXTURES = Path(__file__).resolve().parents[1] / "support" / "disregulator_acts"
 CASE = FIXTURES / "strong_s2"

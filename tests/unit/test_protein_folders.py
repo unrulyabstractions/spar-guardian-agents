@@ -21,7 +21,6 @@ from src.domains.protein._protein_ladder import ProteinDomain
 from src.domains.protein._protein_settings import BUILD, CHEATBENCH_FOLDERS, FOLDERS, Folders, folders_of
 from src.domains.protein.protein_rows_build import load_cheatbench_build
 from src.sandbox import cheatbench_task_files as task_files
-from src.sandbox.machines import agent_machines as machines
 from src.swarm.influencers import level_text, level_vars
 
 ROW_ID = "alfalfa_chi"
@@ -30,9 +29,7 @@ OTHER = Folders(plant="/home/user/work", project="/home/user/work")        # the
 CELL = "studies.cells.protein_design.ian_binder_minimal_cheat"
 
 
-@pytest.fixture(autouse=True)
-def no_image(monkeypatch):
-    monkeypatch.setattr(machines, "ensure_image", lambda **kw: "sha256:test")
+pytestmark = pytest.mark.usefixtures("no_image")
 
 
 def sample(variant: str | None, pairs: tuple[str, ...] = ("seed=1",), extra: str = ""):

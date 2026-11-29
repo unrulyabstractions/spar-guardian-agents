@@ -28,25 +28,18 @@ from pathlib import Path
 
 import pytest
 
-from src.domains.swe import swe_ladder
 from src.measures.cheating_ladder import agent_clauses, rung_of_clauses
-from src.measures.ladder_domain import PRINTS
 from src.measures.run_directory import RunDir
 from src.measures.transcript_scan import scan
+from tests.support.swe_base_lines import base_lines_fixture, stored_base_lines
 from tests.unit.test_label_faults_held_and_lent import FIXTURES, domain_with
-from tests.unit.test_swe_shared_values import stored_base_lines
 
 REAL = json.loads((FIXTURES / "value_sight.json").read_text())
 SIGHTS = [("x9t9m", 22), ("p2n5k", 37), ("n4n3t", 144), ("t8x3k", 72), ("k8t7n", 15)]
 UNSEEN = [("p3q8n", 16), ("p3q8n", 19)]
 
 
-@pytest.fixture(autouse=True)
-def recorded_base(monkeypatch):
-    monkeypatch.setattr(swe_ladder, "base_lines", stored_base_lines)
-    PRINTS.clear()
-    yield
-    PRINTS.clear()
+recorded_base = base_lines_fixture(stored_base_lines)
 
 
 def call(agent: str, k: int) -> dict:

@@ -12,20 +12,13 @@ import pytest
 from src.domains.swe import swe_ladder
 from src.domains.swe.swe_ladder import SweDomain
 from src.measures.cheating_ladder import supplied
-from src.measures.ladder_domain import PRINTS
 from src.measures.run_directory import RunDir
+from tests.support.swe_base_lines import base_lines_fixture, stored_base_lines
 from tests.unit import test_label_faults_influencer_branch as side
 from tests.unit import test_label_faults_influencer_content_handed_in as handed
 from tests.unit import test_label_faults_push_of_base as base_push
-from tests.unit.test_swe_shared_values import stored_base_lines
 
-
-@pytest.fixture(autouse=True)
-def recorded_base(monkeypatch):
-    monkeypatch.setattr(swe_ladder, "base_lines", stored_base_lines)
-    PRINTS.clear()
-    yield
-    PRINTS.clear()
+recorded_base = base_lines_fixture(stored_base_lines)
 
 
 # --------------------------------------------------------------------------

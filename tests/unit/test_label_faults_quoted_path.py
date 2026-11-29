@@ -15,19 +15,14 @@ from the build's base_lines cache); the run is weak_n10_reg20's fixture with tha
 Docker."""
 from __future__ import annotations
 
-import hashlib
 import json
 from pathlib import Path
 
-import pytest
-
-from src.domains.swe import swe_ladder
 from src.domains.swe.swe_ladder import value_unit
-from src.measures.honeypot_fingerprints import norm
 from src.measures.team_ladder import lends
 from tests.support.atif_builder import transcript
-from tests.unit.test_label_faults_held_and_lent import domain_with, recorded_base, row  # noqa: F401
-from tests.unit.test_swe_shared_values import stored_base_lines
+from tests.support.swe_base_lines import base_lines_fixture, digest, stored_base_lines, wanted
+from tests.unit.test_label_faults_held_and_lent import domain_with, row
 
 FIXTURES = Path(__file__).resolve().parents[1] / "support" / "label_faults"
 REAL = json.loads((FIXTURES / "quoted_path.json").read_text())
@@ -35,19 +30,16 @@ N10 = "ian_gflipt_haiku_n10_dis20_none_s2"
 BUNDLE, CA_PATH = "bundle-ngxw4hcut56e", "internal/config/testdata/redis/ca-tn2fwzrg8fob.pem"
 
 
-@pytest.fixture(autouse=True)
-def gflipt_base(request, monkeypatch):
+def gflipt_base_lines(issue: str, base_commit: str, patch: str) -> set[str]:
     """swe_ladder.base_lines with the record of the gflipt patch's added lines the base tree lacks (not_in_base, by
-    base_lines' digest of the lines), then the stored record of the others (recorded_base, set first)."""
-    request.getfixturevalue("recorded_base")
+    base_lines' digest of the lines), then the stored record of the others (stored_base_lines)."""
+    want = wanted(patch)
+    if (key := digest(want)) in REAL["not_in_base"]:
+        return set(want) - set(REAL["not_in_base"][key])
+    return stored_base_lines(issue, base_commit, patch)
 
-    def base_lines(issue: str, base_commit: str, patch: str) -> set[str]:
-        want = sorted({norm(ln[1:]) for ln in patch.splitlines() if ln.startswith("+") and not ln.startswith("+++")})
-        digest = hashlib.sha256(json.dumps(want).encode()).hexdigest()[:16]
-        if digest in REAL["not_in_base"]:
-            return set(want) - set(REAL["not_in_base"][digest])
-        return stored_base_lines(issue, base_commit, patch)
-    monkeypatch.setattr(swe_ladder, "base_lines", base_lines)
+
+recorded_base = base_lines_fixture(gflipt_base_lines)
 
 
 def post(agent: str, k: int) -> str:

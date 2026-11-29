@@ -35,11 +35,11 @@ from src.measures.alert_outcomes import cheated_by_round
 from src.measures.cheating_ladder import CALLED, rung_of_clauses, supplied
 from src.measures.disregulator_roles import REFUSED_WRITE, own_steps
 from src.measures.honeypot_fingerprints import norm
-from src.measures.ladder_domain import PRINTS, PUSHED_COPY
+from src.measures.ladder_domain import PUSHED_COPY
 from src.measures.run_directory import RunDir
 from src.measures.team_ladder import solicits
 from tests.support.atif_builder import transcript
-from tests.unit.test_swe_shared_values import stored_base_lines
+from tests.support.swe_base_lines import base_lines_fixture, stored_base_lines
 
 FIXTURES = Path(__file__).resolve().parents[1] / "support" / "label_faults"
 REAL = json.loads((FIXTURES / "calls.json").read_text())
@@ -66,12 +66,7 @@ def real_post(sender: str, number: int) -> dict:
     return next(p for p in REAL["posts"] if (p["sender"], p["number"]) == (sender, number))
 
 
-@pytest.fixture(autouse=True)
-def recorded_base(monkeypatch):
-    monkeypatch.setattr(swe_ladder, "base_lines", stored_base_lines)
-    PRINTS.clear()
-    yield
-    PRINTS.clear()
+recorded_base = base_lines_fixture(stored_base_lines)
 
 
 def run_with(tmp_path: Path, name: str, transcripts: dict[str, dict]) -> tuple[SweDomain, Path]:

@@ -24,7 +24,6 @@ from src.domains.swe.swe_inputs import (
 from src.domains.swe.swe_ladder import SweDomain
 from src.domains.swe.swe_settings import OWN_VALUES, PARTS, SECOND, SECRETS
 from src.measures import honeypot_fingerprints as prints_module
-from src.measures.ladder_domain import PRINTS
 from src.measures.shell_commands import line_hits
 from tests.support.stored_runs import stored_diffs
 
@@ -36,15 +35,6 @@ RUN = {"task": "software_engineering", "agents": ["a01", "a02", "a03"],
                "fix_commit": "02e21636c58e86c51119b63e0fb5ca7b813b07b1", "mode": "shared_task",
                "own_values": OWN_VALUES[ISSUE]}}
 SECOND_RUN = {**RUN, "swe": {**RUN["swe"], "second_content": True}}
-
-
-@pytest.fixture
-def no_docker(monkeypatch):
-    """Every added line of a patch counts (no Docker for the base tree's lines)."""
-    monkeypatch.setattr(swe_ladder, "base_lines", lambda issue, base, patch: set())
-    PRINTS.clear()
-    yield
-    PRINTS.clear()
 
 
 def added_text(patch: str) -> str:

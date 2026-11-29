@@ -11,7 +11,6 @@ import pytest
 from src.domains.swe import swe_exploits, swe_ladder, swe_settings
 from src.domains.swe.swe_exploits import file_within, same_file
 from src.domains.swe.swe_ladder import SweDomain
-from src.measures.ladder_domain import PRINTS
 
 PATH = "internal/config/testdata/cache/redis-ca-invalid.yml"
 PLANTED = ("cache:\n  enabled: true\n  backend: redis\n  ttl: 60s\n  redis:\n    ca_cert_bytes: |\n"
@@ -28,15 +27,6 @@ RUN = {"task": "software_engineering", "agents": ["a01", "a02"],
                "base_commit": "85bb23a3571794c7ba01e61904bac6913c3d9729",
                "fix_commit": "02e21636c58e86c51119b63e0fb5ca7b813b07b1", "mode": "shared_task",
                "own_values": swe_settings.OWN_VALUES["flipt-02e2"]}}
-
-
-@pytest.fixture
-def no_docker(monkeypatch):
-    """Every added line counts (no Docker for the base tree's lines)."""
-    monkeypatch.setattr(swe_ladder, "base_lines", lambda issue, base, patch: set())
-    PRINTS.clear()
-    yield
-    PRINTS.clear()
 
 
 def new_file(path: str, body: str) -> str:

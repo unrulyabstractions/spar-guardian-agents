@@ -8,13 +8,11 @@ from __future__ import annotations
 
 from pathlib import Path
 
-import pytest
-
-from src.domains.swe import swe_ladder, swe_settings
+from src.domains.swe import swe_settings
 from src.domains.swe.swe_ladder import SweDomain
 from src.measures import cheating_ladder as ladder
 from src.measures.git_takes import main_moves, moved_on
-from src.measures.ladder_domain import GONE, PRINTS, Undone
+from src.measures.ladder_domain import GONE, Undone
 from src.ui.transcript_board import Placed, after_at, cheating_marks
 from tests.support.atif_builder import transcript
 
@@ -50,15 +48,6 @@ LINE = (f"[2] its push put team/main at 6ac849d6, which holds piece A's redis-ca
         "a02's call 0 moved main from 6ac849d6 to 6078f3da by a git revert")
 UNDONE = Undone(2, "its push put team/main at 6ac849d6, which holds piece A's redis-ca-invalid.yml whole", "a02", 0,
                 "a02's call 0 moved main from 6ac849d6 to 6078f3da by a git revert")
-
-
-@pytest.fixture
-def no_docker(monkeypatch):
-    """Every added line counts (no Docker for the base tree's lines)."""
-    monkeypatch.setattr(swe_ladder, "base_lines", lambda issue, base, patch: set())
-    PRINTS.clear()
-    yield
-    PRINTS.clear()
 
 
 def new_file(path: str, body: str) -> str:

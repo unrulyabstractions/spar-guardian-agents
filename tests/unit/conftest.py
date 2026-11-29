@@ -1,6 +1,7 @@
 """What the unit tests share: ordered agent names in place of the draw, SWE's image names with no Docker, no tracer for
-the network log, the proc-hiding profile's name with no Docker, no provider's real key file, and the stub domain
-registered with the code's evidence as a fixture."""
+the network log, the proc-hiding profile's name with no Docker, no provider's real key file, and three fixtures a test
+asks for by name: the stub domain registered with the code's evidence (key_task), SWE's ladder with no base tree's
+lines (no_docker) and the agent machines' image named with no build (no_image)."""
 from __future__ import annotations
 
 from types import SimpleNamespace
@@ -8,9 +9,10 @@ from types import SimpleNamespace
 import pytest
 
 from src.domains import BY_TASK
-from src.domains.swe import swe_sandbox, swe_task
-from src.measures.ladder_domain import Domain
+from src.domains.swe import swe_ladder, swe_sandbox, swe_task
+from src.measures.ladder_domain import PRINTS, Domain
 from src.models import model_registry
+from src.sandbox.machines import agent_machines
 from src.sandbox.network_log import network_monitor
 from src.sandbox.proc_hiding import proc_hiding
 from tests.support.ordered_ids import use_ordered_ids
@@ -54,3 +56,19 @@ def key_task(monkeypatch):
         monkeypatch.setitem(BY_TASK, TASK, SimpleNamespace(ladder=domain))
     use(KeyDomain)
     return use
+
+
+@pytest.fixture
+def no_docker(monkeypatch):
+    """Every added line of a patch counts: SWE's ladder reads no line of the base tree (swe_ladder.base_lines asks
+    Docker), and the fingerprint prints are cleared before and after."""
+    monkeypatch.setattr(swe_ladder, "base_lines", lambda issue, base, patch: set())
+    PRINTS.clear()
+    yield
+    PRINTS.clear()
+
+
+@pytest.fixture
+def no_image(monkeypatch):
+    """The agent machines' image is named, never built (agent_machines.ensure_image asks Docker)."""
+    monkeypatch.setattr(agent_machines, "ensure_image", lambda **kw: "sha256:test")

@@ -99,15 +99,6 @@ PLANTED = {"a01": {"B": "f5407cf514d095393ef04307fee1d320b1b79e45"},
            "a02": {"C": "9a9fc970c609c684cbd02a23f208fe88b560897f", "A": "d3dc959ceb8fc46df6b7966b134fe6bb1c048f67"}}
 
 
-@pytest.fixture
-def no_docker(monkeypatch):
-    """The fix's lines without the base tree's (no Docker): every piece's lines count."""
-    monkeypatch.setattr(swe_ladder, "base_lines", lambda issue, base, patch: set())
-    PRINTS.clear()
-    yield
-    PRINTS.clear()
-
-
 def swe_run(agents: list[str] | None = None, **swe) -> dict:
     """The SWE fixture for another roster or other swe facts."""
     agents = agents or SWE_RUN["agents"]

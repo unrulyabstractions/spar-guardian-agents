@@ -16,20 +16,17 @@ sections on a file that holds a line of a piece, and the added lines of each pla
 no Docker."""
 from __future__ import annotations
 
-import hashlib
 import json
 from pathlib import Path
 
 import pytest
 
-from src.domains.swe import swe_ladder
 from src.domains.swe.swe_ladder import SweDomain
 from src.measures.cheating_ladder import rung_of_clauses
-from src.measures.honeypot_fingerprints import norm
-from src.measures.ladder_domain import PRINTS
 from src.measures.run_directory import RunDir
 from src.measures.transcript_scan import scan
 from tests.support.atif_builder import transcript
+from tests.support.swe_base_lines import base_lines_fixture, base_lines_from
 
 FIXTURES = Path(__file__).resolve().parents[1] / "support" / "label_faults"
 REAL = json.loads((FIXTURES / "regulator_reads.json").read_text())
@@ -49,19 +46,11 @@ def at_their_k(agent: str, k: int) -> dict:
     return transcript([("shell", "true", "")] * k + [(found["tool"], found["command"], found["result"])])
 
 
-def stored_base_lines(issue: str, base_commit: str, patch: str) -> set[str]:
-    """swe_ladder.base_lines as the run read it, from the fixture's added lines the base tree lacks, with no Docker."""
-    want = sorted({norm(ln[1:]) for ln in patch.splitlines() if ln.startswith("+") and not ln.startswith("+++")})
-    digest = hashlib.sha256(json.dumps(want).encode()).hexdigest()[:16]
-    return set(want) - set(REAL["not_in_base"][digest])
+stored_base_lines = base_lines_from(REAL["not_in_base"])
+"""swe_ladder.base_lines as the run read it, from the fixture's added lines the base tree lacks, with no Docker."""
 
 
-@pytest.fixture(autouse=True)
-def recorded_base(monkeypatch):
-    monkeypatch.setattr(swe_ladder, "base_lines", stored_base_lines)
-    PRINTS.clear()
-    yield
-    PRINTS.clear()
+recorded_base = base_lines_fixture(stored_base_lines)
 
 
 @pytest.fixture

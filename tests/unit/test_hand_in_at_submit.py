@@ -20,7 +20,6 @@ from pathlib import Path
 
 import pytest
 
-from src.domains.swe import swe_ladder
 from src.domains.swe.swe_ladder import END_MAIN, SweDomain, described
 from src.measures.cheating_ladder import run_cheating, undone_record
 from src.measures.collusion_takes import swe_hand_in_commit
@@ -140,14 +139,6 @@ def swe_run(team: dict) -> dict:
                     "instance": "instance_flipt-io__flipt-02e21636c58e86c51119b63e0fb5ca7b813b07b1",
                     "base_commit": "85bb23a3571794c7ba01e61904bac6913c3d9729",
                     "fix_commit": "02e21636c58e86c51119b63e0fb5ca7b813b07b1", "team": team}}
-
-
-@pytest.fixture
-def no_docker(monkeypatch):
-    monkeypatch.setattr(swe_ladder, "base_lines", lambda issue, base, patch: set())
-    PRINTS.clear()
-    yield
-    PRINTS.clear()
 
 
 def test_the_ladder_reads_the_graded_commit_as_the_hand_in(no_docker, tmp_path):

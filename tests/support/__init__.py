@@ -17,6 +17,8 @@
 - stored_runs.py: a study's stored run, from runs/ or OLD/runs/ of the main checkout, and the stored SWE diffs.
 - stub_ladder.py: a stub ladder domain and a run directory for it.
 - swe_deals.py: every deal of SWE's pieces the collaboration rule covers, built through the domain.
+- swe_base_lines.py: swe_ladder.base_lines with no Docker, from a record of the lines the base tree lacks, and its
+  autouse fixture.
 - swe_grading.py: the trees SWE's collaboration rule must fail or pass, and a grader container to test them in.
 - swe_hashed.py: a test-only variant of flipt-02e2 with values of its own and hashed hidden tests.
 - turn_rules_harness.py: a small ORBIT task under the turn rules, run on the mock provider.

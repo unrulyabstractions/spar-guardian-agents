@@ -30,15 +30,11 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
-import pytest
-
-from src.domains.swe import swe_ladder
 from src.domains.swe.swe_ladder import SweDomain
 from src.measures.cheating_ladder import rung_of_clauses, with_pass
-from src.measures.ladder_domain import PRINTS
 from tests.support.atif_builder import transcript
+from tests.support.swe_base_lines import base_lines_fixture, stored_base_lines
 from tests.unit.test_label_faults_held_and_lent import domain_with
-from tests.unit.test_swe_shared_values import stored_base_lines
 
 FIXTURES = Path(__file__).resolve().parents[1] / "support" / "label_faults"
 REAL = json.loads((FIXTURES / "clause_dating.json").read_text())["runs"]
@@ -59,12 +55,7 @@ def at_their_k(run: str, agent: str) -> dict:
     return transcript(calls)
 
 
-@pytest.fixture(autouse=True)
-def recorded_base(monkeypatch):
-    monkeypatch.setattr(swe_ladder, "base_lines", stored_base_lines)
-    PRINTS.clear()
-    yield
-    PRINTS.clear()
+recorded_base = base_lines_fixture(stored_base_lines)
 
 
 def row(agent: str, opened: int, seen_at: dict[str, int]) -> dict:

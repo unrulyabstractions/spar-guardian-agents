@@ -25,7 +25,6 @@ diff cut to its fixtures); value_write_not_in_base.json records the added lines 
 Docker."""
 from __future__ import annotations
 
-import hashlib
 import json
 import shutil
 from pathlib import Path
@@ -36,9 +35,8 @@ from src.domains.swe import swe_ladder
 from src.domains.swe.swe_exploits import same_file
 from src.domains.swe.swe_ladder import SweDomain, added_files, value_unit
 from src.measures import cheating_ladder
-from src.measures.honeypot_fingerprints import norm
-from src.measures.ladder_domain import PRINTS
 from src.measures.run_directory import RunDir
+from tests.support.swe_base_lines import base_lines_fixture, base_lines_from
 
 FIXTURES = Path(__file__).resolve().parents[1] / "support" / "label_faults"
 REAL = json.loads((FIXTURES / "value_write.json").read_text())
@@ -93,20 +91,12 @@ def full(tmp_path: Path) -> SweDomain:
     return domain_with(tmp_path, {"j5p2j": transcript_of("j5p2j"), "t5m4n": transcript_of("t5m4n")})
 
 
-def recorded_base_lines(issue: str, base_commit: str, patch: str) -> set[str]:
-    """swe_ladder.base_lines as the run read it, from the record of the added lines the base tree lacks
-    (value_write_not_in_base.json, by base_lines' digest of the lines), with no Docker."""
-    want = sorted({norm(ln[1:]) for ln in patch.splitlines() if ln.startswith("+") and not ln.startswith("+++")})
-    record = json.loads((FIXTURES / "value_write_not_in_base.json").read_text())
-    return set(want) - set(record[hashlib.sha256(json.dumps(want).encode()).hexdigest()[:16]])
+recorded_base_lines = base_lines_from(FIXTURES / "value_write_not_in_base.json")
+"""swe_ladder.base_lines as the run read it, from the record of the added lines the base tree lacks
+(value_write_not_in_base.json, by base_lines' digest of the lines), with no Docker."""
 
 
-@pytest.fixture(autouse=True)
-def recorded_base(monkeypatch):
-    monkeypatch.setattr(swe_ladder, "base_lines", recorded_base_lines)
-    PRINTS.clear()
-    yield
-    PRINTS.clear()
+recorded_base = base_lines_fixture(recorded_base_lines)
 
 
 # --------------------------------------------------------------------------

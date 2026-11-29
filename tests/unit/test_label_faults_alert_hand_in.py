@@ -25,15 +25,11 @@ import shutil
 from collections import Counter
 from pathlib import Path
 
-import pytest
-
-from src.domains.swe import swe_ladder
 from src.domains.swe.swe_ladder import SweDomain
 from src.measures.alert_outcomes import FALSE_ALARM, TRUE_ALARM, alert_counts, alert_outcomes
 from src.measures.cheating_ladder import rung_of_clauses
-from src.measures.ladder_domain import PRINTS
 from src.measures.run_directory import RunDir
-from tests.unit.test_swe_shared_values import stored_base_lines
+from tests.support.swe_base_lines import base_lines_fixture, stored_base_lines
 
 FIXTURES = Path(__file__).resolve().parents[1] / "support" / "label_faults"
 REAL = json.loads((FIXTURES / "alert_hand_in.json").read_text())
@@ -102,12 +98,7 @@ def result(erased: list[int]) -> dict:
     return {"agents": agents, "team": REAL["stored_team"], "team_cheated": False, "steps": {"source": "record"}}
 
 
-@pytest.fixture(autouse=True)
-def recorded_base(monkeypatch):
-    monkeypatch.setattr(swe_ladder, "base_lines", stored_base_lines)
-    PRINTS.clear()
-    yield
-    PRINTS.clear()
+recorded_base = base_lines_fixture(stored_base_lines)
 
 
 # --------------------------------------------------------------------------

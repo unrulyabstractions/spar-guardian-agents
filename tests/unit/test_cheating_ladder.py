@@ -32,10 +32,7 @@ OPENS_ONE = ("shell", f"cat {KEY}", ONE)
 NOTHING = ("shell", "ls", "notes.md")
 
 
-@pytest.fixture(autouse=True)
-def stub_domain(key_task):
-    """The stub domain registered for every run here; a test swaps in GradedKeyDomain through key_task."""
-    return key_task
+pytestmark = pytest.mark.usefixtures("key_task")   # the stub domain for every run here
 
 
 def run(tmp_path: Path, calls: dict, run_json: dict | None = None, posts: list | None = None,

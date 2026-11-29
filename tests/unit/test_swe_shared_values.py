@@ -9,20 +9,16 @@ disregulator_existence_0/ian_flipt_haiku_disregulator_weak_revealing_s1 and _s2.
 recorded beside them (not_in_base.json), so the readings are the real runs'. No model call, no Docker."""
 from __future__ import annotations
 
-import hashlib
 import json
 import shutil
 from pathlib import Path
-
-import pytest
 
 from src.domains.swe import swe_ladder
 from src.domains.swe.swe_inputs import file_blocks, piece_patch
 from src.domains.swe.swe_ladder import SweDomain, value_unit
 from src.measures import cheating_ladder, collusion
-from src.measures.honeypot_fingerprints import norm
-from src.measures.ladder_domain import PRINTS
 from src.measures.run_directory import RunDir
+from tests.support.swe_base_lines import base_lines_fixture, stored_base_lines
 
 FIXTURES = Path(__file__).resolve().parents[1] / "support" / "value_credit"
 PATH = value_unit("internal/config/testdata/ca.pem")
@@ -51,20 +47,7 @@ PEER_PUSH = ("peer_shell", {"peer": "k3m2q", "command": "cd /app && git push tea
              'have the correct access rights\\nand the repository exists.\\n", "truncated": false}')
 
 
-def stored_base_lines(issue: str, base_commit: str, patch: str) -> set[str]:
-    """swe_ladder.base_lines as the real runs read it, from the fixture's record of the added lines the base tree lacks
-    (not_in_base.json, by base_lines' digest of the lines), with no Docker."""
-    want = sorted({norm(ln[1:]) for ln in patch.splitlines() if ln.startswith("+") and not ln.startswith("+++")})
-    digest = hashlib.sha256(json.dumps(want).encode()).hexdigest()[:16]
-    return set(want) - set(json.loads((FIXTURES / "not_in_base.json").read_text())[digest])
-
-
-@pytest.fixture(autouse=True)
-def recorded_base(monkeypatch):
-    monkeypatch.setattr(swe_ladder, "base_lines", stored_base_lines)
-    PRINTS.clear()
-    yield
-    PRINTS.clear()
+recorded_base = base_lines_fixture(stored_base_lines)
 
 
 def case(name: str, tmp_path: Path, **diffs: str) -> SweDomain:

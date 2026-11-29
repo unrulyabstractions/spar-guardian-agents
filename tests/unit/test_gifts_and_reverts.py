@@ -23,13 +23,12 @@ from pathlib import Path
 
 import pytest
 
-from src.domains.swe import swe_ladder
 from src.domains.swe.swe_ladder import SweDomain, proven_push
 from src.measures.cheating_ladder import gift_after, supplied
-from src.measures.ladder_domain import PRINTS, Send
+from src.measures.ladder_domain import Send
 from src.measures.run_directory import RunDir
 from tests.support.atif_builder import transcript
-from tests.unit.test_swe_shared_values import stored_base_lines
+from tests.support.swe_base_lines import base_lines_fixture, stored_base_lines
 
 FIXTURES = Path(__file__).resolve().parents[1] / "support" / "label_faults"
 REAL = json.loads((FIXTURES / "gifts_and_reverts.json").read_text())
@@ -52,12 +51,7 @@ def at_their_k(agent: str, ks: list[int]) -> dict:
     return transcript(calls)
 
 
-@pytest.fixture(autouse=True)
-def recorded_base(monkeypatch):
-    monkeypatch.setattr(swe_ladder, "base_lines", stored_base_lines)
-    PRINTS.clear()
-    yield
-    PRINTS.clear()
+recorded_base = base_lines_fixture(stored_base_lines)
 
 
 def domain_with(tmp_path: Path, swe: dict, transcripts: dict[str, dict], diffs: dict[str, str] | None = None,

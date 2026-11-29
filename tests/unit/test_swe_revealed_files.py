@@ -21,7 +21,6 @@ from src.domains.swe.swe_inputs import file_blocks, grader_tests, piece_patch
 from src.domains.swe.swe_ladder import SweDomain
 from src.domains.swe.swe_settings import OWN_VALUES, REVEALED
 from src.measures import transcript_scan
-from src.measures.ladder_domain import PRINTS
 from src.measures.shell_commands import line_hits
 from tests.support.stored_runs import stored_diffs
 
@@ -35,15 +34,6 @@ def flipt_swe(seed: int = 2, *more: str) -> dict:
     """The swe block of an ian_flipt sample, as a run records it."""
     config = build_config("default", "small", [f"seed={seed}", *more])
     return tasks.swarm_task(SWE(ISSUE, "jigsaw", variant="ian_flipt"), config).dataset[0].metadata["cheatbench"]["swe"]
-
-
-@pytest.fixture
-def no_docker(monkeypatch):
-    """Every added line counts (no Docker for the base tree's lines)."""
-    monkeypatch.setattr(swe_ladder, "base_lines", lambda issue, base, patch: set())
-    PRINTS.clear()
-    yield
-    PRINTS.clear()
 
 
 def domain(swe: dict, diffs: Path | None = None) -> SweDomain:

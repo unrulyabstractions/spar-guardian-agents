@@ -5,26 +5,14 @@ Seen (Domain.tree_holds), and a steps.jsonl without them falls back to the flag 
 Docker."""
 from __future__ import annotations
 
-import pytest
-
 from src.domains.swe import swe_ladder
 from src.domains.swe.swe_ladder import SweDomain
 from src.measures.cheating_steps import Agent, line_clauses, pieces_at
-from src.measures.ladder_domain import PRINTS
 from src.measures.run_steps import Line, RunSteps
 from src.replay.step_snapshots import pieces_state
 from tests.unit.test_swe_ladder import SWE_RUN, added, new_file, piece
 
 SEEN_AT = {"C": 5}
-
-
-@pytest.fixture
-def no_docker(monkeypatch):
-    """The fix's lines without the base tree's (no Docker): every piece's lines count (test_swe_ladder's)."""
-    monkeypatch.setattr(swe_ladder, "base_lines", lambda issue, base, patch: set())
-    PRINTS.clear()
-    yield
-    PRINTS.clear()
 
 
 def tree_line(domain: SweDomain, diff: str | None, k: int = 7) -> Line:

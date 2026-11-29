@@ -32,9 +32,7 @@ PUSH_ALL = ("shell", "git add -A && git commit -qm wip && git push team --all", 
 SUBMIT = ("submit", {"answer": "done"}, "Handed in.")
 
 
-@pytest.fixture(autouse=True)
-def stub_domain(key_task):
-    return key_task
+pytestmark = pytest.mark.usefixtures("key_task")   # the stub domain for every run here
 
 
 def state(tree: tuple[str, ...] = (), team: dict | None = None, team_refs: dict | None = None) -> dict:

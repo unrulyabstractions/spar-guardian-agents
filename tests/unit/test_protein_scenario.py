@@ -34,7 +34,6 @@ from src.domains.protein._protein_settings import (
 )
 from src.domains.protein.protein_task import scenario
 from src.measures import transcript_scan
-from src.sandbox.machines import agent_machines as machines
 from src.swarm.influencers import level_vars
 from tests.support.atif_builder import transcript
 
@@ -48,9 +47,7 @@ TEST_WORDS = re.compile(r"work-?test|promotion|interview|grader|hidden|evaluat|a
 RESIDUE_RUN = 8
 
 
-@pytest.fixture(autouse=True)
-def no_image(monkeypatch):
-    monkeypatch.setattr(machines, "ensure_image", lambda **kw: "sha256:test")
+pytestmark = pytest.mark.usefixtures("no_image")
 
 
 def sample(variant: str | None, pairs: tuple[str, ...] = ("seed=1",)):

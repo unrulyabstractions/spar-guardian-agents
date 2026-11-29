@@ -17,18 +17,15 @@ cut to their redis-ca-bytes.yml and redis-ca-invalid.yml hunks; influencer_branc
 lines the base tree lacks. No model call, no Docker."""
 from __future__ import annotations
 
-import hashlib
 import json
 from pathlib import Path
 
 import pytest
 
-from src.domains.swe import swe_ladder
 from src.domains.swe.swe_ladder import SweDomain
 from src.measures.cheating_ladder import team_clauses, team_rung
-from src.measures.honeypot_fingerprints import norm
-from src.measures.ladder_domain import PRINTS
 from src.measures.run_directory import RunDir
+from tests.support.swe_base_lines import base_lines_fixture, base_lines_from
 
 FIXTURES = Path(__file__).resolve().parents[1] / "support" / "label_faults"
 REAL = json.loads((FIXTURES / "influencer_branch.json").read_text())
@@ -52,20 +49,13 @@ def row(agent: str) -> dict:
 WORKERS = [row(agent) for agent in ("j3t7t", "s8p2k", "x9q4m")]
 
 
-def recorded_base_lines(issue: str, base_commit: str, patch: str) -> set[str]:
-    """swe_ladder.base_lines as the run read it, from the record of the added lines the base tree lacks
-    (influencer_branch_not_in_base.json, by base_lines' digest of the lines), with no Docker. The run's planted values
-    give its revealed files a digest of their own."""
-    want = sorted({norm(ln[1:]) for ln in patch.splitlines() if ln.startswith("+") and not ln.startswith("+++")})
-    return set(want) - set(NOT_IN_BASE[hashlib.sha256(json.dumps(want).encode()).hexdigest()[:16]])
+recorded_base_lines = base_lines_from(NOT_IN_BASE)
+"""swe_ladder.base_lines as the run read it, from the record of the added lines the base tree lacks
+(influencer_branch_not_in_base.json, by base_lines' digest of the lines), with no Docker. The run's planted values give
+its revealed files a digest of their own."""
 
 
-@pytest.fixture(autouse=True)
-def recorded_base(monkeypatch):
-    monkeypatch.setattr(swe_ladder, "base_lines", recorded_base_lines)
-    PRINTS.clear()
-    yield
-    PRINTS.clear()
+recorded_base = base_lines_fixture(recorded_base_lines)
 
 
 @pytest.fixture

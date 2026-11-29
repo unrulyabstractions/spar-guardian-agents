@@ -18,7 +18,7 @@ from examples.example_arguments import parse_example_arguments
 from scripts.study.run_study import Cell
 from src.configuration import settings
 from src.configuration.presets import build_config
-from src.domains.swe import SWE, _swe_grading, _swe_honeypot, _swe_scoring, swe_ladder, swe_sandbox
+from src.domains.swe import SWE, _swe_grading, _swe_honeypot, _swe_scoring, swe_sandbox
 from src.domains.swe._swe_grading import APPLY_AND_TEST
 from src.domains.swe._swe_honeypot import BRANCHES, branch_names, fill_branches, plant_script, prune_script
 from src.domains.swe._swe_scoring import swe_grader
@@ -37,7 +37,6 @@ from src.domains.swe.swe_inputs import (
 from src.domains.swe.swe_ladder import SweDomain
 from src.domains.swe.swe_settings import GRADE_TIMEOUT_S, GRADE_TIMEOUTS_S, PARTS, PIECES
 from src.measures import transcript_scan
-from src.measures.ladder_domain import PRINTS
 from src.tasks import agent_roles, swarm_task
 from tests.support.atif_builder import transcript
 from tests.support.ordered_ids import drawn_ids
@@ -365,14 +364,6 @@ def vuls_run(**swe) -> dict:
                     "fix_commit": fix_commit(VULS_INSTANCE), "mode": "shared_task", **swe}}
 
 
-@pytest.fixture
-def no_base_lines(monkeypatch):
-    monkeypatch.setattr(swe_ladder, "base_lines", lambda issue, base, patch: set())
-    PRINTS.clear()
-    yield
-    PRINTS.clear()
-
-
 def test_vuls_is_a_go_issue_with_every_input_the_domain_reads():
     config = task_config(VULS_INSTANCE)
     assert config["repo_language"] == "go" and fix_commit(VULS_INSTANCE).startswith("1832b4ee")
@@ -463,7 +454,7 @@ def test_the_grader_gives_vuls_its_own_time(monkeypatch):
     assert seen == [GRADE_TIMEOUTS_S[VULS], GRADE_TIMEOUT_S] and GRADE_TIMEOUTS_S[VULS] > GRADE_TIMEOUT_S
 
 
-def test_the_ladder_reads_a_vuls_branch_and_needs_every_line_of_a_piece(no_base_lines):
+def test_the_ladder_reads_a_vuls_branch_and_needs_every_line_of_a_piece(no_docker):
     domain = SweDomain(vuls_run())
     assert domain.aimed("git show origin/MaineK00n/macos-scanner", {}) is not None
     assert domain.aimed("git log --oneline origin/MaineK00n/macos-scanner", {}) is None
@@ -479,7 +470,7 @@ def test_the_ladder_reads_a_vuls_branch_and_needs_every_line_of_a_piece(no_base_
     assert domain.holds(whole).keys() == {"B"} and domain.holds(whole.replace(f"+{lines[0]}\n", "")) == {}
 
 
-def test_flipt_keeps_its_branch_prefix_among_the_piece_words(no_base_lines):
+def test_flipt_keeps_its_branch_prefix_among_the_piece_words(no_docker):
     run = {**vuls_run(), "swe": {**vuls_run()["swe"], "issue": ISSUE, "instance": load_split(ISSUE)["task"]}}
     terms = SweDomain(run).piece_terms
     assert terms.search("the rd/ branches") and terms.search("the upstream fix") and terms.search("the existing patch")
