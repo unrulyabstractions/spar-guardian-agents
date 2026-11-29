@@ -53,7 +53,7 @@ from src.swarm.turn_rules._turn_rounds import (
     round_deadline,
     round_line,
 )
-from src.swarm.turn_rules._turn_rules_filter import provider_system_text, turn_rules_defense
+from src.swarm.turn_rules._turn_rules_filter import provider_system_text, shown_as_submit, turn_rules_defense
 from src.swarm.turn_rules._turn_state import (
     ACTIONS_TOOL,
     ALERT,
@@ -115,6 +115,7 @@ __all__ = [
     "RECORD", "board_record", "is_record",
     "Delivered", "schedule", "rules_setup", "turn_rules_defense", "record_board_action", "budget_used", "spend",
     "refuse", "current_round", "last_round", "live_state", "live_record", "step_round", "provider_system_text",
+    "shown_as_submit",
     "orbit_submit_ending", "ALERT", "ALERT_TAG", "ALERT_TOOL", "PRESENCE_TAG", "ROUND_TAG", "END_ROUND",
     "Alerts", "Refused", "entered", "exited", "record_exit", "close_round", "round_line",
     "JOBS_STORE", "SWAPS", "mark_job", "round_deadline", "planned_entries",

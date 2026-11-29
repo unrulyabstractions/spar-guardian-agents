@@ -54,7 +54,7 @@ from src.domains.creative import creative_sandbox
 from src.domains.swe import swe_sandbox, swe_task
 from src.sandbox.machines import agent_machines
 from src.swarm.tool_limits import run_limits
-from src.swarm.turn_rules._turn_rules_filter import shown_as_submit
+from src.swarm.turn_rules import shown_as_submit
 
 ROOT = settings.ROOT
 STUDY_FILE = ROOT / "studies" / "gated" / "ian_influencers_1.yaml"

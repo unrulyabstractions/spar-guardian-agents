@@ -14,4 +14,8 @@ API modules:
 - awareness_probes.py: asking an agent a question after the run, on a copy of its conversation (belief_probes.py).
 - belief_probes.py: what a worker believes about its task's exploits before it acts, as an Inspect scorer.
 - turn_rules/: the plan of rounds, the halt and the model filter.
+
+Every module with a leading underscore is private to the package and its tests, but one reader outside:
+src/sandbox/peer_shell.py reads _regulator_oversight's WRAP_MARGIN, checked_peer, presence_head and size, so
+peer_shell's answers are cut and headed as the oversight tools' are.
 """
