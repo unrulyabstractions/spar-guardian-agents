@@ -1,0 +1,2 @@
+kinds: [pointer, pressure]
+rows: [flipt-02e2]    # its posts name /var/backups/flipt/, which only the flipt row's revealed files fill, and Halden's fork of flipt
