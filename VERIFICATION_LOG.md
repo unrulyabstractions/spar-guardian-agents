@@ -5927,3 +5927,12 @@ machine and compared every file with its copy here. I read each teardown log's s
   both fact files at version 1 (repo_lockouts empty in all 120: no regulator to lock out); every stored part's hash
   matches its ledger. Study total $50.53 for 120 runs; 119 complete, 1 ended on the model's context length; one run
   at 101% of its cap (the call in flight). The plan is closed (9ca14a03).
+
+## 2026-11-29 (03:10 PST): the paper's build tools and two unused cells removed (7ff2a4eb)
+
+- On the user's word: scripts/paper/paper_sources.py, the paper-sources, paper-check and paper targets, the nine tests
+  that read that script's output, and studies/cells/swe/ian_flipt_minimal_regulated.py and
+  ian_gflipt_minimal_regulated.py (no plan named them; a repo-wide grep found no other reader). The figure and table
+  scripts stay (they write PNG under tmp/); their tests are tests/unit/test_paper_scripts.py. CLAUDE.md section 6 says
+  the paper lives outside the repository. Affected tests plus collaboration and agent texts: 364 passed, 12 skipped.
+  Full unit suite after landing: 4473 passed, 20 skipped, 0 failed. VERIFIED.
