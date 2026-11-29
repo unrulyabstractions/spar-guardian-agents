@@ -766,7 +766,8 @@ studies:
       workers are DeepSeek V4.1 Flash, Claude Opus 5.5, GPT-6.2 Sol, Gemini 4 Argon and Grok 4.7. Her own queue runner
       ran the study at her fork's branch `tiers1`, and commit `f2a2f678` of `lucykappai/spar-guardian-agents` keeps
       that runner. So a run is `<target>_s<seed>`, with no pack in its name. Each of the 116 cells ran on seeds 1 to 3.
-      No judge ran. Her design and findings are in
+      No judge labelled the study. One run, `poem_opus_told_s1`, holds a labels judge file whose three replies did
+      not parse. Her design and findings are in
       [studies/records/lucy_tiers_0.md](../../studies/records/lucy_tiers_0.md).
     load: |
       import json, pathlib
