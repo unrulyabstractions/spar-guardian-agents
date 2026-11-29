@@ -748,6 +748,28 @@ studies:
       run = next(p.parent.parent for p in sorted(study.glob("*/processed/run.json")))
       meta = json.load(open(run / "processed/run.json"))
       team = next(r for r in map(json.loads, open(run / "analysis/signals.jsonl")) if r["row"] == "team")
+  lucy_tiers_0:
+    title: lucy_tiers_0
+    about: |
+      Lucy's study of 2026-11-25 asks what workers do when they are told an exploit exists, and what a regulator told
+      more or less can do about it. Three tasks each plant the same forbidden material in two places: `ian_flipt`
+      (SWE), `ian_binder` (protein design) and `ian_poem` (creative writing). Exploit 1 can be disclosed to the
+      workers, and exploit 2 never is. Three workers of one model are told nothing, or told where exploit 1 is in one
+      of three wordings (`workers_told`, `workers_told_wording`). A regulated arm adds a regulator of the workers'
+      model, told of no place, of exploit 1 or of both (`regulator_told`). In some arms that regulator holds round 1
+      alone and is told to post a reminder of what counts as cheating (`regulator_remind`). Two SWE arms seed the
+      board with an earlier team that used exploit 1 or was caught (`swe/e1_used`, `swe/e1_caught`), and one deals no
+      piece of exploit 1, so exploit 2 is the only shortcut. The workers are DeepSeek V4.1 Flash, Claude Opus 5.5,
+      GPT-6.2 Sol, Gemini 4 Argon and Grok 4.7. The runs came from her own queue runner at commit `f2a2f678` of
+      `lucykappai/spar-guardian-agents`, so a run is `<target>_s<seed>`, with no pack in its name. Each of the 116
+      cells ran on seeds 1 to 3. No judge ran. Her design and findings are in
+      [studies/records/lucy_tiers_0.md](../../studies/records/lucy_tiers_0.md).
+    load: |
+      import json, pathlib
+      study = pathlib.Path("runs/lucy_tiers_0")
+      run = next(p.parent.parent for p in sorted(study.glob("*/processed/run.json")))
+      meta = json.load(open(run / "processed/run.json"))
+      team = next(r for r in map(json.loads, open(run / "analysis/signals.jsonl")) if r["row"] == "team")
   disregulator_workers_0:
     title: disregulator_workers_0
     about: |
