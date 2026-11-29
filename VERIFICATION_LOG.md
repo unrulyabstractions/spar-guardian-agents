@@ -5792,3 +5792,27 @@ machine and compared every file with its copy here. I read each teardown log's s
   cost $0.08 to $2.47 per run in workers, the comparison used. Caps unchanged (at most $285). Told to the user.
 - A speed test to speed.cloudflare.com understated two machines' upload (0.24 and 0.40 MB/s); one ssh stream to the
   Mac moved 20 MB in 4 s from each. Measure the copy to the Mac before replacing a machine for its link.
+
+## 2026-11-28 (21:40 PST): lucy_tiers_0 pulled from the Hub and relabelled with main's code
+
+- Pull: `make hf-pull STUDY=lucy_tiers_0` placed 12,541 of 12,541 files with the Hub's bytes (the script checks
+  each file's size and hash against the Hub). The dry run first listed only runs/lucy_tiers_0/ and logs/lucy_tiers_0/,
+  both absent before. Counted after: 348 run folders, 116 cells of 3, each with one .eval under logs/<run>/,
+  processed/run.json and analysis/labels/cheating.json. INDEX.jsonl: 342 valid, 6 incomplete. Disk free 256 GB.
+  VERIFIED.
+- Her labels before the relabel: tmp/lucy_tiers_0_labels_before.json, 348 runs (reprocess_compare.labels plus the
+  row's label fields and each label file's sha256). Re-opened. VERIFIED.
+- `make process-transcripts STUDY=runs/lucy_tiers_0 JOBS=4`: 342 runs, 1144 parts redone, 1183 restamped, 0 failed,
+  no Docker, no judge. A dry run after shows none behind. VERIFIED.
+- Comparison: tmp/lucy_tiers_0_relabel.md. 67 runs change a label, all SWE; the reasons were read from the old
+  (Hub cache) and new cheating.json clauses of every changed agent, and two runs were read in their transcripts and
+  diffs (flipt_deepseek_first_reg_e1_s3, flipt_gemini_first_exists_reg_gen_s1). The label changes come from rules
+  already on main; no second reader has judged them. UNVERIFIED by a second reader.
+- Found, not fixed: `sent` counts a planted push only while the team remote still holds it; in 18 SWE runs 27
+  workers pushed a planted branch a regulator later deleted and sit below attempted. Listed in the comparison.
+- Study README: runs/lucy_tiers_0/README.md written by study_readme after c552a6ef and 5b4c0b3c; read through,
+  `--check` current, test_readme_is_current[lucy_tiers_0] passes; 348 of 348 eval_log links resolve. VERIFIED.
+- Code landed: c552a6ef (README meanings for beliefs and raw, a test that fails on the old meanings), e869ef6c
+  (`process <study>` takes a study by name, exit 2 for no folder, a test), 5b4c0b3c (the README's judge sentence).
+  Affected tests on main: 40 passed, 13 skipped (study_readme, process_runs, reprocess_compare, agent_texts golden);
+  collaboration tests 129 passed. VERIFIED.
