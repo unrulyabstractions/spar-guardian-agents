@@ -14,7 +14,8 @@ and asks OpenRouter's GET /api/v1/key, which costs nothing. It refuses:
   sum of each run's cost_limit_usd (the plan's or the target's or the default in src/models/cost_cap.py) over every run
   its targets may still make, the gated arms too, of its own seeds alone when its entry names some, as its pinned
   commit's plan and spec give them (fleet_registry.entry_box). A run whose result is stored on this machine has ended
-  and spends nothing more, so it is not counted (stored_here).
+  and spends nothing more, so it is not counted (stored_here). Nor is a run whose every model calls its own provider
+  straight (Claude at Anthropic on a key file): it spends nothing of an OpenRouter key (bills_openrouter).
 Beside the need it prints what this machine's own live runs may spend at their caps, which the key may share. A pass
 records key_sent in the box's entry, since box_run.sh sends the key next. Exit 0 when the key passes, 1 with every
 reason when it does not.
@@ -31,6 +32,7 @@ from typing import Callable
 from scripts.box import fleet_registry
 from scripts.study import run_study
 from src.measures.run_directory import RunDir
+from src.models import model_registry
 
 KEY_URL = "https://openrouter.ai/api/v1/key"
 
@@ -48,10 +50,24 @@ def stored_here(study: str, name: str) -> bool:
     return RunDir(run_study.RUNS / study / name).is_run()
 
 
+ROLE_MODELS = ("worker_model", "regulator_model", "disregulator_model")
+"""The settings that give a role its own model, beside the run's --model."""
+
+
+def bills_openrouter(run, settings: list[str]) -> bool:
+    """Whether a model of the run, its workers' or a role's, goes through OpenRouter, whose key this check reads. A run
+    whose every model calls its own provider straight spends nothing of the key; a model the registry cannot place
+    counts as OpenRouter's."""
+    pairs = [*settings, *run.settings]
+    names = [run.model, *(value for value in (run_study.setting(pairs, key) for key in ROLE_MODELS) if value)]
+    return any(model_registry.provider_of(model_registry.resolve(name)) in ("openrouter", None) for name in names)
+
+
 def holders_need(instance_id: int, variable: str) -> list[tuple[int, int, float]]:
     """(id, runs, what they may spend at their caps) of this box, then of every other open box whose entry records the
     key of this variable, each from its targets on its pinned commit, counting only the runs whose result is not stored
-    here. ValueError for a box not registered or destroyed, or a plan that no longer holds a box's targets."""
+    here and that bill OpenRouter. ValueError for a box not registered or destroyed, or a plan that no longer holds a
+    box's targets."""
     registry = fleet_registry.load_registry()
     entry = fleet_registry.registered(registry, instance_id)
     if entry is None or entry["destroyed"]:
@@ -62,6 +78,7 @@ def holders_need(instance_id: int, variable: str) -> list[tuple[int, int, float]
     for box in [entry, *others]:
         plan = fleet_registry.entry_box(box)
         runs = [run for run in plan.runs if not stored_here(box["study"], run.name)]
+        runs = [run for run in runs if bills_openrouter(run, list(plan.settings))]
         out.append((box["id"], len(runs), sum(run.cap_usd(list(plan.settings)) for run in runs)))
     return out
 

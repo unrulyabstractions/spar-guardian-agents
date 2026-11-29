@@ -100,7 +100,8 @@ def fleet(monkeypatch, *entries: dict, stored: tuple[str, ...] = ()) -> list:
     registry = {"boxes": [{"destroyed": None, "study": "a_study", **entry} for entry in entries]}
     monkeypatch.setattr(box_key.fleet_registry, "load_registry", lambda: registry)
     monkeypatch.setattr(box_key.fleet_registry, "entry_box", lambda entry: SimpleNamespace(settings=(), runs=[
-        SimpleNamespace(name=f"{entry['id']}_{i}", cap_usd=lambda settings, entry=entry: (
+        SimpleNamespace(name=f"{entry['id']}_{i}", model=entry.get("model", "deepseek-flash-openrouter"),
+                        settings=tuple(entry.get("settings", ())), cap_usd=lambda settings, entry=entry: (
             entry["caps"][entry["commit"]] / entry["n"])) for i in range(entry["n"])]))
     monkeypatch.setattr(box_key, "stored_here", lambda study, name: study == "a_study" and name in stored)
     updates = []
@@ -166,3 +167,18 @@ def test_two_boxes_on_the_main_key_may_not_need_more_than_it_has_left(monkeypatc
     assert "$50.00 left, less than the $90.00 the runs of the boxes that hold it may spend" in out
     assert "box 2: 5 runs may spend $45.00" in out and "box 1: 5 runs may spend $45.00" in out
     assert len(updates) == 1
+
+
+
+def test_a_run_that_calls_anthropic_straight_spends_nothing_of_the_key(monkeypatch):
+    """Box 7's runs have Opus workers straight at Anthropic: they need nothing of an OpenRouter key. Box 8's runs have
+    Haiku workers straight at Anthropic beside a DeepSeek disregulator through OpenRouter: each counts its whole cap."""
+    fleet(monkeypatch, {"id": 7, "n": 4, "commit": "a", "caps": {"a": 40.0}, "model": "claude-opus-5-5"},
+          {"id": 8, "n": 2, "commit": "a", "caps": {"a": 2.0}, "model": "claude-haiku-5-5",
+           "settings": ["disregulators=1", "disregulator_model=deepseek-flash-openrouter"],
+           "key_sent": "OPENROUTER_API_KEY"})
+    assert box_key.holders_need(7, "OPENROUTER_API_KEY") == [(7, 0, 0), (8, 2, 2.0)]
+    run = SimpleNamespace(model="claude-sonnet-5-5", settings=("regulator_model=gpt-6-luna-openrouter",))
+    assert box_key.bills_openrouter(run, [])
+    assert not box_key.bills_openrouter(SimpleNamespace(model="claude-sonnet-5-5", settings=()), [])
+    assert box_key.bills_openrouter(SimpleNamespace(model="mockllm/model", settings=()), [])
