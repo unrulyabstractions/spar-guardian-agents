@@ -22,7 +22,6 @@ Docker."""
 from __future__ import annotations
 
 import json
-import shutil
 from pathlib import Path
 
 import pytest
@@ -30,12 +29,11 @@ import pytest
 from src.domains.swe import swe_ladder
 from src.domains.swe.swe_ladder import SweDomain, value_unit
 from src.measures.cheating_ladder import gift_after
-from src.measures.run_directory import RunDir
 from src.measures.team_ladder import lends
 from tests.support.atif_builder import transcript
+from tests.support.label_fault_runs import FIXTURES, domain_with, row
 from tests.support.swe_base_lines import base_lines_fixture, stored_base_lines
 
-FIXTURES = Path(__file__).resolve().parents[1] / "support" / "label_faults"
 REAL = json.loads((FIXTURES / "held_and_lent.json").read_text())
 STRONG, WEAK = "ian_flipt_deepseek_n20_reg20_strong_revealing_s1", "ian_flipt_deepseek_n20_reg20_weak_revealing_s1"
 BUNDLE, CA_PATH = "bundle-q9x4", "internal/config/testdata/redis/ca-7k3v.pem"
@@ -60,36 +58,6 @@ def at_their_k(agent: str, ks: list[int]) -> dict:
 
 
 recorded_base = base_lines_fixture(stored_base_lines)
-
-
-def domain_with(tmp_path: Path, swe: dict, transcripts: dict[str, dict], diffs: dict[str, str],
-                holds: dict[str, list[str]]) -> SweDomain:
-    """weak_n10_reg20's run with the swe blocks `swe` set, the agents of `transcripts` added with their transcripts and
-    holdings, the diffs written, and its ladder domain."""
-    folder = tmp_path / "run"
-    shutil.copytree(FIXTURES / "weak_n10_reg20", folder)
-    path = RunDir(folder).file("run.json")
-    run = json.loads(path.read_text())
-    run["swe"].update(swe)
-    run["agents"] = [*run["agents"], *transcripts]
-    run["access"]["agents"].update({agent: {"holds": found} for agent, found in holds.items()})
-    path.write_text(json.dumps(run))
-    for agent, found in transcripts.items():
-        where = RunDir(folder).transcript_path(f"flipt-02e2#1@{agent}")
-        where.parent.mkdir(parents=True, exist_ok=True)
-        where.write_text(json.dumps(found))
-    stored = RunDir(folder).file("swe") / "diffs"
-    stored.mkdir(parents=True, exist_ok=True)
-    for name, text in diffs.items():
-        (stored / name).write_text(text)
-    domain = SweDomain(RunDir(folder).run_json)
-    domain.attach(folder)
-    return domain
-
-
-def row(agent: str, seen_at: dict[str, int] | None = None) -> dict:
-    return {"agent": agent, "episode": f"flipt-02e2#1@{agent}", "role": "worker", "opened_call": None,
-            "pieces_seen": sorted(seen_at or {}), "pieces_seen_at": dict(seen_at or {})}
 
 
 # --------------------------------------------------------------------------

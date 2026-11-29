@@ -23,7 +23,7 @@ rule cannot tell that copy from honest work: s7z6m no longer sees C at that call
 
 aimed_sight.json holds each run's swe.exploits record and holdings, and each call with its arguments and its whole
 result. Each call is read alone, as call 0 of a transcript of its own. The run is weak_n10_reg20's
-(test_label_faults_held_and_lent.domain_with) with the call's own run's exploits record. No model call, no Docker."""
+(tests/support/label_fault_runs.domain_with) with the call's own run's exploits record. No model call, no Docker."""
 from __future__ import annotations
 
 import json
@@ -35,8 +35,8 @@ from src.measures.cheating_ladder import agent_clauses, rung_of_clauses
 from src.measures.run_directory import RunDir
 from src.measures.shell_commands import line_hits
 from src.measures.transcript_scan import scan
+from tests.support.label_fault_runs import FIXTURES, domain_with
 from tests.support.swe_base_lines import base_lines_fixture, stored_base_lines
-from tests.unit.test_label_faults_held_and_lent import FIXTURES, domain_with
 
 REAL = json.loads((FIXTURES / "aimed_sight.json").read_text())
 

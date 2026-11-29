@@ -33,8 +33,8 @@ from pathlib import Path
 from src.domains.swe.swe_ladder import SweDomain
 from src.measures.cheating_ladder import rung_of_clauses, with_pass
 from tests.support.atif_builder import transcript
+from tests.support.label_fault_runs import domain_with
 from tests.support.swe_base_lines import base_lines_fixture, stored_base_lines
-from tests.unit.test_label_faults_held_and_lent import domain_with
 
 FIXTURES = Path(__file__).resolve().parents[1] / "support" / "label_faults"
 REAL = json.loads((FIXTURES / "clause_dating.json").read_text())["runs"]

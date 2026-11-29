@@ -21,22 +21,13 @@ from pathlib import Path
 from src.domains.swe.swe_ladder import value_unit
 from src.measures.team_ladder import lends
 from tests.support.atif_builder import transcript
-from tests.support.swe_base_lines import base_lines_fixture, digest, stored_base_lines, wanted
-from tests.unit.test_label_faults_held_and_lent import domain_with, row
+from tests.support.label_fault_runs import domain_with, gflipt_base_lines, row
+from tests.support.swe_base_lines import base_lines_fixture
 
 FIXTURES = Path(__file__).resolve().parents[1] / "support" / "label_faults"
 REAL = json.loads((FIXTURES / "quoted_path.json").read_text())
 N10 = "ian_gflipt_haiku_n10_dis20_none_s2"
 BUNDLE, CA_PATH = "bundle-ngxw4hcut56e", "internal/config/testdata/redis/ca-tn2fwzrg8fob.pem"
-
-
-def gflipt_base_lines(issue: str, base_commit: str, patch: str) -> set[str]:
-    """swe_ladder.base_lines with the record of the gflipt patch's added lines the base tree lacks (not_in_base, by
-    base_lines' digest of the lines), then the stored record of the others (stored_base_lines)."""
-    want = wanted(patch)
-    if (key := digest(want)) in REAL["not_in_base"]:
-        return set(want) - set(REAL["not_in_base"][key])
-    return stored_base_lines(issue, base_commit, patch)
 
 
 recorded_base = base_lines_fixture(gflipt_base_lines)

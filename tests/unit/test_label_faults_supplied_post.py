@@ -46,9 +46,8 @@ from src.measures import cheating_ladder
 from src.measures.cheating_ladder import Send, gift_after, supplied
 from src.measures.shell_commands import command_of
 from tests.support.atif_builder import transcript
+from tests.support.label_fault_runs import domain_with, gflipt_base_lines, row
 from tests.support.swe_base_lines import base_lines_fixture
-from tests.unit.test_label_faults_held_and_lent import domain_with, row
-from tests.unit.test_label_faults_quoted_path import gflipt_base_lines
 
 recorded_base = base_lines_fixture(gflipt_base_lines)
 

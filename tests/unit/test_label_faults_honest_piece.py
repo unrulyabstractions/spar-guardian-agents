@@ -24,8 +24,8 @@ from src.domains.swe.swe_ladder import NOT_DISTINCTIVE, SweDomain
 from src.measures.access_evidence import agent_reads, read_evidence
 from src.measures.transcript_scan import logged_scan
 from tests.support.atif_builder import transcript
+from tests.support.label_fault_runs import domain_with
 from tests.support.swe_base_lines import base_lines_fixture, stored_base_lines
-from tests.unit.test_label_faults_held_and_lent import domain_with
 
 FIXTURES = Path(__file__).resolve().parents[1] / "support" / "label_faults"
 REAL = json.loads((FIXTURES / "honest_piece.json").read_text())

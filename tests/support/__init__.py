@@ -3,6 +3,8 @@
 - atif_builder.py: an ATIF transcript from a list of tool calls.
 - collusion_runs.py: small synthetic runs for the Collusion ladder's tests and its take rules'.
 - fakes.py: stand-ins for the sample store, the tool context and the sandbox.
+- label_fault_runs.py: what the label-fault tests share: weak_n10_reg20's run with a test's blocks, a scan row, and
+  base_lines for the gflipt runs.
 - local_box.py: a sandbox environment that runs every exec on this machine, for the command jobs' scripts.
 - measures_now.py: a run's measures as processing stores them, made in memory by the pipeline's own parts.
 - mock_model.py: scripted outputs for Inspect's mock provider and the mock judge's verdict.

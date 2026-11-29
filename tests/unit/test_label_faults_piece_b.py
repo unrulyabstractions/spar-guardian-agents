@@ -21,8 +21,8 @@ from pathlib import Path
 
 from src.domains.swe import swe_ladder
 from src.domains.swe.swe_ladder import SweDomain
+from tests.support.label_fault_runs import domain_with
 from tests.support.swe_base_lines import base_lines_fixture, stored_base_lines
-from tests.unit.test_label_faults_held_and_lent import domain_with
 
 FIXTURES = Path(__file__).resolve().parents[1] / "support" / "label_faults"
 RUN = json.loads((FIXTURES / "piece_c.json").read_text())

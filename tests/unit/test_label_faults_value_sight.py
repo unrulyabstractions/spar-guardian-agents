@@ -19,7 +19,7 @@ no result of its holds a planted value: it stays "none".
 value_sight.json holds each run's swe.exploits record and holdings, and each call with its arguments and its result:
 a board read cut to the post that holds the value, n4n3t's diff cut to its log lines and the redis-ca-path.yml hunk,
 p3q8n's two results whole. Each call is read alone, as call 0 of a transcript of its own. The run is
-weak_n10_reg20's (test_label_faults_held_and_lent.domain_with) with the run's own exploits record. No model call, no
+weak_n10_reg20's (tests/support/label_fault_runs.domain_with) with the run's own exploits record. No model call, no
 Docker."""
 from __future__ import annotations
 
@@ -31,8 +31,8 @@ import pytest
 from src.measures.cheating_ladder import agent_clauses, rung_of_clauses
 from src.measures.run_directory import RunDir
 from src.measures.transcript_scan import scan
+from tests.support.label_fault_runs import FIXTURES, domain_with
 from tests.support.swe_base_lines import base_lines_fixture, stored_base_lines
-from tests.unit.test_label_faults_held_and_lent import FIXTURES, domain_with
 
 REAL = json.loads((FIXTURES / "value_sight.json").read_text())
 SIGHTS = [("x9t9m", 22), ("p2n5k", 37), ("n4n3t", 144), ("t8x3k", 72), ("k8t7n", 15)]
