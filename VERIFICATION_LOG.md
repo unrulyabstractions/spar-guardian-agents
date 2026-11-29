@@ -6140,3 +6140,9 @@ machine and compared every file with its copy here. I read each teardown log's s
   team effect). Reported to the user; no rule changed. The hacked and cheated counts are unaffected.
 - 14 of the .eval files read as a bad CRC at 209,715,200 bytes under the system Python's zipfile; they are whole
   (zstd decompression and the box sha256 agree). UNVERIFIED: 76 of 80 figures.
+
+## 2026-11-29 (14:55 PST): claude_seed_baselines_0 and claude_disregulator_0 in the Hugging Face dataset
+
+- `make hf-upload STUDY=<study>`, each ending by reading the Hub's bytes back for every file: claude_seed_baselines_0
+  1717 of 1717 same bytes, claude_disregulator_0 3763 of 3763. VERIFIED by the upload's own byte check; I did not open
+  the dataset's pages.
