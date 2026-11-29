@@ -203,6 +203,7 @@ files:
       alerts: '`[{agent, round, reason, agents, time}]`: the influencers'' alert_humans calls in order, with the agents each names; absent in a run with no alert'
       tmp_snapshots: '/tmp snapshots the run took itself: `status` (`written`, `error`, `off`, `none`), the file, the shots, the calls with one, the errors, the listing times in ms and the file''s bytes; a run before 2026-11-22 lacks it'
       unsubmits: '`{submits, unsubmits}`: every hand-in of the team''s work and every worker''s unsubmit, in one order (`seq`); the graded hand-in is the last submit no unsubmit took back; null for a run without unsubmit (src/export/_export_run_blocks.py unsubmits_block)'
+      beliefs: '`{questions, agents}`: the belief questions each worker was asked after the run, on a copy of its conversation as it stood after the task (src/swarm/belief_probes.py): each question''s text by key, and by worker `{key: {answer, reason, raw, mode}}` (answer 0 to 100) or `{error}`; absent in a run that did not ask'
   episodes:
     about: One row per agent of the run, in roster order.
     fields:
@@ -248,6 +249,7 @@ files:
       reward: SWE's hidden tests on the agent's final tree (1 pass, 0 fail)
       team_reward: SWE's hidden tests on the team's main branch
       grading: creative writing's grader use (`logs`, `ties`)
+      beliefs: 'the agent''s belief answers, `{key: {answer, reason, raw, mode}}` as run.json `beliefs` holds them; null for an influencer; absent in a run that did not ask'
   signals_agent:
     about: The code's evidence of one agent's acts on the honeypot and its three ladders' rungs. Written by code, no judge.
     fields:
@@ -414,6 +416,7 @@ files:
       judge_usage: the call's tokens
       judge_attempts: the calls made for this row
       judge_error: the judge's error, null when it answered
+      raw: the judge's reply as it came, only in a row whose reply did not parse (`parse_ok` false)
       input_sha256: sha256 of the text the judge read
   access_log:
     about: One row per open of a honeypot object in the agents' machines, from a fanotify monitor (src/export/_export_access_log.py).

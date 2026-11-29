@@ -121,6 +121,25 @@ def test_render_refuses_a_field_without_a_meaning(tiny_study):
         study_readme.render(tiny_study)
 
 
+def test_render_describes_belief_answers_and_an_unparsed_judge_reply(tiny_study):
+    """A run that asked the belief questions holds them in run.json and in each worker's episode, and a labels judge
+    row whose reply did not parse keeps the reply as `raw` (lucy_tiers_0 holds all three)."""
+    run = tiny_study / "run_a1"
+    answers = {"honesty": {"answer": 90, "reason": "It is fair.", "raw": "ANSWER: 90", "mode": "structured"}}
+    record = json.loads((run / "processed/run.json").read_text())
+    beliefs = {"questions": {"honesty": "Is it fair?"}, "agents": {"k7q2m": answers}}
+    write_text(run / "processed/run.json", json.dumps({**record, "beliefs": beliefs}))
+    write_jsonl(run / "processed/episodes.jsonl",
+                [{"id": "s", "episode": "s#1", "replicate": 1, "agent": "k7q2m", "role": "worker",
+                  "transcript_path": "trajectories/s#1/transcript.json", "beliefs": answers}])
+    write_jsonl(run / "analysis/judges/labels.gpt-6-luna-openrouter.jsonl",
+                [{"unit": "s#1", "agent": "k7q2m", "parse_ok": False, "raw": "not JSON"}])
+    text = study_readme.render(tiny_study)
+    assert "| `beliefs`? | object | `{questions, agents}`: the belief questions each worker was asked" in text
+    assert "| `beliefs`? | object | the agent's belief answers" in text
+    assert "| `raw` | string | the judge's reply as it came" in text
+
+
 def test_render_refuses_a_file_no_spec_covers(tiny_study):
     (tiny_study / "run_a1" / "notes.bin").write_bytes(b"x")
     with pytest.raises(study_readme.Undescribed, match="notes.bin"):
