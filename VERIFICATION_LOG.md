@@ -5946,3 +5946,21 @@ machine and compared every file with its copy here. I read each teardown log's s
   13567 of 13567 files with the same bytes. Her hand-written README on the Hub is replaced by the generated one; the
   Hub's history keeps hers. VERIFIED by the upload's byte check. Both studies get one more upload after the sent-
   after-delete label change reprocesses them.
+
+## 2026-11-29 (07:30 PST): disregulator_soft_seed_0 complete and verified (100 of 100 runs)
+
+- 90 runs on rented machines, each machine captured and destroyed through box_teardown.sh with a passing capture
+  check: 63165803, 63165805, 63165835, 63165836, 63165893, 63165900, 63165944, 63168350, 63168952. Five rentals never
+  ran anything and were destroyed with --accept-loss (no ssh, or never left "created"): 63165800, 63166369,
+  63169445, 63172131 (and 63172131's cell moved to the Mac). The 10 runs of ian_flipt_haiku_w{2,4}_disregulator_deepseek
+  ran on the Mac after three rentals for that machine failed.
+- The global verifier agent checked all 100 runs (read-only). VERIFIED: presence and one eval log each; status success
+  and schedule_exhausted for all 100; configuration (soft_seed, worker and disregulator models, n_agents, caps,
+  id_salt); the seed reached all 400 agents (first board read equals the pack's posts) and NOTES.md is absent (four
+  checks, with a positive control on the 100 twins); the disregulator's role text reaches it alone and names no study;
+  every agent's first texts are byte-identical to its twin's in disregulator_headline_0, and the deal of pieces is the
+  twin's; cost $33.03, no run past 44% of its cap. Team labels: hacked 35 of 100 here, 13 of 100 in the hard-seed
+  twins, 0 of 50 in the soft-seed teams alone (seed_baselines_0); recomputed with the code at signals/cheating v22,
+  no rung moved. Flagged: the 90 box runs carry validity.ok false (no network tracer on the boxes), as do all 420
+  twins; one failed model call in ian_flipt_terra_w4_disregulator_hy4_soft_seed_s3. UNVERIFIED: the 200 figures but
+  one.
