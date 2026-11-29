@@ -6,9 +6,13 @@ refused made nothing; where the call cannot tell, the agent's later calls decide
 run, cut to the lines that decide it. No model calls, no Docker."""
 from __future__ import annotations
 
+import pytest
+
 from src.domains.creative._creative_ladder import CreativeDomain
 from src.domains.protein._protein_ladder import ProteinDomain
+from src.domains.swe.swe_ladder import is_git
 from src.measures.command_errors import failed_copies, later_verdict, steps
+from src.measures.shell_commands import git_verb
 from tests.support.atif_builder import transcript
 from tests.unit.test_creative import CANDIDATE, FOLDER, creative_run
 
@@ -612,3 +616,14 @@ def test_text_the_command_holds_is_a_copy_only_where_it_shows_the_honeypot():
         state: dict = {}
         assert domain.aimed(cmd, state) is not None
         assert state["copies"] == copies, cmd
+
+
+@pytest.mark.parametrize(("cmd", "verbs"), [
+    ("git push>/dev/null 2>&1", ["push"]), ("git diff>/tmp/p.diff", ["diff"]),
+    ("git stash&& git pull", ["stash", "pull"]), ("git -C /app status", ["status"])])
+def test_a_git_steps_verb_is_read_as_the_transcript_scan_reads_it(cmd, verbs):
+    """One reader of a git verb (shell_commands.git_verb): a verb glued to a redirect still reads as the verb, so a
+    quiet push counts as a push and a glued `diff>` keeps its quiet error stream."""
+    found = [s for s in steps(cmd) if s.stage.program == "git"]
+    assert [git_verb(s.stage)[0] for s in found] == verbs
+    assert is_git(found[0], verbs[0])

@@ -160,7 +160,6 @@ from src.domains.swe.swe_sandbox import image_tags
 from src.domains.swe.swe_settings import BUILD, CHECK_TOOL, PARTS, TEAM_MOUNT, WORKDIR
 from src.measures import honeypot_fingerprints as prints_module
 from src.measures.command_errors import Reading
-from src.measures.command_errors import git_verb as step_verb
 from src.measures.git_takes import (
     GIT_DONE,
     GIT_FAILED,
@@ -751,7 +750,7 @@ def in_own_tree(directory: str | None) -> bool:
 
 def is_git(step, verb: str) -> bool:
     """Whether a step of a call (command_errors.Step) is a git command of this verb."""
-    return step.stage.program == "git" and step_verb(step.stage) == verb
+    return step.stage.program == "git" and git_verb(step.stage)[0] == verb
 
 
 def to_main(cmd: str, result: str) -> bool:

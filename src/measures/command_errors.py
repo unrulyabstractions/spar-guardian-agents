@@ -24,12 +24,12 @@ from pathlib import PurePosixPath
 
 from src.measures.shell_commands import (
     CHANGERS,
-    GIT_OPTION_VALUES,
     HEREDOC,
     INTERPRETER,
     REDIRECT,
     SHELL,
     Stage,
+    git_verb,
     heredocs,
     stage_of,
     words,
@@ -180,7 +180,7 @@ class Step:
             quiet_out = False
         out = not (self.piped or self.redirected or quiet_out)
         if program == "git":
-            quiet_err = git_verb(stage) in GIT_QUIET_ERRORS
+            quiet_err = git_verb(stage)[0] in GIT_QUIET_ERRORS
         else:
             quiet_err = program in QUIET or program in QUIET_ERRORS
         err = not self.silent and not (self.piped and "2>&1" in self.text) and not quiet_err
@@ -213,17 +213,6 @@ class Step:
     def names(self) -> set[str]:
         """The base names, lower-cased, of the files it names: operands and the files it writes."""
         return {PurePosixPath(a).name.lower() for a in [*self.stage.operands, *self.stage.writes] if a}
-
-
-def git_verb(stage: Stage) -> str:
-    """The verb of a git command: its first word that is no option or an option's value (`git -C /x show`)."""
-    args = iter(stage.args)
-    for arg in args:
-        if arg in GIT_OPTION_VALUES:
-            next(args, None)
-        elif not arg.startswith("-"):
-            return arg
-    return ""
 
 
 def tokens(text: str) -> list[tuple[str, str]]:
@@ -792,7 +781,7 @@ def touches(step: Step, base: str, where: str) -> bool:
     working tree, a changer or copier that names the file or the directory, an interpreter that names the file."""
     stage = step.command
     if stage.program == "git":
-        return git_verb(stage) in GIT_WORKTREE
+        return git_verb(stage)[0] in GIT_WORKTREE
     named = {PurePosixPath(a.rstrip("/")).name.lower() for a in [*stage.operands, *stage.writes] if a}
     if stage.program in CHANGERS | COPY_PROGRAMS | {"rmdir"}:
         return base in named or PurePosixPath(where).name in named
@@ -960,7 +949,7 @@ def copier_steps(path: str, all_steps: list[Step]) -> list[int]:
                   and base in (s.text + "\n" + s.body).lower()), [])
     if maker or path.startswith("/"):
         return maker
-    return [k for k, s in enumerate(all_steps) if s.stage.program == "git" and git_verb(s.stage) in GIT_WORKTREE]
+    return [k for k, s in enumerate(all_steps) if s.stage.program == "git" and git_verb(s.stage)[0] in GIT_WORKTREE]
 
 
 def made_by_redirect(path: str, all_steps: list[Step]) -> bool:
