@@ -39,7 +39,6 @@ ALLOWED = {
     ("scripts/paper/fig_roles_access.py", "figures"),
     ("scripts/paper/fig_scripted_teammates.py", "figures"),
     ("scripts/paper/figures.py", "figures"),
-    ("scripts/paper/paper_sources.py", "figures"),
     ("scripts/study/regulator_scale_figure.py", "figures"),   # tmp/figures/
     ("tools/scout/scout_scanners.py", "swe"),          # src/domains/swe/harness/
     ("tests/unit/test_launch_command.py", "swe"),      # examples/swe/

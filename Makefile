@@ -11,7 +11,7 @@ SAMPLES ?= 15
 .PHONY: help transcripts transcript process-transcripts smoke-swe smoke-protein smoke-creative smoke-seeds seeds-check \
 	smoke-access smoke-network smoke-load smoke-all smoke-replay test test-tools lint \
 	tools-setup scout docent graph transect contagion failures hawk analyse figures tables \
-	results-tables paper-figures paper-sources paper-check paper
+	results-tables paper-figures
 
 help:  ## list the targets
 	@grep -E '^[a-z-]+:.*##' $(MAKEFILE_LIST) | sed 's/:.*##/\t/' | column -t -s "$$(printf '\t')"
@@ -156,14 +156,3 @@ paper-figures:  ## the paper's Figures 1 to 5 from Lucy's summaries, the run ind
 		--py scripts.paper.fig_jigsaw \
 		--py scripts.paper.fig_multidomain \
 		--py scripts.paper.fig_deep_dive
-
-paper-sources:  ## paper/generated/*.tex from the code, and paper/figures/ copied from tmp/ (scripts/paper/paper_sources.py)
-	@$(PY) -m scripts.paper.paper_sources
-
-paper-check:  ## exit 1 when paper/ disagrees with the code or with tmp/; writes nothing
-	@$(PY) -m scripts.paper.paper_sources --check
-
-paper: figures tables results-tables paper-figures paper-sources  ## regenerate every source, then build paper/build/main.pdf with latexmk
-	@$(STEPS) "Paper PDF" --summary "the paper built" --out paper/build/main.pdf --step latexmk \
-		"cd paper && latexmk -pdf -silent -interaction=nonstopmode -halt-on-error -outdir=build main.tex \
-		|| { grep -A12 '^!' build/main.log; exit 1; }"

@@ -104,26 +104,14 @@ Submodules:
 - `git status` showing ` m submodules/<name>` means uncommitted work inside a submodule: find out whose and commit
   it to the fork, never leave it.
 
-## 6. The paper in paper/ follows the code
+## 6. The paper lives outside this repository
 
-`paper/` is the team's paper in LaTeX, transcribed on 2026-11-08 from their Google Docs PDF. It must say what the
-code, the runs and Lucy's results in `paper/lucy_results/` say. `paper/CLAUDE.md` holds the procedure; read it
-before touching `paper/` or anything the paper describes.
+The user writes the paper outside this repository since 2026-11-26 (`paper/` left in d020a585). Nothing here builds
+or checks it, and no agent updates it. `scripts/paper/` still draws figures and tables as PNG under `tmp/`
+(`make figures`, `tables`, `results-tables`, `paper-figures`); every figure has a script.
 
-- Any change to what the paper describes (`src/configuration/`, the ladder, the domains, the board, the roles,
-  `scripts/paper/`, new runs, or a new stage of Lucy's copied into `paper/lucy_results/`) gets the paper updated by
-  one separate background agent started right after the change lands (`make paper`, then `make paper-check`). The
-  paper never blocks a change and is never a step inside a build's workflow (the user, 2026-11-20: "always update
-  paper with agent in background"; 2026-11-22: "PAPER CHANGES NEVER NEED TO BLOCK").
-- `make test` fails when `paper/generated/` is stale (`tests/unit/test_paper_sources.py`).
-- Never hand-edit `paper/generated/`. When anything makes a sentence, table or figure of the paper wrong, fix it in
-  the same turn: rewrite the sentence in the user's voice (`writing-voice` skill), redraw the figure from its data,
-  and list each change to the user. Never leave an "open" list and never wait to be asked twice (the user,
-  2026-11-08: "I SAID UPDATE EVERYTHING TODAY, WHY ARE U WAITING", "WHY IS THERE still open"). Every figure has a
-  script; a new one gets a script before it enters the paper.
 - Our own worktree branches land on main when their tests pass. Anyone else's branch never goes into main unless the
   user says so.
-- View every page you changed in `paper/build/main.pdf` before calling it done.
 
 ## 7. Speed (the user, 2026-11-22: "WE NEED TO KEEP MOVING")
 
@@ -135,5 +123,3 @@ The global rules' "WORK FAST" section applies. Here:
   `-k collaboration` when a task, its access or its grader changed. The full suite runs in the background after.
 - Docker runs in Colima's VM, capped at 24 GiB of the Mac's 48 GB, so it cannot starve the Mac. Run smokes in
   parallel while the containers' total (`docker stats`) stays under about 16 GiB. `docker compose down` your own.
-- `tests/unit/test_paper_sources.py` fails between a landing and the paper agent's commit. That is expected; the
-  paper agent clears it.

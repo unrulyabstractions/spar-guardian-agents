@@ -60,9 +60,7 @@ VARIANT_CELLS = ["studies.cells.creative_writing.ian_poem_minimal_cheat",
 # The elicitation cell names its run after its model and seed and refuses one that exists; it hands no replace to the
 # run (tests/unit/test_elicitation.py).
 ELICITATION = "studies.cells.swe.flipt_duo"
-STUDY_CELLS = VARIANTS + VARIANT_CELLS + ["studies.cells.swe.ian_flipt_minimal_regulated",
-                                          "studies.cells.swe.ian_gflipt_minimal_regulated",
-                                          "studies.cells.swe.ian_swe0_minimal_regulated", ELICITATION]
+STUDY_CELLS = VARIANTS + VARIANT_CELLS + ["studies.cells.swe.ian_swe0_minimal_regulated", ELICITATION]
 
 
 def test_every_domain_has_its_example_and_cells():
@@ -71,8 +69,7 @@ def test_every_domain_has_its_example_and_cells():
     assert set(VARIANTS) <= set(EXAMPLES)
     assert len(EXAMPLES) - len(VARIANTS) == len(DOMAINS) + swe_issues - 1
     assert set(VARIANT_CELLS) <= set(CELL_SCRIPTS)
-    assert {"studies.cells.swe.ian_swe0_minimal_regulated", "studies.cells.swe.ian_flipt_minimal_regulated"} <= \
-        set(REGULATED)
+    assert "studies.cells.swe.ian_swe0_minimal_regulated" in REGULATED
     assert len(CELL_SCRIPTS) == len(CELLS) * (len(EXAMPLES) - len(VARIANTS)) + len(VARIANT_CELLS)
     assert {*EXAMPLES, *CELL_SCRIPTS, *REGULATED} <= set(EVERY_SCRIPT)
 
