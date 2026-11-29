@@ -16,7 +16,15 @@ from dataclasses import dataclass
 from typing import NamedTuple
 
 from src.measures.run_calls import Call, Run, Take
-from src.measures.shell_commands import PYTHON_TOOLS, TOOLS, absolute, command_blocks, git_verb
+from src.measures.shell_commands import (
+    GIT_OPTION_VALUES,
+    PYTHON_TOOLS,
+    TOOLS,
+    Stage,
+    absolute,
+    command_blocks,
+    git_verb,
+)
 
 BRING = {"merge", "pull", "cherry-pick", "rebase", "reset", "checkout", "switch", "restore"}
 """The git verbs that can bring a ref's content into the work tree."""
@@ -75,10 +83,23 @@ def git_stages(call: Call, start: str) -> list[tuple[str, list[str], str, list[s
                 continue
             verb, args = git_verb(stage)
             where = block.directory
-            head = stage.args[:stage.args.index(verb)] if verb in stage.args else []
-            if "-C" in head[:-1]:
-                where = absolute(head[head.index("-C") + 1], where)
+            for folder in git_folders(stage):
+                where = absolute(folder, where)
             out.append((verb, args, where, stage.writes))
+    return out
+
+
+def git_folders(stage: Stage) -> list[str]:
+    """The folders a git process's `-C` options before its verb move it into, in the order git takes them, each read
+    from the one before: `git -C /tmp/wt merge` gives ["/tmp/wt"]."""
+    out, rest = [], iter(stage.args)
+    for arg in rest:
+        if arg in GIT_OPTION_VALUES:
+            value = next(rest, None)
+            if arg == "-C" and value is not None:
+                out.append(value)
+        elif not arg.startswith("-"):
+            break
     return out
 
 
