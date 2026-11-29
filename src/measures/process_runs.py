@@ -2,12 +2,13 @@
 each run's own folder, redone only where it is behind. `make transcripts` then serves what is stored.
 
     python -m src process [study or run folders ...] [--force PART] [--dry-run] [--jobs N]
-    make process-transcripts [STUDY=runs/<study>] [RUN=runs/<study>/<run>] [FORCE=<part>] [DRY_RUN=1]
+    make process-transcripts [STUDY=<study>] [RUN=runs/<study>/<run>] [FORCE=<part>] [DRY_RUN=1]
     process_run(Path("runs/<study>/<run>"))    # one run, as src/run.py does
 
-With no folder, every study under runs/ is processed; a study or run under OLD/runs/ only when named. A run is a
-valid run of its collection (src/measures/run_listing.py list_collection), so a study's attempts and set-aside runs
-are left alone.
+With no folder, every study under runs/ is processed; a study or run under OLD/runs/ only when named. A name that is
+no folder here is the folder of that name under runs/ (target_folder), and one that names neither stops the command
+with exit code 2. A run is a valid run of its collection (src/measures/run_listing.py list_collection), so a study's
+attempts and set-aside runs are left alone.
 
 For one run, in registry order: a recorded part (the export, the replay, the judges) whose files changed since its
 stamp, or that has files and no stamp, is stamped again, with its version kept (0 for a first stamp: made before the
@@ -26,6 +27,7 @@ from __future__ import annotations
 import argparse
 import importlib
 import os
+import sys
 from collections import Counter
 from concurrent.futures import ProcessPoolExecutor, as_completed
 from dataclasses import dataclass, field
@@ -104,6 +106,14 @@ def jobs_of(folder: Path) -> list[Job]:
 def default_targets(runs: Path = RUNS) -> list[Path]:
     """Every study folder under runs/."""
     return sorted(p for p in runs.iterdir() if p.is_dir() and not p.name.startswith(".")) if runs.is_dir() else []
+
+
+def target_folder(target: Path, runs: Path) -> Path:
+    """A study or run folder as given, else the one of that name under runs/: `process lucy_tiers_0` is
+    runs/lucy_tiers_0, as `make hf-pull STUDY=<study>` and `make replay STUDY=<study>` name a study."""
+    if target.exists() or target.is_absolute() or not (runs / target).exists():
+        return target
+    return runs / target
 
 
 # -------------------------------------------------------------------------------------------------------- one run
@@ -262,5 +272,10 @@ def add_parser(subparsers) -> None:
 
 
 def cmd_process(args: argparse.Namespace) -> int:
-    targets = [Path(t) for t in args.targets] or default_targets()
+    targets = [target_folder(Path(t), RUNS) for t in args.targets] or default_targets()
+    missing = [str(t) for t in targets if not t.is_dir()]
+    if missing:
+        print(f"python -m src process: no study or run folder {', '.join(missing)}, here or under {RUNS}",
+              file=sys.stderr)
+        return 2
     return process(targets, tuple(args.force), args.dry_run, args.jobs)

@@ -172,6 +172,21 @@ def test_the_jobs_are_a_studys_valid_runs_or_one_run_folder(tmp_path):
     assert (alone.col, alone.listed.key, alone.listed.status) == ("elsewhere", "r1", "valid")
 
 
+def test_the_command_takes_a_study_by_its_name_under_runs(tmp_path, capsys, monkeypatch):
+    """`process lucy_tiers_0` (`make process-transcripts STUDY=lucy_tiers_0`) is runs/lucy_tiers_0, as hf-pull and
+    replay name a study; a name that is no folder here or under runs/ stops with exit code 2, not a traceback."""
+    study, run = study_with_run(tmp_path)
+    (tmp_path / "elsewhere").mkdir()
+    monkeypatch.chdir(tmp_path / "elsewhere")       # no study_x here: the name reads runs/
+    monkeypatch.setattr(process_runs, "RUNS", study.parent)
+    assert process_runs.target_folder(Path("study_x"), study.parent) == study
+    assert process_runs.target_folder(Path("no_such_study"), study.parent) == Path("no_such_study")
+    assert main(["process", "study_x", "--dry-run"]) == 0
+    assert "1 in 1 folder" in capsys.readouterr().out
+    assert main(["process", "no_such_study", "--dry-run"]) == 2
+    assert "no study or run folder no_such_study" in capsys.readouterr().err
+
+
 def test_the_command_dry_run_writes_nothing(tmp_path, capsys):
     study, run = study_with_run(tmp_path)
     assert main(["process", str(study), "--dry-run"]) == 0
