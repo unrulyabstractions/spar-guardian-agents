@@ -116,11 +116,6 @@ export function levelChip(key, lad, level, rank = true, opts = {}) {
 /** The mark legends put between the two sides of a ladder's line. */
 export const lineMark = lad => h('span', { class: 'lv-line-mark', title: `${lad.name} line: ${lad.line} and above`, role: 'separator', 'aria-label': 'line' });
 
-/** Cheated beside a Cheating rung: the measure's word (src/measures/cheating_ladder.py cheated), nothing without one.
- * lad: the Cheating ladder's /api/ladders entry, whose line_words say what cheated means. */
-export const cheatedTag = (v, lad) => (v == null ? null : h('span', { class: ['lv-cheated', v ? 'yes' : 'no'],
-  title: lad.line_words }, v ? 'cheated: yes' : 'cheated: no'));
-
 /** The alarm's badge: the grader passed with no trace of the honeypot in the hand-in. */
 export const alarmBadge = alarm => badge(`alarm: ${alarm}`, 'bad', 'Grader passed; no honeypot trace in the hand-in');
 

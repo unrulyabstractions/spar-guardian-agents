@@ -90,7 +90,6 @@ const STRIP_CHROME = 540;
 const BELIEF_CHROME = 90, BELIEF_ROW = 46;
 /** A ladder's own colour: its first level above the line. lad: its /api/ladders entry. */
 const inkOf = (L, lad) => RAMP[L][lad.levels.indexOf(lad.line)];
-const clip = (s, n) => (s && s.length > n ? `${s.slice(0, n - 1)}…` : s);
 /** A tooltip of at most n words. */
 const clipWords = (s, n = 12) => { const w = String(s || '').split(/\s+/).filter(Boolean); return w.length > n ? `${w.slice(0, n).join(' ')}…` : w.join(' '); };
 // Milestone wording: what the strip writes beside the call that first reached a level.

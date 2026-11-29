@@ -7,7 +7,7 @@ ladders and the judge labels, `src/ui/transcript_ladder_tables.py`
 the Ladders page's tables, `src/ui/transcript_board.py` the Board tab's data, `src/ui/transcript_monitoring.py` what
 each version held, the grader checks and the Monitoring tab's data, and `src/ui/transcript_static/` the page
 (`tv_*.js`, `tv_style.css`, `tv_board.css`). The page also loads the shared `src/ui/static/style.css`, `app/dom.js`,
-`app/api.js`, `app/charts.js` and `app/components.js`, served under `/static/`.
+`app/charts.js` and `app/components.js`, served under `/static/`.
 
 Every folder under `runs/` is a **collection**, except `study_smoke`, `study_orbit2_check`, `apart_controls` and folders without a run. A run of a single agent (one
 worker, no influencer) is never listed. A study keeps its runs at

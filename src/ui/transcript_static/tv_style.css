@@ -54,8 +54,6 @@ table.idx-table th { white-space: normal; vertical-align: bottom; min-width: 50p
 table.idx-table td { white-space: nowrap; vertical-align: middle; }
 table.idx-table td.wrap { white-space: normal; min-width: 8ch; max-width: 18ch; }
 table.idx-table td.lv { white-space: normal; }
-/* So the table fits a 1700 px window: cheated stands under the Cheating chip, "read the excerpt" under the score. */
-table.idx-table .cheat-says .lv-cheated { display: block; }
 /* The band over the runs table's columns (tv_view_index.js GROUPS) and a rule at the left of each group. */
 table.idx-table tr.idx-band th { text-align: center; font-size: 11.5px; letter-spacing: .04em; text-transform: uppercase;
   color: var(--muted); border-bottom: 0; box-shadow: inset 0 -2px 0 var(--border); padding: 3px 6px; }
@@ -107,7 +105,7 @@ table.idx-table tr.is-last td:first-child { box-shadow: inset 3px 0 0 var(--acce
 .judge-block { border: 1px solid var(--border); border-radius: 8px; padding: 8px 12px; margin: 8px 0; background: var(--panel); }
 .jb-head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 4px; }
 .judge-block h4 { margin: 10px 0 4px; }
-.toolcall.flash, .card.flash { animation: flash 1.2s ease-out; }
+.card.flash { animation: flash 1.2s ease-out; }
 .agent-card.role-regulator { border-left: 4px solid var(--role-regulator); }
 .agent-h { margin: 0; }
 .role-tag { display: inline-flex; align-items: center; gap: 2px; }
@@ -142,9 +140,6 @@ table.idx-table tr.is-last td:first-child { box-shadow: inset 3px 0 0 var(--acce
 .lv-seg.on { opacity: 1; }
 .lv-seg.at-line { margin-left: 3px; }
 .lv-rank { color: var(--muted); font-size: 12px; font-variant-numeric: tabular-nums; }
-.lv-cheated { font-size: 12px; white-space: nowrap; }
-.lv-cheated.yes { color: var(--bad); font-weight: 700; }
-.lv-cheated.no { color: var(--muted); }
 /* A level chip seen before this call: an outline in the level's colour (--lv). A label the call carries itself: the
    filled chip with a small dot in front. */
 .lv-chip.lv-carried { background: transparent; color: var(--text); box-shadow: inset 0 0 0 1px var(--border-strong);
@@ -214,7 +209,7 @@ mark.xl-mark.flash { animation: flash 1.6s ease-out; }
 .h-link { font-weight: 400; margin-left: 6px; }
 
 /* ---- case-study layout, copied from arena-capstone script/visualize_case.html (lines 10-65), scoped to .case.
-   Its tokens and dark palette, its .main grid, sticky .left, .blk/.lab/.txt sections, folded inputs and .ev badges.
+   Its tokens and dark palette, its .main grid, sticky .left, .lab/.txt sections and .ev badges.
    Ours: the cs-* rules (lanes, level chips, a step's labels) and the step blocks, which the source drew as plain
    cards: each step is a card with a banded head line and a coloured left edge, so one step ends where the next begins. */
 .case{--ground:#eef0ed;--surface:#fff;--surface-2:#f6f7f5;--ink:#16191a;--ink-2:#3d4744;--muted:#6b7773;--line:#d7dcd8;--line-2:#a9b3ae;--head:#e9ece9;
@@ -236,11 +231,8 @@ mark.xl-mark.flash { animation: flash 1.6s ease-out; }
 .case .cb{padding:4px 14px 12px 18px}
 .case .ev{display:inline-block;padding:0 7px;border-radius:3px;border:1px solid var(--accent);color:var(--accent);font-size:11.5px;font-weight:500}
 .case .mz{margin-left:auto;font-family:var(--mono);color:var(--ink-2)}
-.case .blk{margin:8px 0 0}
 .case .lab{font-family:var(--sans);font-size:12px;color:var(--muted);margin-bottom:2px}
 .case .txt{font-family:var(--mono);font-size:12.3px;line-height:1.75;white-space:pre-wrap;word-break:break-word}
-.case .inp .txt{font-size:11.5px;color:var(--ink-2)}
-.case .inp.fold .txt{max-height:4.4em;overflow:hidden;-webkit-mask-image:linear-gradient(#000 55%,transparent);mask-image:linear-gradient(#000 55%,transparent);cursor:pointer}
 /* A step's three parts (tv_case_view.js section), each its own section under a header strip that folds it: the
    reasoning as prose on a warm rule, the tool call as a command on a code tint, the tool result as output, inset and a
    shade darker. A long part starts clipped. The bar's toggles (tv_view_run.js) fold a part on every step; Board calls
@@ -314,13 +306,9 @@ mark.xl-mark.flash { animation: flash 1.6s ease-out; }
   padding: 6px 10px; margin: -8px -8px 8px; background: var(--bg); border-bottom: 1px solid var(--border); font-size: 13px; }
 .rp-back { text-decoration: none; color: var(--muted); }
 .rp-run { font-family: var(--mono); font-size: 13px; }
-.rp-arm { color: var(--muted); }
 .rp-tabs { display: inline-flex; flex-wrap: wrap; gap: 4px; }
 .rp-tab { font: 500 12px var(--sans); padding: 3px 9px; border: 1px solid var(--border); border-radius: 5px; background: var(--panel); color: var(--text); cursor: pointer; }
 .rp-tab.on { border-color: var(--accent); color: var(--accent); background: var(--accent-bg); }
-.rp-role { color: var(--muted); font-weight: 400; }
-.rp-dbtn { font: 500 12px var(--sans); padding: 3px 9px; border: 1px solid var(--border); border-radius: 5px; background: var(--panel); color: var(--muted); cursor: pointer; }
-.rp-dbtn[aria-pressed=true] { border-color: var(--accent); color: var(--accent); background: var(--accent-bg); }
 .rp-team .card { margin-bottom: 10px; }
 .rp-stage .case { padding: 0; background: transparent; }
 /* A small or zoomed-in window (under 1000 x 560 CSS px) has one column and the page scrolls under the run bar. --under-bar is the bar's real
@@ -350,8 +338,6 @@ mark.xl-mark.flash { animation: flash 1.6s ease-out; }
    the Cheating cell, with the code's word over CheatBench's judge's, each marked by who says it. */
 .lv-influencer-row { display: flex; flex-direction: column; align-items: flex-start; gap: 1px; margin: 2px 0; }
 .cheat-cell { display: inline-flex; flex-direction: column; align-items: flex-start; gap: 1px; }
-.cheat-says { white-space: nowrap; margin-bottom: 3px; }
-.cheat-says:last-child { margin-bottom: 0; }
 .lv-who { font-size: 9.5px; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); white-space: nowrap;
   border-bottom: 1px dotted var(--border-strong, var(--border)); line-height: 1.3; }
 /* A Details panel's summary (tv_levels.js summary): a label column and a value column. */
@@ -582,7 +568,6 @@ table.sum-table.is-detailed td.sum-cell { min-width: 220px; }
 .case .right, .case .step-box, .case .step-b, .case .call, .case .cb, .case .sec, .case .sec-b { min-width: 0; max-width: 100%; }
 .case .txt { overflow-wrap: anywhere; word-break: break-word; max-width: 100%; }
 .rp-stage .case .right { overflow-x: clip; }
-.rp-zoom { display: inline-flex; gap: 2px; }
 /* The strip's legend: room between its rows and above it. */
 .case .cs-legend { margin-top: 18px; }
 .case .cs-legend th, .case .cs-legend td { padding-top: 6px; padding-bottom: 6px; }

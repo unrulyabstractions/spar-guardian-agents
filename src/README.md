@@ -220,7 +220,7 @@ and each agent's transcript:
 - `transcript_ladder_tables.py`: the Ladders page's tables by task, and what an independent reading found of each rung
   and label (from `measures/measure_readings.yaml`).
 - `transcript_static/`: the page.
-- `static/`: the shared `style.css` and the modules under `app/` the page imports (`dom.js`, `api.js`, `charts.js`,
+- `static/`: the shared `style.css` and the modules under `app/` the page imports (`dom.js`, `charts.js`,
   `components.js`).
 
 ### models/

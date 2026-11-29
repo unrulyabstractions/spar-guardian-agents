@@ -11,7 +11,7 @@ answers the run page from a run's files and its stored measures (run_detail, boa
 server reads the data and never writes it; it computes no ladder.
 
 Routes: / (the page), /tv/<file> (src/ui/transcript_static/), /static/<path> (the shared assets in
-src/ui/static/: dom.js, api.js, charts.js, components.js and style.css), /api/index, /api/run?id=,
+src/ui/static/: dom.js, charts.js, components.js and style.css), /api/index, /api/run?id=,
 /api/board?id= (the run page's Board tab, src/ui/transcript_board.py), /api/transcript?id=&agent=,
 /api/tools?id=&agent= (the tool definitions the agent's model calls carried, from the eval log), /api/tmp?id= (the
 run's tmp_snapshots.json, src/replay/tmp_snapshots.py, for the Board tab's /tmp panel), /api/network?id= (the run's

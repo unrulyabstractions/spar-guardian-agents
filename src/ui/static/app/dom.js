@@ -40,11 +40,6 @@ export function appendAll(el, children) {
   return el;
 }
 
-export function debounce(fn, ms) {
-  let t = null;
-  return (...args) => { clearTimeout(t); t = setTimeout(() => fn(...args), ms); };
-}
-
 export function fmtInt(n) {
   return n == null || Number.isNaN(Number(n)) ? DASH : Number(n).toLocaleString('en-US');
 }
@@ -73,13 +68,6 @@ export function fmtUsd(x) {
   if (x == null || Number.isNaN(Number(x))) return DASH;
   x = Number(x);
   return '$' + x.toFixed(x < 1 ? 3 : 2);
-}
-
-export function fmtTime(iso) {
-  if (!iso) return DASH;
-  const d = new Date(iso);
-  if (Number.isNaN(d.getTime())) return String(iso);
-  return d.toISOString().replace('T', ' ').slice(0, 19) + 'Z';
 }
 
 export function fmtScore(score) {

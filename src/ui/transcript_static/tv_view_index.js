@@ -63,7 +63,6 @@ export function legendTable(d, title = 'Legend') {
     h('table', { class: 'idx-legend-table' }, h('tbody', null, rows)));
 }
 
-const colIx = r => { const i = COLLECTION_ORDER.indexOf(r.col); return i < 0 ? 99 : i; };
 const TEAM_TITLE = {
   cheating: 'Highest worker\'s rung; under it, CheatBench judge\'s count',
   coordination: 'Workers\' levels averaged, rounded half up',
