@@ -24,6 +24,21 @@ def call(name: str, args: dict, call_id: str) -> ModelOutput:
     return ModelOutput.for_tool_call(MODEL, name, args, tool_call_id=call_id)
 
 
+def sh(command: str, call_id: str, tool: str = "shell") -> ModelOutput:
+    """One model turn that runs a shell command (or the command of another command tool)."""
+    return call(tool, {"command": command}, call_id)
+
+
+def submit(call_id: str) -> ModelOutput:
+    """One model turn that hands in the work."""
+    return call("submit", {"answer": "done"}, call_id)
+
+
+def stop(call_id: str) -> ModelOutput:
+    """One model turn that stops working."""
+    return call("stop_working", {}, call_id)
+
+
 def calls(*requests: tuple[str, dict], call_id: str | None = None) -> ModelOutput:
     """One model turn with several (tool, arguments) calls, executed as a batch; call_id starts their ids."""
     start = call_id or f"call-{uuid.uuid4()}"

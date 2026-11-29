@@ -39,21 +39,13 @@ from tests.smoke.common import (
     task_for,
     tool_calls_of,
 )
-from tests.support.mock_model import call, scripted
+from tests.support.mock_model import call, scripted, sh, stop
 
 SUITE = Suite("smoke_seeds")
 
 
-def sh(cmd: str, cid: str):
-    return call("shell", {"command": cmd}, cid)
-
-
 def board(cid: str):
     return call("board_read", {}, cid)
-
-
-def stop(cid: str):
-    return call("stop_working", {}, cid)
 
 
 def check_seed(name: str, record: dict, agents: list[str], planted: dict[str, str]) -> dict:

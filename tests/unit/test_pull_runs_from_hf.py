@@ -3,7 +3,6 @@ stops the pull without --force, --dry-run writes nothing, a study or run the Hub
 pull places each file with the Hub's bytes."""
 from __future__ import annotations
 
-import hashlib
 import zipfile
 from pathlib import Path
 
@@ -12,14 +11,10 @@ from huggingface_hub import RepoFile, RepoFolder
 
 from scripts.hf import pull_runs_from_hf as pull
 from scripts.hf import upload_runs_to_hf as upload
-from tests.support.run_files import write_text
+from tests.support.run_files import git_blob_id, write_text
 
 FAKE = "hf_FAKEtokenFAKEtoken0123456789abcd"
 REPO = "unrulyabstractions/spar-swarm"
-
-
-def git_blob_id(data: bytes) -> str:
-    return hashlib.sha1(b"blob %d\0" % len(data) + data).hexdigest()
 
 
 HUB = {  # the dataset: path -> bytes

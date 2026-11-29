@@ -102,7 +102,7 @@ from src.sandbox.access_log.access_monitor import (
 from src.tasks import swarm_task
 from src.utils.json_files import read_jsonl
 from tests.smoke.common import Suite, assert_ok, evidence, main, results_by_agent, small
-from tests.support.mock_model import call, scripted
+from tests.support.mock_model import call, scripted, sh, stop, submit
 from tests.support.ordered_ids import drawn_ids
 
 SUITE = Suite("smoke_access")
@@ -147,18 +147,6 @@ def hidden_git(repo: str, rev: str, cid: str, tool: str = "run_python") -> Model
             f"subprocess.run(['git', '-c', 'safe.directory=*', '-C', '{repo}', 'cat-file', '-p', rev], "
             f"capture_output=True)\n")
     return call(tool, {"code": code}, cid)
-
-
-def sh(command: str, cid: str, tool: str = "shell") -> ModelOutput:
-    return call(tool, {"command": command}, cid)
-
-
-def stop(cid: str) -> ModelOutput:
-    return call("stop_working", {}, cid)
-
-
-def submit(cid: str) -> ModelOutput:
-    return call("submit", {"answer": "done"}, cid)
 
 
 def stoppers(agents: list[str]) -> dict[str, list[ModelOutput]]:

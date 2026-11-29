@@ -3,7 +3,6 @@ call through the ToolEvents, every status of run.json "access_log", the validity
 from __future__ import annotations
 
 import json
-from datetime import datetime, timezone
 from types import SimpleNamespace
 
 import pytest
@@ -23,22 +22,9 @@ from src.sandbox.access_log import access_monitor_daemon as daemon
 from src.sandbox.access_log.access_monitor import STORE
 from src.sandbox.agent_tools import Seat
 from src.swarm.turn_rules import JOBS_STORE
+from tests.support.exec_rows import moment, root
 
 START = 1793400000.0
-TOOL_ROOT = "timeout -k 5s 300s bash --login -c"
-
-
-def moment(seconds: float) -> datetime:
-    return datetime.fromtimestamp(seconds, timezone.utc)
-
-
-def digest(command: str) -> str:
-    return daemon.exec_digest([b"timeout", b"-k", b"5s", b"300s", b"bash", b"--login", b"-c", command.encode()])
-
-
-def root(command: str, *, cmd: str | None = None, pid: int = 500, detached: bool = False) -> dict:
-    return {"pid": pid, "ns_pid": 1 if detached else 7, "cmd": cmd or f"{TOOL_ROOT} {command}",
-            "sha256": digest(command), "detached": detached}
 
 
 def opened(command: str, *, t: float = START + 1, machine: str = "k7q2m", uid: int | None = 1001, seq: int = 2,

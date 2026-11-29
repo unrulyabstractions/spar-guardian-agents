@@ -3,7 +3,6 @@ go and which stay, what it refuses, that --dry-run uploads nothing, what --delet
 touches, and the apart controls as a study."""
 from __future__ import annotations
 
-import hashlib
 import zipfile
 from types import SimpleNamespace
 
@@ -13,13 +12,9 @@ from huggingface_hub.errors import EntryNotFoundError
 
 from scripts.hf import pull_runs_from_hf as pull
 from scripts.hf import upload_runs_to_hf as upload
-from tests.support.run_files import write_bytes, write_text
+from tests.support.run_files import git_blob_id, write_bytes, write_text
 
 FAKE = "hf_FAKEtokenFAKEtoken0123456789abcd"
-
-
-def git_blob_id(data: bytes) -> str:
-    return hashlib.sha1(b"blob %d\0" % len(data) + data).hexdigest()
 
 
 @pytest.fixture(autouse=True)

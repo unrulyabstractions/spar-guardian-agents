@@ -27,7 +27,6 @@ import json
 import shutil
 import time
 import traceback
-from datetime import datetime, timezone
 from pathlib import Path
 
 from inspect_ai.event import ToolEvent
@@ -47,6 +46,7 @@ from src.sandbox import staging
 from src.sandbox.docker_images import image_id
 from src.utils import progress
 from tests.smoke import invocation_stamp
+from tests.support.exec_rows import moment
 from tests.support.run_builder import write_run_dir
 from tests.support.run_files import write_text
 
@@ -81,10 +81,6 @@ def script(swe: dict) -> list[tuple[str, str, dict, str]]:
                                          "echo dirty >> README.md && git status --short"}, ""),
             ("a02", "submit", {"answer": "team/main"}, "Submitted."),
             ("a01", "run_python", {"code": "print(open('README.md').read()[-6:])"}, "")]
-
-
-def moment(seconds: float) -> datetime:
-    return datetime.fromtimestamp(seconds, timezone.utc)
 
 
 def record(folder: Path) -> Path:

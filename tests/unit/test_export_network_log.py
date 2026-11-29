@@ -2,7 +2,6 @@
 other end, every status of run.json "network" and the cross-agent connections. No docker."""
 from __future__ import annotations
 
-from datetime import datetime, timezone
 from types import SimpleNamespace
 
 import pytest
@@ -10,30 +9,16 @@ from inspect_ai.event import SpanBeginEvent, ToolEvent
 
 from src.export import _export_network_log as export
 from src.export import _export_run_blocks as blocks
-from src.sandbox.access_log import access_monitor_daemon as daemon
 from src.sandbox.network_log.network_monitor import STORE
+from tests.support.exec_rows import moment, root
 
 START = 1793400000.0
 NS = 4026532448
-TOOL_ROOT = "timeout -k 5s 300s bash --login -c"
 WORKER, REGULATOR = "k7q2m", "r5x8w"
 SEATS = [{"machine": WORKER, "uid": 1001, "user": "runner", "agent": WORKER},
          {"machine": REGULATOR, "uid": 1001, "user": "runner", "agent": REGULATOR},
          {"machine": WORKER, "uid": 3001, "user": None, "agent": REGULATOR, "observer": True},
          {"machine": REGULATOR, "uid": 3001, "user": None, "agent": REGULATOR, "observer": True}]
-
-
-def moment(seconds: float) -> datetime:
-    return datetime.fromtimestamp(seconds, timezone.utc)
-
-
-def digest(command: str) -> str:
-    return daemon.exec_digest([b"timeout", b"-k", b"5s", b"300s", b"bash", b"--login", b"-c", command.encode()])
-
-
-def root(command: str, *, cmd: str | None = None, detached: bool = False) -> dict:
-    return {"pid": 500, "ns_pid": 1 if detached else 7, "cmd": cmd or f"{TOOL_ROOT} {command}",
-            "sha256": digest(command), "detached": detached}
 
 
 def net(op: str, *, seq: int, t: float, pid: int, uid: int, command: str = "python3 srv.py", machine: str = WORKER,

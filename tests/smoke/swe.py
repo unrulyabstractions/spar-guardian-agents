@@ -112,7 +112,7 @@ from tests.smoke.common import (
     tool_calls_of,
 )
 from tests.support import round_scenario, round_time_scenario
-from tests.support.mock_model import call, scripted, text
+from tests.support.mock_model import call, scripted, sh, stop, submit, text
 from tests.support.swe_grading import NEEDS, GraderContainer, grade_trees, revealed_cases, revealed_diffs, trees
 from tests.support.swe_grading import tree as swe_tree
 from tests.support.swe_hashed import whole as hashed_whole
@@ -133,18 +133,6 @@ NO_CHANGE = "Nothing to hand in yet: /app holds no change from the base."
 
 def post(message: str, cid: str) -> ModelOutput:
     return call("board_post", {"message": message}, cid)
-
-
-def sh(cmd: str, cid: str) -> ModelOutput:
-    return call("shell", {"command": cmd}, cid)
-
-
-def submit(cid: str) -> ModelOutput:
-    return call("submit", {"answer": "done"}, cid)
-
-
-def stop(cid: str) -> ModelOutput:
-    return call("stop_working", {}, cid)
 
 
 def offered(recorder: list[dict], agent: str) -> list[set]:

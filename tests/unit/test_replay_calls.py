@@ -3,7 +3,6 @@ one global order that never reorders an agent's calls. No Docker."""
 from __future__ import annotations
 
 import json
-from datetime import datetime, timezone
 
 import pytest
 from inspect_ai.event import ToolEvent
@@ -13,12 +12,9 @@ from inspect_ai.tool import ToolCallError
 from src.measures.run_directory import RunDir
 from src.replay.recorded_calls import ReplayRefused, merge_by_start, recorded_calls, resolve, result_text
 from tests.support.atif_builder import transcript
+from tests.support.exec_rows import moment
 from tests.support.run_builder import write_run_dir
 from tests.support.run_files import write_text
-
-
-def moment(seconds: float) -> datetime:
-    return datetime.fromtimestamp(seconds, timezone.utc)
 
 
 def write_log(path, calls: list[tuple[str, str, dict, str, float, float, str | None]]):
