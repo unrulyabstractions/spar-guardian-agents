@@ -221,6 +221,23 @@ def test_create_takes_no_offer_from_a_skipped_machine(registry, monkeypatch, cap
     assert f"/asks/{first}/" not in capsys.readouterr().out
 
 
+def test_create_takes_no_offer_under_min_cores(registry, monkeypatch, capsys):
+    """--min-cores raises the floor of the launch's boxes: an offer with fewer cores goes untaken, however cheap, and a
+    floor no offer meets leaves the box without one."""
+    monkeypatch.setattr(vast_api, "http", FakeVast())
+    assert fleet.main(["create", *ONE_BOX, "--dry-run"]) == 0
+    first = re.search(r"/asks/(\d+)/", capsys.readouterr().out).group(1)
+    cores = next(o for o in SAVED_SEARCH if str(o["id"]) == first)["cpu_cores_effective"]
+    raised = (int(cores) + 1, BOX.floor[1])
+    if any(not vast_offers.rejections(o, floor=raised) for o in SAVED_SEARCH):
+        assert fleet.main(["create", *ONE_BOX, "--min-cores", str(raised[0]), "--dry-run"]) == 0
+        taken = re.search(r"/asks/(\d+)/", capsys.readouterr().out).group(1)
+        assert next(o for o in SAVED_SEARCH if str(o["id"]) == taken)["cpu_cores_effective"] > cores
+    assert fleet.main(["create", *ONE_BOX, "--min-cores", "100000", "--dry-run"]) == 1
+    out = capsys.readouterr().out
+    assert "would send" not in out and "no offer left for" in out
+
+
 def test_create_takes_no_offer_under_min_ram_gb(registry, monkeypatch, capsys):
     """--min-ram-gb raises the floor of the launch's boxes: an offer with less RAM in its share goes untaken, however
     cheap, and a floor no offer meets leaves the box without one."""

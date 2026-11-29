@@ -36,6 +36,8 @@ run there. Groups go to the boxes heaviest first, each to the box with the fewes
 `--max-agents`, else the smaller of 1.4 per core (the Mac's figure; no box has measured it) and 60% of its memory over
 the plan's `limits.needs.<task>.memory_gb` per agent.
 
+`--min-cores <N>` and `--min-ram-gb <G>` (create) raise the floor of a launch's boxes for runs that need more than their task's floor: five teams of 16 at once want about a core per agent, and one long Luna team of 16 held 80 GB.
+
 `--seeds <k> ...` (plan and create) gives the boxes of a launch only those seeds of their targets: their runs, caps and
 names are those seeds' alone (`study-s1s2-1` for seeds 1 and 2). One target's seeds go to several boxes by one launch
 per set of seeds:

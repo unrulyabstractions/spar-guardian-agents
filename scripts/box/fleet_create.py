@@ -222,8 +222,9 @@ def cmd_create(args: argparse.Namespace) -> int:
     try:
         assignment = fleet_plan.assign(args.plan, args.gates, args.boxes, args.max_agents, pin["commit"], args.seeds)
         boxes = chosen_boxes(assignment, args.only)
-        if args.min_ram_gb:    # a run whose recorder outgrows the task's floor: one Luna team of 16 held 80 GB
-            boxes = [replace(box, floor=(box.floor[0], max(box.floor[1], args.min_ram_gb))) for box in boxes]
+        if args.min_cores or args.min_ram_gb:    # five teams of 16 at once want a core per agent; one Luna team of
+            boxes = [replace(box, floor=(max(box.floor[0], args.min_cores), max(box.floor[1], args.min_ram_gb)))
+                     for box in boxes]                 # 16 held 80 GB: runs that outgrow their task's floor
     except (OSError, ValueError) as error:
         print(f"refused: {error}")
         return 2
