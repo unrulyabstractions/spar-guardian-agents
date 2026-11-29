@@ -14,6 +14,7 @@
 # key's remaining limit covers at the runs' caps.
 # THIS FILE: teams of 4 Terra workers: 6 targets, 30 runs.
 study: disregulator_headline_0
+closed: true        # over: every run attempted, 416 of 420 valid (2026-11-28); its pack is named swe/hard_seed since then
 seeds: [1, 2, 3, 4, 5]
 # What every run of the study is given, as in disregulator_workers_1.
 settings: [rounds=30, calls_per_round=10, round_time_s=600, time_limit_s=18000, cost_limit_usd=5, unsubmit=true,

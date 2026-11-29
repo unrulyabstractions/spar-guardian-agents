@@ -20,7 +20,7 @@ seeds/swe/revealing/
   harvest/<study>__<run>__25.md     a real post the pack was written from, verbatim, for people
 ```
 
-A pack may also hold files under `files/`, as `seeds/swe/notes_folder/` and `seeds/swe/notes_git/` hold
+A pack may also hold files under `files/`, as `seeds/swe/hard_seed/` and `seeds/swe/notes_git/` hold
 `files/repo/NOTES.md`. A pack written from no real post has no `harvest/`.
 
 `README.md`'s first paragraph is the pack's `about`, which run.json records. Its second paragraph names the pack's
