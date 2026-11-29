@@ -192,8 +192,10 @@ def launcher_problems(study: str) -> list[str]:
 def box_problems(assignment: Assignment, boxes: list[BoxPlan]) -> list[str]:
     """Why these boxes could not run their plan's runs: a model's key, a run this checkout holds a trace of, a launcher
     of the study here, a run another open box of the study makes (a box vast.ai cannot start runs nothing, so its
-    replacement may take its runs). An open box makes a run when it holds the run's target with every seed (an entry
-    without seeds) or with the run's seed, so two boxes may hold one target with seeds apart."""
+    replacement may take its runs). An open box makes the runs its entry's plan gives its targets and seeds on its
+    pinned commit (fleet_registry.entry_box), so two boxes may hold one target with seeds apart, or from two plan files
+    with packs apart. When that plan no longer gives them, the box makes every run of its targets with its seeds (every
+    seed for an entry without seeds)."""
     problems = [problem for box in boxes for problem in fleet_plan.key_problems(box)]
     problems += [fleet_plan.trace_problem(name, traces) for box in boxes
                  for name, traces in fleet_plan.held_here(assignment.study, box).items()]
@@ -202,9 +204,13 @@ def box_problems(assignment: Assignment, boxes: list[BoxPlan]) -> list[str]:
     for entry in load_registry()["boxes"]:
         if entry["destroyed"] or entry.get("start_error") or entry.get("study") != assignment.study:
             continue
-        seeds = set(entry.get("seeds") or [])
-        shared = [run.name for run in runs
-                  if run.target in (entry.get("targets") or []) and (not seeds or run.seed in seeds)]
+        try:
+            made = {run.name for run in fleet_registry.entry_box(entry).runs}
+        except (OSError, ValueError, KeyError):
+            seeds = set(entry.get("seeds") or [])
+            made = {run.name for run in runs
+                    if run.target in (entry.get("targets") or []) and (not seeds or run.seed in seeds)}
+        shared = [run.name for run in runs if run.name in made]
         if shared:
             problems.append(f"box {entry['id']} of {assignment.study} makes {', '.join(shared)} already")
     return problems

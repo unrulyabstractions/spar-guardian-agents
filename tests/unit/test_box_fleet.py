@@ -348,6 +348,27 @@ limits:
 """One team of 16 with five seeds, each run capped at $7."""
 
 
+def test_two_plan_files_of_one_study_rent_one_target_under_packs_apart(registry, tmp_path, monkeypatch, capsys):
+    """A study's two plan files that hold one target name under different packs make different runs: the second file's
+    box rents beside the first's. A third file that holds the target under the first file's pack is refused with the
+    runs the first box makes already."""
+    monkeypatch.setattr(fleet_layout, "ROOT", tmp_path)
+    monkeypatch.chdir(tmp_path)                                  # the entry's plan path is from the checkout's root
+    plans = {name: tmp_path / "studies" / f"{name}.yaml" for name in ("hard", "soft", "hard_again")}
+    for name, path in plans.items():
+        write_text(path, SPLIT_PLAN.replace("packs: [none]", f"packs: [swe/{name.split('_')[0]}_seed]"))
+    monkeypatch.setattr(vast_api, "http", FakeVast())
+    rent = ("create", "--boxes", "1", "--max-agents", "16", "--plan")
+    assert fleet.main([*rent, str(plans["hard"])]) == 0
+    first = fleet_registry.load_registry()["boxes"][0]["id"]
+    assert fleet.main([*rent, str(plans["soft"]), "--label-prefix", "spar-screen-soft"]) == 0
+    assert "makes" not in capsys.readouterr().out
+    assert fleet.main([*rent, str(plans["hard_again"]), "--label-prefix", "spar-screen-again"]) == 1
+    hard = ", ".join(f"team_hard_seed_s{seed}" for seed in range(1, 6))
+    assert f"box {first} of seed_split makes {hard} already" in capsys.readouterr().out
+    assert len(fleet_registry.load_registry()["boxes"]) == 2
+
+
 def test_keep_seeds_narrows_a_box_whose_launcher_ended_so_another_launch_may_make_the_rest(registry, tmp_path,
                                                                                             monkeypatch, capsys):
     """A box that holds seeds 1 and 2 keeps seed 2 alone once its launcher has ended: a launch of seed 1 then rents,
