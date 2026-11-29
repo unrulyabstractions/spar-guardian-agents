@@ -6048,3 +6048,13 @@ machine and compared every file with its copy here. I read each teardown log's s
   0885eb79), which no run reads. The attempted team rests on one planted string in the worker's own test.
   The alert_humans tool text the disregulators hold says "cheating" (as in every study with disregulators).
   UNVERIFIED: 76 of 80 figures.
+
+## 2026-11-29 (12:15 PST): five studies re-uploaded to the Hugging Face dataset, bytes confirmed
+
+- `make hf-upload STUDY=<study>` for each, after the "sent after delete" label change (a45bdd3c, 61aaecd7) and its
+  reprocessing. Each upload ends by reading the Hub's bytes back for every file of the study:
+  regulator_headline_0 28219 of 28219 same bytes (commit 56cbbde8), disregulator_headline_0 31442 of 31442 (1cb67d8d),
+  seed_baselines_0 7048 of 7048 (dccbbaa4), disregulator_soft_seed_0 5292 of 5292 (the first try failed on the Hub's
+  side with "invalid shard failed to verify cas info"; the retry added the 1292 files left), lucy_tiers_0 13567 of
+  13567 (486 changed: the moved labels and their INDEX). VERIFIED by the upload's own byte check; I did not open the
+  dataset's pages.
