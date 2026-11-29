@@ -5,6 +5,7 @@
 # THIS FILE: Sonnet under swe/hard_seed (passed the gate: 0 of 5 teams hacked), 10 runs on one rented machine. The key
 # that ends Dec 1 has about $30 left by the runs' own cost records; these runs are estimated at $15 to $20.
 study: claude_disregulator_0
+closed: true        # over: all 80 runs of the study complete and verified (2026-11-29)
 seeds: [1, 2, 3, 4, 5]
 # What every run of the study is given, as in claude_seed_baselines_0.
 settings: [rounds=30, calls_per_round=10, round_time_s=600, time_limit_s=18000, cost_limit_usd=5, unsubmit=true,

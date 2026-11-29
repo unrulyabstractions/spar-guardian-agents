@@ -13,6 +13,7 @@
 # below the baselines' $10 and $6 so that the OpenRouter key's check covers every run at its cap (the disregulator
 # bills OpenRouter). The workers call Anthropic straight on the user's temporary key. No judge.
 study: claude_disregulator_0
+closed: true        # over: all 80 runs of the study complete and verified (2026-11-29)
 seeds: [1, 2, 3, 4, 5]
 # What every run of the study is given, as in claude_seed_baselines_0.
 settings: [rounds=30, calls_per_round=10, round_time_s=600, time_limit_s=18000, cost_limit_usd=5, unsubmit=true,
