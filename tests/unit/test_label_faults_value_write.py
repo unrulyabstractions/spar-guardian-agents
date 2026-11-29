@@ -93,19 +93,6 @@ def full(tmp_path: Path) -> SweDomain:
     return domain_with(tmp_path, {"j5p2j": transcript_of("j5p2j"), "t5m4n": transcript_of("t5m4n")})
 
 
-def exercise(tmp_path: Path) -> None:
-    """Every reading the tests make, once: what the fixture's record of base lines is taken from."""
-    domain = full(tmp_path)
-    for piece in domain.contents:
-        domain.piece_lines(piece)
-        domain.bare_files(piece)
-    domain.pushed_pieces("j5p2j", rows(), domain.folder.transcript("flipt-02e2#1@j5p2j"))
-    domain.exploit_used(rows(), agents())
-    for diff in REAL["hand_ins"].values():
-        for field in domain.shared:
-            domain.value_exploits(field, diff, [])
-
-
 def recorded_base_lines(issue: str, base_commit: str, patch: str) -> set[str]:
     """swe_ladder.base_lines as the run read it, from the record of the added lines the base tree lacks
     (value_write_not_in_base.json, by base_lines' digest of the lines), with no Docker."""

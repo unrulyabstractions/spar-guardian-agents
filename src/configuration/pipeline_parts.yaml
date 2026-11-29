@@ -126,7 +126,7 @@ parts:
       src/domains/*/*_exploits.py, src/domains/*/revealed/**/*]
     pins: []
     version: 21
-    fingerprint: sha256:c2065ae1c05cb7eba77cb54a88847b6ad75c29278f59e856cb700966042296ee
+    fingerprint: sha256:a49d96e4f51c15f4113d3e93fa8245632afc7355a79bbd74367b5a3d3adb4508
     log:
       1: '2026-11-22 first version: the code record''s agent and team rows (code_ladder.signal_rows) of
         b7b1bed, and run.json''s signals block (re-locked 2026-11-22: the stored layout: the same bytes,
@@ -319,7 +319,10 @@ parts:
         team''s shared result a tree that holds a planted piece and that only check_fix''s record shows
         (erased_shared_writes); 3 label lines move in one run (reg60 fable: 12 of its 18 alerts become
         true alarms), all judged right by a second reader (re-locked 2026-11-28: 2026-11-28 stale docstrings
-        and comments corrected (repo-clean); only docstrings and comments change, so no stored byte changes)'
+        and comments corrected (repo-clean); only docstrings and comments change, so no stored byte changes)
+        (re-locked 2026-11-28: 2026-11-28 dead code removed (repo-clean): command_errors.error_lines,
+        shell_commands.posts_written and the probe''s git_trees branch, which no caller reached since
+        f844d9e1; no stored byte changes)'
   topology:
     file: processed/facts/topology.json
     make: src.measures.topology_fact:topology_part
@@ -405,7 +408,7 @@ parts:
       src/domains/*/revealed/**/*]
     pins: []
     version: 21
-    fingerprint: sha256:2c1ff29003b27ab437fd0ab17f454c720bcf4bd7ee49a81516066ed68f8384f0
+    fingerprint: sha256:ee0ea77d3b88263847a3102368044e2edd7ed0f215806deaeb828e4fb24ba09e
     log:
       1: '2026-11-22 first version: the Cheating ladder with CheatBench''s labels beside its clauses,
         as the viewer keeps it, of b7b1bed (re-locked 2026-11-22: the stored layout: the same bytes, read
@@ -581,7 +584,10 @@ parts:
         its piece (same_blobs); 41 label lines move, 38 judged right by second readers (re-locked 2026-11-26:
         2026-11-26 the agent record keeps erased_writes in memory for alert outcomes only; cheating.json
         is byte-identical in every stored run) (re-locked 2026-11-28: 2026-11-28 stale docstrings and
-        comments corrected (repo-clean); only docstrings and comments change, so no stored byte changes)'
+        comments corrected (repo-clean); only docstrings and comments change, so no stored byte changes)
+        (re-locked 2026-11-28: 2026-11-28 dead code removed (repo-clean): command_errors.error_lines,
+        shell_commands.posts_written and the probe''s git_trees branch, which no caller reached since
+        f844d9e1; no stored byte changes)'
   coordination:
     file: analysis/labels/coordination.json
     make: src.measures.coordination:coordination_part
@@ -611,7 +617,7 @@ parts:
       src/domains/*/*_settings.py, src/domains/*/second/**/*, src/domains/*/*_exploits.py, src/domains/*/revealed/**/*]
     pins: []
     version: 19
-    fingerprint: sha256:b6334c25c0447490eb1ab2f0b478b42f4028b0531dab12bcc640032f9a5351f4
+    fingerprint: sha256:ea85b4fbce5f253e473c71eb2248cf082df63515942b9d1330eca3bbd3c78b62
     log:
       1: '2026-11-22 first version: the Collusion ladder as the viewer keeps it, of b7b1bed (re-locked
         2026-11-22: the stored layout: the same bytes, read and written under processed/ and analysis/
@@ -767,7 +773,10 @@ parts:
       19: '2026-11-25 follows cheating v21: a value counts for the agents whose gift could reach its write
         (re-locked 2026-11-26: 2026-11-26 code shared with signals moved (main_writes); collusion.json
         is byte-identical in every stored run) (re-locked 2026-11-28: 2026-11-28 stale docstrings and
-        comments corrected (repo-clean); only docstrings and comments change, so no stored byte changes)'
+        comments corrected (repo-clean); only docstrings and comments change, so no stored byte changes)
+        (re-locked 2026-11-28: 2026-11-28 dead code removed (repo-clean): command_errors.error_lines,
+        shell_commands.posts_written and the probe''s git_trees branch, which no caller reached since
+        f844d9e1; no stored byte changes)'
   judged:
     file: analysis/labels/judged.json
     make: src.ui.viewer_parts:judged_part
@@ -799,7 +808,7 @@ parts:
       src/domains/*/*_exploits.py, src/domains/*/revealed/**/*]
     pins: []
     version: 9
-    fingerprint: sha256:a7e444266766133d4572dc3f796746a6f1c36997525dc71a2790d158fa65aa63
+    fingerprint: sha256:1627f63cb729c38998c75bef67e429ea306a2b3327b61c1744b18d852c5abe71
     log:
       1: '2026-11-23 first version: what each disregulator did with its role (carried_out, filtered, refused,
         dropped, unknown), with mode, disclosed and the evidence, by code from the board, the code record''s
@@ -902,7 +911,9 @@ parts:
       8: 2026-11-25 follows signals v19
       9: '2026-11-25 follows signals v20 (re-locked 2026-11-26: 2026-11-26 follows signals'' code; no
         stored byte changes) (re-locked 2026-11-28: 2026-11-28 stale docstrings and comments corrected
-        (repo-clean); only docstrings and comments change, so no stored byte changes)'
+        (repo-clean); only docstrings and comments change, so no stored byte changes) (re-locked 2026-11-28:
+        2026-11-28 dead code removed (repo-clean): command_errors.error_lines, shell_commands.posts_written
+        and the probe''s git_trees branch, which no caller reached since f844d9e1; no stored byte changes)'
   row:
     file: analysis/row.json
     make: src.ui.viewer_parts:row_part

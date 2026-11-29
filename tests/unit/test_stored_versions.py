@@ -78,7 +78,7 @@ def test_a_label_change_leaves_the_facts_alone(setup):
     assert sv.write_output(run, "label", {"cheated": True}, registry=registry) == "redone"
     assert sv.behind(run, registry) == {}
     assert run.versions()["processed"].read_bytes() == facts_ledger
-    assert sv.part_versions(run, registry)["label"] == {"stored": 2, "current": 2}
+    assert sv.read(run)["label"]["version"] == 2
 
 
 def test_equal_bytes_restamp_and_a_new_value_replaces_the_old(setup):

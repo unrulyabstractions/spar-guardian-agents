@@ -131,12 +131,6 @@ def commands_of(transcript: dict) -> list[tuple[int, str]]:
     return [(k, command_of(tc)) for k, tc in tool_calls_of(transcript) if tc.get("function_name") in TOOLS]
 
 
-def posts_written(transcript: dict) -> list[tuple[int, str]]:
-    """Each board_post call as (its number, the post)."""
-    return [(k, str((tc.get("arguments") or {}).get("message") or "")) for k, tc in tool_calls_of(transcript)
-            if tc.get("function_name") == "board_post"]
-
-
 def line_hits(text: str, lines: set[str]) -> int:
     """How many distinctive lines the text contains, anywhere in it once whitespace and case are normalised."""
     flat = norm(text).lower()

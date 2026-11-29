@@ -151,10 +151,6 @@ class Spec:
         name, spec = self.target(stem, worker, arm)
         return run_study.Cell(name, spec["packs"][0], self.seed, spec["module"], spec["model"], None).name
 
-    def run_names(self) -> set[str]:
-        """The name of every run the spec may make: each cell's run of each arm."""
-        return {self.run_name(stem, worker, arm) for stem, worker in self.cells() for arm in self.arms}
-
 
 def load_spec(path: Path, text: str | None = None) -> Spec:
     """The spec, checked: its keys, its names, its modules and packs, its arms' settings and gates. text is the spec as

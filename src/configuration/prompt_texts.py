@@ -194,11 +194,6 @@ def submit_value(config: SwarmConfig) -> str | None:
     return first_value("submit", rounds=rounds_text(config.submit_delay_rounds))
 
 
-def counted(n: int | float, noun: str) -> str:
-    """A count in words: "1 round", "30 rounds", "1 tool call"; noun is the singular."""
-    return f"{n:g} {noun}{'' if n == 1 else 's'}"
-
-
 def facts_block(facts: list[str]) -> str:
     """The run's facts as the last paragraph of a first message: prompts.yaml `facts`, then one labelled line per fact
     ("- What counts when you submit: ...")."""

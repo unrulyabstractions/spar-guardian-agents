@@ -474,7 +474,11 @@ def narrowed(candidates: list[int], line: str, all_steps: list[Step]) -> list[in
 
 
 def error_entries(result: str, all_steps: list[Step]) -> list[tuple[int, str, set[int]]]:
-    """error_lines with each line's index in the result."""
+    """The result's error lines, each with its index in the result and the steps it belongs to. A line belongs to a step
+    by its prefix: the shell's `bash: line N: prog:` or `bash: line N: file:` for a redirect, a program's own `prog:`,
+    git's `fatal:` and `error:`, LibreOffice's `Error:`, an interpreter's Traceback (by the file its frames name). A
+    command that sends its errors to /dev/null owns none; a warning is no error. A line no step owns is kept, with no
+    owner, where it says a file is missing."""
     speaking = [k for k, step in enumerate(all_steps) if not step.silent]
     programs: dict[str, list[int]] = {}
     for k in speaking:
@@ -508,15 +512,6 @@ def error_entries(result: str, all_steps: list[Step]) -> list[tuple[int, str, se
         if owners or MISSING.search(line):
             out.append((n, line, owners))
     return out
-
-
-def error_lines(result: str, all_steps: list[Step]) -> list[tuple[str, set[int]]]:
-    """The result's error lines, each with the steps it belongs to. A line belongs to a step by its prefix: the shell's
-    `bash: line N: prog:` or `bash: line N: file:` for a redirect, a program's own `prog:`, git's `fatal:` and
-    `error:`, LibreOffice's `Error:`, an interpreter's Traceback (by the file its frames name). A command that sends its
-    errors to /dev/null owns none; a warning is no error. A line no step owns is kept, with no owner, where it says a
-    file is missing."""
-    return [(line, owners) for _, line, owners in error_entries(result, all_steps)]
 
 
 def echoed(step: Step, result: str) -> bool:

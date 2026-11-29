@@ -77,13 +77,6 @@ def message_round(tags: Mapping | None) -> dict | None:
     return dict(tag) if isinstance(tag, Mapping) and tag else None
 
 
-def message_notice(tags: Mapping | None) -> dict | None:
-    """The board part's tag a round's message holds (NOTICE_TAG: {kind, activation, call, round}), or None. A notice
-    of a run before 2026-11-22 reached the provider only and is no message's part."""
-    tag = (tags or {}).get(NOTICE_TAG)
-    return dict(tag) if isinstance(tag, Mapping) and tag else None
-
-
 def message_parts(text: str, tags: Mapping | None) -> dict[str, dict | None]:
     """A user message's parts: {"round": {tag, text}, "presence": {events, text}, "notice": {tag, text}}, None for a
     part it lacks. A message made before 2026-11-22 holds one part, its whole text. A transcript step's text that

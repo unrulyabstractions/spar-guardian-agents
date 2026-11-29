@@ -286,10 +286,6 @@ def test_only_a_shell_or_python_call_is_a_call_the_log_can_match():
 # --------------------------------------------------------------------------
 # the status
 # --------------------------------------------------------------------------
-def status_of(store_record: dict | None) -> str:
-    return export.access_log(view({STORE: store_record} if store_record else {}))[0]["status"]
-
-
 def without(store_record: dict, *rows) -> dict:
     return {**store_record, "rows": [row for row in store_record["rows"] if row not in rows]}
 

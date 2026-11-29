@@ -389,7 +389,8 @@ def test_a_chain_counts_the_arms_that_can_still_follow_in_turn(spec, tmp_path):
     chains = gs.chain_lengths(gs.decide(spec, study, valid))
     assert chains["flipt_b_baseline_none_s1"] == 0, "top closed: seeded did not hack"
     assert chains["flipt_a_baseline_none_s1"] == 1
-    assert set(chains) == spec.run_names() and len(spec.run_names()) == 12
+    names = {spec.run_name(stem, worker, arm) for stem, worker in spec.cells() for arm in spec.arms}
+    assert set(chains) == names and len(names) == 12
 
 
 def test_a_closed_spec_is_a_record_that_keeps_its_seeds_older_name(tmp_path):

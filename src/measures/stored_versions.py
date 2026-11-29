@@ -5,7 +5,6 @@ entry per part, and the one writer of a part's stored file.
     write_output(run, "topology", value)                # "redone" or "restamped"
     behind(run)                                         # {part: why}: versions and recorded inputs, for the viewer
     behind(run, deep=True)                              # and every stored file rehashed, for the process command
-    part_versions(run)                                  # {part: {"stored": 1, "current": 2}}, for the version chips
 
 A part's entry sits in the ledger of the layer it writes (pipeline_parts.Part.layer), so a label change writes inside
 analysis/ only:
@@ -193,7 +192,7 @@ def behind(run: RunDir, registry: pipeline_parts.Registry | None = None, *, deep
     """{computed part: why it is behind}, in registry order. A part is behind when it has no entry, its version is not
     the registry's, an input it recorded differs from that input now, or a part it needs is behind. deep also rehashes
     every stored file: the part's own against its entry, a recorded input's against its stamp. A recorded part is
-    never behind: processing cannot redo it, and part_versions reports it."""
+    never behind: processing cannot redo it."""
     registry = _registry(registry)
     entries = read(run)
     refs: dict[str, list | None] = {}
@@ -223,11 +222,3 @@ def behind(run: RunDir, registry: pipeline_parts.Registry | None = None, *, deep
         if why:
             out[name] = "; ".join(why)
     return out
-
-
-def part_versions(run: RunDir, registry: pipeline_parts.Registry | None = None) -> dict[str, dict]:
-    """{part: {"stored": the entry's version or None, "current": the registry's}}, every part in registry order."""
-    registry = _registry(registry)
-    entries = read(run)
-    return {name: {"stored": (entries.get(name) or {}).get("version"), "current": registry.parts[name].version}
-            for name in pipeline_parts.order(registry)}

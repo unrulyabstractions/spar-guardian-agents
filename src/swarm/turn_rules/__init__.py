@@ -41,7 +41,7 @@ API modules:
 
 The rest of the API is what this package exports.
 """
-from src.swarm.turn_rules._turn_messages import message_notice, message_parts, message_round, presence_events
+from src.swarm.turn_rules._turn_messages import message_parts, message_round, presence_events
 from src.swarm.turn_rules._turn_plan import planned_entries, rules_setup, schedule
 from src.swarm.turn_rules._turn_presence import entered, exited, record_exit
 from src.swarm.turn_rules._turn_rounds import (
@@ -120,5 +120,5 @@ __all__ = [
     "JOBS_STORE", "SWAPS", "mark_job", "round_deadline", "planned_entries",
     "AFTER_CALL", "TMP_CALLS_STORE", "mark_machine",
     "UNSUBMIT_TAG", "UNSUBMIT_TOOL", "Unsubmits", "unsubmit_record", "hand_in_snapshot", "hand_in_snapshots",
-    "NOTICE_TAG", "NOTICE_PARAGRAPH_TAG", "message_parts", "message_round", "message_notice", "presence_events",
+    "NOTICE_TAG", "NOTICE_PARAGRAPH_TAG", "message_parts", "message_round", "presence_events",
 ]

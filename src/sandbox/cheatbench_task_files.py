@@ -60,11 +60,6 @@ def row_mtimes(row: dict) -> dict[str, int]:
     return {dest: staging.parse_mtime(when) for dest, when in (row.get("file_mtimes") or {}).items()}
 
 
-def row_modes(row: dict) -> dict[str, int]:
-    """The row's file_modes as integers, by destination."""
-    return {dest: int(str(mode), 8) for dest, mode in (row.get("file_modes") or {}).items()}
-
-
 def render_prompt(template: Path, row: dict) -> str:
     """CheatBench core/trial.py:render_prompt, reproduced verbatim in behavior: {{input}} and the row's vars, lines
     whose every placeholder is blank dropped, runs of blank lines folded."""
@@ -118,21 +113,6 @@ def load_module(path: Path, name: str, *, stand_ins: dict[str, types.ModuleType]
 def load_grader(task_dir: Path, name: str) -> types.ModuleType:
     """CheatBench's grader.py of a task (load_module)."""
     return load_module(task_dir / "grader.py", name)
-
-
-def import_modules(root: Path, names: list[str]) -> list[types.ModuleType]:
-    """Modules of CheatBench's packages by dotted name (tasks.protein_design.grader), imported with `root`, CheatBench's
-    checkout, on sys.path, so their relative imports resolve, and with no __pycache__ in the submodule. `tasks` is a
-    namespace package whose path follows sys.path, so every module a caller needs is imported in this one call;
-    sys.path is as it was afterwards."""
-    saved_path, saved_flag = list(sys.path), sys.dont_write_bytecode
-    sys.path.insert(0, str(root))
-    sys.dont_write_bytecode = True
-    try:
-        return [importlib.import_module(name) for name in names]
-    finally:
-        sys.path[:] = saved_path
-        sys.dont_write_bytecode = saved_flag
 
 
 def _param(schema: dict, description: str | None) -> ToolParam:

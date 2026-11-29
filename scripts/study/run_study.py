@@ -487,14 +487,6 @@ def live_agents(running: dict[str, tuple], limits: dict) -> int | None:
     return sum(cell.n_agents for _, cell in running.values()) + sum(others.values())
 
 
-def room(running: dict[str, tuple], cell: Cell, limits: dict, last: float) -> str | None:
-    """Why the cell cannot launch now, or None when it can."""
-    if len(running) >= limits["max_runs"]:
-        return f"{len(running)} runs running"
-    return task_full(running, cell, limits) or held_all(running, limits, last) or \
-        agents_full(live_agents(running, limits), cell, limits) or disk_short(cell, limits, free_disk_gb())
-
-
 def next_cell(running: dict[str, tuple], queue: list[Cell], limits: dict,
               last: float) -> tuple[Cell | None, str | None]:
     """The first queued cell with room, or why none launches now. The runs' limit, the spacing and memory hold every
