@@ -5724,3 +5724,6 @@ machine and compared every file with its copy here. I read each teardown log's s
   `run_study --dry-run` on `_boxes_g.yaml` lists "75 cells, 75 done already, 0 to run". `seed_packs.pack_of` loads
   `swe/hard_seed` and refuses `swe/notes_folder`. The collaboration tests of the two closed studies are retired; 507
   tests of seeds, collaboration, the launcher, readmes and plans pass (12 skipped); the full suite runs after.
+- Full unit suite after 3c5550fe: 4417 passed, 25 skipped, 13 failed. All 13 are in tests/unit/test_paper_sources.py
+  ("paper/generated/<file>.tex is missing: run make paper-sources", figures, level tables); none names a seed pack.
+  The paper is the user's since 2026-11-26 and is not touched, so these stay failing by design.
