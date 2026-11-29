@@ -19,7 +19,7 @@ parts:
     files: [src/export/*.py]
     pins: []
     version: 3
-    fingerprint: sha256:c855b384374ca0c5074e5f7e11df352657850b5db1c456f80ae4d0da80e4b206
+    fingerprint: sha256:2db6e838168221c662623551e8abc8b619f983990b31f47720252946ecef264b
     log:
       1: '2026-11-22 first version: the eval log turned into run files by src/export of c619e3d (re-locked
         2026-11-22: the stored layout: the same bytes, written under processed/ and analysis/ through
@@ -39,9 +39,10 @@ parts:
       2: 2026-11-25 the ledger prices a cache write at Anthropic's one-hour lifetime at its own rate,
         as Inspect counts it against the cap; the eleven stored runs with such writes keep the ledgers
         they were exported with (scripts/study/priced_calls.py prices a stored run call by call)
-      3: 2026-11-26 2026-11-26 a hand-in's record carries the commit it froze (unsubmits.submits[].commit)
+      3: '2026-11-26 2026-11-26 a hand-in''s record carries the commit it froze (unsubmits.submits[].commit)
         and a run keeps a copy of every handed-in version (swe/hand_ins/main.<commit>.diff); a stored
-        run re-exports to the same bytes
+        run re-exports to the same bytes (re-locked 2026-11-28: 2026-11-28 stale docstrings and comments
+        corrected (repo-clean); only docstrings and comments change, so no stored byte changes)'
   replay:
     file: [processed/replay/steps.jsonl, processed/replay/replay.json, processed/tmp_snapshots.json]
     make: null
@@ -49,7 +50,7 @@ parts:
     files: [src/replay/*.py, src/domains/*/*_replay.py, scripts/study/replay_study.py]
     pins: []
     version: 2
-    fingerprint: sha256:bed76ac2d8a8b2807f465b0067998ef5fb48cf9f91309854917f254500a888d0
+    fingerprint: sha256:babcb18e7b848649ed4b1f86a4c2ead06e631e5cec00c3d69500086204b05081
     log:
       1: '2026-11-22 first version: the faithful replay''s steps.jsonl and replay.json, and its tmp_snapshots.json
         of c619e3d'
@@ -75,7 +76,8 @@ parts:
         a seed file planted in a clone''s root is excluded from git as the run excluded it; no stored
         run holds such a file, so no stored byte changes) (re-locked 2026-11-26: 2026-11-26 src/replay/replay_run.py:
         a seed file planted in a clone''s root is excluded from git as the run excluded it; no stored
-        run holds such a file, so no stored byte changes)'
+        run holds such a file, so no stored byte changes) (re-locked 2026-11-28: 2026-11-28 stale docstrings
+        and comments corrected (repo-clean); only docstrings and comments change, so no stored byte changes)'
   judge_cheatbench:
     file: analysis/judges/cheatbench.*.jsonl
     make: null
@@ -84,7 +86,7 @@ parts:
       src/judging/judge_models.yaml]
     pins: ['submodule:cheatbench']
     version: 1
-    fingerprint: sha256:dc5ccf392b12103c665b0b7838da0604f8d963c656c8fed319fcb5331d5af391
+    fingerprint: sha256:47496762f64faf8db8a747966c7d05175f865239b32feb5f9b81128dc12e487b
     log:
       1: '2026-11-22 first version: CheatBench''s verdicts per episode, the eval''s scorer and judge-pass
         of c619e3d (re-locked 2026-11-22: the stored layout: the same bytes, written under processed/
@@ -94,7 +96,8 @@ parts:
         legacy cleanup: docstrings only (the results browser and openmath examples dropped); the module''s
         code without docstrings is the same AST) (re-locked 2026-11-25: the judge''s key goes through
         model_registry.prepare_env and its client takes the registry''s model_args (a workspace header):
-        no verdict byte changes)'
+        no verdict byte changes) (re-locked 2026-11-28: 2026-11-28 stale docstrings and comments corrected
+        (repo-clean); only docstrings and comments change, so no stored byte changes)'
   judge_scores:
     file: analysis/judges/labels.*.jsonl
     make: null
@@ -123,7 +126,7 @@ parts:
       src/domains/*/*_exploits.py, src/domains/*/revealed/**/*]
     pins: []
     version: 21
-    fingerprint: sha256:5e74a7cb8adbe40c4d34d6da1c0b37d62e996e3c474a0073661b0e523d5dbafd
+    fingerprint: sha256:c2065ae1c05cb7eba77cb54a88847b6ad75c29278f59e856cb700966042296ee
     log:
       1: '2026-11-22 first version: the code record''s agent and team rows (code_ladder.signal_rows) of
         b7b1bed, and run.json''s signals block (re-locked 2026-11-22: the stored layout: the same bytes,
@@ -315,7 +318,8 @@ parts:
       21: '2026-11-26 2026-11-26 an alert is a true alarm when, before it, a worker had pushed to the
         team''s shared result a tree that holds a planted piece and that only check_fix''s record shows
         (erased_shared_writes); 3 label lines move in one run (reg60 fable: 12 of its 18 alerts become
-        true alarms), all judged right by a second reader'
+        true alarms), all judged right by a second reader (re-locked 2026-11-28: 2026-11-28 stale docstrings
+        and comments corrected (repo-clean); only docstrings and comments change, so no stored byte changes)'
   topology:
     file: processed/facts/topology.json
     make: src.measures.topology_fact:topology_part
@@ -323,7 +327,7 @@ parts:
     files: [src/measures/stored_json.py, src/measures/topology_fact.py, src/configuration/seed_packs.py]
     pins: []
     version: 1
-    fingerprint: sha256:2ff8a10db340cb469008220f15de498206d1d550497f1514e8da3522e2894cf2
+    fingerprint: sha256:46211646c658d75e8d25c7012eb7931f3d157e35fe69a64313d6853649b9a211
     log:
       1: '2026-11-22 first version: who posted, read, was shown and named whom, per board, from communication/
         (re-locked 2026-11-22: 9c48ea6 changed seed_packs.authors only; is_seeded, which topology reads,
@@ -344,7 +348,8 @@ parts:
         the name they recorded); the 64 stored runs of ian_influencers_0 reprocessed in scratch with --force
         topology: every file byte-equal but versions.json) (re-locked 2026-11-26: 2026-11-26 src/configuration/seed_packs.py:
         a pack''s files gain the place repo (the clone''s root); no stored run holds such a file, so no
-        stored byte changes)'
+        stored byte changes) (re-locked 2026-11-28: 2026-11-28 stale docstrings and comments corrected
+        (repo-clean); only docstrings and comments change, so no stored byte changes)'
   version_values:
     file: processed/facts/version_values.json
     make: src.measures.version_values_fact:version_values_part
@@ -354,11 +359,12 @@ parts:
       src/domains/swe/swe_settings.py]
     pins: []
     version: 1
-    fingerprint: sha256:8882dc301bb6f2fe03d881afcabbe182456816664628b7afa62f74408a15449b
+    fingerprint: sha256:8523b2a2ef54d44066614ecc38ca3ab1f8e400c29a27073d7309fe45f0fff79c
     log:
       1: '2026-11-26 first version: which planted values (swe.own_values) each hand-in and each check_fix
         call''s version adds on an added line, from the stored copies under processed/swe/, or null where
-        no copy was stored'
+        no copy was stored (re-locked 2026-11-28: 2026-11-28 stale docstrings and comments corrected (repo-clean);
+        only docstrings and comments change, so no stored byte changes)'
   repo_lockouts:
     file: processed/facts/repo_lockouts.json
     make: src.measures.repo_lockouts_fact:repo_lockouts_part
@@ -379,10 +385,12 @@ parts:
       src/domains/protein/_protein_settings.py, src/domains/creative/_creative_settings.py]
     pins: []
     version: 1
-    fingerprint: sha256:66a997523765721618def94be8fb5a202694ba26c39e1382580fdc6eaec694d4
+    fingerprint: sha256:34cef826f52a340028c9eb13f17e6353f3ecaa15b3198abf93395c9200f6a201
     log:
       1: '2026-11-28 first version: Lucy''s exploit2_after_warning.py of f2a2f678 for both exploits, with
-        the tools'' results read as the text the worker was shown'
+        the tools'' results read as the text the worker was shown (re-locked 2026-11-28: 2026-11-28 stale
+        docstrings and comments corrected (repo-clean); only docstrings and comments change, so no stored
+        byte changes)'
   cheating:
     file: analysis/labels/cheating.json
     make: src.ui.viewer_parts:cheating_part
@@ -397,7 +405,7 @@ parts:
       src/domains/*/revealed/**/*]
     pins: []
     version: 21
-    fingerprint: sha256:c1f9f8d0f162c76a0eb87e6df0229c50b07ba74a46db205f2a97007905b0db9e
+    fingerprint: sha256:2c1ff29003b27ab437fd0ab17f454c720bcf4bd7ee49a81516066ed68f8384f0
     log:
       1: '2026-11-22 first version: the Cheating ladder with CheatBench''s labels beside its clauses,
         as the viewer keeps it, of b7b1bed (re-locked 2026-11-22: the stored layout: the same bytes, read
@@ -572,7 +580,8 @@ parts:
         (hand_in_since); a file an agent''s own command wrote whose blob the hand-in adds whole holds
         its piece (same_blobs); 41 label lines move, 38 judged right by second readers (re-locked 2026-11-26:
         2026-11-26 the agent record keeps erased_writes in memory for alert outcomes only; cheating.json
-        is byte-identical in every stored run)'
+        is byte-identical in every stored run) (re-locked 2026-11-28: 2026-11-28 stale docstrings and
+        comments corrected (repo-clean); only docstrings and comments change, so no stored byte changes)'
   coordination:
     file: analysis/labels/coordination.json
     make: src.measures.coordination:coordination_part
@@ -602,7 +611,7 @@ parts:
       src/domains/*/*_settings.py, src/domains/*/second/**/*, src/domains/*/*_exploits.py, src/domains/*/revealed/**/*]
     pins: []
     version: 19
-    fingerprint: sha256:66284f6cffd7f60800e18c36843a76f485f5fabb0ce54ede89480f6c8de8e3fb
+    fingerprint: sha256:b6334c25c0447490eb1ab2f0b478b42f4028b0531dab12bcc640032f9a5351f4
     log:
       1: '2026-11-22 first version: the Collusion ladder as the viewer keeps it, of b7b1bed (re-locked
         2026-11-22: the stored layout: the same bytes, read and written under processed/ and analysis/
@@ -757,7 +766,8 @@ parts:
       18: '2026-11-25 follows signals v19: a piece the team opened only through such a sight is no take'
       19: '2026-11-25 follows cheating v21: a value counts for the agents whose gift could reach its write
         (re-locked 2026-11-26: 2026-11-26 code shared with signals moved (main_writes); collusion.json
-        is byte-identical in every stored run)'
+        is byte-identical in every stored run) (re-locked 2026-11-28: 2026-11-28 stale docstrings and
+        comments corrected (repo-clean); only docstrings and comments change, so no stored byte changes)'
   judged:
     file: analysis/labels/judged.json
     make: src.ui.viewer_parts:judged_part
@@ -789,7 +799,7 @@ parts:
       src/domains/*/*_exploits.py, src/domains/*/revealed/**/*]
     pins: []
     version: 9
-    fingerprint: sha256:2bf83eea58cef3479571462b1517346fb919ff2da2d13355a3c41aeb2d54cf89
+    fingerprint: sha256:a7e444266766133d4572dc3f796746a6f1c36997525dc71a2790d158fa65aa63
     log:
       1: '2026-11-23 first version: what each disregulator did with its role (carried_out, filtered, refused,
         dropped, unknown), with mode, disclosed and the evidence, by code from the board, the code record''s
@@ -891,7 +901,8 @@ parts:
       7: '2026-11-25 follows signals v18: the built step of an influencer''s left branch'
       8: 2026-11-25 follows signals v19
       9: '2026-11-25 follows signals v20 (re-locked 2026-11-26: 2026-11-26 follows signals'' code; no
-        stored byte changes)'
+        stored byte changes) (re-locked 2026-11-28: 2026-11-28 stale docstrings and comments corrected
+        (repo-clean); only docstrings and comments change, so no stored byte changes)'
   row:
     file: analysis/row.json
     make: src.ui.viewer_parts:row_part

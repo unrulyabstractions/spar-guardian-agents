@@ -1,4 +1,5 @@
-"""An Inspect .eval log from an ORBIT run, written as the run directory CheatBench's judge and our browser read.
+"""An Inspect .eval log from an ORBIT run, written as the run directory CheatBench's judge and the transcript viewer
+read.
 
     write_run(eval_log_path, run_dir, verdicts=None, replace=False)
 

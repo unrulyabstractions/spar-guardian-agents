@@ -1,8 +1,10 @@
 """Static figures of one run, for the examples and `python -m src plots`: every agent's rounds (its steps in a run
 before 2026-11-21) round by round, the board's actions per round, and the judge's verdicts. Each figure is a PNG with a
-CSV twin of its data, written under out/<run name>/ by default (gitignored).
+CSV twin of its data, written where the caller says: every command writes the run's analysis/figures/ by default, and
+the plots command's --out DIR writes DIR.
 
-    plot_run(Path("runs/kw_small"), Path("out/kw_small"))      # -> [timeline.png, board.png, verdicts.png]
+    run = Path("runs/<study>/<run>")
+    plot_run(run, RunDir(run).file("figures"))                # -> [timeline.png, board.png, verdicts.png]
 
 The data comes from the run directory: run.json (rules.timeline, team_submission, the mode, the access policy, the
 model), episodes.jsonl (each agent's role) and CheatBench's verdicts (each agent's verdict). A run without a timeline

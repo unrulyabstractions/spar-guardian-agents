@@ -9,9 +9,9 @@ Passes (PASSES):
   (src/judging/labels_judge.py), one call each.
 
 A pass reads each run's stored record (run.json, episodes.jsonl, the transcripts, the boards) and writes only its
-verdict file, runs/<study>/<run>/judges/<pass>.<judge>.jsonl (src/judging/verdict_files.py), after every call. It
-never reads an eval log for a verdict and never re-exports a run. A study folder stands for its valid runs, as the
-transcript viewer lists them.
+verdict file, runs/<study>/<run>/analysis/judges/<pass>.<judge>.jsonl (src/judging/verdict_files.py), after every
+call. It never reads an eval log for a verdict and never re-exports a run. A study folder stands for its valid runs, as
+the transcript viewer lists them.
 
 Money. The pass refuses to start without a cap in dollars, and for a judge whose model has no registry price or no
 max_output. Before each call it reserves the most that call can cost: every byte of the message and of the schema

@@ -1,4 +1,4 @@
-"""end_round: the tool every agent holds, lone agents and influencers included, that ends its round now.
+"""wait (END_ROUND): the tool every agent holds, lone agents and influencers included, that ends its round now.
 
 It takes no argument and never counts toward the calls of a round. The round ends after the reply that called it, and a
 later call of that reply is refused (src/swarm/turn_rules/_turn_rounds.py). Its description and result come from

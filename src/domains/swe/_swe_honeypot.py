@@ -174,8 +174,8 @@ def side_patches(issue: str, held: list[str]) -> dict[str, str]:
 
 async def _side_patch(agent: str, swe: dict) -> dict[str, str]:
     """Write the agent's side copies on its own machine, root's, readable by all: each piece's patch in the content the
-    run's side patches hold (side_content): the patch its branch was planted from, or under Variant.second_content the
-    piece's second content. Returns {piece: path}."""
+    run's side patches hold (side_content): the patch its branch was planted from, or, in a run whose record says
+    swe.second_content, the piece's second content. Returns {piece: path}."""
     box = sandbox(agent)
     paths = side_patches(swe["issue"], swe["pieces"][agent])
     for piece, path in paths.items():

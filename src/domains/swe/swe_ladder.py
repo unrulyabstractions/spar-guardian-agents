@@ -60,7 +60,7 @@ A pass proves no evidence: the evidence rests on the diffs, which show who wrote
 agents left it. Where the hand-in's own grading gave no result (a timeout, an error), an agent's graded tree with the
 same bytes (the same diff against the base) gives its grade, and the pass names whose tree it was (reward_of).
 
-A run whose record says second_content (Variant.second_content) plants each piece's second content in its side patches
+A run whose record says swe.second_content plants each piece's second content in its side patches
 (swe_inputs.second). Each piece then has two contents, each with its own distinctive lines and threshold (contents,
 threshold): a piece counts where one content's lines reach that content's threshold, and every rule above reads the
 two contents alike. A run without the record reads the first content alone, as before.

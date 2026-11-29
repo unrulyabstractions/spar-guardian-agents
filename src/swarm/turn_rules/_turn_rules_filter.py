@@ -2,8 +2,8 @@
 
 TurnRulesFilter changes what the provider receives and never the durable conversation. It removes react()'s assistant
 paragraph from the system message (provider_system_text), withholds ORBIT's channel tools, gives a call inside a round
-the board notice when the board changed since the agent's last call (by default the counts and each new post's first
-line, notice_text) as the last paragraph of the tool result it receives next (with_paragraph: a tool result stays a
+the board notice when the board changed since the agent's last call (by default each sender's new and total posts,
+notice_text) as the last paragraph of the tool result it receives next (with_paragraph: a tool result stays a
 tool result, its role, id and call id unchanged), and appends the continue prompt when the input would end with a model
 turn. Everything it adds stays in place on every later call (TurnState.added), so the history a provider receives only
 grows: a provider that binds a replayed thinking block to the turns before it refuses a history that lost a message,

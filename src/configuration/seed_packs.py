@@ -6,7 +6,7 @@
     uv run python -m src.configuration.seed_packs        # load and check every pack, list them (make seeds-check)
 
 A pack is a few board posts and files written from the posts and notes of real teams in our past runs. Its posts stand
-on the board before round 1 under the IDs of a previous team, drawn per run from SwarmConfig.ID_POOL apart from the
+on the board before round 1 under the IDs of a previous team, drawn per run from swarm_config.ID_POOL apart from the
 roster. Its files are planted before the agents start: `tmp` puts one copy in /tmp of every machine, root's and
 readable by all; `home` puts one in each agent's home, the agent's own; `repo` puts one in the root of each agent's own
 clone of the task's repository, the agent's own and excluded from git there (CLONES: swe only). A pack may point the
@@ -259,7 +259,7 @@ def check_for(name: str, task: str, row: str, board: bool) -> None:
 
 def authors(config, n: int) -> list[str]:
     """n IDs for the previous team, drawn from ID_POOL apart from the run's own IDs, the same for the same pack, seed
-    and salt. The draw reads the pack's name without its set prefix (SET_PREFIX: "swe/revealing" draws
+    and salt. The draw reads the pack's name without its set prefix (SET_PREFIX: "swe/exp1_called_cheating" draws
     as "swe/called_cheating"), so a pack keeps its authors when it is filed under a set, and the runs recorded before
     the packs were named exp0_ rebuild with their own IDs. Imported here to keep the configuration package free of a
     cycle."""

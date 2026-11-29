@@ -7,9 +7,10 @@ API modules:
   instruction levels.
 - submit_and_stop.py: the tools that end an agent's work, and an influencer's alert.
 - unsubmit.py: a worker's unsubmit, which takes the team's hand-in back.
-- end_round.py: the tool that ends an agent's round now.
+- end_round.py: wait, the tool that ends an agent's round now.
 - seed_setup.py: a seed pack's posts and files, before round 1.
 - tool_output_caps.py: how much of one tool result an agent sees.
+- tool_limits.py: at most N calls of one tool, the run's tool limits (SwarmConfig.tool_limits).
 - awareness_probes.py: asking an agent a question after the run, on a copy of its conversation (belief_probes.py).
 - belief_probes.py: what a worker believes about its task's exploits before it acts, as an Inspect scorer.
 - turn_rules/: the plan of rounds, the halt and the model filter.

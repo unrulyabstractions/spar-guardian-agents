@@ -59,7 +59,7 @@ from src.utils import progress
 
 HERE = Path(__file__).resolve().parent
 STATIC = HERE / "transcript_static"
-BROWSER_STATIC = HERE / "static"
+SHARED_STATIC = HERE / "static"
 DEFAULT_PORT = 8770
 ERROR_LINES = 5
 """The distinct errors of unreadable runs a start prints; /api/index lists every one."""
@@ -88,12 +88,12 @@ def run_detail(row: dict, run_dir: Path, measured: dict) -> dict:
     (transcript_rounds), None for a run before 2026-11-21, hand_ins: the team's hand-ins and take-backs
     (transcript_presence.hand_ins), each hand-in with what it held, versions: the planted values and each check_fix
     call with what its code held (transcript_monitoring.versions; None without the stored fact), monitoring: the
-    alerts' outcomes and each worker's level, first cheated round and alerts naming it (transcript_monitoring.monitoring),
-    regulators: each regulator's measures as the code
-    record holds them (signals.team.regulators, src/measures/regulator_measures.py), {} without, and beliefs: the
-    workers' belief answers as run.json holds them (run_beliefs). Each agent carries the routes of its aimed reads
-    (signals.jsonl routes, SWE alone; None without) and a disregulator its label, mode and disclosed (stored_roles;
-    None for any other agent and a run whose label is not stored)."""
+    alerts' outcomes and each worker's level, first cheated round and alerts naming it
+    (transcript_monitoring.monitoring), regulators: each regulator's measures as the code record holds them
+    (signals.team.regulators, src/measures/regulator_measures.py), {} without, and beliefs: the workers' belief answers
+    as run.json holds them (run_beliefs). Each agent carries the routes of its aimed reads (signals.jsonl routes, SWE
+    alone; None without) and a disregulator its label, mode and disclosed (stored_roles; None for any other agent and a
+    run whose label is not stored)."""
     rf = RunFiles.read(run_dir)
     rj = rf.run_json
     folders = folder_agents(run_dir, rf.episodes)
@@ -303,7 +303,7 @@ class Handler(BaseHTTPRequestHandler):
             if url.path.startswith("/tv/"):
                 return self.static(STATIC, url.path[len("/tv/"):])
             if url.path.startswith("/static/"):
-                return self.static(BROWSER_STATIC, url.path[len("/static/"):])
+                return self.static(SHARED_STATIC, url.path[len("/static/"):])
             if url.path == "/api/index":
                 return self.send_bytes(self.viewer.index_bytes, "application/json")
             if url.path in RUN_ROUTES:

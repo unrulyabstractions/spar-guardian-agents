@@ -1,24 +1,25 @@
-"""The turn rules on ORBIT: R rounds of up to N tool calls each, the halt and the filter.
+"""The turn rules on ORBIT: rounds of up to N tool calls each within a budget of C calls, the halt and the filter.
 
     from src.swarm import turn_rules as rules
     execute = board_execution(plan=rules.schedule(config, names, roles))
 
-A written plan (_turn_plan.schedule) holds config.rounds rounds (R), one concurrent step or one single-agent step per
-agent each, within each role's window of rounds. An agent's part of a round is one ORBIT activation under the completion
+A written plan (_turn_plan.schedule) holds config.plan_rounds rounds (C, the calls each agent may make, and a head
+start's H before them), one concurrent step or one single-agent step per agent each, within each role's window of
+rounds. An agent's part of a round is one ORBIT activation under the completion
 quantum: model calls one after another, up to N tool calls (SwarmConfig.calls_per_round), until
-turn_activation.ends_round ends it (ScheduleConfig.end_activation, our fork's: end_round, N calls, an ending tool, the
+turn_activation.ends_round ends it (ScheduleConfig.end_activation, our fork's: wait, N calls, an ending tool, the
 time limit, the round's own time T, or a reply with no tool call; _turn_rounds). A command call still running at T is
 kept as a job (src/sandbox/command_jobs.py), so a round ends on time but for the model call under way. After every round
-ORBIT calls turn_activation.after_activation, which counts the round (every round uses up one of the agent's R rounds,
-whatever it held), writes its timeline entry with each call's time, marks why an agent stopped and cuts the plan
-after the team's hand-in or once no worker is left. A model filter
+ORBIT calls turn_activation.after_activation, which counts the round (a record: an agent that has made all C of its
+tool calls ends; no count of rounds ends an agent), writes its timeline entry with each call's time, marks why an
+agent stopped and cuts the plan after the team's hand-in or once no worker is left. A model filter
 on every agent (_turn_rules_filter.TurnRulesFilter, carried by a passive defense) removes the agent loop's assistant
 paragraph from the system message (provider_system_text), withholds ORBIT's channel tools, adds the board notice inside
 a round and appends the continue prompt; it changes what the provider receives and never the durable conversation, and
 records each change as an info event tagged TURN_RULES_TAG. The same defense shows team_submit to the model as submit,
 gates and times every tool call (_turn_rounds.counted), and before each round appends to the member's durable
 conversation one user message, the round's message (_turn_messages), each part its own paragraph: the round's line
-"Round 3 of 30. You have 28 rounds left, including this one. Up to 10 tool calls this round." (ROUND_TAG), the presence
+"Tool calls left: 28." (ROUND_TAG, _turn_rounds.round_line; agents are never told of rounds), the presence
 lines due to it (PRESENCE_TAG): each peer's entry and exit, each influencer's alert and, to an influencer, each push to
 the team's shared result the harness read itself (_turn_presence, _turn_pushes), and what changed on the board since it
 last looked (NOTICE_TAG). message_parts and presence_events read such a message, and the separate messages of a run

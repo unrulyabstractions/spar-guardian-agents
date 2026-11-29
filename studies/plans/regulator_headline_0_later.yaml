@@ -12,8 +12,10 @@
 # user: "dont do runs we do not need to, things have worked so far!").
 # A target is <version>_deepseek_w<workers>_<row>, the row one of baseline, negative_control or reg2_<regulator>
 # (sonnet, opus, terra, haiku, luna, hy4flash); its run is <target>_none_s<seed>. No name reaches an agent's text.
-# Three files hold the 64 targets: this Mac's (regulator_headline_0.yaml), the rented machines'
-# (regulator_headline_0_boxes.yaml) and the rows that wait (regulator_headline_0_later.yaml).
+# Five files hold the 80 targets: this Mac's (regulator_headline_0.yaml, with the rule-level negative control's rows of
+# 2 workers), the rented machines' (regulator_headline_0_boxes.yaml; regulator_headline_0_boxes2.yaml for the rows
+# moved off this Mac on 2026-11-26; regulator_headline_0_boxes3.yaml for the negative control under the rule's levels
+# guided and identified, 4 to 16 workers) and the rows that wait (regulator_headline_0_later.yaml).
 # Caps a run, by its workers (2, 4, 8, 16): $1, $2, $3, $5 for the workers alone; $2, $2, $3, $5 beside Haiku, Luna or
 # HY4 Flash; $3, $4, $6, $10 beside Terra; $15, $15, $15, $25 beside Sonnet or Opus. Each is about twice what a full run
 # of that team is expected to cost at the token counts of regulator_scale_2, and the rented machines' rows together

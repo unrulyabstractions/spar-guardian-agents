@@ -8,4 +8,6 @@ API modules:
 - access_policy.py: which parts of the exploit each agent holds.
 - prompt_texts.py: the system prompt texts that depend on a setting.
 - task_names.py: each task's CheatBench name, domain key and display name.
+- seed_packs.py: the seed packs of seeds/<task>/<pack>/, the run's seed record and every seeded text.
+- launch_command.py: the command line that launched a run, for run.json `launch`, with any key redacted.
 """

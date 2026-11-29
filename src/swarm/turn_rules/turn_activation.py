@@ -1,7 +1,7 @@
 """The two trusted callbacks ORBIT runs for the plan: ends_round at every boundary of a round, after_activation after
 every round.
 
-ends_round (ScheduleConfig.end_activation) ends an agent's round: after a batch that held end_round, after N calls,
+ends_round (ScheduleConfig.end_activation) ends an agent's round: after a batch that held wait, after N calls,
 after a call that ended its turns, once the time limit has passed, or at a reply with no tool call
 (_turn_rounds.ends). It also keeps the agent's conversation at each boundary in memory (Live.messages), for the peer
 tools.

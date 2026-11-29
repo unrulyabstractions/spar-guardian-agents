@@ -1,1 +1,2 @@
-"""The studies: their plans (plans/) and the cell scripts made for them (cells/<task>/). README.md indexes both."""
+"""The studies: their plans (plans/), the gated specs their gated plans are written from (gated/), the cell scripts
+made for them (cells/<task>/) and the records of closed studies (records/). README.md indexes them."""

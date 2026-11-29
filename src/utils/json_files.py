@@ -1,4 +1,4 @@
-"""JSON and JSON Lines files as the export, the measures, the browser and the tools read and write them.
+"""JSON and JSON Lines files as the export, the measures, the transcript viewer and the tools read and write them.
 
     run = read_json(path) or {}
     rows = read_jsonl(path)

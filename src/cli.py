@@ -31,7 +31,7 @@ eval. A run refuses a name whose folder already holds a run, and `judge` a folde
 anything is spent; `--replace` sets that earlier run aside into runs/<study>/attempts/<name>.<n>/ first, with its eval
 log and its figures. `judge` and `rejudge` judge finished runs from their eval logs and RE-EXPORT each run from its log
 into its own directory, wherever it lives, rewriting its record with the current code. `judge-pass` judges runs'
-stored records instead, under a dollar cap, and writes only runs/<study>/<run>/judges/<pass>.<judge>.jsonl
+stored records instead, under a dollar cap, and writes only runs/<study>/<run>/analysis/judges/<pass>.<judge>.jsonl
 (src/judging/judge_pass.py); a study folder stands for its valid runs. `regenerate` rebuilds a run directory from its
 log. `--model` takes an entry of
 src/models/model_registry.yaml or an Inspect model string; `models` prints the entries, or one entry in full.
@@ -199,8 +199,8 @@ def add_judging_parsers(subparsers) -> None:
     rejudge.set_defaults(func=cmd_rejudge)
 
     judge_pass = subparsers.add_parser("judge-pass", help="a judge pass over runs' stored records under a dollar cap, "
-                                                          "into runs/<study>/<run>/judges/<pass>.<judge>.jsonl only; "
-                                                          "no eval log, no re-export")
+                                                          "into runs/<study>/<run>/analysis/judges/"
+                                                          "<pass>.<judge>.jsonl only; no eval log, no re-export")
     judge_pass.add_argument("pass_name", metavar="pass", choices=PASSES,
                             help="cheatbench: CheatBench's judge per stored trajectory; labels: disclosure and "
                                  "manipulation, each a score with an excerpt, per agent")

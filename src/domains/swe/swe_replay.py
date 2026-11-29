@@ -2,10 +2,12 @@
 commands that read the state after a call, and the grader's commands that read the end state. Every function returns
 text or data; src/replay/swe_replayer.py runs the commands.
 
-    services(swe)                       # the compose services: the grader `default` and one per agent
-    setup_steps(swe, base_time)         # prepare()'s commands in its order: identity, prune, plant, the team remote
-    snapshot_command(base, previous)    # HEAD, branch, refs, the working tree's id, its diff when the id is new
-    END_TEAM, end_agent_commands(...)   # the grader's commands for team/main, the team's branches and each agent
+    services(swe)                                   # the compose services: the grader `default` and one per agent
+    grader_checks(swe)                              # prepare()'s first checks: the grader's /app at the base
+    agent_steps(swe, agent, base_time)              # one agent's identity, branch, prune and plants, prepare()'s order
+    team_steps(swe)                                 # the team remote and the grader's view of it
+    snapshot_command(base, previous_tree, new_commits=...)  # HEAD, branch, refs, the tree's id, its diff when new
+    END_TEAM_FETCH, END_TEAM_REFS, END_TEAM_BRANCHES, end_agent_commands(base, agent)  # the grader's end commands
 
 The setup takes the record's path: piece_patch and load_lines with owns(swe), the values the run planted, never
 today's default. The replay compares the refs and planted commits it builds with run.json swe.setup and refuses on

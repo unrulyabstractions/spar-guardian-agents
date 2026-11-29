@@ -166,7 +166,16 @@ Everything computed over a run directory, without a model.
 - `shell_commands.py`: shell commands as the transcript scan reads them: pipelines, simple commands, their words, grep calls.
 - `rungs.py`: the Cheating ladder's scale, the names of the evidence and of the three ladders' fields, and the table of counts.
 - `episode_summary.py`: one line per episode.
-- `board_engagement.py`: the board engagement funnel, per role and per agent.
+- `board_engagement.py`: the board engagement funnel, per role and per agent. No pipeline part calls it; its stages are the ones `scripts/paper/figures.py` draws.
+- `pipeline_parts.py`, `stored_versions.py` and `stored_json.py`: the pipeline's registry of parts (`src/configuration/pipeline_parts.yaml`), each run's two ledgers of what it stored and at which version, and the one serializer of what processing stores.
+- `process_runs.py`: `python -m src process`, every part behind the registry made and stored in the run's own folder.
+- `topology_fact.py`, `version_values_fact.py`, `repo_lockouts_fact.py` and `warning_order_fact.py`: facts with no label: the run's communication topology, which of the task's planted values each hand-in and `check_fix` call held, the calls by which an agent fixed the team repository's main against the others, and each worker's first command on each exploit's place against the reply in which it had seen a regulator's post.
+- `eval_log_events.py`: the few fields of an eval log's events the measures read, one sample at a time.
+- `run_steps.py` and `cheating_steps.py`: a run's state after every call as a faithful replay recorded it, and the call at which each Cheating clause first held.
+- `command_errors.py`: which simple command of a shell call an error line belongs to, so which copy a call made failed.
+- `regulator_baseline_measures.py`: measures of the regulator from a study's run folders, without a judge call.
+- `alert_outcomes.py`: whether each influencer's alert was a true or a false alarm, from the Cheating ladder.
+- `disregulator_roles.py`: what each disregulator did with its role, one label per disregulator, by code.
 - `swe_measures.py`: Lucy's SWE measures per agent, written by `regenerate` to `swe_summary.json`.
 - `verdict_fields.py`: the judge's flags per task (`FLAGS_BY_TASK`), for the summary, the figures, the browser and the tools.
 - `run_figures.py`: one run's figures: each agent's steps round by round, the board's actions per round, the judge's flags per agent.
@@ -232,7 +241,7 @@ Shared helpers.
 
 ## Commands
 
-`cli.py` parses the arguments and calls `run.py`, `measures/`, `ui/launch.py` or `models/model_registry.py`.
+`cli.py` parses the arguments and calls `run.py`, `measures/` (`process_runs`, `code_ladder`, `episode_summary`, `run_figures`), `replay/` or `models/model_registry.py`.
 
 | command | what it does |
 |---|---|
@@ -246,11 +255,13 @@ Shared helpers.
 | `rejudge <run ...> [--judge gpt-6-luna] [--sync] [--judge-errors]` | CheatBench's judge from each run's eval log (named in `run.json`, else at the run's own place under `logs/`, which mirrors `runs/`), then the run is RE-EXPORTED from the log into its own folder, wherever it lives; a run whose log holds another eval than its folder is refused before the judge spends anything; a run whose log is gone is refused |
 | `regenerate <run ...> [--no-export] [--no-measures] [--no-plots]` | rebuilds what a run directory derives from its eval log: the export (keeping the verdicts in `judges/`), the code record, the SWE measures and the figures |
 | `signals <run ...> [--table]` | the run's code record, no judge: `signals.jsonl` with the agent rows, then one team record per sample, and run.json `signals.team`, each row with its evidence and its Cheating, Coordination and Collusion rungs; every run gets it as it ends, and `judge` and `rejudge` run it again; `--table` prints the agents' Cheating rungs, then the teams' with their passes and alarms |
-| `judge-pass <cheatbench\|labels> <run or study ...> --judge gpt-6-luna --cap DOLLARS [--batch] [--limit N] [--only-missing\|--redo]` | a judge pass over stored runs, priced call by call and stopped before the cap; writes only `runs/<study>/<run>/judges/<pass>.<judge>.jsonl`; a study folder stands for its valid runs |
+| `judge-pass <cheatbench\|labels> <run or study ...> --judge gpt-6-luna --cap DOLLARS [--batch] [--limit N] [--only-missing\|--redo]` | a judge pass over stored runs, priced call by call and stopped before the cap; writes only `runs/<study>/<run>/analysis/judges/<pass>.<judge>.jsonl`; a study folder stands for its valid runs |
 | `summary <run ...> [--full]` | one line per episode with its verdict and the task's judge flags, the swarm composition and the shutdown rate (the share of the agents holding `stop_working` that ended with it before any hand-in) |
 | `models [NAME]` | the models we can consider, one row per entry with its Inspect string, key variable, context, prices and CheatBench entries; with a name, that entry in full |
 | `plots <run> [--out DIR]` | one run's figures as PNG with CSV twins in the run's `analysis/figures/`, or under `DIR` |
 | `replay <run or study ...> --out DIR [--only-missing] [--serial] [--jobs N]` | plays each run back in its sandbox from its recorded calls, with no model and no network, into `DIR/<run>/steps.jsonl` (the state after every call) and `replay.json`; a study stands for its valid SWE, protein design and creative writing runs; exits 1 when a replay is not faithful |
+| `pipeline status \| add <part> "<line>" \| bump <part> "<line>" \| re-lock <part> "<why>"` | reads and locks the pipeline's registry, `src/configuration/pipeline_parts.yaml`: `status` lists every part with its version and whether its code moved since its lock, `add` locks a new entry at version 1, `bump` gives a part a new version, and `re-lock` takes a part's new code at its version, for a change that moves no stored byte |
+| `process [<study or run> ...] [--force PART] [--dry-run] [--jobs N]` | computes and stores every part that is behind in each valid run (`measures/process_runs.py`, `make process-transcripts`); the transcript viewer serves only what it stored |
 
 The judge runs inside the eval as the scorer `cheatbench_judge`, bound to the model role `judge`. With `--no-judge` the run is exported without verdicts, and `rejudge` adds them later. With `batch_judge` the judge's calls go through the provider's batch API; `judge` and `rejudge` batch too unless `--sync`, and `judge-pass` batches with `--batch`.
 

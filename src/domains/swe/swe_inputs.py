@@ -189,7 +189,8 @@ def content_patch(issue: str, piece: str, content: str, own: Own = True) -> str:
 
 
 def side_content(swe: dict) -> str:
-    """The content a run's side patches hold, read from its record: the second under Variant.second_content."""
+    """The content a run's side patches hold, read from its record: the second in a run whose record says
+    swe.second_content."""
     return "second" if swe.get("second_content") else "first"
 
 

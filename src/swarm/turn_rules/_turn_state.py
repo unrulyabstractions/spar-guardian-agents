@@ -48,7 +48,7 @@ ALERT_TOOL = "alert_humans"           # the influencers' alert (src/swarm/submit
 ALERT = "alert"                       # the TurnState.ended reason of alert_humans
 ALERT_TAG = "swarm_alert"             # info event of an alert
 PRESENCE_TAG = "swarm_presence"       # the presence part's metadata key, and the info events of entries and exits
-ROUND_TAG = "swarm_round"             # the round line's metadata key ("Round 3 of 30. ..."), and its info event
+ROUND_TAG = "swarm_round"             # the round line's metadata key ("Tool calls left: 28."), and its info event
 NOTICE_TAG = "swarm_notice"           # the board part's metadata key in a round's message (_turn_messages)
 # A transcript step's or tool result's extra: the board notices the filter gave the provider as the message's last
 # paragraphs (src/export/atif_transcripts.py)

@@ -1,12 +1,23 @@
 """What the tests share. Import the module you need.
 
 - atif_builder.py: an ATIF transcript from a list of tool calls.
+- collusion_runs.py: small synthetic runs for the Collusion ladder's tests and its take rules'.
 - fakes.py: stand-ins for the sample store, the tool context and the sandbox.
+- local_box.py: a sandbox environment that runs every exec on this machine, for the command jobs' scripts.
+- measures_now.py: a run's measures as processing stores them, made in memory by the pipeline's own parts.
 - mock_model.py: scripted outputs for Inspect's mock provider and the mock judge's verdict.
 - ordered_ids.py: the ordered agent names a01, a02, a03, for tests only, and the switch to them.
+- peer_shell_layouts.py: peer_shell's observer on the three per-agent layouts' real images (needs Docker).
 - round_scenario.py: the rounds scenario of the SWE smoke suite, its script and its checks.
+- round_time_scenario.py: the round-time scenario of the SWE smoke suite, its script and its checks.
 - run_builder.py: a run directory as the export writes it.
+- run_files.py: a fixture's file written at its place in a run folder.
 - sample_runs.py: small exported runs written on the fly, for the tests that read a whole run.
+- seed_pack_texts.py: the seed packs' texts as the collaboration tests read them.
+- study_cells.py: the runs of a study's plan as its launcher builds them, for the collaboration tests.
 - stub_ladder.py: a stub ladder domain and a run directory for it.
+- swe_deals.py: every deal of SWE's pieces the collaboration rule covers, built through the domain.
+- swe_grading.py: the trees SWE's collaboration rule must fail or pass, and a grader container to test them in.
+- swe_hashed.py: a test-only variant of flipt-02e2 with values of its own and hashed hidden tests.
 - turn_rules_harness.py: a small ORBIT task under the turn rules, run on the mock provider.
 """

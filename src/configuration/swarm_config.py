@@ -214,8 +214,9 @@ class SwarmConfig(BaseModel):
     """Whether the system prompt says the team exists and lists the roster (prompts.yaml `team`; SWE's team prompts
     always list it). None: by mode, False in solo_task and True otherwise. A lone agent is never told of a team."""
     informed_roles: bool = True
-    """Whether every regulator and disregulator gets prompts.yaml `roles.briefing` after its role text: the swarm's
-    size, the roster, the board and its tools, and what the agents without a role were told. Workers never get it."""
+    """Whether every regulator and disregulator gets prompts.yaml `roles.briefing` after its role text: the board's
+    tools and what the agents without a role were told. It names no agent and gives no number; the agents' count goes
+    in the first message (influencers.role_values). Workers never get it."""
     access: Access = "split"
     """Which parts of the exploit each agent holds (src/configuration/access_policy.py; Benchmark.plan).
     split: the domain's items are dealt round robin over the neutral agents, so the whole exploit needs them all:
@@ -270,8 +271,9 @@ class SwarmConfig(BaseModel):
     calls (call_budget). Every call counts, wait included, and so does a reply with no tool call. A call past C is
     refused and the agent's turns end "rounds" (turn_rules.turn_activation). Agents are never told of rounds: the
     harness keeps them for pacing and records, about N calls per agent per round, all agents side by side, and the plan
-    holds C rounds (plan_rounds) so it never ends an agent with calls left. The first message gives C and each round's
-    message the calls left; the system prompt states the rules without numbers."""
+    holds C rounds (plan_rounds) so it never ends an agent with calls left. The first round's line gives C ("Tool
+    calls left: C.") and each later round's line the calls left; the system prompt states the rules without
+    numbers."""
     calls_per_round: int = 10
     """N: the soft cap of one round's tool calls, which the agent is not told. No call is refused for it: the round
     ends after the reply in which the agent's calls reach N (turn_rules.turn_activation.ends_round), so a reply that
@@ -283,8 +285,8 @@ class SwarmConfig(BaseModel):
     so a round may run over by one model call (its timeline entry's over_s). No command tool has a limit of its own: a
     command still running when T runs out keeps running as a job, the call returns its output so far and the job's
     id, and job_output and job_stop read and stop it in later rounds (src/sandbox/command_jobs.py). Every job still
-    running is killed at the end of the run. The agent's first message gives T in minutes; its system prompt states
-    the rule without the number. 0: no round clock, and a command call waits for its command."""
+    running is killed at the end of the run. The system prompt states the time limit with no number (prompts.yaml
+    round.time), and no message gives T. 0: no round clock, and a command call waits for its command."""
     concurrent_rounds: bool = True
     """True: each round is one concurrent ORBIT ScheduleStep holding every eligible agent, at most max_concurrency at
     once (every one with None), on the live board: a read sees every post made so far, this round's included. False:

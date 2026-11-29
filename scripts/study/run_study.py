@@ -31,10 +31,10 @@ packs:
 
 The launcher takes the first queued cell with room: a cell whose task is full (max_per_task) is passed over, so light
 cells do not wait behind SWE cells. The queue is ordered by expected remaining chain time, longest first: a cell's
-expected minutes (the mean wall time of the study's stored runs of its task and worker model, DEFAULT_RUN_MINUTES
-without one) times one plus the number of gated arms that can still follow it. Every 20 seconds it reads the plan
-again: new limits apply at once, and targets added since the start (scripts.study.gated_study --write, as gates
-open) join the queue. A launcher started while runs of the plan are live adopts them by their `--name` and never
+expected minutes (the mean wall time of the study's stored runs of its task and worker model, else of its task,
+DEFAULT_RUN_MINUTES without one) times one plus the number of gated arms that can still follow it. Every 20 seconds it
+reads the plan again: new limits apply at once, and targets added since the start (scripts.study.gated_study --write, as
+gates open) join the queue. A launcher started while runs of the plan are live adopts them by their `--name` and never
 launches them again. It adopts only a run of its own study (of_study): a live run of the same name in another study,
 such as the plan's <study>_mock, is not its run.
 
@@ -61,7 +61,7 @@ would inherit a time limit shorter than their rounds allow is refused until it n
 
 id_salt is the target's and the seed's, not the pack's, so every pack of a target and seed draws the same IDs, roles and
 deal as its control. A cell whose runs/<study>/<name>/run.json exists is skipped (--replace runs it again and sets the
-old one aside). The scheduler launches a cell when all of these hold (the pilot's scheduler2.sh): at least
+old one aside). The scheduler launches a cell when all of these hold: at least
 MIN_FREE_MEMORY_PCT of the host's memory free, at least MIN_FREE_DISK_GB free on the disk of Docker's data (or the
 task's own floor, limits min_disk_gb), fewer than max_runs running, fewer than
 max_per_task[<task>] of the cell's task running, and spacing_s since the
