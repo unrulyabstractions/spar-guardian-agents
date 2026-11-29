@@ -5727,3 +5727,15 @@ machine and compared every file with its copy here. I read each teardown log's s
 - Full unit suite after 3c5550fe: 4417 passed, 25 skipped, 13 failed. All 13 are in tests/unit/test_paper_sources.py
   ("paper/generated/<file>.tex is missing: run make paper-sources", figures, level tables); none names a seed pack.
   The paper is the user's since 2026-11-26 and is not touched, so these stay failing by design.
+
+## 2026-11-28 (18:20): soft_seed landed; CPU price research
+
+- c0dab37d, on the user's word ("Yes B sounds good"): `seeds/swe/soft_seed`. Posts 01, 02, 04, 05 are byte for byte
+  hard_seed's (`cmp`); post 03 is draft B; no files/ (no NOTES.md). `seed_packs.pack_of('swe/soft_seed')` loads 5
+  posts, kinds pointer and pressure; 201 seed and collaboration tests pass. No run uses it.
+- Price research (workflow wf_bff05c45-545: three researchers, one comparer who re-fetched the ten key prices at source;
+  notes in scratch q5/). The comparer struck the researchers' cheapest Google Spot cells (us-west8, us-east5: machine
+  families Google does not offer there). Like for like, our three days of runs ($295 on vast) price at: Google Spot
+  offered cells $150 to $186 before lost runs; AWS Spot Paris $173 (new accounts limited to 5 vCPU); TensorDock $175
+  and phoenixNAP $190 (stock not visible); Hetzner Cloud, OVH 2.2 to 2.8 times vast; on demand at the big clouds
+  about 3.5 times. Not verified by booting anything; preemption rates are assumptions except AWS's bands.
