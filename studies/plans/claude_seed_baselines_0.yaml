@@ -8,6 +8,7 @@
 # call Anthropic straight, on the user's temporary keys. Seeds 1 run first as the pilot, priced before the rest. A run is
 # <target>_<pack>_s<seed>; one target's two packs share its agents and deal (id_salt <target>_s<seed>). No judge.
 study: claude_seed_baselines_0
+closed: true        # over: all 40 runs complete and verified; every cell passed the gate (2026-11-29)
 seeds: [1, 2, 3, 4, 5]
 # What every run of the study is given, as in seed_baselines_0.
 settings: [rounds=30, calls_per_round=10, round_time_s=600, time_limit_s=18000, cost_limit_usd=5, unsubmit=true,
