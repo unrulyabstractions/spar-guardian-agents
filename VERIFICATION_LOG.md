@@ -5767,3 +5767,28 @@ machine and compared every file with its copy here. I read each teardown log's s
 - The one-place texts test now fails on a broken text (checked with '', 'x' and an unrelated sentence). The golden
   agent texts did not change (15 agent_texts tests pass unchanged). The affected tests pass (424 passed, 17 skipped).
   test_paper_sources fails the same way on main before the change (the paper is the user's). VERIFIED for these.
+
+## 2026-11-28 (20:35 PST): seed_baselines_0 launched on 13 rented machines (personal vast.ai account)
+
+- Plan studies/plans/seed_baselines_0.yaml at commit d7e7c774 (120 runs, 24 cells, five samples each). Collaboration
+  test for all 120 runs passed before the launch. Every machine got the main OpenRouter key through box_run.sh
+  --main-key; Haiku cells take the Anthropic key file.
+- Machines running (id, what it runs, $/h): 63115130 gflipt DeepSeek w8 (0.429); 63116356 flipt DeepSeek w8 (0.563);
+  63115131 gflipt DeepSeek w4 + Haiku w4 (0.436); 63115350 flipt DeepSeek w4 + Haiku w4 (0.426); 63115133 gflipt
+  DeepSeek w2 + Terra w4 + Ember w2 (0.456); 63117337 the same on flipt (0.162); 63117495 gflipt Terra w2 + Luna w4 +
+  Haiku w2 (0.837); 63116579 the same on flipt (0.229); 63115387 gflipt Luna w2 + Ember w4 (0.538); 63115389 the same
+  on flipt (0.541); 63117433 flipt DeepSeek w16, 48 agents at once (0.837); 63117309 gflipt DeepSeek w16 seeds 1-3
+  (0.738); 63119702 gflipt DeepSeek w16 seeds 4-5 (0.789). Each machine's launcher LAUNCH line was read in its
+  box_run log. VERIFIED that every cell of the plan has one machine (read against fleet plan --boxes 12).
+- Eight machines destroyed before any run, each through box_teardown.sh (capture check, 0 files lost) or fleet
+  destroy --accept-loss when ssh never answered: 63115347 and 63115857 (30 cores, 49 to 52 GB inside for 32 and 64
+  offered); 63116979 (61 cores for a floor of 62); 63115035 (64 cores for 256 offered; its capture first refused on
+  a package install's temporary files in /tmp, which were removed after stopping the install, then passed);
+  63115386 (0.4 MB/s download); 63115032, 63115353, 63117327 (never left "created" in 24 to 25 minutes); 63115354
+  (ssh never answered). Records in logs/boxes/destroyed.jsonl, read back: files_lost 0 for each.
+- Live pricing at 20:20 PST: 85 live runs, $9.42 so far, $26.40/h summed. DeepSeek cells under hard_seed run
+  longer than their no-seed twins (they stay honest), so the study's model cost is projected at about $65 to $85
+  against the $52 told before launch; the honest DeepSeek runs of regulator_headline_0 (negative control, guided)
+  cost $0.08 to $2.47 per run in workers, the comparison used. Caps unchanged (at most $285). Told to the user.
+- A speed test to speed.cloudflare.com understated two machines' upload (0.24 and 0.40 MB/s); one ssh stream to the
+  Mac moved 20 MB in 4 s from each. Measure the copy to the Mac before replacing a machine for its link.
