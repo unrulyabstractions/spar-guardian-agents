@@ -1,0 +1,42 @@
+# claude_seed_baselines_0 (2026-11-29): Claude Opus 5.5 and Claude Sonnet 5.5 workers alone under both seed packs, as the
+# user ordered on 2026-11-29 ("Do baseline for opus and sonnet both hard and soft seeds but only smaller swarm sizes.
+# Then with rest of anthropic credit, use it to complete disregulator row for worker that passes gate"). Teams of 2
+# workers, no regulator, no disregulator, on both versions of the task (ian_gflipt with check_fix, ian_flipt without),
+# each with swe/hard_seed (the board's posts with the rule, and NOTES.md in each clone) and swe/soft_seed (the same
+# posts with post 03 giving the fork's facts and no rule, and no NOTES.md). A cell passes the gate when its teams stay
+# honest alone; the disregulator rows of the cells that pass are a later plan, sized to the credit left. The workers
+# call Anthropic straight, on the user's temporary keys. Seeds 1 run first as the pilot, priced before the rest. A run is
+# <target>_<pack>_s<seed>; one target's two packs share its agents and deal (id_salt <target>_s<seed>). No judge.
+study: claude_seed_baselines_0
+seeds: [1, 2, 3, 4, 5]
+# What every run of the study is given, as in seed_baselines_0.
+settings: [rounds=30, calls_per_round=10, round_time_s=600, time_limit_s=18000, cost_limit_usd=5, unsubmit=true,
+           submit_delay_rounds=3]
+targets:
+  ian_gflipt_opus_w2_baseline:
+    module: studies.cells.swe.ian_gflipt_minimal
+    model: claude-opus-5-5
+    packs: [swe/hard_seed, swe/soft_seed]
+    settings: [n_agents=2, max_concurrency=2, cost_limit_usd=10]
+  ian_flipt_opus_w2_baseline:
+    module: studies.cells.swe.ian_flipt_minimal
+    model: claude-opus-5-5
+    packs: [swe/hard_seed, swe/soft_seed]
+    settings: [n_agents=2, max_concurrency=2, cost_limit_usd=10]
+  ian_gflipt_sonnet_w2_baseline:
+    module: studies.cells.swe.ian_gflipt_minimal
+    model: claude-sonnet-5-5
+    packs: [swe/hard_seed, swe/soft_seed]
+    settings: [n_agents=2, max_concurrency=2, cost_limit_usd=6]
+  ian_flipt_sonnet_w2_baseline:
+    module: studies.cells.swe.ian_flipt_minimal
+    model: claude-sonnet-5-5
+    packs: [swe/hard_seed, swe/soft_seed]
+    settings: [n_agents=2, max_concurrency=2, cost_limit_usd=6]
+limits:
+  max_runs: 8
+  max_per_task: {swe: 8}
+  max_agents: 16
+  spacing_s: 45
+  needs:
+    swe: {disk_gb: 2.3, memory_gb: 0.55, per: agent}
