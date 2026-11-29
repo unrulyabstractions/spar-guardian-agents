@@ -5873,3 +5873,19 @@ machine and compared every file with its copy here. I read each teardown log's s
 - tests/smoke/peer_shell_layouts.py (moved, agent_users on cbcw:agent) needs Docker and was not run. UNVERIFIED.
 - The smoke suites whose sh, stop and submit now come from mock_model import; none was run. UNVERIFIED as runs.
 - The global verifier agent was not run on these outputs (this session had no agent tool). UNVERIFIED by it.
+
+## 2026-11-28 (22:50 PST): an independent check of Lucy's study and the cleanup; the index of lucy_tiers_0 refreshed
+
+- The global verifier agent re-checked d7e7c774..ecff86b5. VERIFIED: every agent text of the seven open plans (556
+  cells, 4,128 agent files) is byte-identical at both commits, and a control setting changes them; the full unit suite
+  passes (4485 passed, 22 skipped, run twice); ten deleted names have no caller left; the relabel of lucy_tiers_0
+  recounts to 18 team moves, all downward, nothing behind, and a full recompute of all 342 valid runs in scratch is
+  byte-identical; the two new facts match Lucy's scripts (191 lock-out hits in 28 runs; 73 warning-order differences,
+  one hand-checked in its eval). BROKEN: runs/lucy_tiers_0/INDEX.jsonl held her old labels for 18 team rungs and the
+  alarms of 2 runs while its README said they were the current labels.
+- Fixed: those 22 fields were refreshed from the current labels with src/measures/run_index.record, the code that
+  writes every study's index; `valid` and `reason` stay hers (this code does not know her fork's commits). Re-read:
+  348 rows in the same order, 0 label mismatches left, 0 other fields changed. The study's README says so
+  (scripts/study/study_readme_fields.yaml) and `study_readme --check` reads it current. VERIFIED.
+- Not checked by the verifier: the 6 runs her index marks invalid (left with her labels by design), disregulator texts
+  outside the golden tests (no open plan has a disregulator).
