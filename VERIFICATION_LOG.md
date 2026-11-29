@@ -5936,3 +5936,13 @@ machine and compared every file with its copy here. I read each teardown log's s
   scripts stay (they write PNG under tmp/); their tests are tests/unit/test_paper_scripts.py. CLAUDE.md section 6 says
   the paper lives outside the repository. Affected tests plus collaboration and agent texts: 364 passed, 12 skipped.
   Full unit suite after landing: 4473 passed, 20 skipped, 0 failed. VERIFIED.
+
+## 2026-11-29 (04:10 PST): seed_baselines_0 and lucy_tiers_0 uploaded to the dataset
+
+- seed_baselines_0: 7048 files added (dry run first: 0 on the Hub before, the secret scan found no key, token or git
+  email); the upload's own check read back 7048 of 7048 files on the Hub with the same bytes. The three cut first
+  attempts' 2.8 KB headers were skipped by the upload's rule for attempts.
+- lucy_tiers_0 (relabelled 2026-11-28, index refreshed): 1026 added, 1625 changed, 10916 same, 0 deleted; read back
+  13567 of 13567 files with the same bytes. Her hand-written README on the Hub is replaced by the generated one; the
+  Hub's history keeps hers. VERIFIED by the upload's byte check. Both studies get one more upload after the sent-
+  after-delete label change reprocesses them.
