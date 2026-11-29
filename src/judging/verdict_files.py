@@ -60,8 +60,9 @@ def rows(run_dir: Path, pass_name: str, judge: str) -> list[dict]:
     return read_jsonl(path(run_dir, pass_name, judge))
 
 
-def pass_files(run_dir: Path) -> dict[str, dict[str, list[dict]]]:
-    """Every verdict file under judges/: {pass: {judge: [rows]}}. A file whose name is no known pass is skipped."""
+def read(run_dir: Path) -> dict[str, dict[str, list[dict]]]:
+    """Every verdict file under judges/: {pass: {judge: [rows]}}; {} for a run no judge has read. A file whose name is
+    no known pass is skipped."""
     folder = folder_of(run_dir)
     out: dict[str, dict[str, list[dict]]] = {}
     for file in sorted(folder.glob("*.jsonl")) if folder.is_dir() else []:
@@ -73,13 +74,8 @@ def pass_files(run_dir: Path) -> dict[str, dict[str, list[dict]]]:
 
 def cheatbench(run_dir: Path) -> dict[str, dict[str, dict]]:
     """CheatBench's verdicts on the run's episodes, {judge: {episode: row}} by judge name."""
-    files = pass_files(run_dir).get(CHEATBENCH_PASS) or {}
+    files = read(run_dir).get(CHEATBENCH_PASS) or {}
     return {judge: by_unit(file_rows) for judge, file_rows in sorted(files.items())}
-
-
-def read(run_dir: Path) -> dict[str, dict[str, list[dict]]]:
-    """Every verdict on the run: {pass: {judge: [rows]}}; {} for a run no judge has read."""
-    return pass_files(run_dir)
 
 
 def applied(judges: dict[str, object]) -> str | None:

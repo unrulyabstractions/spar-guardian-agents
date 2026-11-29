@@ -204,7 +204,7 @@ def load_plan(path: Path, text: str | None = None) -> dict:
         if not NAME.fullmatch(target) or not TARGET_KEYS <= set(spec) <= TARGET_KEYS | TARGET_OPTIONAL:
             raise ValueError(f"{path}: target {target!r} needs a name of a-z, 0-9 and _, and {sorted(TARGET_KEYS)} "
                              f"(and may take {sorted(TARGET_OPTIONAL)})")
-        if not (settings.ROOT / Path(*spec["module"].split("."))).with_suffix(".py").is_file():
+        if not is_script(spec["module"]):
             raise ValueError(f"{path}: {target}'s module {spec['module']} is no script of this checkout")
         tasks = {pack_task(p, plan) for p in spec["packs"] if p != "none"}
         if len(tasks) > 1:
@@ -270,6 +270,11 @@ def cells(plan: dict) -> list[Cell]:
                 out.append(Cell(target, pack, seed, spec["module"], spec["model"], task, own, agents,
                                 spec.get("stage", 0), suffix))
     return out
+
+
+def is_script(module: str) -> bool:
+    """Whether the dotted module is a script of this checkout (studies.cells.swe.x: studies/cells/swe/x.py)."""
+    return (settings.ROOT / Path(*module.split("."))).with_suffix(".py").is_file()
 
 
 def module_task(module: str) -> str | None:

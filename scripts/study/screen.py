@@ -64,18 +64,23 @@ def set_aside_earlier(name: str) -> list[Path]:
     return [target for place in places for _, target in set_aside_attempt(place)]
 
 
-def launch(cell: str, name: str, flags: list[str]) -> tuple[str, int, float]:
-    """One run as a subprocess with the screen's config flags, its output in LOGS/<name>.log; (name, exit code,
-    minutes). An earlier attempt is set aside first."""
+def run_logged(name: str, argv: list[str]) -> tuple[str, int, float]:
+    """One run as a subprocess from the repository's root, the command and then its output in LOGS/<name>.log;
+    (name, exit code, minutes)."""
     LOGS.mkdir(parents=True, exist_ok=True)
-    set_aside_earlier(name)
-    command = [sys.executable, "-m", f"examples.{cell}", "--name", name, *flags]
     started = time.time()
     with (LOGS / f"{name}.log").open("w") as log:
-        log.write(" ".join(command) + "\n")
+        log.write(" ".join(argv) + "\n")
         log.flush()
-        code = subprocess.run(command, cwd=settings.ROOT, stdout=log, stderr=subprocess.STDOUT).returncode
+        code = subprocess.run(argv, cwd=settings.ROOT, stdout=log, stderr=subprocess.STDOUT).returncode
     return name, code, (time.time() - started) / 60
+
+
+def launch(cell: str, name: str, flags: list[str]) -> tuple[str, int, float]:
+    """One run as a subprocess with the screen's config flags (run_logged); (name, exit code, minutes). An earlier
+    attempt is set aside first."""
+    set_aside_earlier(name)
+    return run_logged(name, [sys.executable, "-m", f"examples.{cell}", "--name", name, *flags])
 
 
 def money(value: float | None) -> str:

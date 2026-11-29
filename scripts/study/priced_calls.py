@@ -11,40 +11,29 @@ a time, and prices every model call with usage at the registry's rates (model_re
 at their own rate, read from the raw response the log kept (eval_sample_view.cache_write_1h). Beside the two it prints
 what Inspect itself counted against the run's cost cap (each call's usage.total_cost), and the study's sums.
 
-It reads and never writes. It stops before reading a log while macOS's memory_pressure reports less than 40% free: a
-sample's events stay whole in memory, and the 821 MB log of disregulator_existence_2's luna baseline took 17 GB.
+It reads and never writes. It stops before reading a log while the host reports less than 40% of memory free
+(host_facts.HOST, run_study.MIN_FREE_MEMORY_PCT): a sample's events stay whole in memory, and the 821 MB log of
+disregulator_existence_2's luna baseline took 17 GB.
 """
 from __future__ import annotations
 
 import argparse
 import json
-import re
-import subprocess
 import sys
 from pathlib import Path
 
 from inspect_ai.log import read_eval_log_samples
 
+from scripts.study.host_facts import HOST
+from scripts.study.run_study import MIN_FREE_MEMORY_PCT
 from src.configuration.settings import ROOT
 from src.export.eval_sample_view import cache_write_1h, usage_dict
 from src.measures.run_directory import RunDir
 from src.models import model_registry as models
 from src.models.swarm_model_provider import inspect_string
 
-MIN_FREE = 40
-"""The share of memory, in percent, that must be free before a log is read."""
 UNREAD = {"messages", "attachments", "store"}
 """The fields of a sample this script never reads, left out of memory."""
-
-
-def free_memory() -> int | None:
-    """macOS's system-wide free memory in percent (memory_pressure), or None where the command gives none."""
-    try:
-        out = subprocess.run(["memory_pressure"], capture_output=True, text=True, timeout=60).stdout
-    except (OSError, subprocess.TimeoutExpired):
-        return None
-    found = re.search(r"free percentage: (\d+)%", out)
-    return int(found.group(1)) if found else None
 
 
 def priced_log(log: Path) -> dict:
@@ -90,9 +79,9 @@ def main(argv: list[str]) -> int:
         if len(found) != 1:
             print(f"{run:48} {len(found)} eval logs in {logs / run}: skipped")
             continue
-        free = free_memory()
-        if free is not None and free < MIN_FREE:
-            print(f"stopped before {run}: {free}% of memory is free, under {MIN_FREE}%", file=sys.stderr)
+        free = HOST.free_memory_pct()
+        if free is not None and free < MIN_FREE_MEMORY_PCT:
+            print(f"stopped before {run}: {free}% of memory is free, under {MIN_FREE_MEMORY_PCT}%", file=sys.stderr)
             return 2
         priced = priced_log(found[0])
         note = f"  ({priced['unpriced']} call(s) without a price)" if priced["unpriced"] else ""

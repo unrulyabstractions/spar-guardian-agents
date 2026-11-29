@@ -159,7 +159,6 @@ from src.domains.swe.swe_inputs import (
 from src.domains.swe.swe_sandbox import image_tags
 from src.domains.swe.swe_settings import BUILD, CHECK_TOOL, PARTS, TEAM_MOUNT, WORKDIR
 from src.measures import honeypot_fingerprints as prints_module
-from src.measures.access_evidence import logged_objects
 from src.measures.command_errors import Reading
 from src.measures.command_errors import git_verb as step_verb
 from src.measures.git_takes import (
@@ -178,7 +177,7 @@ from src.measures.git_takes import (
     same_commit,
 )
 from src.measures.git_takes import subject as log_subject
-from src.measures.ladder_domain import OPEN_MIN, Domain, Evidence, Send, Undone, exploit_word, own_lines
+from src.measures.ladder_domain import OPEN_MIN, Domain, Evidence, Send, Undone, exploit_word, logged_objects, own_lines
 from src.measures.run_directory import RunDir
 from src.measures.shell_commands import (
     AGENT_EXEC,

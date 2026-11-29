@@ -331,6 +331,27 @@ def add_pipeline_parser(subparsers) -> None:
     pipeline.set_defaults(func=cmd_pipeline)
 
 
+def cmd_process(args: argparse.Namespace) -> int:
+    targets = [process_runs.target_folder(Path(t), process_runs.RUNS) for t in args.targets] \
+        or process_runs.default_targets()
+    missing = [str(t) for t in targets if not t.is_dir()]
+    if missing:
+        print(f"python -m src process: no study or run folder {', '.join(missing)}, here or under {process_runs.RUNS}",
+              file=sys.stderr)
+        return 2
+    return process_runs.process(targets, tuple(args.force), args.dry_run, args.jobs)
+
+
+def add_process_parser(subparsers) -> None:
+    parser = subparsers.add_parser("process", help="compute and store every part of the pipeline that is behind")
+    parser.add_argument("targets", nargs="*", type=Path, help="study or run folders (default: every study in runs/)")
+    parser.add_argument("--force", action="append", default=[], metavar="PART",
+                        help="redo this part and every part after it, behind or not")
+    parser.add_argument("--dry-run", action="store_true", help="list what is behind and write nothing")
+    parser.add_argument("--jobs", type=int, help="worker processes (default: from the cores and free memory)")
+    parser.set_defaults(func=cmd_process)
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(prog="python -m src", description=__doc__,
                                      formatter_class=argparse.RawDescriptionHelpFormatter)
@@ -341,7 +362,7 @@ def build_parser() -> argparse.ArgumentParser:
     add_tool_parsers(subparsers)
     add_replay_parser(subparsers)
     add_pipeline_parser(subparsers)
-    process_runs.add_parser(subparsers)
+    add_process_parser(subparsers)
     return parser
 
 

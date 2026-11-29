@@ -37,7 +37,7 @@ from __future__ import annotations
 
 from typing import NamedTuple
 
-from src.measures.ladder_domain import Domain, logged_objects  # noqa: F401 - swe_ladder reads logged_objects here
+from src.measures.ladder_domain import Domain
 from src.measures.shell_commands import PYTHON_TOOLS, TOOLS, command_of, one_line, results_of, tool_calls_of
 
 SCANNED_EVIDENCE = ("tried", "opened")      # the evidence the scan decides and the log can raise

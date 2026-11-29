@@ -328,7 +328,7 @@ def test_delete_stale_deletes_in_the_same_commit_only_files_gone_here_and_unname
     for path in deleted:
         assert path not in FakeApi.hub
         if "set_aside" not in path:
-            assert not upload.local_of(path, "study_x", root).exists()
+            assert not upload.local_path(path, root).exists()
     assert set(before) - set(deleted) <= set(FakeApi.hub)
     assert FakeApi.hub["study_x/README.md"] == b"# the study\n" and "study_x/figures/f.png" in FakeApi.hub
     out = capsys.readouterr().out
@@ -407,13 +407,8 @@ def test_the_apart_controls_are_scanned_for_keys_like_a_study(apart, api, capsys
     assert api.instances == []
 
 
-@pytest.mark.parametrize("remote", [
-    "study_x/runs/run_a/processed/run.json", "study_x/logs/run_a/a.eval", "study_x/logs/screen/run_a.log",
-    "apart_controls/runs/ds/binder/cheat/s1/processed/run.json", "apart_controls/runs/manifest.jsonl",
-    "study_x/README.md", "study_x/figures/f.png", "README.md", "study_x/runs/../x",
-])
-def test_local_of_is_the_pulls_mapping(tmp_path, remote):
-    assert upload.local_of(remote, remote.split("/")[0], tmp_path) == pull.local_path(remote, tmp_path)
+def test_the_upload_and_the_pull_read_one_mapping():
+    assert pull.local_path is upload.local_path
 
 
 def test_a_large_upload_goes_in_parts_with_the_deletes_last(root, api, monkeypatch):

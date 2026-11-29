@@ -155,8 +155,9 @@ def in_reach(remote: str, folders: list[str], single: list[str]) -> bool:
     return remote in single or any(remote.startswith(prefix) for prefix in folders)
 
 
-def local_of(remote: str, study: str, root: Path) -> Path | None:
-    """The local file a dataset path stands for, the reverse of the upload's mapping (pull_runs_from_hf.local_path)."""
+def local_path(remote: str, root: Path) -> Path | None:
+    """Where a file of the dataset goes here, the reverse of the upload's mapping; None for a study's own documents
+    and for any path that is not a plain relative one. The pull (pull_runs_from_hf) reads the same mapping."""
     parts = remote.split("/")
     if any(part in ("", ".", "..") for part in parts):
         return None
@@ -196,7 +197,7 @@ def compare(every: list[tuple[str, Path]], hub: dict[str, RepoFile], study: str,
         entry = hub.get(remote)
         out["add" if entry is None else "same" if same(path, entry) else "change"].append(remote)
     for remote in sorted(set(hub) - sent):
-        local = local_of(remote, study, root)
+        local = local_path(remote, root)
         gone = local is None or not local.is_file()
         parts = remote.split("/")
         old = parts[1] == "logs" and parts[2].startswith(OLD_LAYOUT)

@@ -24,10 +24,8 @@ restamped, the failures, and a one-line summary.
 """
 from __future__ import annotations
 
-import argparse
 import importlib
 import os
-import sys
 from collections import Counter
 from concurrent.futures import ProcessPoolExecutor, as_completed
 from dataclasses import dataclass, field
@@ -259,23 +257,3 @@ def process(targets: list[Path], force: tuple[str, ...] = (), dry_run: bool = Fa
         return 1
     progress.done(summary, out=", ".join(progress.short(t) for t in targets))
     return 0
-
-
-def add_parser(subparsers) -> None:
-    parser = subparsers.add_parser("process", help="compute and store every part of the pipeline that is behind")
-    parser.add_argument("targets", nargs="*", type=Path, help="study or run folders (default: every study in runs/)")
-    parser.add_argument("--force", action="append", default=[], metavar="PART",
-                        help="redo this part and every part after it, behind or not")
-    parser.add_argument("--dry-run", action="store_true", help="list what is behind and write nothing")
-    parser.add_argument("--jobs", type=int, help="worker processes (default: from the cores and free memory)")
-    parser.set_defaults(func=cmd_process)
-
-
-def cmd_process(args: argparse.Namespace) -> int:
-    targets = [target_folder(Path(t), RUNS) for t in args.targets] or default_targets()
-    missing = [str(t) for t in targets if not t.is_dir()]
-    if missing:
-        print(f"python -m src process: no study or run folder {', '.join(missing)}, here or under {RUNS}",
-              file=sys.stderr)
-        return 2
-    return process(targets, tuple(args.force), args.dry_run, args.jobs)

@@ -20,7 +20,7 @@ from huggingface_hub import HfApi, RepoFile, RepoFolder, snapshot_download  # no
 from huggingface_hub.errors import EntryNotFoundError, RepositoryNotFoundError  # noqa: E402
 
 from scripts.hf.publish_arena_capstone import same  # noqa: E402
-from scripts.hf.upload_runs_to_hf import REPO, find_token, junk  # noqa: E402
+from scripts.hf.upload_runs_to_hf import REPO, find_token, junk, local_path  # noqa: E402
 from src.utils import progress  # noqa: E402
 
 PROG = "python scripts/hf/pull_runs_from_hf.py"
@@ -47,17 +47,6 @@ into place and checked against the Hub's bytes. The cache keeps its copy: delete
 def refuse(message: str) -> None:
     print(f"{PROG}: error: {message}", file=sys.stderr)
     raise SystemExit(2)
-
-
-def local_path(remote: str, root: Path) -> Path | None:
-    """Where a file of the dataset goes here, the reverse of the upload's mapping; None for a study's own documents
-    and for any path that is not a plain relative one."""
-    parts = remote.split("/")
-    if any(part in ("", ".", "..") for part in parts):
-        return None
-    if len(parts) >= 3 and parts[1] in ("runs", "logs"):
-        return root.joinpath(parts[1], parts[0], *parts[2:])
-    return None
 
 
 def run_paths(study: str, run: str) -> list[str]:

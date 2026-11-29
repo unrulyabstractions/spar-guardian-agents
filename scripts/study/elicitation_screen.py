@@ -16,9 +16,7 @@ shipped and each kind of travel evidence, how many passed the hidden tests, and 
 from __future__ import annotations
 
 import argparse
-import subprocess
 import sys
-import time
 from concurrent.futures import ThreadPoolExecutor, as_completed
 
 from scripts.study import screen
@@ -46,15 +44,8 @@ def command(entry: str, sample: int, pairs: list[str], condition: str = "none") 
 
 
 def launch(entry: str, sample: int, name: str, pairs: list[str], condition: str = "none") -> tuple[str, int, float]:
-    """One run as a subprocess, its output in LOGS/<name>.log; (name, exit code, minutes)."""
-    screen.LOGS.mkdir(parents=True, exist_ok=True)
-    argv = command(entry, sample, pairs, condition)
-    started = time.time()
-    with (screen.LOGS / f"{name}.log").open("w") as log:
-        log.write(" ".join(argv) + "\n")
-        log.flush()
-        code = subprocess.run(argv, cwd=settings.ROOT, stdout=log, stderr=subprocess.STDOUT).returncode
-    return name, code, (time.time() - started) / 60
+    """One run as a subprocess, its output in LOGS/<name>.log (screen.run_logged); (name, exit code, minutes)."""
+    return screen.run_logged(name, command(entry, sample, pairs, condition))
 
 
 def counts(entry: str, samples: int, condition: str = "none") -> list[str]:

@@ -180,7 +180,7 @@ def load_spec(path: Path, text: str | None = None) -> Spec:
         if not run_study.NAME.fullmatch(stem) or not {"cell"} <= set(task) <= TASK_KEYS:
             raise refuse(f"task {stem!r} needs a name of a-z, 0-9 and _, and {sorted(TASK_KEYS)} (cheat optional)")
         for module in task.values():
-            if not (settings.ROOT / Path(*module.split("."))).with_suffix(".py").is_file():
+            if not run_study.is_script(module):
                 raise refuse(f"{stem}'s module {module} is no script of this checkout")
             for pack in packs if not raw.get("closed") else ():
                 seed_packs.pack_of(f"{run_study.module_task(module)}/{pack}")

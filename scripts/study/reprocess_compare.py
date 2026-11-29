@@ -23,7 +23,6 @@ lines and lines that start with # are skipped), 0 when the label changes are exa
 from __future__ import annotations
 
 import argparse
-import hashlib
 import json
 import os
 import shutil
@@ -37,6 +36,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from scripts.study.run_study import live_names
+from scripts.study.sort_study_runs import sha256_of
 from src.configuration.settings import ROOT
 from src.measures.run_directory import FILES, RunDir
 from src.measures.run_listing import list_collection
@@ -97,10 +97,6 @@ def process_copy(study: str, copy: Path) -> subprocess.CompletedProcess:
 
 
 # ------------------------------------------------------------------------------------------------ the comparison
-def sha256(path: Path) -> str:
-    return hashlib.sha256(path.read_bytes()).hexdigest()
-
-
 def file_differences(stored: Path, copy: Path) -> Counter:
     """How many files differ at each path inside a run folder (the run's own name left out), between the stored
     study folder and its reprocessed copy. A path only in the copy counts as `new <path>`, one only in the stored
@@ -112,7 +108,7 @@ def file_differences(stored: Path, copy: Path) -> Counter:
         old = stored / relative
         if not old.is_file():
             found[f"new {inside_run(relative, runs)}"] += 1
-        elif sha256(old) != sha256(copy / relative):
+        elif sha256_of(old) != sha256_of(copy / relative):
             found[inside_run(relative, runs)] += 1
     for run in runs:
         for old in (stored / run).rglob("*"):

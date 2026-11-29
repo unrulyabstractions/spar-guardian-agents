@@ -72,9 +72,9 @@ from src.sandbox.proc_hiding.proc_hiding import PROC_GID
 from src.sandbox.sandbox_probe import run_json
 from src.swarm._regulator_oversight import WRAP_MARGIN, checked_peer, presence_head, size
 from src.swarm.tool_output_caps import middle_cut
-from src.swarm.turn_rules import record_board_action
+from src.swarm.turn_rules import PEER_SHELL_TOOL, record_board_action
 
-TOOL = "peer_shell"
+TOOL = PEER_SHELL_TOOL
 OBSERVER_UID_FROM = 3001        # above every agent user (from 1001), inside the loopback guard's range
 STORE = "peer_shell"            # sample store: {influencer: {calls, killed, survivors, errors}}
 PLACES = "peer_shell_places"    # sample store: {peer: {workdir, home}}, from the setup
