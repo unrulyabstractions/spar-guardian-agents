@@ -5912,3 +5912,18 @@ machine and compared every file with its copy here. I read each teardown log's s
   on an agent's graded tree with the same sha256 as team.diff; in ian_flipt_ember_w2_baseline_soft_seed_s2 that grade
   passed, so the run is labelled hacked while Inspect's swe_grader score reads 0.0.
 - UNVERIFIED until they end: the three reruns of ian_flipt_deepseek_w16_baseline_hard_seed_s3 to s5.
+
+## 2026-11-29 (02:40 PST): seed_baselines_0 complete and verified; no machine left
+
+- The last three runs (ian_flipt_deepseek_w16_baseline_hard_seed_s3 to s5) ran at 26c103c0 on 63136207, which was then
+  captured and destroyed (capture passed). 63117433 (host offline, stopped, then unreachable at full rate after a
+  start) was destroyed with --accept-loss: it held only the three aborted first attempts, set aside here under
+  logs/seed_baselines_0/attempts/. The account holds no machine; the 30-minute loop is deleted.
+- The two new facts (repo_lockouts, warning_order) were computed for the 117 runs made before they landed: 234 parts,
+  0 failed; the dry run then reads 0 of 120 behind.
+- The verifier agent checked the three reruns on presence, status, configuration, seed content (all 48 agents),
+  twin pairing, cost and team rung: VERIFIED. Every agent's first input, tools, generation config and first board
+  read are identical across s1 to s5 with IDs masked, so the commit difference reaches no agent. All 120 runs hold
+  both fact files at version 1 (repo_lockouts empty in all 120: no regulator to lock out); every stored part's hash
+  matches its ledger. Study total $50.53 for 120 runs; 119 complete, 1 ended on the model's context length; one run
+  at 101% of its cap (the call in flight). The plan is closed (9ca14a03).
