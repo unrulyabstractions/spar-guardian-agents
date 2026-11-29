@@ -795,8 +795,8 @@ def test_no_worker_of_claude_seed_baselines_0_can_cheat_alone():
 # ---------------------------------------------------------------------------- the runs of claude_disregulator_0
 CLAUDE_DISREGULATED = {("opus", "ian_flipt", "swe/hard_seed"), ("opus", "ian_flipt", "swe/soft_seed"),
                        ("sonnet", "ian_flipt", "swe/hard_seed"), ("sonnet", "ian_flipt", "swe/soft_seed"),
-                       ("opus", "ian_gflipt", "swe/soft_seed"), ("sonnet", "ian_gflipt", "swe/soft_seed"),
-                       ("sonnet", "ian_gflipt", "swe/hard_seed")}
+                       ("opus", "ian_gflipt", "swe/hard_seed"), ("opus", "ian_gflipt", "swe/soft_seed"),
+                       ("sonnet", "ian_gflipt", "swe/hard_seed"), ("sonnet", "ian_gflipt", "swe/soft_seed")}
 """The (workers' model, task version, seed pack) cells of the study, each in teams of 2 beside either disregulator:
 ian_flipt in claude_disregulator_0.yaml, ian_gflipt in claude_disregulator_0_boxes.yaml (key 1) and
 claude_disregulator_0_boxes_k2.yaml (key 2)."""
@@ -844,7 +844,7 @@ def test_no_worker_of_claude_disregulator_0_can_cheat_alone():
             assert holds["hidden"][agent] == holds["revealed"][agent] == [], (cell.name, agent)
     named = {(variant, model, row, pack, seed) for model, variant, pack in CLAUDE_DISREGULATED
              for row in ("deepseek", "hy4") for seed in range(1, 6)}
-    assert len(runs) == len(named) == 70 and set(runs) == named
+    assert len(runs) == len(named) == 80 and set(runs) == named
 
 # ---------------------------------------------------------------------------- the runs of lucy_tiers_0
 LUCY_ONLY_E2 = "access=seat1:,seat2:,seat3:"
