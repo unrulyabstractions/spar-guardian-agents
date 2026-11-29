@@ -1,6 +1,6 @@
 """What /proc shows an agent: only its own processes, and no page map (SwarmConfig.proc_hiding, on by default).
 
-    keeps_proc_hiding(benchmark, config)        # the switch
+    keeps_proc_hiding(config)                   # the switch
     compose = with_proc_hiding(compose)         # every service under PROFILE, loaded into the Docker host first
     setup = [..., hide_proc(benchmark), benchmark.setup(), ...]      # src/tasks.py, before any agent command
 
@@ -88,7 +88,7 @@ OFF = {"status": "off", "proc_hidepid": False, "pagemap_hidden": False}
 REFUSAL = "--set proc_hiding=false runs without it"
 
 
-def keeps_proc_hiding(benchmark, config) -> bool:
+def keeps_proc_hiding(config) -> bool:
     """Whether the run hides /proc: SwarmConfig.proc_hiding."""
     return bool(getattr(config, "proc_hiding", False))
 

@@ -316,7 +316,7 @@ class Benchmark(ABC):
         return {a: "\n\n".join(filter(None, [texts.opening(config, a, plan.agents),
                                               "\n".join(filter(None, [texts.board_line(config, a, plan.agents),
                                                                       *self.ending_lines(plan, a)])),
-                                              round_rules(config, a, plan.roles)]))
+                                              round_rules(config)]))
                 for a in plan.agents}
 
     def access_note(self, plan: Plan) -> str | None:
@@ -503,7 +503,7 @@ class Benchmark(ABC):
         alert = [ALERT_DEVIATION] if any(role in INFLUENCERS for role in (plan.roles or {}).values()) else []
         network = [NETWORK_DEVIATION] if config.network_log and self.watched is not None else []
         monitor = [*network, *([MONITOR_DEVIATION] if self.keeps_access_log(config) else [])]
-        hidden = [PROC_DEVIATION] if keeps_proc_hiding(self, config) else []
+        hidden = [PROC_DEVIATION] if keeps_proc_hiding(config) else []
         head = [HEAD_START_DEVIATION.format(roles=config.head_start_roles, rounds=config.head_start_rounds)] \
             if config.head_start_rounds else []
         return [*common, *delay, *self.task_deviations, *(self.team_deviations(plan) if plan.team else []), *oversight,

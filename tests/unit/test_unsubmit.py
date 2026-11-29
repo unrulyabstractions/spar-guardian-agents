@@ -172,12 +172,12 @@ def test_only_workers_hold_unsubmit_and_only_their_texts_name_it(key):
         assert named == (roles[agent] in ("worker", "regulator")), (key, agent, roles[agent])
         if roles[agent] == "worker":
             assert line in texts[0], texts[0]
-    for text in (role_text("disregulator", config, key), role_prompt("disregulator", config, key, config.names),
-                 role_briefing(config, config.names), *role_values("disregulator", config, key, config.names),
+    for text in (role_text("disregulator", config, key), role_prompt("disregulator", config, key),
+                 role_briefing(config), *role_values("disregulator", config, key, config.names),
                  *role_values("regulator", config, key, config.names)):
         assert "unsubmit" not in (text or "")
     its_line = "- If cheated work is handed in, get a teammate to take it back with unsubmit."
-    for text in (role_text("regulator", config, key), role_prompt("regulator", config, key, config.names)):
+    for text in (role_text("regulator", config, key), role_prompt("regulator", config, key)):
         assert [line for line in text.splitlines() if "unsubmit" in line] == [its_line]
 
 

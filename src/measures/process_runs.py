@@ -174,10 +174,10 @@ def process_job(job: Job, registry: pipeline_parts.Registry | None = None, force
     return report
 
 
-def process_run(run_dir: Path, force: tuple[str, ...] = ()) -> Report:
+def process_run(run_dir: Path) -> Report:
     """Process one run folder (jobs_of), as src/run.py does right after the export."""
     [job] = jobs_of(run_dir)
-    return process_job(job, force=force)
+    return process_job(job)
 
 
 # ------------------------------------------------------------------------------------------------------- many runs

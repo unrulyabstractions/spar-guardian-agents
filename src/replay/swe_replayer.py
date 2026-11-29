@@ -82,9 +82,9 @@ class SweReplayer:
         local = image_id(tag)
         return {"tag": tag, "id": local, "run_id": recorded, "own": bool(local) and local == recorded}
 
-    def use_warm_image(self, log=print) -> str:
+    def use_warm_image(self) -> str:
         """Every machine on the run's image with Go's build cache filled (warm_image.py), built when missing."""
-        self.warm = warm_image(hooks.image(self.swe), WORKDIR, log)
+        self.warm = warm_image(hooks.image(self.swe), WORKDIR, print)
         return self.warm
 
     def certificate_swap(self) -> CertificateSwap:

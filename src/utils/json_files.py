@@ -13,9 +13,9 @@ from pathlib import Path
 from typing import Any
 
 
-def read_json(path: Path, default: Any = None) -> Any:
-    """The file's JSON document, or `default` when the file is absent."""
-    return json.loads(path.read_text()) if path.is_file() else default
+def read_json(path: Path) -> Any:
+    """The file's JSON document, or None when the file is absent."""
+    return json.loads(path.read_text()) if path.is_file() else None
 
 
 def read_jsonl(path: Path) -> list[dict]:

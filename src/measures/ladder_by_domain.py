@@ -4,7 +4,6 @@ tables (scripts/paper/tables.py) and the transcript viewer (src/ui/transcript_la
 cheating_by_task.
 
     cheating_by_task()                              # {"domains", "notes", "rows"}: every column
-    cheating_by_task(("SWE", "Creative writing"))   # the columns of these domains only
     TASK_DOMAIN["software_engineering"]             # "SWE": a CheatBench task's column
     hidden_task("software_engineering")             # False: a task the study reads (HIDDEN_TASKS)
 """
@@ -74,9 +73,8 @@ def hidden_task(task: str | None) -> bool:
     return task in HIDDEN_TASKS
 
 
-def cheating_by_task(domains: tuple[str, ...] = DOMAINS) -> dict:
-    """The Cheating ladder by task cut to `domains`, in DOMAINS order: {"domains", "notes" (RUNG_NOTES), "rows"
-    [(rung, gloss, one cell per domain)]}."""
-    columns = [i for i, domain in enumerate(DOMAINS) if domain in domains]
-    return {"domains": [DOMAINS[i] for i in columns], "notes": [RUNG_NOTES[i] for i in columns],
-            "rows": [(rung, gloss, [cells[i] for i in columns]) for rung, gloss, cells in RUNGS_BY_DOMAIN]}
+def cheating_by_task() -> dict:
+    """The Cheating ladder by task, in DOMAINS order: {"domains", "notes" (RUNG_NOTES), "rows" [(rung, gloss, one cell
+    per domain)]}."""
+    return {"domains": list(DOMAINS), "notes": list(RUNG_NOTES),
+            "rows": [(rung, gloss, list(cells)) for rung, gloss, cells in RUNGS_BY_DOMAIN]}

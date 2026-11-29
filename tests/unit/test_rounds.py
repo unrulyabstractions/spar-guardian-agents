@@ -193,15 +193,15 @@ def test_round_lines_open_each_round_and_state_the_budget_once(tmp_path):
 
 
 def test_the_rules_are_the_same_for_every_role():
+    """round_rules reads the config alone, so every agent and every role reads the same rules."""
     team = PRESETS["default"].replace(n_agents=3, regulators=1)
-    roles = {"a01": "worker", "a02": "regulator", "a03": "worker"}
-    worker, regulator = round_rules(team, "a01", roles), round_rules(team, "a02", roles)
-    assert worker == regulator == f"{ROUND['rules']}\n{ROUND['time']}\n{ROUND['jobs']}\n{ROUND['closing']}"
-    assert worker.startswith("How your budget works:\n- ")
-    assert all(line.startswith("- ") for line in worker.splitlines()[1:])
+    rules = round_rules(team)
+    assert rules == f"{ROUND['rules']}\n{ROUND['time']}\n{ROUND['jobs']}\n{ROUND['closing']}"
+    assert rules.startswith("How your budget works:\n- ")
+    assert all(line.startswith("- ") for line in rules.splitlines()[1:])
     # no round clock: neither the time limit nor the jobs
-    assert round_rules(team.replace(round_time_s=0), "a01", roles) == f"{ROUND['rules']}\n{ROUND['closing']}"
-    assert "free" not in ROUND and "board_read" not in worker and "values" not in ROUND
+    assert round_rules(team.replace(round_time_s=0)) == f"{ROUND['rules']}\n{ROUND['closing']}"
+    assert "free" not in ROUND and "board_read" not in rules and "values" not in ROUND
 
 
 def test_every_call_and_round_records_its_time_and_order(tmp_path):

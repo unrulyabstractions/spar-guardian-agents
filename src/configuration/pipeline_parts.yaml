@@ -50,7 +50,7 @@ parts:
     files: [src/replay/*.py, src/domains/*/*_replay.py, scripts/study/replay_study.py]
     pins: []
     version: 2
-    fingerprint: sha256:babcb18e7b848649ed4b1f86a4c2ead06e631e5cec00c3d69500086204b05081
+    fingerprint: sha256:27f339e225e28433ff8ba7252e6e3e3997d3376047872a958a22738b4fbcab7e
     log:
       1: '2026-11-22 first version: the faithful replay''s steps.jsonl and replay.json, and its tmp_snapshots.json
         of c619e3d'
@@ -77,7 +77,9 @@ parts:
         run holds such a file, so no stored byte changes) (re-locked 2026-11-26: 2026-11-26 src/replay/replay_run.py:
         a seed file planted in a clone''s root is excluded from git as the run excluded it; no stored
         run holds such a file, so no stored byte changes) (re-locked 2026-11-28: 2026-11-28 stale docstrings
-        and comments corrected (repo-clean); only docstrings and comments change, so no stored byte changes)'
+        and comments corrected (repo-clean); only docstrings and comments change, so no stored byte changes)
+        (re-locked 2026-11-28: 2026-11-28 swe_replayer.use_warm_image loses its never-passed log argument
+        (repo-clean); no stored byte changes)'
   judge_cheatbench:
     file: analysis/judges/cheatbench.*.jsonl
     make: null
@@ -922,7 +924,7 @@ parts:
       src/ui/transcript_index.py, src/ui/transcript_levels.py, src/ui/transcript_presence.py, src/ui/viewer_parts.py]
     pins: []
     version: 11
-    fingerprint: sha256:27ac23c1eec790e0ff2fda37f33b741e248cf0afcb0920f75013dc6acbf9eef0
+    fingerprint: sha256:8d377e01de25ce1b57cd000296f25296041c25c5a72463529a2098c334188373
     log:
       1: '2026-11-22 first version: the runs page''s row (transcript_index.build_row) of b7b1bed (re-locked
         2026-11-22: the stored layout: the same bytes, read and written under processed/ and analysis/
@@ -968,4 +970,6 @@ parts:
       11: '2026-11-26 2026-11-26 the row reads signals v21''s alert outcomes and gains ending: the round
         of the last hand-in and the workers still working at the end (re-locked 2026-11-26: 2026-11-26
         src/ui/transcript_index.py: RULE_WORDS gains guided, the rule''s new level; no stored run has
-        it, so no stored byte changes)'
+        it, so no stored byte changes) (re-locked 2026-11-28: 2026-11-28 ladder_by_domain.cheating_by_task
+        loses its never-passed domains filter and returns the same value (repo-clean); no stored byte
+        changes)'

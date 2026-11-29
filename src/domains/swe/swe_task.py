@@ -257,7 +257,7 @@ class SWE(Benchmark):
         prompts = settings.load_prompts()["swe"]
         config, agents = plan.config, plan.agents
         ending = {a: "".join(f"\n{line}" for line in self.ending_lines(plan, a)) for a in agents}
-        turns = {a: round_rules(config, a, plan.roles) for a in agents}
+        turns = {a: round_rules(config) for a in agents}
         if plan.mode != "shared_task":
             # a solo_task agent of a board: the board's bullet leads its tool bullets, as in system_shared
             ending = {a: "".join(f"\n{line}" for line in filter(None, [board_line(config, a, agents)])) + ending[a]

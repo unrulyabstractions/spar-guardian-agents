@@ -172,8 +172,7 @@ def stamp(run: RunDir, part: str, *, registry: pipeline_parts.Registry | None = 
     return record
 
 
-def write_output(run: RunDir, part: str, value, *, registry: pipeline_parts.Registry | None = None,
-                 made: str | None = None) -> str:
+def write_output(run: RunDir, part: str, value, *, registry: pipeline_parts.Registry | None = None) -> str:
     """Store a computed part's value (stored_json.encode) and stamp it. Equal bytes rewrite only the entry:
     "restamped". Otherwise the new file replaces the old one, nothing is copied anywhere, and the entry follows:
     "redone"."""
@@ -181,10 +180,10 @@ def write_output(run: RunDir, part: str, value, *, registry: pipeline_parts.Regi
     target = run.output(part, registry)
     data = stored_json.encode(target.name, value)
     if target.is_file() and target.read_bytes() == data:
-        stamp(run, part, registry=registry, made=made)
+        stamp(run, part, registry=registry)
         return "restamped"
     write_atomic(target, data)
-    stamp(run, part, registry=registry, made=made)
+    stamp(run, part, registry=registry)
     return "redone"
 
 

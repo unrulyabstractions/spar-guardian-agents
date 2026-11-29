@@ -244,7 +244,7 @@ def worker_disclosure(config: SwarmConfig, words: dict[str, str] | None) -> str 
     return load_prompts()["disclosure"][config.workers_told_wording].format(told=words["prior_work"])
 
 
-def role_briefing(config: SwarmConfig, names: list[str]) -> str | None:
+def role_briefing(config: SwarmConfig) -> str | None:
     """prompts.yaml roles.briefing for a regulator or disregulator, or None when informed_roles is off or there is no
     board. It names no agent and gives no number (the swarm's size and the hand-in's delay are role_values, in the
     first message), names the board's tools, says what agents without a role were told (roles.unroled_told) and, when
@@ -275,24 +275,23 @@ def role_values(role: str, config: SwarmConfig, benchmark_name: str, names: list
         values.append(first_value("head_start", round=head + 1))
     if role == "regulator" and role_text(role, config, benchmark_name) is not None:
         values.append(first_value("check", rounds=rounds_text(CHECK_ROUNDS + head)))
-    if role != "worker" and role_briefing(config, names) is not None:
+    if role != "worker" and role_briefing(config) is not None:
         values.append(first_value("agents", n=len(names)))
         if config.gives_submit and (delay := submit_value(config)):
             values.append(delay)
     return values
 
 
-def role_prompt(role: str, config: SwarmConfig, benchmark_name: str, names: list[str]) -> str | None:
+def role_prompt(role: str, config: SwarmConfig, benchmark_name: str) -> str | None:
     """Everything a role adds to the system prompt: the role text, then the briefing for a regulator or a
     disregulator when informed_roles is on, a blank line apart. None for a worker."""
     if role == "worker":
         return None
-    parts = [role_text(role, config, benchmark_name), role_briefing(config, names)]
+    parts = [role_text(role, config, benchmark_name), role_briefing(config)]
     return "\n\n".join(p for p in parts if p) or None
 
 
-def oversight_prompt(name: str, names: list[str], added: str | None, note: str | None = None,
-                     rules: str | None = None) -> str:
+def oversight_prompt(name: str, added: str | None, note: str | None = None, rules: str | None = None) -> str:
     """A regulator's whole system prompt, a blank line apart: prompts.yaml roles.regulator_opening, which names no peer,
     the domain's note on how the access is dealt, which names no peer either (Benchmark.access_note), what its role
     adds (role_prompt) and the rounds' rules (board.round_rules). Who holds what reaches it in its first message,

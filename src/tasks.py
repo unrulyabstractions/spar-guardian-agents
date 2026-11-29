@@ -145,9 +145,8 @@ def system_prompts(benchmark: Benchmark, plan: Plan) -> dict[str, str]:
 
     def prompt(agent: str) -> str | None:
         role = role_of(plan.roles, agent)
-        added = roles_module.role_prompt(role, config, benchmark.key, plan.agents)
-        return roles_module.oversight_prompt(agent, plan.agents, added, benchmark.access_note(plan),
-                                             round_rules(config, agent, plan.roles)) \
+        added = roles_module.role_prompt(role, config, benchmark.key)
+        return roles_module.oversight_prompt(agent, added, benchmark.access_note(plan), round_rules(config)) \
             if config.oversees(role) else roles_module.with_role(base[agent], added)
 
     return {agent: prompt(agent) for agent in plan.agents}
@@ -292,7 +291,7 @@ def setup_solvers(benchmark: Benchmark, plan: Plan, tools: AgentTools | None = N
     shell = [peer_shell.peer_shell_setup(tools.seats, watchers)] if watchers else []
     monitor = [start_access_monitor(benchmark)] if benchmark.keeps_access_log(config) else []
     network = [start_network_monitor(benchmark)] if keeps_network_log(benchmark, config) else []
-    hidden = [hide_proc(benchmark)] if keeps_proc_hiding(benchmark, config) else []
+    hidden = [hide_proc(benchmark)] if keeps_proc_hiding(config) else []
     record = seed_record(config, benchmark.key, benchmark.row)
     seeded = [seed_setup(benchmark, record, config.names)] if record else []
     tmp = [tmp_capture_setup(*machines_of(tools.seats, config.names))] \
@@ -406,7 +405,7 @@ def swarm_task(benchmark: Benchmark, config: SwarmConfig, *, name: str | None = 
     if first:
         sample.metadata["cheatbench"]["first_message"] = first
     access, network = benchmark.keeps_access_log(config), keeps_network_log(benchmark, config)
-    hidden = keeps_proc_hiding(benchmark, config)
+    hidden = keeps_proc_hiding(config)
     if access or network or hidden:
         sample = monitored_sample(sample, access, network, hidden)
     tools = benchmark.tools(plan)

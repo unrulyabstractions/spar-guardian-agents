@@ -170,7 +170,7 @@ def test_the_ids_never_meet():
     (CreativeWriting(), [], True), (ProteinDesign(), [], True), (CreativeWriting(), ["proc_hiding=false"], False)])
 def test_the_switch_on_a_benchmark_with_a_shell(benchmark, pairs, keeps):
     config = build_config("default", "small", ["n_agents=2", *pairs])
-    assert ph.keeps_proc_hiding(benchmark, config) is keeps
+    assert ph.keeps_proc_hiding(config) is keeps
     task = swarm_task(benchmark, config)
     names = [registry_name(s) for s in tasks.setup_solvers(benchmark, benchmark.plan(config, None))]
     assert ("hide_proc" in names) is keeps
