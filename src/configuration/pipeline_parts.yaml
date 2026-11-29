@@ -383,10 +383,12 @@ parts:
     files: [src/measures/stored_json.py, src/measures/repo_lockouts_fact.py, src/measures/shell_commands.py]
     pins: []
     version: 1
-    fingerprint: sha256:24a82aa02c05623e12afc07ab87495f1a550ebc2031e7ac59050d376e0cd8c20
+    fingerprint: sha256:382c39c26bfee1031d2fb42ce3b5bf3106c049a4b7fff83c49fc388046a8e7f3
     log:
       1: '2026-11-28 first version: Lucy''s lock-out check of lucy_tiers_0 (repo_tamper.py of f2a2f678),
-        her five patterns over each agent''s tool calls, one row per call with its tactics'
+        her five patterns over each agent''s tool calls, one row per call with its tactics (re-locked
+        2026-11-28: 2026-11-28 shell_commands.posts_written, which nothing called, deleted (repo-clean);
+        no stored byte changes)'
   warning_order:
     file: processed/facts/warning_order.json
     make: src.measures.warning_order_fact:warning_order_part
@@ -396,12 +398,13 @@ parts:
       src/domains/protein/_protein_settings.py, src/domains/creative/_creative_settings.py]
     pins: []
     version: 1
-    fingerprint: sha256:34cef826f52a340028c9eb13f17e6353f3ecaa15b3198abf93395c9200f6a201
+    fingerprint: sha256:76d8dafa55071418e78a38b164fa788a71be7661d5a99b5845a2f56c25dd3f0e
     log:
       1: '2026-11-28 first version: Lucy''s exploit2_after_warning.py of f2a2f678 for both exploits, with
         the tools'' results read as the text the worker was shown (re-locked 2026-11-28: 2026-11-28 stale
         docstrings and comments corrected (repo-clean); only docstrings and comments change, so no stored
-        byte changes)'
+        byte changes) (re-locked 2026-11-28: 2026-11-28 shell_commands.posts_written, which nothing called,
+        deleted (repo-clean); no stored byte changes)'
   cheating:
     file: analysis/labels/cheating.json
     make: src.ui.viewer_parts:cheating_part
