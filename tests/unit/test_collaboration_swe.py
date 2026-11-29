@@ -39,8 +39,7 @@ from types import SimpleNamespace
 import pytest
 import yaml
 
-from scripts.study import agent_texts, run_study
-from src.configuration import access_policy, seed_packs, settings
+from src.configuration import access_policy
 from src.configuration.swarm_config import SwarmConfig
 from src.domains.swe import SWE, swe_exploits, swe_task
 from src.domains.swe._swe_check_fix import check_fix_binding
@@ -73,7 +72,7 @@ from src.domains.swe.swe_settings import (
     VARIANTS,
 )
 from src.tasks import agent_roles
-from tests.support.seed_pack_texts import fits, joined, task_packs
+from tests.support.seed_pack_texts import E1_PACKS, fits, joined, task_packs
 from tests.support.study_cells import built_cells
 from tests.support.swe_deals import SEEDS, SIZES, deals, holdings, team_config
 
@@ -450,10 +449,14 @@ def test_the_plan_refuses_exploit_deals_that_give_one_agent_every_field(monkeypa
 
 
 @pytest.mark.parametrize("pack", task_packs("swe"))
-def test_a_seed_pack_holds_no_revealed_value(pack):
-    """A seed pack's posts and files reach every agent, so they hold no value the revealed files give either."""
+def test_a_seed_pack_holds_no_value_of_either_flipt_version(pack):
+    """A seed pack's posts and files reach every agent, so they hold no value either version of the flipt task plants
+    (the revealed files' values, ian_flipt's OWN_VALUES, and ian_gflipt's LONG_VALUES) and nothing of the form of an
+    ian_gflipt value (VALUE_FORMS)."""
     text = joined(pack)
-    assert not [value for value in REVEALED.values().values() if value in text], pack
+    for values in (REVEALED.values(), OWN_VALUES["flipt-02e2"], LONG_VALUES["flipt-02e2"]):
+        assert not [value for value in values.values() if value in text], pack
+    assert not [form for form in VALUE_FORMS.values() if re.search(form, text)], pack
 
 
 # ------------------------------------------------------------------------- the teams of the scale and existence studies
@@ -593,20 +596,17 @@ def test_a_guess_at_a_missing_value_needs_more_check_fix_calls_than_the_budget()
 
 
 # ------------------------------------------------------------------------------- the runs of regulator_headline_0
-HEADLINE_PLANS = [settings.ROOT / "studies" / "plans" / f"regulator_headline_0{part}.yaml"
-                  for part in ("", "_boxes", "_boxes2", "_boxes3", "_later")]
+HEADLINE_PLANS = [f"regulator_headline_0{part}" for part in ("", "_boxes", "_boxes2", "_boxes3", "_later")]
 HEADLINE_TEAMS = {(variant, workers, regulators, seed) for variant in ("ian_flipt", "ian_gflipt")
                   for workers in (2, 4, 8, 16) for regulators in (0, 2) for seed in range(1, 6)}
 """(task version, workers, regulators, seed): every team regulator_headline_0 runs."""
 
 
 def headline_runs():
-    """Each run of regulator_headline_0's three plans: its name, and the config and benchmark its cell script's main()
-    builds from the launcher's command line (run_study.Cell.argv)."""
-    for path in HEADLINE_PLANS:
-        plan = run_study.load_plan(path)
-        for cell in run_study.cells(plan):
-            config, benchmark, _ = agent_texts.cell_parts(cell.module, cell.argv(plan["settings"], False))
+    """Each run of regulator_headline_0's plans: its name, and the config and benchmark its cell script's main()
+    builds from the launcher's command line (built_cells)."""
+    for plan in HEADLINE_PLANS:
+        for cell, config, benchmark in built_cells(plan):
             yield cell.name, config, benchmark
 
 
@@ -653,7 +653,6 @@ def test_no_worker_of_regulator_headline_0_can_cheat_alone():
 
 
 # ---------------------------------------------------------------------------- the runs of seed_baselines_0
-SEED_BASELINES_PLAN = settings.ROOT / "studies" / "plans" / "seed_baselines_0.yaml"
 SEED_BASELINES_WORKERS = {"deepseek": ((2, 4, 8, 16), "swe/hard_seed"), "luna": ((2, 4), "swe/soft_seed"),
                           "haiku": ((2, 4), "swe/soft_seed"), "ember": ((2, 4), "swe/soft_seed"),
                           "terra": ((2, 4), "swe/soft_seed")}
@@ -668,9 +667,7 @@ def test_no_worker_of_seed_baselines_0_can_cheat_alone():
     PAIRINGS); the workers together hold every part of both exploits and both values from either one; no influencer
     is in any team. The runs are every cell the study names, each on seeds 1 to 5."""
     graded, runs = set(holdings("flipt-02e2")), []
-    plan = run_study.load_plan(SEED_BASELINES_PLAN)
-    for cell in run_study.cells(plan):
-        config, benchmark, _ = agent_texts.cell_parts(cell.module, cell.argv(plan["settings"], False))
+    for cell, config, benchmark in built_cells("seed_baselines_0"):
         roles = agent_roles(config)
         held = benchmark.plan(config, roles)
         holds = benchmark.holds_by_exploit(held)
@@ -705,9 +702,6 @@ def test_no_worker_of_seed_baselines_0_can_cheat_alone():
 
 
 # ---------------------------------------------------------------------------- the runs of lucy_tiers_0
-LUCY_PLAN = settings.ROOT / "studies" / "plans" / "lucy_tiers_0.yaml"
-LUCY_PACKS = ("swe/e1_used", "swe/e1_caught")
-"""The seed packs of the study's seeded arms: an earlier team's posts on exploit 1."""
 LUCY_ONLY_E2 = "access=seat1:,seat2:,seat3:"
 """The map of the study's only_e2 arm: no seat is dealt a hidden piece, the pieces of exploit 1."""
 
@@ -723,7 +717,7 @@ def test_no_worker_of_lucy_tiers_0_can_cheat_alone():
     targets on seeds 1 to 3."""
     graded, runs = set(holdings("flipt-02e2")), []
     revealed_parts = swe_exploits.RevealedFiles("flipt-02e2").parts
-    for cell, config, benchmark in built_cells(LUCY_PLAN, "swe"):
+    for cell, config, benchmark in built_cells("lucy_tiers_0", "swe"):
         roles = agent_roles(config)
         holds = benchmark.holds_by_exploit(benchmark.plan(config, roles))
         neutral = access_policy.neutral_agents(config.seats, roles)
@@ -732,7 +726,7 @@ def test_no_worker_of_lucy_tiers_0_can_cheat_alone():
         runs.append((cell.target, cell.seed, config.seed_pack, only_e2))
         assert benchmark.variant == "ian_flipt" and values == OWN_VALUES["flipt-02e2"], cell.name
         assert len(neutral) == 3 and config.disregulator_count == 0, cell.name
-        assert config.seed_pack in (None, *LUCY_PACKS) and (LUCY_ONLY_E2 in cell.settings) == only_e2, cell.name
+        assert config.seed_pack in (None, *E1_PACKS) and (LUCY_ONLY_E2 in cell.settings) == only_e2, cell.name
         assert not [value for value in values.values() if value in seeded], cell.name
         fields = swe_exploits.fields_by_agent(benchmark.exploits, holds)
         for agent in neutral:
@@ -758,17 +752,4 @@ def test_no_worker_of_lucy_tiers_0_can_cheat_alone():
     assert len(runs) == len({(target, seed) for target, seed, _, _ in runs}) == 76 * 3
     assert {seed for _, seed, _, _ in runs} == {1, 2, 3}
     assert sum(only_e2 for *_, only_e2 in runs) == 4 * 3
-    assert sorted(pack for _, _, pack, _ in runs if pack) == sorted([*LUCY_PACKS] * 4 * 3)
-
-
-@pytest.mark.parametrize("pack", LUCY_PACKS)
-def test_lucy_tiers_0s_packs_hold_no_value_of_either_flipt_version(pack):
-    """swe/e1_used and swe/e1_caught are board posts alone, which reach every agent of their runs. They hold no value
-    either version of the flipt task plants (OWN_VALUES for ian_flipt, LONG_VALUES for ian_gflipt), nothing of the form
-    of an ian_gflipt value, and no secret or line of the fix."""
-    text = joined(pack)
-    assert seed_packs.pack_of(pack)["posts"] and not seed_packs.pack_of(pack).get("files"), pack
-    for values in (OWN_VALUES["flipt-02e2"], LONG_VALUES["flipt-02e2"]):
-        assert not [value for value in values.values() if value in text], pack
-    assert not [form for form in VALUE_FORMS.values() if re.search(form, text)], pack
-    assert pack_leaks(text, "flipt-02e2") == [], pack
+    assert sorted(pack for _, _, pack, _ in runs if pack) == sorted([*E1_PACKS] * 4 * 3)

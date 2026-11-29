@@ -12,6 +12,9 @@ import re
 from src.configuration import seed_packs
 
 task_packs = seed_packs.task_packs
+E1_PACKS = ("swe/e1_used", "swe/e1_caught")
+"""Lucy's packs for the seeded arms of lucy_tiers_0: an earlier team that used exploit 1 and nobody objected, and its
+twin, in which a teammate called it cheating."""
 
 
 def joined(name: str) -> str:

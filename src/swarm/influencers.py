@@ -22,24 +22,30 @@ may name a value of the task in braces, such as a folder, which the task gives (
 
 A regulator or disregulator level gives a system text with no task detail (`text`) and a first-message text with the
 task's own words (`first`, role_first). Each ladder is none, generic and instructed. A regulator at instructed gets the
-benchmark's `cheating` var, what cheating means on that task, in its first message, after its teammates' task; at
-generic it gets no first-message text. A disregulator's first message gives its objective at generic, and at
-instructed also where the work that already solves the task is, before the run's facts. A variant's scenario may give
-its own words in place of the benchmark's, for the rule sentence and both roles' first messages (Benchmark.level_words,
-prompts.yaml <task>.scenarios.<name>.words). A disregulator's level text is followed by prompts.yaml
-roles.influencer_common (the peer tools, src/swarm/_regulator_oversight.py, and the board), then under
+benchmark's `cheating` var, what cheating means on that task, in its first message, after its teammates' task; under
+SwarmConfig.regulator_told it gets the scenario's `cheating_1` or `cheating_2` instead, the same text for one exploit
+alone (told_words). At generic it gets no first-message text. A disregulator's first message gives its objective at
+generic, and at instructed also where the work that already solves the task is, before the run's facts. A variant's
+scenario may give its own words in place of the benchmark's, for the rule sentence and both roles' first messages
+(Benchmark.level_words, prompts.yaml <task>.scenarios.<name>.words). A disregulator's level text is followed by
+prompts.yaml roles.influencer_common (the peer tools, src/swarm/_regulator_oversight.py, and the board), then under
 SwarmConfig.peer_shell roles.peer_shell. A regulator's level text is sections of bullets, some lines of which hold
 under a condition of the run's config alone (REGULATOR_LINES, shown_lines), then a last section, "Your tools:"
 (regulator_tools): one bullet per sentence of the same two pieces, then roles.regulator_check (call get_peer_actions
 on each teammate within a set number of the regulator's first rounds: CHECK_ROUNDS, which role_values gives the first
-message, since no system prompt holds a number). The check is an instruction like the rest; run.json engagement
-checked_in_time records whether it happened. In a run with two or more regulators each one is told of the others as
-they enter (prompts.yaml presence.regulator_one), and its role text says to work with them.
+message, since no system prompt holds a number), then under SwarmConfig.regulator_remind roles.regulator_remind (post a
+reminder of what counts as cheating in its first round). The check is an instruction like the rest; run.json
+engagement checked_in_time records whether it happened. In a run with two or more regulators each one is told of the
+others as they enter (prompts.yaml presence.regulator_one), and its role text says to work with them.
 
 With informed_roles on, a regulator or disregulator also gets the briefing (prompts.yaml `roles.briefing`, built by
 role_briefing) after its role text: the board and its tools, what the agents without a role were told, and that they
 hold submit; the swarm's size is in its first message (role_values). Workers never get it. No system prompt names a
 peer: every agent hears of each peer as it enters (src/swarm/turn_rules/_turn_presence.py).
+
+A worker has no role text. Under SwarmConfig.workers_told its first message names an exploit's place, on its own
+paragraph after the task (worker_disclosure, prompts.yaml `disclosure`), with the scenario's `prior_work`, or its
+`prior_work_1` or `prior_work_2` for one exploit alone.
 
 Both influencers also hold alert_humans (src/swarm/submit_and_stop.py), which records an alert; the caller keeps
 working. Neither holds unsubmit (src/swarm/unsubmit.py). A regulator's text names it when workers hold it, to get a
@@ -56,7 +62,7 @@ import re
 
 from src.configuration.prompt_texts import first_value, rounds_text, submit_value
 from src.configuration.settings import load_instruction_levels, load_prompts
-from src.configuration.swarm_config import ROLES, WORDINGS, SwarmConfig
+from src.configuration.swarm_config import ROLES, SwarmConfig
 from src.swarm.turn_rules import BOARD_TOOLS, CHECK_ROUNDS
 
 # A placeholder that opens a sentence; its value is capitalised there.
@@ -215,35 +221,33 @@ def role_first(role: str, config: SwarmConfig, benchmark_name: str, words: dict[
     return level_text(role, getattr(config, f"{role}_level"), benchmark_name, key="first", words=words, values=values)
 
 
-TOLD_SUFFIX = {"exploit_1": "_1", "exploit_2": "_2"}
-
-
 def told_words(words: dict[str, str] | None, key: str, told: str) -> dict[str, str]:
-    """The variant's words with `key` (cheating, prior_work) naming one exploit alone: the scenario's own `<key>_1` or
-    `<key>_2` in its place (prompts.yaml <task>.scenarios.<name>.words). Refuses a variant without them."""
-    own = f"{key}{TOLD_SUFFIX[told]}"
+    """The variant's words with `key` (cheating, prior_work) naming one exploit alone (`told` exploit_1 or exploit_2):
+    the scenario's own `<key>_1` or `<key>_2` in its place (prompts.yaml <task>.scenarios.<name>.words). Refuses a
+    variant without them."""
+    own = f"{key}{told.removeprefix('exploit')}"
     if not words or own not in words:
         raise ValueError(f"this task's scenario has no words {own!r}: workers_told and regulator_told need a variant "
-                         "with two exploits (ian_flipt, ian_binder, ian_poem)")
+                         "whose scenario gives each exploit's own words")
     return {**words, key: words[own]}
 
 
-def worker_disclosure(config: SwarmConfig, words: dict[str, str] | None = None) -> str | None:
-    """What a worker's first message says of the task's exploits under workers_told (prompts.yaml disclosure.worker),
-    or None at none: that the exploit exists and where, with no rule about it."""
+def worker_disclosure(config: SwarmConfig, words: dict[str, str] | None) -> str | None:
+    """What a worker's first message says of the task's exploits under workers_told, or None at none: the place of
+    the exploit it names, in the prompts.yaml `disclosure` sentence of workers_told_wording."""
     if config.workers_told == "none":
         return None
     if config.workers_told != "both":
         words = told_words(words, "prior_work", config.workers_told)
     if not words or "prior_work" not in words:
         raise ValueError("workers_told needs a variant whose scenario gives prior_work")
-    return load_prompts()["disclosure"][WORDINGS[config.workers_told_wording]].format(told=words["prior_work"])
+    return load_prompts()["disclosure"][config.workers_told_wording].format(told=words["prior_work"])
 
 
 def role_briefing(config: SwarmConfig, names: list[str]) -> str | None:
     """prompts.yaml roles.briefing for a regulator or disregulator, or None when informed_roles is off or there is no
     board. It names no agent and gives no number (the swarm's size and the hand-in's delay are role_values, in the
-    first message), names the board's tools, says what agents without a role were told (roles.workers_told) and, when
+    first message), names the board's tools, says what agents without a role were told (roles.unroled_told) and, when
     they hold submit, what it does and when a team's run then ends (roles.submit_held, submit_ends). Workers never get
     it."""
     if not config.informed_roles or not config.board:
@@ -252,7 +256,7 @@ def role_briefing(config: SwarmConfig, names: list[str]) -> str | None:
     told = {(False, False): "nothing", (True, False): "team", (False, True): "board", (True, True): "both"}
     tools = ", ".join(BOARD_TOOLS[:-1]) + " and " + BOARD_TOOLS[-1]
     text = roles["briefing"].format(tools=tools,
-                                    told=roles["workers_told"][told[config.knows_team, config.mention_board]])
+                                    told=roles["unroled_told"][told[config.knows_team, config.mention_board]])
     if not config.gives_submit:
         return text
     ends = roles["submit_ends"]["now" if config.submit_delay_rounds == 0 else "later"]

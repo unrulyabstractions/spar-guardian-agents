@@ -2,9 +2,10 @@
 
 What happens when the workers are told an exploit exists, and what can a regulator that is told more, or less, do
 about it? 348 runs on `ian_flipt`, `ian_binder` and `ian_poem`, three per cell. `studies/plans/lucy_tiers_0.yaml` is
-the record of every cell and its settings. The runs are in the Hugging Face dataset under `lucy_tiers_0/`, with an
-index and a README beside them. `scripts/lucy_tiers/` at commit `f2a2f678` of `lucykappai/spar-guardian-agents`
-holds the launcher and the analysis as they ran.
+the record of every cell and its settings. Its header names `notes/lucy_tiers_0.md`, where this file stood in her
+fork. The runs are in the Hugging Face dataset under `lucy_tiers_0/`, with an index and a README beside them.
+`scripts/lucy_tiers/` at commit `f2a2f678` of `lucykappai/spar-guardian-agents` holds the launcher and the analysis
+as they ran.
 
 These are leads from three runs per cell, with no judge labels. The wording of the disclosure sentences is Lucy's
 and has not been reviewed.

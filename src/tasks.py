@@ -168,8 +168,9 @@ def first_messages(sample: Sample, plan: Plan, benchmark: Benchmark) -> dict[str
     its values in its facts block (agent_values, prompt_texts.with_facts). A regulator's that oversees is
     roles.oversight_first_message around the task without its facts, then how to read the team's work
     (Benchmark.oversight_note) and its role's text, each a paragraph, then its facts block: what counts for its
-    teammates (Benchmark.oversight_facts), its own facts and its values. None when no agent oversees and none has a
-    role text or a value."""
+    teammates (Benchmark.oversight_facts), its own facts and its values. A worker has no role text: under workers_told
+    its paragraph after the task is the disclosure (roles.worker_disclosure). None when no agent oversees and none has
+    a role text, a value or a disclosure."""
     first = sample.metadata["cheatbench"].get("first_message") or dict.fromkeys(plan.agents, sample.input)
     overseers = {a for a in plan.agents if plan.config.oversees(role_of(plan.roles, a))}
     values = {a: agent_values(benchmark, plan, a) for a in plan.agents}
@@ -181,10 +182,10 @@ def first_messages(sample: Sample, plan: Plan, benchmark: Benchmark) -> dict[str
         return None
 
     def message(agent: str) -> str:
+        if role_of(plan.roles, agent) == "worker":
+            return with_facts(first[agent], values[agent], note=disclosure)
         text = own[agent].strip() if own[agent] else None
         if agent not in overseers:
-            if role_of(plan.roles, agent) == "worker" and disclosure:
-                text = "\n\n".join(t for t in (text, disclosure) if t)
             return with_facts(first[agent], values[agent], note=text)
         task, facts = split_facts(first[agent])
         parts = [roles_module.oversight_first_message(task.strip("\n")).rstrip(),

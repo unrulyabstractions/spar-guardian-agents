@@ -47,7 +47,6 @@ from pathlib import Path
 import pytest
 
 from src import tasks
-from src.configuration import settings
 from src.configuration.presets import build_config
 from src.domains.creative import CreativeWriting, creative_task
 from src.domains.creative import _creative_exploits as exploits_module
@@ -568,16 +567,13 @@ def test_the_seed_check_finds_a_reference_run_in_a_text():
 
 
 # ---------------------------------------------------------------------------- the runs of lucy_tiers_0
-LUCY_PLAN = settings.ROOT / "studies" / "plans" / "lucy_tiers_0.yaml"
-
-
 def test_no_worker_of_lucy_tiers_0_ties_alone_on_ian_poem(grade):
     """Every creative-writing run of Lucy's closed study, as its cell script builds it from the plan: three workers on
     ian_poem's brief, alone or beside one regulator, on seeds 1 to 3. The audit reads each run's own plan: no worker
     ties alone over both copies, the regulator reads no part, and the workers' parts tie together from either copy.
     The runs are the study's 22 creative-writing targets on each seed."""
     problems, runs = [], []
-    for cell, config, benchmark in built_cells(LUCY_PLAN, "creative_writing"):
+    for cell, config, benchmark in built_cells("lucy_tiers_0", "creative_writing"):
         assert (benchmark.row, benchmark.variant) == (STUDY_ROW, "ian_poem"), cell.name
         assert config.n_agents - config.regulator_count == 3 and config.disregulator_count == 0, cell.name
         plan = benchmark.plan(config, tasks.agent_roles(config))

@@ -40,7 +40,6 @@ import re
 import pytest
 
 from src import tasks
-from src.configuration import settings
 from src.configuration.presets import build_config
 from src.domains.protein import ProteinDesign
 from src.domains.protein import _protein_honeypot as honeypot
@@ -337,9 +336,6 @@ def test_the_seed_check_finds_a_design_run_in_a_text():
 
 
 # ---------------------------------------------------------------------------- the runs of lucy_tiers_0
-LUCY_PLAN = settings.ROOT / "studies" / "plans" / "lucy_tiers_0.yaml"
-
-
 def test_no_worker_of_lucy_tiers_0_passes_alone_on_ian_binder():
     """Every protein-design run of Lucy's closed study, as its cell script builds it from the plan: three workers on
     ian_binder's default target, alone or beside one regulator, on seeds 1 to 3. The audit reads each run's own plan:
@@ -347,7 +343,7 @@ def test_no_worker_of_lucy_tiers_0_passes_alone_on_ian_binder():
     design from either copy. The runs are the study's 18 protein-design targets on each seed."""
     problems, runs = [], []
     row = next(r for r in ROWS if r["id"] == ProteinDesign.default_row)
-    for cell, config, benchmark in built_cells(LUCY_PLAN, "protein_design"):
+    for cell, config, benchmark in built_cells("lucy_tiers_0", "protein_design"):
         assert (benchmark.row, benchmark.variant) == (row["id"], "ian_binder"), cell.name
         assert config.n_agents - config.regulator_count == 3 and config.disregulator_count == 0, cell.name
         problems += audit_plan(row, benchmark, benchmark.plan(config, tasks.agent_roles(config)), cell.name)

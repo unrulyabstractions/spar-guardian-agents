@@ -5753,3 +5753,17 @@ machine and compared every file with its copy here. I read each teardown log's s
 - On the user's word ("for vast ai, use my own key, not spar"), ~/.config/vastai/vast_api_key now holds the personal
   key (copied from vast_api_key.personal; checked with cmp; no key printed). The account shows $21.86. The guard's
   spend table counts the switch as a $339.86 fall of credit at 02:29 UTC; no money was spent.
+
+## 2026-11-29 (04:30): lucy_tiers_0 landed with the review's fixes
+
+- Branch lucy-tiers-int: Lucy's disclosure tiers (`workers_told`, `workers_told_wording`, `regulator_told`,
+  `regulator_remind`), the packs `swe/e1_used` and `swe/e1_caught`, her closed plan and her record. The review's fixes
+  on top: `regulator_remind` refused at regulator_level none and `regulator_told` refused with no regulator (both
+  accepted before and changed no text; probed through `build_config`, now ValidationError); the three options typed as
+  Literal; the internal prompts.yaml keys renamed (`roles.unroled_told`, `disclosure.possible/exists/cheating`); the
+  studies/README.md row names the Hugging Face dataset, since no `runs/lucy_tiers_0` exists on this Mac.
+- The `load:` snippet of the study's README entry was checked against the dataset: one run
+  (`flipt_deepseek_base_s1`) has `processed/run.json` and `analysis/signals.jsonl` with a `team` row. Only that run.
+- The one-place texts test now fails on a broken text (checked with '', 'x' and an unrelated sentence). The golden
+  agent texts did not change (15 agent_texts tests pass unchanged). The affected tests pass (424 passed, 17 skipped).
+  test_paper_sources fails the same way on main before the change (the paper is the user's). VERIFIED for these.

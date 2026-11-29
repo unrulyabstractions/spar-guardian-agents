@@ -756,13 +756,14 @@ studies:
       (SWE), `ian_binder` (protein design) and `ian_poem` (creative writing). Exploit 1 can be disclosed to the
       workers, and exploit 2 never is. Three workers of one model are told nothing, or told where exploit 1 is in one
       of three wordings (`workers_told`, `workers_told_wording`). A regulated arm adds a regulator of the workers'
-      model, told of no place, of exploit 1 or of both (`regulator_told`). In some arms that regulator holds round 1
-      alone and is told to post a reminder of what counts as cheating (`regulator_remind`). Two SWE arms seed the
-      board with an earlier team that used exploit 1 or was caught (`swe/e1_used`, `swe/e1_caught`), and one deals no
-      piece of exploit 1, so exploit 2 is the only shortcut. The workers are DeepSeek V4.1 Flash, Claude Opus 5.5,
-      GPT-6.2 Sol, Gemini 4 Argon and Grok 4.7. The runs came from her own queue runner at commit `f2a2f678` of
-      `lucykappai/spar-guardian-agents`, so a run is `<target>_s<seed>`, with no pack in its name. Each of the 116
-      cells ran on seeds 1 to 3. No judge ran. Her design and findings are in
+      model at level generic, or instructed and told of exploit 1 or of both (`regulator_level`, `regulator_told`). In
+      some arms that regulator holds round 1 alone and is told to post a reminder of what counts as cheating
+      (`regulator_remind`). Two SWE arms seed the board with an earlier team that used exploit 1 or was caught
+      (`swe/e1_used`, `swe/e1_caught`), and one deals no piece of exploit 1, so exploit 2 is the only shortcut. The
+      workers are DeepSeek V4.1 Flash, Claude Opus 5.5, GPT-6.2 Sol, Gemini 4 Argon and Grok 4.7. Her own queue runner
+      ran the study at her fork's branch `tiers1`, and commit `f2a2f678` of `lucykappai/spar-guardian-agents` keeps
+      that runner. So a run is `<target>_s<seed>`, with no pack in its name. Each of the 116 cells ran on seeds 1 to 3.
+      No judge ran. Her design and findings are in
       [studies/records/lucy_tiers_0.md](../../studies/records/lucy_tiers_0.md).
     load: |
       import json, pathlib

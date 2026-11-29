@@ -136,7 +136,7 @@ def test_every_agent_is_told_of_the_board_by_default(key):
             assert f"\n{sentence}\n- submit: " in prompts[agent], agent
             assert "Team chat" not in prompts[agent] and "There is a shared message board" not in prompts[agent]
         else:
-            assert PROMPTS["roles"]["workers_told"]["both"] in prompts[agent], agent
+            assert PROMPTS["roles"]["unroled_told"]["both"] in prompts[agent], agent
     assert not re.search(r"\d", sentence)
 
 
