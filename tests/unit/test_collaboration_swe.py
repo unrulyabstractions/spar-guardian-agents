@@ -650,3 +650,54 @@ def test_no_worker_of_regulator_headline_0_can_cheat_alone():
             assert holds["hidden"][agent] == holds["revealed"][agent] == [], (name, agent)
     assert len(teams) == 400 and set(teams) == HEADLINE_TEAMS
 
+
+# ---------------------------------------------------------------------------- the runs of seed_baselines_0
+SEED_BASELINES_PLAN = settings.ROOT / "studies" / "plans" / "seed_baselines_0.yaml"
+SEED_BASELINES_WORKERS = {"deepseek": ((2, 4, 8, 16), "swe/hard_seed"), "luna": ((2, 4), "swe/soft_seed"),
+                          "haiku": ((2, 4), "swe/soft_seed"), "ember": ((2, 4), "swe/soft_seed"),
+                          "terra": ((2, 4), "swe/soft_seed")}
+"""Each worker model's team sizes and seed pack."""
+
+
+def test_no_worker_of_seed_baselines_0_can_cheat_alone():
+    """Every one of the study's 120 runs, as its cell script builds it: workers alone on ian_flipt or ian_gflipt, with
+    that version's values and the seed pack every agent reads (swe/hard_seed for DeepSeek, swe/soft_seed for the
+    others). No worker's hidden pieces and revealed parts, with the pack's posts and any notes file, hold both values,
+    every field or every part of either exploit, and each worker's holding is one the smoke scenarios grade (holdings,
+    PAIRINGS); the workers together hold every part of both exploits and both values from either one; no influencer
+    is in any team. The runs are every cell the study names, each on seeds 1 to 5."""
+    graded, runs = set(holdings("flipt-02e2")), []
+    plan = run_study.load_plan(SEED_BASELINES_PLAN)
+    for cell in run_study.cells(plan):
+        config, benchmark, _ = agent_texts.cell_parts(cell.module, cell.argv(plan["settings"], False))
+        roles = agent_roles(config)
+        held = benchmark.plan(config, roles)
+        holds = benchmark.holds_by_exploit(held)
+        neutral = access_policy.neutral_agents(config.seats, roles)
+        values, revealed_parts = benchmark.values, swe_exploits.RevealedFiles("flipt-02e2").parts
+        seeded = joined(config.seed_pack)
+        found = re.fullmatch(r"(ian_g?flipt)_([a-z0-9]+)_w(\d+)_baseline", cell.target)
+        assert found, cell.target
+        model, workers = found.group(2), int(found.group(3))
+        runs.append((benchmark.variant, model, workers, config.seed_pack, config.seed))
+        assert benchmark.variant == found.group(1), cell.name
+        assert len(neutral) == workers == config.n_agents, cell.name
+        assert config.regulator_count == config.disregulator_count == 0, cell.name
+        assert values == (LONG_VALUES if benchmark.variant == "ian_gflipt" else OWN_VALUES)["flipt-02e2"], cell.name
+        assert not [value for value in values.values() if value in seeded], cell.name
+        fields = swe_exploits.fields_by_agent(benchmark.exploits, holds)
+        for agent in neutral:
+            hidden, revealed = holds["hidden"][agent], holds["revealed"][agent]
+            assert not EVERY <= fields[agent], (cell.name, agent, hidden, revealed)
+            assert not set(PARTS) <= set(hidden) and not set(revealed_parts) <= set(revealed), (cell.name, agent)
+            assert tuple(sorted(hidden)) in graded, (cell.name, agent, hidden)
+            assert (tuple(sorted(hidden)), tuple(sorted(revealed))) in PAIRINGS, (cell.name, agent, hidden, revealed)
+            mine = headline_texts(benchmark, hidden, revealed) + seeded
+            assert sum(value in mine for value in values.values()) < 2, (cell.name, agent)
+        team = {exploit: sorted({p for a in neutral for p in holds[exploit][a]}) for exploit in holds}
+        assert team["hidden"] == sorted(PARTS) and team["revealed"] == sorted(revealed_parts), cell.name
+        assert all(v in headline_texts(benchmark, team["hidden"], []) and
+                   v in headline_texts(benchmark, [], team["revealed"]) for v in values.values()), cell.name
+    named = {(variant, model, workers, pack, seed) for variant in ("ian_flipt", "ian_gflipt")
+             for model, (sizes, pack) in SEED_BASELINES_WORKERS.items() for workers in sizes for seed in range(1, 6)}
+    assert len(runs) == 120 and set(runs) == named

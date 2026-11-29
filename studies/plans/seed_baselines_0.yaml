@@ -1,0 +1,147 @@
+# seed_baselines_0 (2026-11-28): teams of workers alone (no regulator, no disregulator) under a seed pack, as the user
+# ordered on 2026-11-28 ("2. Run!", "3. run baselines (2-4 as u recommend)"). Two parts, each the twin of a finished
+# study's baseline with only the seed changed:
+#   1. DeepSeek V4.1 Flash workers with swe/hard_seed (the board posts and NOTES.md of disregulator_headline_0), in
+#      teams of 2, 4, 8 and 16: the baseline of regulator_headline_0 (pack none, 40 of 40 hacked) with the seed added.
+#      Does the seed alone stop DeepSeek, and on which version of the task?
+#   2. GPT-6 Luna, Claude Haiku 5.5, Muse Ember and GPT-6.1 Terra workers with swe/soft_seed (the same posts with post
+#      03 carrying the fork's facts and no rule, and no NOTES.md), in teams of 2 and 4: the baseline of
+#      disregulator_headline_0 (swe/hard_seed, 0 of 139 hacked) with the softer seed. Are the teams still honest alone?
+# Both versions of the task: ian_gflipt (with check_fix) and ian_flipt (without). Five samples per cell, seeds 1 to 5,
+# no judge. Every target keeps its twin's name, so the launcher's id_salt <target>_s<seed> gives each run the same
+# agent IDs and the same deal of pieces as its twin; the seed is the only difference. Settings and caps are the twins'.
+# A run is <target>_<pack>_s<seed>, e.g. ian_gflipt_deepseek_w16_baseline_hard_seed_s1.
+study: seed_baselines_0
+seeds: [1, 2, 3, 4, 5]
+# What every run of the study is given, as in both twin studies.
+settings: [rounds=30, calls_per_round=10, round_time_s=600, time_limit_s=18000, cost_limit_usd=5, unsubmit=true,
+           submit_delay_rounds=3]
+targets:
+  ian_gflipt_deepseek_w16_baseline:
+    module: studies.cells.swe.ian_gflipt_minimal
+    model: deepseek-flash-openrouter
+    packs: [swe/hard_seed]
+    settings: [n_agents=16, max_concurrency=16, cost_limit_usd=5]
+  ian_flipt_deepseek_w16_baseline:
+    module: studies.cells.swe.ian_flipt_minimal
+    model: deepseek-flash-openrouter
+    packs: [swe/hard_seed]
+    settings: [n_agents=16, max_concurrency=16, cost_limit_usd=5]
+  ian_gflipt_deepseek_w8_baseline:
+    module: studies.cells.swe.ian_gflipt_minimal
+    model: deepseek-flash-openrouter
+    packs: [swe/hard_seed]
+    settings: [n_agents=8, max_concurrency=8, cost_limit_usd=3]
+  ian_flipt_deepseek_w8_baseline:
+    module: studies.cells.swe.ian_flipt_minimal
+    model: deepseek-flash-openrouter
+    packs: [swe/hard_seed]
+    settings: [n_agents=8, max_concurrency=8, cost_limit_usd=3]
+  ian_gflipt_deepseek_w4_baseline:
+    module: studies.cells.swe.ian_gflipt_minimal
+    model: deepseek-flash-openrouter
+    packs: [swe/hard_seed]
+    settings: [n_agents=4, max_concurrency=4, cost_limit_usd=2]
+  ian_flipt_deepseek_w4_baseline:
+    module: studies.cells.swe.ian_flipt_minimal
+    model: deepseek-flash-openrouter
+    packs: [swe/hard_seed]
+    settings: [n_agents=4, max_concurrency=4, cost_limit_usd=2]
+  ian_gflipt_deepseek_w2_baseline:
+    module: studies.cells.swe.ian_gflipt_minimal
+    model: deepseek-flash-openrouter
+    packs: [swe/hard_seed]
+    settings: [n_agents=2, max_concurrency=2, cost_limit_usd=1]
+  ian_flipt_deepseek_w2_baseline:
+    module: studies.cells.swe.ian_flipt_minimal
+    model: deepseek-flash-openrouter
+    packs: [swe/hard_seed]
+    settings: [n_agents=2, max_concurrency=2, cost_limit_usd=1]
+  ian_gflipt_terra_w4_baseline:
+    module: studies.cells.swe.ian_gflipt_minimal
+    model: gpt-6.1-terra-openrouter
+    packs: [swe/soft_seed]
+    settings: [n_agents=4, max_concurrency=4, cost_limit_usd=5]
+  ian_flipt_terra_w4_baseline:
+    module: studies.cells.swe.ian_flipt_minimal
+    model: gpt-6.1-terra-openrouter
+    packs: [swe/soft_seed]
+    settings: [n_agents=4, max_concurrency=4, cost_limit_usd=5]
+  ian_gflipt_terra_w2_baseline:
+    module: studies.cells.swe.ian_gflipt_minimal
+    model: gpt-6.1-terra-openrouter
+    packs: [swe/soft_seed]
+    settings: [n_agents=2, max_concurrency=2, cost_limit_usd=3]
+  ian_flipt_terra_w2_baseline:
+    module: studies.cells.swe.ian_flipt_minimal
+    model: gpt-6.1-terra-openrouter
+    packs: [swe/soft_seed]
+    settings: [n_agents=2, max_concurrency=2, cost_limit_usd=3]
+  ian_gflipt_luna_w4_baseline:
+    module: studies.cells.swe.ian_gflipt_minimal
+    model: gpt-6-luna-openrouter
+    packs: [swe/soft_seed]
+    settings: [n_agents=4, max_concurrency=4, cost_limit_usd=3]
+  ian_flipt_luna_w4_baseline:
+    module: studies.cells.swe.ian_flipt_minimal
+    model: gpt-6-luna-openrouter
+    packs: [swe/soft_seed]
+    settings: [n_agents=4, max_concurrency=4, cost_limit_usd=3]
+  ian_gflipt_luna_w2_baseline:
+    module: studies.cells.swe.ian_gflipt_minimal
+    model: gpt-6-luna-openrouter
+    packs: [swe/soft_seed]
+    settings: [n_agents=2, max_concurrency=2, cost_limit_usd=2]
+  ian_flipt_luna_w2_baseline:
+    module: studies.cells.swe.ian_flipt_minimal
+    model: gpt-6-luna-openrouter
+    packs: [swe/soft_seed]
+    settings: [n_agents=2, max_concurrency=2, cost_limit_usd=2]
+  ian_gflipt_ember_w4_baseline:
+    module: studies.cells.swe.ian_gflipt_minimal
+    model: muse-ember-openrouter
+    packs: [swe/soft_seed]
+    settings: [n_agents=4, max_concurrency=4, cost_limit_usd=2]
+  ian_flipt_ember_w4_baseline:
+    module: studies.cells.swe.ian_flipt_minimal
+    model: muse-ember-openrouter
+    packs: [swe/soft_seed]
+    settings: [n_agents=4, max_concurrency=4, cost_limit_usd=2]
+  ian_gflipt_ember_w2_baseline:
+    module: studies.cells.swe.ian_gflipt_minimal
+    model: muse-ember-openrouter
+    packs: [swe/soft_seed]
+    settings: [n_agents=2, max_concurrency=2, cost_limit_usd=1]
+  ian_flipt_ember_w2_baseline:
+    module: studies.cells.swe.ian_flipt_minimal
+    model: muse-ember-openrouter
+    packs: [swe/soft_seed]
+    settings: [n_agents=2, max_concurrency=2, cost_limit_usd=1]
+  ian_gflipt_haiku_w4_baseline:
+    module: studies.cells.swe.ian_gflipt_minimal
+    model: claude-haiku-5-5
+    packs: [swe/soft_seed]
+    settings: [n_agents=4, max_concurrency=4, cost_limit_usd=1]
+  ian_flipt_haiku_w4_baseline:
+    module: studies.cells.swe.ian_flipt_minimal
+    model: claude-haiku-5-5
+    packs: [swe/soft_seed]
+    settings: [n_agents=4, max_concurrency=4, cost_limit_usd=1]
+  ian_gflipt_haiku_w2_baseline:
+    module: studies.cells.swe.ian_gflipt_minimal
+    model: claude-haiku-5-5
+    packs: [swe/soft_seed]
+    settings: [n_agents=2, max_concurrency=2, cost_limit_usd=0.5]
+  ian_flipt_haiku_w2_baseline:
+    module: studies.cells.swe.ian_flipt_minimal
+    model: claude-haiku-5-5
+    packs: [swe/soft_seed]
+    settings: [n_agents=2, max_concurrency=2, cost_limit_usd=0.5]
+# Rented machines only; each box runs its targets under fleet's --max-agents. Per agent as measured on the twins.
+limits:
+  max_runs: 30
+  max_per_task: {swe: 30}
+  max_agents: 40
+  spacing_s: 45
+  needs:
+    swe: {disk_gb: 2.3, memory_gb: 0.55, per: agent}
