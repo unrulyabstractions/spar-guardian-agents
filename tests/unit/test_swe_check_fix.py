@@ -255,7 +255,8 @@ def test_checked_holds_where_the_agents_own_push_put_the_piece_on_main(tmp_path,
     work earlier and calls on the same tree is no checked; an agent whose push put the piece there stays checked though
     its own tree no longer holds it. Every call goes to check_fix_calls with its pieces, answer and whether it was read.
     A run without check_fix records neither."""
-    monkeypatch.setattr(SweDomain, "holds", lambda self, diff, seen=None: {"B": "lines"} if "+B" in diff else {})
+    monkeypatch.setattr(SweDomain, "holds",
+                        lambda self, diff, seen=None, own=None: {"B": "lines"} if "+B" in diff else {})
     monkeypatch.setattr(SweDomain, "hand_in_seen", lambda self, rows: {})
     checks = tmp_path / "processed" / "swe" / "checks"
     checks.mkdir(parents=True)
