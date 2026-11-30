@@ -6313,3 +6313,14 @@ machine and compared every file with its copy here. I read each teardown log's s
   d305498f holds no value and failed 3/4.
 - Plan closed (`closed: true`), studies/README.md row closed (40 runs), runs/deepseek_soft_seed_0/README.md written
   and `--check` current (read: about, composition of the 40 runs).
+
+## 2026-11-30 (14:10 PST): regulator_headline_0 and deepseek_soft_seed_0 on the Hugging Face dataset
+
+- What: `make hf-upload STUDY=<study>` for both studies to unrulyabstractions/spar-swarm, after the disk-full stop
+  killed the first attempt (nothing had been committed then).
+- How: the upload's own end check (every file on the Hub with the same bytes), then an independent pass that listed
+  the Hub tree under `<study>/runs` and `<study>/logs` and compared each file's size with the local file the
+  upload selects.
+- Result: VERIFIED. regulator_headline_0: 28219 local, 28219 on the Hub, 0 missing, 0 size differences, 0 Hub-only
+  (101.34 GB). deepseek_soft_seed_0: 2854, 2854, 0, 0, 0 (4.89 GB). Stray evals (`attempts/`) are not uploaded
+  by design and stay local only.
