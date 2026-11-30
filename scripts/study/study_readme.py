@@ -43,8 +43,8 @@ from src.utils import progress
 
 FIELDS_FILE = Path(__file__).with_name("study_readme_fields.yaml")
 README = "README.md"
-STUDIES = ("claude_disregulator_0", "claude_seed_baselines_0", "disregulator_soft_seed_0", "lucy_tiers_0",
-           "seed_baselines_0", "disregulator_existence_2", "regulator_scale_2", "regulator_headline_0",
+STUDIES = ("deepseek_soft_seed_0", "claude_disregulator_0", "claude_seed_baselines_0", "disregulator_soft_seed_0",
+           "lucy_tiers_0", "seed_baselines_0", "disregulator_existence_2", "regulator_scale_2", "regulator_headline_0",
            "disregulator_headline_0", "disregulator_workers_0", "disregulator_workers_1", "ian_seed_prototyping_2",
            "ian_seed_prototyping_1", "ian_seed_prototyping_0", "ian_baseline_explorations_0",
            "ian_baseline_explorations_1", "study_smoke", "study_orbit2_check", "apart_controls")

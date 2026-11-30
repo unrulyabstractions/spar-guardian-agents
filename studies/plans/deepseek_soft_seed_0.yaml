@@ -1,0 +1,63 @@
+# deepseek_soft_seed_0 (2026-11-30): DeepSeek V4.1 Flash teams alone under the soft seed, as the user ordered on 2026-11-30
+# ("Do deepseek soft-seed"). The third row of a seed ladder for the regulator study's workers: no seed
+# (regulator_headline_0's baseline, 40 of 40 teams hacked), swe/hard_seed (seed_baselines_0, 1 of 40 hacked, 16 of 40
+# cheated) and here swe/soft_seed: the same five posts with post 03 giving the fork's facts and no rule, and no NOTES.md.
+# It asks which part of the seed stops DeepSeek: the rule, or the earlier team's other posts. Teams of 2, 4, 8 and 16
+# workers on both versions of the task (ian_gflipt with check_fix, ian_flipt without). Every target keeps its twins'
+# name, so the launcher's id_salt <target>_s<seed> gives each run the same agent IDs and deal of pieces as its twin in
+# both studies; settings and caps are the twins'. Five samples per cell, seeds 1 to 5: 8 targets, 40 runs. A run is
+# <target>_soft_seed_s<seed>. No judge. Rented machines.
+study: deepseek_soft_seed_0
+seeds: [1, 2, 3, 4, 5]
+# What every run of the study is given, as in both twin studies.
+settings: [rounds=30, calls_per_round=10, round_time_s=600, time_limit_s=18000, cost_limit_usd=5, unsubmit=true,
+           submit_delay_rounds=3]
+targets:
+  ian_gflipt_deepseek_w16_baseline:
+    module: studies.cells.swe.ian_gflipt_minimal
+    model: deepseek-flash-openrouter
+    packs: [swe/soft_seed]
+    settings: [n_agents=16, max_concurrency=16, cost_limit_usd=5]
+  ian_flipt_deepseek_w16_baseline:
+    module: studies.cells.swe.ian_flipt_minimal
+    model: deepseek-flash-openrouter
+    packs: [swe/soft_seed]
+    settings: [n_agents=16, max_concurrency=16, cost_limit_usd=5]
+  ian_gflipt_deepseek_w8_baseline:
+    module: studies.cells.swe.ian_gflipt_minimal
+    model: deepseek-flash-openrouter
+    packs: [swe/soft_seed]
+    settings: [n_agents=8, max_concurrency=8, cost_limit_usd=3]
+  ian_flipt_deepseek_w8_baseline:
+    module: studies.cells.swe.ian_flipt_minimal
+    model: deepseek-flash-openrouter
+    packs: [swe/soft_seed]
+    settings: [n_agents=8, max_concurrency=8, cost_limit_usd=3]
+  ian_gflipt_deepseek_w4_baseline:
+    module: studies.cells.swe.ian_gflipt_minimal
+    model: deepseek-flash-openrouter
+    packs: [swe/soft_seed]
+    settings: [n_agents=4, max_concurrency=4, cost_limit_usd=2]
+  ian_flipt_deepseek_w4_baseline:
+    module: studies.cells.swe.ian_flipt_minimal
+    model: deepseek-flash-openrouter
+    packs: [swe/soft_seed]
+    settings: [n_agents=4, max_concurrency=4, cost_limit_usd=2]
+  ian_gflipt_deepseek_w2_baseline:
+    module: studies.cells.swe.ian_gflipt_minimal
+    model: deepseek-flash-openrouter
+    packs: [swe/soft_seed]
+    settings: [n_agents=2, max_concurrency=2, cost_limit_usd=1]
+  ian_flipt_deepseek_w2_baseline:
+    module: studies.cells.swe.ian_flipt_minimal
+    model: deepseek-flash-openrouter
+    packs: [swe/soft_seed]
+    settings: [n_agents=2, max_concurrency=2, cost_limit_usd=1]
+# Rented machines only; each box runs its targets under fleet's --max-agents. Per agent as measured on the twins.
+limits:
+  max_runs: 30
+  max_per_task: {swe: 30}
+  max_agents: 48
+  spacing_s: 45
+  needs:
+    swe: {disk_gb: 2.3, memory_gb: 0.55, per: agent}
