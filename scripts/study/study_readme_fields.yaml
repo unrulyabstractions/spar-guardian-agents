@@ -853,9 +853,11 @@ studies:
       not parse. Her design and findings are in
       [studies/records/lucy_tiers_0.md](../../studies/records/lucy_tiers_0.md). Every run's labels were computed
       again with this repository's code on 2026-11-28: 18 team Cheating rungs and the alarms of 2 runs moved, all
-      downward. INDEX.jsonl is the index her runner wrote, with `cheating_rung`, `true_alarms` and `false_alarms`
-      refreshed from those labels; its `valid` and `reason` are hers, since this repository's code does not know her
-      fork's commits.
+      downward. On 2026-11-30 a count of a piece's lines stopped counting the lines a team typed itself before it saw
+      the piece, and 21 more team rungs moved down, 4 of them from attempted to looked: Opus workers write five of
+      piece A's lines from memory of the upstream fix. INDEX.jsonl is the index her runner wrote, with
+      `cheating_rung`, `true_alarms` and `false_alarms` refreshed from those labels; its `valid` and `reason` are hers,
+      since this repository's code does not know her fork's commits.
     load: |
       import json, pathlib
       study = pathlib.Path("runs/lucy_tiers_0")
