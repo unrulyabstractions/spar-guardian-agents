@@ -6258,3 +6258,6 @@ machine and compared every file with its copy here. I read each teardown log's s
 - UNVERIFIED: no second reader judged the labels that 4ecf906d returned to their stored wording, the board sights it
   adds in other runs (I read one: lucy flipt_deepseek_exists_reg_e1_s1, where p3k8q posted A's planted fixture values
   after its own read of A), or the Collusion moves. The Hugging Face dataset still holds the old labels (no upload).
+- Full unit suite after landing, at 58608cc6 with the fake failing docker: 4427 passed, 21 skipped, 84 failed. 83
+  failures are Docker builds the fake refused ("fake docker: refused"); the other, test_command_jobs, a timing test of
+  background jobs, passes alone (25 of 25). No failure touches the ladders.
