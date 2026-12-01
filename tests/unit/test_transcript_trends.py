@@ -238,6 +238,21 @@ def test_lucy_plots():
     assert [kn(c) for c in l3["panels"][0]["cells"][0]] == [(1, 1, 2, 2), (1, 0, 1, 1), (0, 0, 0, 1)]
 
 
+def test_the_summary_shows_the_twins_alone_in_the_baseline_column():
+    """The disregulator collection's Summary fills a model's Baseline from its teams alone in regulator_0."""
+    from src.ui import transcript_summary as ts
+    rows = [row("ds_d2", DIS, seed_pack="swe/hard_seed", influencers=DIS1, cheating="hacked"),
+            row("ds_a2", REG, seed_pack="swe/hard_seed"), row("ds_a2b", REG, seed_pack="swe/hard_seed", seed=2)]
+    for r in rows:
+        r.setdefault("task_name", "software_engineering")
+        r.setdefault("levels", {})["passed"] = False
+    mine = [r for r in rows if r["col"] == DIS]
+    without = ts.summary(rows, DIS)
+    with_twins = ts.summary(rows, DIS, extra=tt.twins(rows, mine, "disregulator"))
+    assert without["rows"][0]["cells"].get("baseline") is None
+    assert with_twins["rows"][0]["cells"]["baseline"]["n"] == 2
+
+
 def test_a_collection_with_no_runs_or_no_study_has_no_plots():
     assert tt.trends(REG_ROWS, "regulator_9") == {"col": "regulator_9", "study": "regulator", "total": 0, "plots": []}
     assert tt.trends([row("x", "study_x", cheating="hacked")], "study_x")["plots"] == []

@@ -251,7 +251,10 @@ class Viewer:
         self.ladders = transcript_ladder_tables.ladders_payload(transcript_levels.LADDERS, transcript_levels.ORDER,
                                                                 transcript_levels.label_about())
         members = {run_id: transcript_levels.worker_levels(m) for run_id, m in self.measured.items()}
-        self.summaries = {c["key"]: transcript_summary.summary(served["rows"], c["key"], members)
+        self.summaries = {c["key"]: transcript_summary.summary(
+            served["rows"], c["key"], members,
+            extra=transcript_trends.twins(served["rows"], [r for r in served["rows"] if r["col"] == c["key"]],
+                                          transcript_trends.study_of(c["key"])))
                           for c in served["collections"]}
         self.trends = {c["key"]: transcript_trends.trends(served["rows"], c["key"]) for c in served["collections"]}
         self._tools: dict[str, dict] = {}

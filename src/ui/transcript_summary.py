@@ -290,7 +290,7 @@ def cell(rows: list[dict], members: dict[str, list[dict]]) -> dict:
             "members": members_cell([w for r in rows for w in members.get(r["id"], [])])}
 
 
-def summary(rows: list[dict], col: str, members: dict[str, list[dict]] | None = None) -> dict:
+def summary(rows: list[dict], col: str, members: dict[str, list[dict]] | None = None, extra: list[dict] = ()) -> dict:
     """The #/summary page's data for collection `col`: {col, total (its valid runs), by_seed (whether any run is
     seeded, so rows split by seed pack), rows_by, columns (column_of, in column_order), groups, rows: [{model, task,
     size, seed_pack (None unless by_seed), task_name (the page leaves out a task its Settings turn off), cells:
@@ -304,7 +304,10 @@ def summary(rows: list[dict], col: str, members: dict[str, list[dict]] | None = 
     or None when none does, and its workers' counts (cell's members, from `members`: each run's workers'
     transcript_levels.worker_levels by the row's id)."""
     members = members or {}
-    mine = [r for r in rows if r["col"] == col]
+    # extra: runs another collection keeps that this one's page also shows (transcript_trends.twins: the teams alone
+    # of a workers' model this collection holds only beside an influencer); their cells' filters, which name this
+    # collection, keep none of them, so those cells carry no link.
+    mine = [r for r in rows if r["col"] == col] + list(extra)
     by_seed = any(r.get("seed_pack", "none") != "none" for r in mine)
     rows_by = "agents" if swarms_keep_their_size(mine) else "workers"
     size_of = team_size if rows_by == "agents" else (lambda r: r["workers"])

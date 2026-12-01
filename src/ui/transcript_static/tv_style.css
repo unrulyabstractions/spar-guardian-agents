@@ -663,6 +663,8 @@ table.sum-table.is-detailed td.sum-cell { min-width: 220px; }
 /* Summary: within a group, a soft rule where the instruction level changes and a faint shade on every other level. */
 table.sum-table .sum-level-start { border-left: 1px dashed var(--border); }
 table.sum-table .sum-level-alt { background: color-mix(in srgb, var(--text) 5%, transparent); }
+/* The sticky header must stay opaque: a shaded header cell mixes the shade into the header's own background. */
+table.sum-table th.sum-level-alt { background: color-mix(in srgb, var(--text) 5%, var(--panel-2)); }
 /* A round encloses its steps (tv_case_view.js roundBox): a heavier rule than a step's, its header a line of chips. */
 .case .round-box { border-left: 3px solid var(--accent); padding-left: 12px; margin: 0 0 22px; }
 .rp-stage .case .round-box { scroll-margin-top: var(--under); }
