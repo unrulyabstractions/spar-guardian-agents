@@ -287,12 +287,12 @@ export async function viewSummary(q) {
   // The band over the condition columns: one cell per run of columns of the same group. A group of one column named
   // as its column is that column's header, over both header rows.
   const starts = new Set(C.filter((c, i) => i === 0 || C[i - 1].group !== c.group).map(c => c.key));
-  // Within a group, each instruction level (generic, instructed, ...) is a block: a soft rule where the level changes and
-  // a faint background on every other block.
+  // Within a group, each instruction level (generic, instructed, ...) is a block, with a soft rule where the level
+  // changes; every other column of a group has a faint background, so neighbouring columns read apart.
   const levelOf = c => (c.influencers || []).map(x => x.level || '').join('+');
   const levelStarts = new Set(C.filter((c, i) => i > 0 && !starts.has(c.key) && levelOf(C[i - 1]) !== levelOf(c)).map(c => c.key));
   const shaded = new Set();
-  C.reduce((alt, c) => { const a = starts.has(c.key) ? false : levelStarts.has(c.key) ? !alt : alt; if (a) shaded.add(c.key); return a; }, false);
+  C.reduce((alt, c) => { const a = starts.has(c.key) ? false : !alt; if (a) shaded.add(c.key); return a; }, false);
   const levelClasses = c => [levelStarts.has(c.key) && 'sum-level-start', shaded.has(c.key) && 'sum-level-alt'];
   const colHead = (c, more = {}) => h('th', { scope: 'col', class: ['sum-col', starts.has(c.key) && 'sum-group-start', ...levelClasses(c)],
     title: colTitle(c), ...more }, colLabel(c));
