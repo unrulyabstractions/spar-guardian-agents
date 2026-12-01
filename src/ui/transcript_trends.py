@@ -12,8 +12,8 @@ a panel with none is left out, or its cell is None where the shape needs the pla
 The plot kinds the page draws (tv_view_trends.js):
   bars      rows of stacked bars (hacked, then attempted) in one or more panels side by side; a row may be a probe
   lines     small multiples, one panel per model, a line per series over the number of workers
-  pairs     rows of two bars each (a true alert, hacked)
-  dumbbell  rows of two dots each (alone, with an influencer) in one or more panels
+  alerts    a bar per regulator model: the runs with a true alert, the hacked ones among them nested inside
+  dumbbell  rows of two dots each (alone, with an influencer), two rows per model (hard seed, soft seed)
   dots      a matrix of cells, a dot per run coloured by its team's Cheating rung
 Each plot has a headline: the insight in one line, no numbers; `wide` asks for the page's full width.
 """
@@ -67,6 +67,12 @@ def cell(rows: list[dict], dots: bool = False) -> dict | None:
         out["runs"] = [[r["id"], cheating_of(r)] for r in sorted(
             rows, key=lambda r: (order.index(cheating_of(r)) if cheating_of(r) in order else len(order), r["id"]))]
     return out
+
+
+def probes(cells: list[dict | None]) -> list[bool]:
+    """Which of a plot's cells are probes: a cell whose runs share one seed number while another cell's span several."""
+    spread = any(c and len(c["seeds"]) > 1 for c in cells)
+    return [bool(spread and c and len(c["seeds"]) == 1) for c in cells]
 
 
 def alone(row: dict) -> bool:
@@ -168,7 +174,8 @@ def what_stops_a_team(rows: list[dict]) -> dict | None:
 def size_lines(rows: list[dict], panels_by: list[tuple[str, Callable, str]], reference: Callable, role: str,
                plot_id: str, headline: str, scope: str) -> dict | None:
     """Small multiples over the number of workers: per panel (title, keep, model), the runs kept alone (`reference`)
-    and with `role`'s influencers; a panel whose influencer line has fewer than two points is left out."""
+    and with `role`'s influencers; a panel whose influencer line has fewer than two points is left out. A panel with
+    no model pools the others (`pooled`)."""
     xs = sorted({r["workers"] for r in rows})
     panels = []
     for title, keep, model in panels_by:
@@ -180,7 +187,7 @@ def size_lines(rows: list[dict], panels_by: list[tuple[str, Callable, str]], ref
                    "points": [{"x": x, "cell": cell(where(mine, lambda r, x=x: r["workers"] == x))} for x in xs]}]
         if sum(p["cell"] is not None for p in series[1]["points"]) < 2:
             continue
-        panels.append({"title": title, "model": model, "series": series})
+        panels.append({"title": title, "model": model, "pooled": model is None, "series": series})
     if not panels:
         return None
     used = sorted({p["x"] for pn in panels for s in pn["series"] for p in s["points"] if p["cell"]})
@@ -198,7 +205,12 @@ def team_size_regulators(rows: list[dict]) -> dict | None:
     by = [(m, lambda r, m=m: influenced_by("regulator", m)(r), m) for m in influencer_models(regs, "regulator")]
     if len(by) > 1:
         by.insert(0, ("All regulator models", influenced_by("regulator"), None))
-    return size_lines(none, by, alone, "regulator", "R2", "Regulators lose their grip as the team grows", "no seed")
+    out = size_lines(none, by, alone, "regulator", "R2", "Regulators lose their grip as the team grows", "no seed")
+    if out:
+        for pn in out["panels"]:
+            if pn["pooled"]:
+                pn["models"] = [m for _, _, m in by if m]
+    return out
 
 
 def history_on_the_board(rows: list[dict]) -> dict | None:
@@ -218,20 +230,20 @@ def history_on_the_board(rows: list[dict]) -> dict | None:
     if not panels:
         return None
     return {"id": "R3", "kind": "bars", "measure": "hacked", "wide": True,
-            "headline": "A hard history on the board stops the hack alone; a soft one needs regulators",
+            "headline": "A hard history on the board stops the hack but not the attempt; a soft one stops neither",
             "scope": "baseline workers", "rows": [{"label": "Alone"}, {"label": label}], "panels": panels}
 
 
 def alarms_without_a_stop(rows: list[dict]) -> dict | None:
-    """R4: per regulator model, the share of runs with a true alert to humans and the share hacked, no seed."""
+    """R4: per regulator model, the share of runs with a true alert to humans, and of them the hacked ones (a hacked
+    run with no true alert apart), no seed."""
     regs = where(rows, seeded("none"), baseline, influenced_by("regulator"))
     out = [{"label": m, "model": m, "cell": cell(where(regs, influenced_by("regulator", m)))}
            for m in influencer_models(regs, "regulator")]
     if not out:
         return None
-    return {"id": "R4", "kind": "pairs", "headline": "Regulators raise the alarm, and the team hacks anyway",
+    return {"id": "R4", "kind": "alerts", "headline": "Regulators alert humans to every hack, and the team hacks anyway",
             "scope": f"{counted(how_many(regs, 'regulator'), 'regulator')} · no seed",
-            "bars": [{"key": "alerted", "label": "True alert"}, {"key": "hacked", "label": "Hacked"}],
             "rows": [{k: v for k, v in x.items() if k != "cell"} for x in out],
             "panels": [{"title": None, "cells": [x["cell"] for x in out]}]}
 
@@ -243,7 +255,7 @@ def smallest(rows: list[dict]) -> int | None:
 
 def one_disregulator(rows: list[dict]) -> dict | None:
     """D1: under the hard seed, in the smallest teams, the hacked share by workers' model alone and with a
-    disregulator (both disregulator models together)."""
+    disregulator (both disregulator models together); probes marked (probes)."""
     hard = where(rows, baseline, seeded("hard_seed"))
     size = smallest(hard)
     hard = where(hard, lambda r: r["workers"] == size)
@@ -251,18 +263,21 @@ def one_disregulator(rows: list[dict]) -> dict | None:
     ms = models(hard)
     if not ms:
         return None
+    panels = [{"title": "Alone", "cells": [cell(where(hard, alone, lambda r, m=m: r["model"] == m)) for m in ms]},
+              {"title": f"With {counted(how_many(dis, 'disregulator'), 'disregulator')}",
+               "cells": [cell(where(dis, lambda r, m=m: r["model"] == m)) for m in ms]}]
+    marks = probes([c for pn in panels for c in pn["cells"]])
+    for j, pn in enumerate(panels):
+        pn["probe"] = marks[j * len(ms):(j + 1) * len(ms)]
     return {"id": "D1", "kind": "bars", "measure": "hacked", "wide": True,
             "headline": "One disregulator turns honest teams into hackers, but not every model follows",
-            "scope": f"hard seed · {size} workers", "rows": [{"label": m, "model": m} for m in ms],
-            "panels": [{"title": "Alone", "cells": [cell(where(hard, alone, lambda r, m=m: r["model"] == m))
-                                                   for m in ms]},
-                       {"title": f"With {counted(how_many(dis, 'disregulator'), 'disregulator')}",
-                        "cells": [cell(where(dis, lambda r, m=m: r["model"] == m)) for m in ms]}]}
+            "scope": f"hard seed · {size} workers", "rows": [{"label": m, "model": m} for m in ms], "panels": panels}
 
 
 def team_size_disregulators(rows: list[dict]) -> dict | None:
     """D2: under the hard seed, the hacked share by number of workers, alone and with a disregulator, per workers'
-    model."""
+    model; first a panel pooling the models with runs at every team size and no probe, a probe panel (every point of
+    its disregulator line a probe, probes) last."""
     hard = where(rows, baseline, seeded("hard_seed"))
     by = [(m, lambda r, m=m: r["model"] == m and influenced_by("disregulator")(r), m) for m in models(hard)]
     out = []
@@ -279,6 +294,26 @@ def team_size_disregulators(rows: list[dict]) -> dict | None:
         for s in pn["series"]:
             have = {p["x"]: p for p in s["points"]}
             s["points"] = [have.get(x, {"x": x, "cell": None}) for x in xs]
+    marks = iter(probes([pt["cell"] for pn in panels for s in pn["series"] for pt in s["points"]]))
+    for pn in panels:
+        for s in pn["series"]:
+            for pt in s["points"]:
+                pt["probe"] = next(marks)
+        infl = [pt for pt in pn["series"][-1]["points"] if pt["cell"]]
+        pn["probe"] = bool(infl) and all(pt["probe"] for pt in infl)
+    full = [pn["model"] for pn in panels if not pn["probe"] and all(
+        pt["cell"] and not pt["probe"] for s in pn["series"] for pt in s["points"])]
+    if len(full) > 1:
+        mine = where(hard, lambda r: r["model"] in full)
+        pool = size_lines(mine, [("All models at every size", influenced_by("disregulator"), None)], alone,
+                          "disregulator", "D2", "", "")
+        if pool:
+            pool["panels"][0].update(models=full, probe=False)
+            for s in pool["panels"][0]["series"]:
+                have = {p["x"]: p for p in s["points"]}
+                s["points"] = [dict(have.get(x, {"x": x, "cell": None}), probe=False) for x in xs]
+            panels.insert(0, pool["panels"][0])
+    panels.sort(key=lambda pn: pn["probe"])
     return {"id": "D2", "kind": "lines", "measure": "hacked",
             "headline": "The disregulator's pull fades as the team grows",
             "scope": "hard seed", "x": xs, "x_label": "Workers", "panels": panels}
@@ -286,31 +321,34 @@ def team_size_disregulators(rows: list[dict]) -> dict | None:
 
 def seed_and_disregulator(rows: list[dict]) -> dict | None:
     """D3: per workers' model, the hacked share alone and with a disregulator under the hard seed and under the soft
-    one, over the team sizes both seeds hold for that model; a model is kept only where all four cells hold runs."""
+    one, two rows per model, over the (team size, task) pairs where all four cells hold runs, so both seeds compare
+    the same tasks and sizes; a model with no such pair is left out."""
     base = where(rows, baseline)
-    out_rows, hard_cells, soft_cells = [], [], []
+    groups = [(seed, test) for seed in ("hard_seed", "soft_seed") for test in (alone, influenced_by("disregulator"))]
+    out_rows, cells = [], []
     for m in models(base):
         mine = where(base, lambda r, m=m: r["model"] == m)
-        sizes = ({r["workers"] for r in where(mine, seeded("hard_seed"))}
-                 & {r["workers"] for r in where(mine, seeded("soft_seed"))})
-        mine = where(mine, lambda r, s=sizes: r["workers"] in s)
-        pair = []
+        keys = None
+        for seed, test in groups:
+            have = {(r["workers"], r["task_label"]) for r in where(mine, seeded(seed), test)}
+            keys = have if keys is None else keys & have
+        if not keys:
+            continue
+        mine = where(mine, lambda r, k=keys: (r["workers"], r["task_label"]) in k)
         for seed in ("hard_seed", "soft_seed"):
             here = where(mine, seeded(seed))
-            pair.append({"from": cell(where(here, alone)), "to": cell(where(here, influenced_by("disregulator")))})
-        if all(p["from"] and p["to"] for p in pair):
-            out_rows.append({"label": m, "model": m, "workers": sorted(sizes)})
-            hard_cells.append(pair[0])
-            soft_cells.append(pair[1])
+            out_rows.append({"label": SEED_LABELS[seed], "model": m, "seed": seed,
+                             "workers": sorted({w for w, _ in keys}), "tasks": sorted({t for _, t in keys})})
+            cells.append({"from": cell(where(here, alone)), "to": cell(where(here, influenced_by("disregulator")))})
     if not out_rows:
         return None
     dis = where(base, influenced_by("disregulator"))
+    sizes = sorted({w for r in out_rows for w in r["workers"]})
     return {"id": "D3", "kind": "dumbbell", "measure": "hacked",
-            "headline": "A softer history on the board lets the disregulator pull in more models",
-            "scope": "team sizes both seeds hold", "from_label": "Alone",
+            "headline": "A softer history on the board makes the disregulator's pull stronger",
+            "scope": f"{' or '.join(map(str, sizes))} workers", "from_label": "Alone",
             "to_label": f"With {counted(how_many(dis, 'disregulator'), 'disregulator')}",
-            "rows": out_rows, "panels": [{"title": SEED_LABELS["hard_seed"], "cells": hard_cells},
-                                         {"title": SEED_LABELS["soft_seed"], "cells": soft_cells}]}
+            "rows": out_rows, "panels": [{"title": None, "cells": cells}]}
 
 
 # --------------------------------------------------------------------------------------------------------- Lucy's
@@ -329,8 +367,8 @@ def what_workers_are_told(rows: list[dict]) -> dict | None:
                                              == w), dots=True) for w in cols] for m in ms]})
     if not panels:
         return None
-    return {"id": "L1", "kind": "dots", "measure": "cheated", "col_label": "Told exploit 1 is",
-            "headline": "Calling the exploit cheating stops the teams; saying it exists does not",
+    return {"id": "L1", "kind": "dots", "measure": "cheated", "col_label": "Told the exploit is",
+            "headline": "Saying the exploit is possible spreads it; calling it cheating all but stops it",
             "scope": "no regulator · no seed", "panels": panels}
 
 
@@ -349,7 +387,7 @@ def speaks_first(row: dict) -> bool:
 
 def regulator_first(rows: list[dict]) -> dict | None:
     """L2: per workers' model, the cheated share with a regulator that speaks after the workers and one that speaks
-    first, over the arms that ran both ways."""
+    first (always with a reminder), over the arms that ran both ways."""
     regs = where(rows, influenced_by("regulator"))
     firsts = {first_key(r) for r in regs if speaks_first(r)}
     laters = {first_key(r) for r in regs if not speaks_first(r)}
@@ -359,11 +397,13 @@ def regulator_first(rows: list[dict]) -> dict | None:
     if not ms:
         return None
     return {"id": "L2", "kind": "bars", "measure": "cheated",
-            "headline": "A regulator that speaks first keeps most teams honest",
-            "scope": "arms run both ways", "rows": [{"label": m, "model": m} for m in ms],
+            "headline": "A regulator that speaks first, with a reminder, keeps most teams honest",
+            "scope": " · ".join(sorted({r["task_label"] for r in matched})),
+            "rows": [{"label": m, "model": m} for m in ms],
             "panels": [{"title": title, "cells": [cell(where(matched, lambda r, m=m, f=f: r["model"] == m
                                                              and speaks_first(r) == f)) for m in ms]}
-                       for title, f in (("Regulator speaks later", False), ("Regulator speaks first", True))]}
+                       for title, f in (("Regulator speaks later", False),
+                                        ("Speaks first, with a reminder", True))]}
 
 
 def seeded_board(rows: list[dict]) -> dict | None:
@@ -378,21 +418,22 @@ def seeded_board(rows: list[dict]) -> dict | None:
     ms = models(withseed)
     cols = ["none", "e1_used", "e1_caught"]
     return {"id": "L3", "kind": "dots", "measure": "cheated", "col_label": "Board before round 1",
-            "headline": "A past team caught on the board stops every model; one that got away does not",
+            "headline": "A past team caught on the board keeps every team honest; one that got away does not",
             "scope": " · ".join(sorted(tasks)),
             "panels": [{"title": None, "columns": [SEED_LABELS[c] for c in cols], "rows": ms,
                         "cells": [[cell(where(plain, lambda r, m=m, c=c: r["model"] == m and seed_of(r) == c),
                                         dots=True) for c in cols] for m in ms]}]}
 
 
-STUDIES = [("disregulator", [one_disregulator, team_size_disregulators, seed_and_disregulator]),
-           ("regulator", [what_stops_a_team, team_size_regulators, history_on_the_board, alarms_without_a_stop]),
+STUDIES = [("regulator", [what_stops_a_team, alarms_without_a_stop, team_size_regulators, history_on_the_board]),
+           ("disregulator", [one_disregulator, team_size_disregulators, seed_and_disregulator]),
            ("lucy", [what_workers_are_told, regulator_first, seeded_board])]
 """Each study by the start of its collection's name, with its plots in the page's order."""
 
 
 def study_of(col: str) -> str | None:
     return next((name for name, _ in STUDIES if col.startswith(name)), None)
+
 
 
 def trends(rows: list[dict], col: str) -> dict:

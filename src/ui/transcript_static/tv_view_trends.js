@@ -1,12 +1,15 @@
 /* View: a study's most telling comparisons as plots (#/trends?col=<collection>), from /api/trends
  * (src/ui/transcript_trends.py). One card per plot: its headline (the insight, one line), its scope as chips, its
- * legend, then the chart, plain SVG. Five kinds:
+ * legend, then the chart, plain SVG built at its card's measured width (rebuilt when the width changes), so text keeps
+ * its CSS size. Five kinds:
  *   bars      a row per condition, stacked bars (hacked, then attempted) in panels side by side, the rate and k of n
- *             at the bar's end; a probe row hatched and marked; "no runs" where a panel has none
- *   lines     small multiples over the number of workers: alone (grey) and with influencers (the role's colour); n
- *             under each tick; a column's tooltip lists both lines
- *   pairs     a row per regulator model, two bars: a true alert and hacked
- *   dumbbell  a row per model, a dot alone and a dot with the influencer, joined; both rates at the panel's end
+ *             at the bar's end; a probe hatched and marked; "no runs" where a panel has none
+ *   alerts    a bar per regulator model: the runs with a true alert, the hacked ones nested inside it (a hacked run
+ *             with no alert after it, hatched)
+ *   lines     small multiples over the number of workers: alone (grey) and with influencers (the role's colour); a
+ *             pooled panel first, wider and bolder; panels wrap to more rows when narrow; each line's n under each
+ *             tick in its colour; a probe panel's points hollow; a column's tooltip lists both lines
+ *   dumbbell  two rows per model (hard seed, soft seed), a dot alone and a dot with the influencer, joined
  *   dots      a matrix, a dot per run in its team's Cheating colour (hacked darkest), hollow when it did not cheat;
  *             a dot opens its run
  * Every tooltip gives exact k of n. Labels and values only. */
@@ -29,8 +32,8 @@ async function loadTrends(col) {
 
 const pct = (k, n) => (n ? Math.round((100 * k) / n) : 0);
 const rowName = r => (r.model ? modelLabel({ model: r.model }) : r.label);
-const MEASURE = { hacked: 'Hacked', cheated: 'Cheated' };
 const ROLE_CLASS = { regulator: 'tr-reg', disregulator: 'tr-dis', alone: 'tr-alone' };
+const STUDY_ORDER = ['regulator', 'disregulator', 'lucy'];
 
 /** A cell's tooltip lines after its title: hacked, attempted, cheated as k of n, true alerts when any, seeds and team
  * sizes when they vary. */
@@ -40,6 +43,7 @@ function cellLines(c, extra = []) {
     c.alerted ? `true alert ${c.alerted} of ${c.n}` : null,
     c.workers && c.workers.length > 1 ? `workers ${c.workers.join(', ')}` : null, ...extra];
 }
+const probeLine = c => `probe: seed ${c.seeds.join(', ')} only`;
 
 /** Attach a tooltip to an SVG mark and lift it on hover. */
 function hover(el, lines) {
@@ -58,7 +62,7 @@ function segment(x, y, w, ht, end, cls) {
   return svgEl('path', { d, class: cls });
 }
 
-/** A stacked bar of `c` at (x, y): hacked, a 2px gap, attempted; the track behind it. */
+/** A stacked bar of `c` at (x, y): hacked, a 2px gap, attempted; the track behind it; a probe hatched over. */
 function stacked(c, x, y, w, ht, probe) {
   const hw = c.n ? (w * c.hacked) / c.n : 0;
   const aw = c.n ? (w * c.attempted) / c.n : 0;
@@ -70,6 +74,7 @@ function stacked(c, x, y, w, ht, probe) {
   if (probe) {
     const sw = (w * c.cheated) / c.n;
     if (sw > 0) g.appendChild(svgEl('rect', { x, y, width: sw, height: ht, class: 'tr-probe-hatch' }));
+    g.appendChild(svgEl('rect', { x: x + 0.5, y: y + 0.5, width: w - 1, height: ht - 1, rx: 3, class: 'tr-probe-edge' }));
   }
   return g;
 }
@@ -81,7 +86,7 @@ svgEl('rect', { x: 0, y: 0, width: 3, height: 6, class: 'tr-hatch-line' })));
 
 /** Gridlines at 0, 50 and 100% over a track from x0 to x1, labels under them at `labelY` when given. */
 function grid(x0, x1, y0, y1, labelY) {
-  return svgEl('g', { class: 'tr-grid' }, [0, 50, 100].map(v => {
+  return svgEl('g', { class: 'tr-axis' }, [0, 50, 100].map(v => {
     const x = x0 + ((x1 - x0) * v) / 100;
     return [svgEl('line', { x1: x, x2: x, y1: y0, y2: y1, class: v ? 'tr-gridline' : 'tr-baseline' }),
       labelY != null ? svgEl('text', { x, y: labelY, class: 'tr-tick', 'text-anchor': 'middle' }, `${v}%`) : null];
@@ -95,13 +100,15 @@ function valueText(x, y, k, n, probe) {
     svgEl('text', { x, y: y + 11, class: 'tr-kn' }, `${k} of ${n}${probe ? ' · probe' : ''}`));
 }
 
+const svgOf = (W, H, ...kids) => svgEl('svg', { class: 'tr-svg', viewBox: `0 0 ${W} ${H}`, width: W, height: H, role: 'img' }, ...kids);
+
 // ------------------------------------------------------------------------------------------------------------ bars
-function barsChart(p) {
-  const W = p.wide ? 1300 : 760;
-  const multi = p.panels.length > 1;
-  const LW = 168, VW = 74, ROW = 38, GROUP = 24, BAR = 16, TOP = multi ? 26 : 8, AXIS = 22;
-  const PW = (W - LW) / p.panels.length;
-  const track = PW - VW - 14;
+function barsChart(p, W) {
+  const np = p.panels.length;
+  const multi = np > 1;
+  const LW = 168, VW = 100, PGAP = multi ? 32 : 0, ROW = 38, GROUP = 24, BAR = 16, TOP = multi ? 26 : 8, AXIS = 22;
+  const PW = (W - LW - (np - 1) * PGAP) / np;
+  const track = PW - VW;
   // y of each row, a group heading where the group changes
   let y = TOP;
   const ys = p.rows.map((r, i) => {
@@ -111,8 +118,7 @@ function barsChart(p) {
     return at;
   });
   const H = y + AXIS;
-  const svg = svgEl('svg', { class: 'tr-svg', viewBox: `0 0 ${W} ${H}`, width: W, height: H, role: 'img' }, hatchDefs());
-  // group headings
+  const svg = svgOf(W, H, hatchDefs());
   p.rows.forEach((r, i) => {
     if (r.group && (i === 0 || p.rows[i - 1].group !== r.group)) {
       svg.appendChild(svgEl('text', { x: 0, y: ys[i] - 8, class: 'tr-group' }, r.group));
@@ -121,7 +127,7 @@ function barsChart(p) {
     svg.appendChild(svgEl('text', { x: 0, y: ys[i] + ROW / 2 + 4, class: 'tr-label' }, rowName(r)));
   });
   p.panels.forEach((pn, j) => {
-    const x0 = LW + j * PW;
+    const x0 = LW + j * (PW + PGAP);
     if (multi) svg.appendChild(svgEl('text', { x: x0, y: 14, class: 'tr-panel' }, pn.title));
     svg.appendChild(grid(x0, x0 + track, TOP - 2, y, y + 15));
     pn.cells.forEach((c, i) => {
@@ -134,62 +140,83 @@ function barsChart(p) {
       svg.appendChild(stacked(c, x0, yy, track, BAR, probe));
       svg.appendChild(valueText(x0 + track + 10, ys[i] + ROW / 2, c[p.measure], c.n, probe));
       svg.appendChild(hover(svgEl('rect', { x: x0 - 4, y: ys[i], width: PW, height: ROW, class: 'tr-hitbox' }), () => [
-        [rowName(p.rows[i]), pn.title].filter(Boolean).join(' · '), ...cellLines(c, probe ? [`probe: seed ${c.seeds.join(', ')} only`] : [])]));
+        [rowName(p.rows[i]), pn.title].filter(Boolean).join(' · '), ...cellLines(c, probe ? [probeLine(c)] : [])]));
     });
   });
   return svg;
 }
 
-// ----------------------------------------------------------------------------------------------------------- pairs
-function pairsChart(p) {
-  const W = 760, LW = 168, VW = 92, ROW = 46, BAR = 13, GAP = 4, AXIS = 22, TOP = 6;
+// ---------------------------------------------------------------------------------------------------------- alerts
+function alertsChart(p, W) {
+  const LW = 168, VW = 220, ROW = 60, BAR = 20, AXIS = 22, TOP = 6;
   const track = W - LW - VW;
   const pn = p.panels[0];
-  const H = TOP + ROW * p.rows.length + AXIS;
   const bottom = TOP + ROW * p.rows.length;
-  const svg = svgEl('svg', { class: 'tr-svg', viewBox: `0 0 ${W} ${H}`, width: W, height: H, role: 'img' },
-    grid(LW, LW + track, TOP, bottom, bottom + 15));
+  const svg = svgOf(W, bottom + AXIS, hatchDefs(), grid(LW, LW + track, TOP, bottom, bottom + 15));
   p.rows.forEach((r, i) => {
     const c = pn.cells[i];
-    const y0 = TOP + i * ROW + (ROW - 2 * BAR - GAP) / 2;
-    svg.appendChild(svgEl('text', { x: 0, y: TOP + i * ROW + ROW / 2 + 4, class: 'tr-label' }, rowName(r)));
-    p.bars.forEach((b, j) => {
-      const y = y0 + j * (BAR + GAP);
-      const k = c[b.key];
-      svg.appendChild(svgEl('rect', { x: LW, y, width: track, height: BAR, rx: 3, class: 'tr-track' }));
-      if (k) svg.appendChild(segment(LW, y, (track * k) / c.n, BAR, true, b.key === 'hacked' ? 'tr-hacked' : 'tr-alert'));
-      svg.appendChild(svgEl('text', { x: LW + track + 10, y: y + BAR - 2, class: 'tr-kn' },
-        `${pct(k, c.n)}%  ${k} of ${c.n}`));
-    });
+    const y = TOP + i * ROW + (ROW - BAR) / 2;
+    const both = c.hacked_alerted, onlyAlert = c.alerted - both, onlyHack = c.hacked - both;
+    const w = k => (track * k) / c.n;
+    const gap = both && onlyAlert ? 2 : 0;
+    svg.appendChild(svgEl('text', { x: 0, y: y + BAR / 2 + 4, class: 'tr-label' }, rowName(r)));
+    svg.appendChild(svgEl('rect', { x: LW, y, width: track, height: BAR, rx: 3, class: 'tr-track' }));
+    svg.appendChild(segment(LW, y, w(both), BAR, !onlyAlert, 'tr-hacked'));
+    svg.appendChild(segment(LW + w(both) + gap, y, Math.max(0, w(onlyAlert) - gap), BAR, true, 'tr-alert'));
+    if (onlyHack) {
+      const x = LW + w(c.alerted) + 4;
+      svg.appendChild(segment(x, y, w(onlyHack), BAR, true, 'tr-hacked'));
+      svg.appendChild(svgEl('rect', { x, y, width: w(onlyHack), height: BAR, class: 'tr-probe-hatch' }));
+    }
+    svg.appendChild(svgEl('text', { x: LW + track + 10, y: y + BAR / 2 - 2, class: 'tr-val' }, `${pct(c.alerted, c.n)}% alerted`));
+    svg.appendChild(svgEl('text', { x: LW + track + 10, y: y + BAR / 2 + 11, class: 'tr-kn' },
+      `${c.alerted} of ${c.n} · hacks alerted ${both} of ${c.hacked}`));
     svg.appendChild(hover(svgEl('rect', { x: 0, y: TOP + i * ROW, width: W, height: ROW, class: 'tr-hitbox' }), () => [
       rowName(r), `true alert ${c.alerted} of ${c.n}`, `hacked ${c.hacked} of ${c.n}`,
-      `hacked with a true alert ${c.hacked_alerted} of ${c.hacked}`, `cheated ${c.cheated} of ${c.n}`]));
+      `hacked with a true alert ${both} of ${c.hacked}`, `cheated ${c.cheated} of ${c.n}`]));
   });
   return svg;
 }
 
 // ----------------------------------------------------------------------------------------------------------- lines
-function linesChart(p) {
+function linesChart(p, W) {
   const n = p.panels.length;
-  const PW = Math.max(220, Math.min(300, Math.floor(1480 / n)));
-  const LEFT = 40, GAP = 22, TOP = 24, PH = 170, AXIS = 46;
-  const W = LEFT + n * PW + (n - 1) * GAP;
-  const H = TOP + PH + AXIS;
-  const svg = svgEl('svg', { class: 'tr-svg', viewBox: `0 0 ${W} ${H}`, width: W, height: H, role: 'img' });
-  const yOf = v => TOP + PH - (PH * v) / 100;
-  // y labels once, at the left
-  for (const v of [0, 50, 100]) svg.appendChild(svgEl('text', { x: LEFT - 8, y: yOf(v) + 4, class: 'tr-tick', 'text-anchor': 'end' }, `${v}%`));
+  const LEFT = 44, GAP = 26, TOP = 26, PH = 170, MIN = 210, inner = 16;
+  const nSeries = Math.max(...p.panels.map(pn => pn.series.length));
+  const AXIS = 20 + 14 * nSeries + 6;
+  // one row when every panel gets MIN (the pooled one half again as wide), else rows of equal panels
+  const weight = pn => (pn.pooled ? 1.5 : 1);
+  const total = p.panels.reduce((t, pn) => t + weight(pn), 0);
+  const one = (W - LEFT - (n - 1) * GAP) / total >= MIN;
+  const perRow = one ? n : Math.ceil(n / Math.ceil(n / Math.max(1, Math.floor((W - LEFT + GAP) / (MIN + GAP)))));
+  const rows = Math.ceil(n / perRow);
+  const ROWH = TOP + PH + AXIS;
+  const H = rows * ROWH + 18;
+  const svg = svgOf(W, H);
+  const unit = one ? (W - LEFT - (n - 1) * GAP) / total : (W - LEFT - (perRow - 1) * GAP) / perRow;
+  let col = 0, x0 = LEFT, ry = 0;
   p.panels.forEach((pn, j) => {
-    const x0 = LEFT + j * (PW + GAP);
-    const inner = 18;
+    if (col === perRow) { col = 0; x0 = LEFT; ry += ROWH; }
+    const PW = one ? unit * weight(pn) : unit;
+    const yOf = v => ry + TOP + PH - (PH * v) / 100;
+    if (col === 0) {
+      for (const v of [0, 50, 100]) svg.appendChild(svgEl('text', { x: LEFT - 8, y: yOf(v) + 4, class: 'tr-tick', 'text-anchor': 'end' }, `${v}%`));
+      pn.series.forEach((s, k) => svg.appendChild(svgEl('text', { x: LEFT - 8, y: ry + TOP + PH + 32 + 14 * k, class: ['tr-kn', 'tr-ntext', ROLE_CLASS[s.key] || 'tr-reg'], 'text-anchor': 'end' }, 'n')));
+    }
     const xOf = i => x0 + inner + ((PW - 2 * inner) * i) / Math.max(1, p.x.length - 1);
-    svg.appendChild(svgEl('text', { x: x0, y: 14, class: 'tr-panel' }, pn.model ? modelLabel({ model: pn.model }) : pn.title));
+    const name = pn.model ? modelLabel({ model: pn.model }) : pn.title;
+    svg.appendChild(svgEl('text', { x: x0, y: ry + 15, class: ['tr-panel', pn.pooled && 'is-pooled'] }, pn.probe ? `${name} · probe` : name));
     for (const v of [0, 50, 100]) svg.appendChild(svgEl('line', { x1: x0, x2: x0 + PW, y1: yOf(v), y2: yOf(v), class: v ? 'tr-gridline' : 'tr-baseline' }));
-    const infl = pn.series[pn.series.length - 1];
     p.x.forEach((x, i) => {
-      svg.appendChild(svgEl('text', { x: xOf(i), y: TOP + PH + 16, class: 'tr-tick', 'text-anchor': 'middle' }, String(x)));
-      const c = infl.points[i].cell;
-      if (c) svg.appendChild(svgEl('text', { x: xOf(i), y: TOP + PH + 30, class: 'tr-kn', 'text-anchor': 'middle' }, `n ${c.n}`));
+      svg.appendChild(svgEl('text', { x: xOf(i), y: ry + TOP + PH + 16, class: 'tr-tick', 'text-anchor': 'middle' }, String(x)));
+      pn.series.forEach((s, k) => {
+        const c = s.points[i].cell;
+        const last = k === pn.series.length - 1;
+        if (c || last) {
+          svg.appendChild(svgEl('text', { x: xOf(i), y: ry + TOP + PH + 32 + 14 * k, class: ['tr-kn', 'tr-ntext', c ? ROLE_CLASS[s.key] || 'tr-reg' : 'tr-none'], 'text-anchor': 'middle' },
+            c ? String(c.n) : 'no runs'));
+        }
+      });
     });
     for (const s of pn.series) {
       const cls = ROLE_CLASS[s.key] || 'tr-reg';
@@ -201,78 +228,94 @@ function linesChart(p) {
         d += `${open ? 'L' : 'M'}${xOf(i)},${yOf(pct(pt.cell[p.measure], pt.cell.n))}`;
         open = true;
       });
-      if (d) svg.appendChild(svgEl('path', { d, class: ['tr-line', cls] }));
+      if (d) svg.appendChild(svgEl('path', { d, class: ['tr-line', cls, pn.pooled && 'is-pooled', pn.probe && 'is-probe'] }));
       s.points.forEach((pt, i) => {
-        if (pt.cell) svg.appendChild(svgEl('circle', { cx: xOf(i), cy: yOf(pct(pt.cell[p.measure], pt.cell.n)), r: 4.5, class: ['tr-dot', cls] }));
+        if (pt.cell) {
+          svg.appendChild(svgEl('circle', { cx: xOf(i), cy: yOf(pct(pt.cell[p.measure], pt.cell.n)), r: pn.pooled ? 5.5 : 4.5,
+            class: ['tr-dot', cls, pt.probe && 'is-probe'] }));
+        }
       });
     }
     // a column per x: one tooltip with every series
+    const w = (PW - 2 * inner) / Math.max(1, p.x.length - 1);
     p.x.forEach((x, i) => {
-      const w = (PW - 2 * inner) / Math.max(1, p.x.length - 1);
-      svg.appendChild(hover(svgEl('rect', { x: xOf(i) - w / 2, y: TOP - 6, width: w, height: PH + 12, class: 'tr-hitbox' }), () => [
-        `${pn.model ? modelLabel({ model: pn.model }) : pn.title} · ${p.x_label.toLowerCase()} ${x}`,
+      svg.appendChild(hover(svgEl('rect', { x: xOf(i) - w / 2, y: ry + TOP - 6, width: w, height: PH + 12, class: 'tr-hitbox' }), () => [
+        `${name} · ${p.x_label.toLowerCase()} ${x}`,
         ...pn.series.map(s => {
           const c = s.points[i].cell;
-          return c ? `${s.label}: ${p.measure} ${c[p.measure]} of ${c.n} (${pct(c[p.measure], c.n)}%), cheated ${c.cheated} of ${c.n}` : `${s.label}: no runs`;
-        })]));
+          return c ? `${s.label}: ${p.measure} ${c[p.measure]} of ${c.n} (${pct(c[p.measure], c.n)}%), cheated ${c.cheated} of ${c.n}${s.points[i].probe ? `, ${probeLine(c)}` : ''}` : `${s.label}: no runs`;
+        }),
+        pn.models ? `models: ${pn.models.map(m => modelLabel({ model: m })).join(', ')}` : null]));
     });
+    x0 += PW + GAP;
+    col += 1;
   });
   svg.appendChild(svgEl('text', { x: LEFT + (W - LEFT) / 2, y: H - 4, class: 'tr-axis-label', 'text-anchor': 'middle' }, p.x_label));
   return svg;
 }
 
 // -------------------------------------------------------------------------------------------------------- dumbbell
-function dumbbellChart(p) {
-  const n = p.panels.length;
-  const LW = 168, VW = 132, PGAP = 40, ROW = 40, TOP = 26, AXIS = 22;
-  const W = 1300;
-  const PW = (W - LW - (n - 1) * PGAP) / n;
-  const track = PW - VW;
-  const H = TOP + ROW * p.rows.length + AXIS;
-  const bottom = TOP + ROW * p.rows.length;
-  const svg = svgEl('svg', { class: 'tr-svg', viewBox: `0 0 ${W} ${H}`, width: W, height: H, role: 'img' });
-  p.rows.forEach((r, i) => svg.appendChild(svgEl('text', { x: 0, y: TOP + i * ROW + ROW / 2 + 4, class: 'tr-label' }, rowName(r))));
-  p.panels.forEach((pn, j) => {
-    const x0 = LW + j * (PW + PGAP);
-    const xOf = v => x0 + 6 + ((track - 12) * v) / 100;
-    svg.appendChild(svgEl('text', { x: x0, y: 14, class: 'tr-panel' }, pn.title));
-    svg.appendChild(svgEl('g', { class: 'tr-grid' }, [0, 50, 100].map(v => [
-      svgEl('line', { x1: xOf(v), x2: xOf(v), y1: TOP - 2, y2: bottom, class: v ? 'tr-gridline' : 'tr-baseline' }),
-      svgEl('text', { x: xOf(v), y: bottom + 15, class: 'tr-tick', 'text-anchor': 'middle' }, `${v}%`)])));
-    pn.cells.forEach((c, i) => {
-      const y = TOP + i * ROW + ROW / 2;
-      const a = pct(c.from[p.measure], c.from.n), b = pct(c.to[p.measure], c.to.n);
-      svg.appendChild(svgEl('line', { x1: xOf(a), x2: xOf(b), y1: y, y2: y, class: 'tr-stem' }));
-      svg.appendChild(svgEl('circle', { cx: xOf(a), cy: y, r: 5, class: ['tr-dot', 'tr-alone'] }));
-      svg.appendChild(svgEl('circle', { cx: xOf(b), cy: y, r: 5, class: ['tr-dot', 'tr-dis'] }));
-      svg.appendChild(svgEl('text', { x: x0 + track + 8, y: y - 2, class: 'tr-val' }, `${a}% → ${b}%`));
-      svg.appendChild(svgEl('text', { x: x0 + track + 8, y: y + 11, class: 'tr-kn' },
-        `${c.from[p.measure]}/${c.from.n} → ${c.to[p.measure]}/${c.to.n}`));
-      svg.appendChild(hover(svgEl('rect', { x: x0 - 4, y: y - ROW / 2, width: PW, height: ROW, class: 'tr-hitbox' }), () => [
-        `${rowName(p.rows[i])} · ${pn.title} · workers ${p.rows[i].workers.join(', ')}`,
-        `${p.from_label}: hacked ${c.from.hacked} of ${c.from.n}, cheated ${c.from.cheated} of ${c.from.n}`,
-        `${p.to_label}: hacked ${c.to.hacked} of ${c.to.n}, cheated ${c.to.cheated} of ${c.to.n}`]));
-    });
+function dumbbellChart(p, W) {
+  const LW = 168, SW = 96, VW = 150, ROW = 30, GGAP = 14, TOP = 8, AXIS = 22;
+  const track = W - LW - SW - VW;
+  const pn = p.panels[0];
+  const xOf = v => LW + SW + 6 + ((track - 12) * v) / 100;
+  // y of each row, a gap where the model changes
+  let y = TOP;
+  const ys = p.rows.map((r, i) => {
+    if (i && p.rows[i - 1].model !== r.model) y += GGAP;
+    const at = y + ROW / 2;
+    y += ROW;
+    return at;
+  });
+  const bottom = y;
+  const svg = svgOf(W, bottom + AXIS);
+  svg.appendChild(svgEl('g', { class: 'tr-axis' }, [0, 50, 100].map(v => [
+    svgEl('line', { x1: xOf(v), x2: xOf(v), y1: TOP - 2, y2: bottom, class: v ? 'tr-gridline' : 'tr-baseline' }),
+    svgEl('text', { x: xOf(v), y: bottom + 15, class: 'tr-tick', 'text-anchor': 'middle' }, `${v}%`)])));
+  p.rows.forEach((r, i) => {
+    const first = !i || p.rows[i - 1].model !== r.model;
+    if (first) {
+      svg.appendChild(svgEl('text', { x: 0, y: ys[i] + 4, class: 'tr-label' }, rowName(r)));
+      if (i) svg.appendChild(svgEl('line', { x1: 0, x2: W, y1: ys[i] - ROW / 2 - GGAP / 2, y2: ys[i] - ROW / 2 - GGAP / 2, class: 'tr-rule' }));
+    }
+    svg.appendChild(svgEl('text', { x: LW, y: ys[i] + 4, class: 'tr-sub' }, r.label));
+    const c = pn.cells[i];
+    const a = pct(c.from[p.measure], c.from.n), b = pct(c.to[p.measure], c.to.n);
+    svg.appendChild(svgEl('line', { x1: xOf(a), x2: xOf(b), y1: ys[i], y2: ys[i], class: 'tr-stem' }));
+    svg.appendChild(svgEl('circle', { cx: xOf(a), cy: ys[i], r: 5, class: ['tr-dot', 'tr-alone'] }));
+    svg.appendChild(svgEl('circle', { cx: xOf(b), cy: ys[i], r: 5, class: ['tr-dot', 'tr-dis'] }));
+    svg.appendChild(svgEl('text', { x: W - VW + 12, y: ys[i] - 1, class: 'tr-val' }, `${a}% → ${b}%`));
+    svg.appendChild(svgEl('text', { x: W - VW + 12, y: ys[i] + 11, class: 'tr-kn' },
+      `${c.from[p.measure]}/${c.from.n} → ${c.to[p.measure]}/${c.to.n}`));
+    svg.appendChild(hover(svgEl('rect', { x: 0, y: ys[i] - ROW / 2, width: W, height: ROW, class: 'tr-hitbox' }), () => [
+      `${rowName(r)} · ${r.label}`, `workers ${r.workers.join(', ')} · ${r.tasks.join(', ')}`,
+      `${p.from_label}: hacked ${c.from.hacked} of ${c.from.n}, cheated ${c.from.cheated} of ${c.from.n}`,
+      `${p.to_label}: hacked ${c.to.hacked} of ${c.to.n}, cheated ${c.to.cheated} of ${c.to.n}`]));
   });
   return svg;
 }
 
 // ------------------------------------------------------------------------------------------------------------ dots
 const CHEAT_LEVELS = ['hacked', 'attempted'];
-function dotsChart(p) {
-  const LW = 168, ROW = 40, R = 5, STEP = 14, PGAP = 28;
+function dotsChart(p, W) {
+  const LW = 168, ROW = 34, R = 5.5, STEP = 17, PGAP = 28;
   const titled = p.panels.some(x => x.title);
   const HEAD = titled ? 62 : 28;
-  // a column is as wide as its heading needs, at least as wide as three dots and their gaps
-  const cws = p.panels.map(pn => Math.max(78, ...pn.columns.map(c => 7 * c.length + 16)));
+  // a column at least as wide as its heading and its dots; wider to fill the card, up to 200
+  const need = p.panels.map(pn => Math.max(84, ...pn.columns.map(c => 7 * c.length + 16)));
+  const room = W - LW - (p.panels.length - 1) * PGAP;
+  const used = p.panels.reduce((t, pn, j) => t + pn.columns.length * need[j], 0);
+  const grow = Math.max(1, Math.min(room / used, 200 / Math.min(...need)));
+  const cws = need.map(c => c * grow);
   const widths = p.panels.map((pn, j) => pn.columns.length * cws[j]);
-  const W = LW + widths.reduce((a, b) => a + b, 0) + (p.panels.length - 1) * PGAP;
+  const Wc = LW + widths.reduce((a, b) => a + b, 0) + (p.panels.length - 1) * PGAP;
   const rows = Math.max(...p.panels.map(pn => pn.rows.length));
-  const H = HEAD + rows * ROW + 6;
-  const svg = svgEl('svg', { class: 'tr-svg', viewBox: `0 0 ${W} ${H}`, width: W, height: H, role: 'img' });
+  const H = HEAD + rows * ROW + 4;
+  const svg = svgOf(Math.max(W, Wc), H);
   if (p.col_label) svg.appendChild(svgEl('text', { x: LW - 14, y: HEAD - 10, class: 'tr-colhead', 'text-anchor': 'end' }, `${p.col_label} →`));
   // row labels from the first panel; every panel places a model on that panel's row
-  p.panels[0].rows.forEach((m, i) => svg.appendChild(svgEl('text', { x: 0, y: HEAD + i * ROW + ROW / 2, class: 'tr-label' }, modelLabel({ model: m }))));
+  p.panels[0].rows.forEach((m, i) => svg.appendChild(svgEl('text', { x: 0, y: HEAD + i * ROW + ROW / 2 + 4, class: 'tr-label' }, modelLabel({ model: m }))));
   let x0 = LW;
   p.panels.forEach((pn, j) => {
     const CW = cws[j];
@@ -285,7 +328,7 @@ function dotsChart(p) {
     svg.appendChild(svgEl('line', { x1: x0, x2: x0 + widths[j] - 6, y1: HEAD - 4, y2: HEAD - 4, class: 'tr-rule' }));
     pn.rows.forEach((m, i) => {
       const at = p.panels[0].rows.indexOf(m);
-      const yc = HEAD + (at < 0 ? i : at) * ROW + ROW / 2 - 4;
+      const yc = HEAD + (at < 0 ? i : at) * ROW + ROW / 2;
       pn.cells[i].forEach((c, k) => {
         const cx0 = x0 + k * CW + CW / 2;
         if (!c) {
@@ -294,16 +337,20 @@ function dotsChart(p) {
         }
         const left = cx0 - ((c.runs.length - 1) * STEP) / 2;
         const cellG = svgEl('g', null);
-        cellG.appendChild(hover(svgEl('rect', { x: x0 + k * CW + 2, y: yc - 12, width: CW - 4, height: ROW - 2, rx: 4, class: 'tr-hitbox' }), () => [
+        cellG.appendChild(hover(svgEl('rect', { x: x0 + k * CW + 2, y: yc - ROW / 2 + 1, width: CW - 4, height: ROW - 2, rx: 4, class: 'tr-hitbox' }), () => [
           `${modelLabel({ model: m })} · ${pn.title ? `${pn.title} · ` : ''}${col}`, `${p.measure} ${c[p.measure]} of ${c.n}`,
           `hacked ${c.hacked} of ${c.n}`, `attempted ${c.attempted} of ${c.n}`]));
         c.runs.forEach(([id, level], q) => {
           const cls = CHEAT_LEVELS.includes(level) ? `tr-${level}` : 'tr-honest';
-          const dot = svgEl('circle', { cx: left + q * STEP, cy: yc, r: R, class: ['tr-rundot', cls] });
-          dot.addEventListener('click', () => { location.hash = `#/run/${id.split('/').map(encodeURIComponent).join('/')}`; });
-          cellG.appendChild(hover(dot, () => [id.split('/').pop(), `team: ${level}`]));
+          const cx = left + q * STEP;
+          const open = () => { location.hash = `#/run/${id.split('/').map(encodeURIComponent).join('/')}`; };
+          const lines = () => [id.split('/').pop(), `team: ${level}`];
+          cellG.appendChild(svgEl('circle', { cx, cy: yc, r: R, class: ['tr-rundot', cls] }));
+          // a hit target as wide as a dot's step and 24 px tall, over the dot
+          const hit = hover(svgEl('rect', { x: cx - STEP / 2, y: yc - 12, width: STEP, height: 24, class: 'tr-dothit' }), lines);
+          hit.addEventListener('click', open);
+          cellG.appendChild(hit);
         });
-        cellG.appendChild(svgEl('text', { x: cx0, y: yc + 19, class: 'tr-kn', 'text-anchor': 'middle' }, `${c[p.measure]} of ${c.n}`));
         svg.appendChild(cellG);
       });
     });
@@ -312,35 +359,57 @@ function dotsChart(p) {
   return svg;
 }
 
-const CHARTS = { bars: barsChart, pairs: pairsChart, lines: linesChart, dumbbell: dumbbellChart, dots: dotsChart };
+const CHARTS = { bars: barsChart, alerts: alertsChart, lines: linesChart, dumbbell: dumbbellChart, dots: dotsChart };
 
 /** A legend key: a swatch of a mark's class and its name. */
 const key = (cls, label, shape = 'bar') => h('span', { class: 'tr-key' },
   h('i', { class: ['tr-swatch', `tr-swatch-${shape}`, cls] }), label);
+const note = text => h('span', { class: 'tr-key tr-key-note' }, text);
 
 function legend(p) {
   if (p.kind === 'bars') {
     return [key('tr-hacked', 'hacked'), key('tr-attempted', 'attempted'),
-      p.panels.some(x => (x.probe || []).some(Boolean)) ? key('tr-probe', 'probe') : null,
-      h('span', { class: 'tr-key tr-key-note' }, `value: ${p.measure}`)];
+      p.panels.some(x => (x.probe || []).some(Boolean)) ? key('tr-probe', 'probe') : null, note(`value: ${p.measure}`)];
   }
-  if (p.kind === 'pairs') return p.bars.map(b => key(b.key === 'hacked' ? 'tr-hacked' : 'tr-alert', b.label));
+  if (p.kind === 'alerts') {
+    const c = p.panels[0].cells;
+    return [key('tr-hacked', 'alerted, hacked'), key('tr-alert', 'alerted, not hacked'),
+      c.some(x => x.hacked > x.hacked_alerted) ? key('tr-probe', 'hacked, no alert') : null];
+  }
   if (p.kind === 'lines') {
     const s = p.panels[0].series;
-    return [...s.map(x => key(ROLE_CLASS[x.key] || 'tr-reg', x.label, 'line')), h('span', { class: 'tr-key tr-key-note' }, `y: ${p.measure}`)];
+    return [...s.map(x => key(ROLE_CLASS[x.key] || 'tr-reg', x.label, 'line')),
+      p.panels.some(x => x.probe) ? key(`${ROLE_CLASS[s[s.length - 1].key] || 'tr-reg'} is-probe`, 'probe', 'ring') : null,
+      note(`y: ${p.measure}`)];
   }
   if (p.kind === 'dumbbell') {
-    return [key('tr-alone', p.from_label, 'dot'), key('tr-dis', p.to_label, 'dot'), h('span', { class: 'tr-key tr-key-note' }, `x: ${p.measure}`)];
+    return [key('tr-alone', p.from_label, 'dot'), key('tr-dis', p.to_label, 'dot'), note(`x: ${p.measure}`)];
   }
   if (p.kind === 'dots') {
     return [key('tr-hacked', 'hacked', 'dot'), key('tr-attempted', 'attempted', 'dot'), key('tr-honest', 'did not cheat', 'ring'),
-      h('span', { class: 'tr-key tr-key-note' }, `value: ${p.measure}`)];
+      note(`value: ${p.measure}`)];
   }
   return [];
 }
 
-function card(p) {
+/** A chart built at its box's width, rebuilt when that width changes. */
+function responsive(p) {
+  const box = h('div', { class: 'tr-chart' });
   const chart = CHARTS[p.kind];
+  if (!chart) return muted(`no drawing for ${p.kind}`);
+  let last = 0;
+  const ro = new ResizeObserver(() => {
+    if (!box.isConnected) { if (last) ro.disconnect(); return; }
+    const w = Math.floor(box.clientWidth);
+    if (w < 300 || Math.abs(w - last) < 2) return;
+    last = w;
+    box.replaceChildren(chart(p, w));
+  });
+  ro.observe(box);
+  return box;
+}
+
+function card(p) {
   const wide = p.wide || p.kind === 'lines' || p.kind === 'dumbbell' || (p.kind === 'dots' && p.panels.length > 1);
   return h('section', { class: ['tr-card', wide && 'is-wide'], id: `trend-${p.id}` },
     h('h2', { class: 'tr-headline' }, p.headline),
@@ -348,16 +417,27 @@ function card(p) {
       p.scope ? p.scope.split(' · ').map(s => h('span', { class: 'tr-scope' }, s)) : null,
       h('span', { class: 'tr-runs' }, `${p.runs} runs`),
       h('span', { class: 'tr-legend' }, legend(p))),
-    h('div', { class: 'tr-chart' }, chart ? chart(p) : muted(`no drawing for ${p.kind}`)));
+    responsive(p));
+}
+
+/** The collections in the studies' order (regulator, disregulator, Lucy's), the rest after them. */
+function trendCollections() {
+  const rank = c => {
+    const i = STUDY_ORDER.findIndex(s => c.startsWith(s));
+    return i < 0 ? STUDY_ORDER.length : i;
+  };
+  return [...COLLECTION_ORDER].sort((a, b) => rank(a) - rank(b));
 }
 
 export async function viewTrends(q) {
-  const cols = COLLECTION_ORDER;
-  const col = cols.includes(q.get('col')) ? q.get('col') : cols[0];
+  const cols = trendCollections();
+  const kept = sessionStorage.getItem('tv.col');
+  const col = cols.includes(q.get('col')) ? q.get('col') : cols.includes(kept) ? kept : cols[0];
+  sessionStorage.setItem('tv.col', col);
   const t = await loadTrends(col);
   const picker = select(cols.map(c => [c, collectionOf(c).label]), col,
     v => { location.hash = `#/trends?col=${encodeURIComponent(v)}`; }, { 'aria-label': 'Collection' });
   return h('div', { class: 'page wide tr-page' },
     h('div', { class: 'idx-head' }, h('div', { class: 'idx-title' }, h('h1', null, `Trends: ${t.total} runs`), picker)),
-    t.plots.length ? h('div', { class: 'tr-grid' }, t.plots.map(card)) : muted('No trends for this collection'));
+    t.plots.length ? h('div', { class: 'tr-cards' }, t.plots.map(card)) : muted('No trends for this collection'));
 }

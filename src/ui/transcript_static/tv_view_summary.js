@@ -209,7 +209,11 @@ function summed(rows, columns, d) {
 export async function viewSummary(q) {
   const ladders = await loadLadders();
   const cols = COLLECTION_ORDER;
-  const col = cols.includes(q.get('col')) ? q.get('col') : cols[0];  // the newest study (the index lists newest first)
+  // the collection asked for, else the one shown last on the Summary or the Trends page, else the newest study (the
+  // index lists newest first)
+  const last = sessionStorage.getItem('tv.col');
+  const col = cols.includes(q.get('col')) ? q.get('col') : cols.includes(last) ? last : cols[0];
+  sessionStorage.setItem('tv.col', col);
   const all = await loadSummary(col);
   // The rows of the tasks the Settings show; the server's totals stand only when none is left out.
   const kept = all.rows.filter(r => taskShown(r.task_name));

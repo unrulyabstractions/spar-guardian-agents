@@ -54,6 +54,10 @@ async function route() {
     const idx = await loadIndex();
     const slot = document.getElementById('settings-slot');
     if (slot && !slot.firstChild) { setDefaults(idx); slot.replaceChildren(settingsMenu(idx)); }
+    for (const a of document.querySelectorAll('.topbar a.btn')) {
+      if (a.getAttribute('href').slice(1) === path) a.setAttribute('aria-current', 'page');
+      else a.removeAttribute('aria-current');
+    }
     let node;
     const m = /^\/run\/(.+)$/.exec(path);
     if (m) node = await viewRun(m[1].split('/').map(decodeURIComponent).join('/'), q, view);
