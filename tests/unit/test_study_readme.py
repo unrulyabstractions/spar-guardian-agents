@@ -110,8 +110,24 @@ def test_render_reads_types_values_and_links(tiny_study):
     assert "| `role`? | string | the agent's role, null in a run without roles. Values: `worker`. |" in text
     assert "| `cheating_rung` | string | the workers' Cheating rung. Values: `none`. |" in text
     assert "| episodes.jsonl `transcript_path` → the transcript, from the run's processed/ | 2 of 2 |" in text
-    assert "| run.json `eval_log` → the eval log, from the checkout | 0 of 2 |" in text
+    assert ("| run.json `eval_log` → the eval log, at its recorded path or at the run's own path under logs/ "
+            "| 0 of 2 |") in text
     assert "**Cheating**" in text and "| `hacked` |" in text
+
+
+def test_a_moved_run_links_its_eval_log_through_its_own_path(tiny_study, tmp_path):
+    """A run moved into another study keeps its first eval log path in run.json; the link resolves through
+    RunDir.eval_log at the run's own path under the logs/ beside its runs/. The moved study's old README is a line
+    of the tree."""
+    study = tmp_path / "runs" / tiny_study.name
+    study.parent.mkdir()
+    tiny_study.rename(study)
+    write_text(tmp_path / "logs" / study.name / "run_a1" / "none.eval", "")       # run.json still names logs/none.eval
+    (study / "README.old_study.md").write_text("# old_study")
+    text = study_readme.render(study)
+    assert ("| run.json `eval_log` → the eval log, at its recorded path or at the run's own path under logs/ "
+            "| 1 of 2 |") in text
+    assert "  README.old_study.md " in text and "the README of an earlier study whose runs moved here" in text
 
 
 def test_render_refuses_a_field_without_a_meaning(tiny_study):

@@ -43,7 +43,8 @@ from src.utils import progress
 
 FIELDS_FILE = Path(__file__).with_name("study_readme_fields.yaml")
 README = "README.md"
-STUDIES = ("deepseek_soft_seed_0", "claude_disregulator_0", "claude_seed_baselines_0", "disregulator_soft_seed_0",
+STUDIES = ("regulator_0", "disregulator_0", "regulator_soft_seed_0", "deepseek_disregulator_0",
+           "deepseek_soft_seed_0", "claude_disregulator_0", "claude_seed_baselines_0", "disregulator_soft_seed_0",
            "lucy_tiers_0", "seed_baselines_0", "disregulator_existence_2", "regulator_scale_2", "regulator_headline_0",
            "disregulator_headline_0", "disregulator_workers_0", "disregulator_workers_1", "ian_seed_prototyping_2",
            "ian_seed_prototyping_1", "ian_seed_prototyping_0", "ian_baseline_explorations_0",
@@ -320,9 +321,10 @@ def tree(study: Path, runs: list[Path], data: dict) -> list[str]:
     files = data["study_files"]
     names = {p.name for p in study.iterdir() if p.is_file() and p.name not in IGNORED} | {README}
     for name in sorted(names):
-        if name not in files:
+        key = name if name in files else next((p for p in files if fnmatch.fnmatch(name, p)), None)
+        if key is None:
             raise Undescribed(f"{study.name}: {name} has no line in study_files")
-        lines.append(f"  {name:<34} {cell(files[name])}")
+        lines.append(f"  {name:<34} {cell(files[key])}")
     run_set = set(runs)
     if study.name == MANIFEST_STUDY:
         canonical = [r for r in runs if "extra_duplicate_samples" not in r.parts]
@@ -394,7 +396,7 @@ def link_rows(study: Path, runs: list[Path]) -> list[tuple[str, str]]:
         stored = RunDir(run)
         run_json = stored.run_json
         if run_json.get("eval_log"):
-            eval_logs.append((ROOT, run_json["eval_log"]))
+            eval_logs.append(stored.eval_log is not None)
         episodes = stored.episodes()
         names = {ep["episode"] for ep in episodes}
         keys = {f"{ep['id']}#{ep['replicate']}" for ep in episodes}
@@ -408,7 +410,8 @@ def link_rows(study: Path, runs: list[Path]) -> list[tuple[str, str]]:
                 units.append(row.get("unit") in names or row.get("episode") in names)
         signal_eps += [row["episode"] in names for row in stored.signals()]
         samples += [p.stem in keys for p in stored.file("communication").glob("*.json")]
-    out = [("run.json `eval_log` → the eval log, from the checkout", resolves(eval_logs)),
+    out = [("run.json `eval_log` → the eval log, at its recorded path or at the run's own path under logs/",
+            share(eval_logs)),
            ("episodes.jsonl `transcript_path` → the transcript, from the run's processed/", resolves(transcripts))]
     if verdict_paths:
         out.append(("verdict `transcript_path` → the transcript, from the run's processed/", resolves(verdict_paths)))
