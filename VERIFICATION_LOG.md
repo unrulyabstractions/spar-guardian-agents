@@ -6335,3 +6335,22 @@ machine and compared every file with its copy here. I read each teardown log's s
   disregulator_0, none).
 - Result: VERIFIED for the dry run: 3604 moves, 80,379 files, 432.51 GB, 400 run folders into regulator_0 and 720
   into disregulator_0, no refusal. The apply on the real tree is UNVERIFIED: it has not run.
+
+## 2026-11-30 (18:20 PST): seven studies merged into regulator_0 and disregulator_0 (the user's reorganization)
+
+- What: `merge_studies --apply` for regulator_headline_0, deepseek_soft_seed_0, seed_baselines_0 (DeepSeek runs to
+  regulator_0, the rest to disregulator_0), disregulator_headline_0, disregulator_soft_seed_0, claude_disregulator_0
+  and claude_seed_baselines_0. lucy_tiers_0 unchanged. regulator_soft_seed_0 and deepseek_disregulator_0 wait for
+  their machines' teardown. The user's words: "reorganize so we just have regulator and disregulator and lucy's
+  study? All these new results should land in one of those".
+- How: a dry run from main first (0 refusals); the apply recorded every file (80,379 lines in
+  logs/moves/2026-12-01T014725Z_merge_disregulator_0+regulator_0.jsonl), moved, and checked each file's size and
+  sha256 after ("verified: every file arrived ... no source file is left", exit 0). Independently afterwards:
+  runs/regulator_0 400 run folders, 400 log folders, 400 rows; runs/disregulator_0 720, 720, 720; RunDir.eval_log
+  resolves for 1120 of 1120; build_index reads 0 errors, 0 not processed, 0 behind.
+- Found and fixed: the stored rows still named the old studies, so the viewer's run ids pointed at folders that no
+  longer exist. dc9b1ff4 takes id and col from the folder (a test that fails without it). After it, build_index lists
+  regulator_0 400, disregulator_0 720, lucy_tiers_0 342.
+- Result: VERIFIED for the move and the viewer index. Open: study_readme entries for the two new studies
+  (test_every_study_folder_has_an_entry fails until then), studies/README.md rows, the Hugging Face dataset under the
+  new names (the old names stay on the Hub until the user says to delete them).
