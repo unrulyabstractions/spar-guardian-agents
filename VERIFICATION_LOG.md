@@ -6384,3 +6384,17 @@ machine and compared every file with its copy here. I read each teardown log's s
   Chrome 9334, dark scheme): build_regulator_0.png, build_disregulator_0.png, build_lucy_tiers_0.png, full height, and
   one light-scheme shot of regulator_0; four hovers read back (bar, line column, probe bar, run dot) with exact counts.
 - Result: VERIFIED for the counts and the rendering at 1600 px. UNVERIFIED: narrow windows and keyboard focus.
+
+## 2026-11-30: independent check of the Trends page's numbers (branch trends-page, 871c5792)
+
+- Output: every cell `/api/trends?col=` answers for regulator_0, disregulator_0 and lucy_tiers_0 (R1-R4, D1-D3, L1-L3).
+- How: my own loader (not transcript_trends.py) read runs/<folder>/*/analysis/row.json for regulator_0 +
+  regulator_soft_seed_0, disregulator_0 + deepseek_disregulator_0, lucy_tiers_0 (INDEX.jsonl valid only: 6 left out;
+  attempts/ excluded; no single-agent runs): 418, 733, 342 runs. Recomputed n, hacked, attempted, cheated, true alert,
+  hacked with alert for every cell; compared with the API from a viewer on 8772 started from the worktree: 202 cells,
+  0 mismatches; every dot matrix's run ids equal mine; each plot's distinct run count equal mine (320, 200, 298, 160,
+  182, 433, 460, 135, 132, 36). notes_folder and hard_seed pooled (3c5550fe is a pure rename).
+- Result: VERIFIED for the numbers. Judgment findings (not number errors): D3 Terra soft-seed dumbbell mixes tasks
+  (alone ian_flipt+ian_gflipt, with disregulator ian_flipt only); DeepSeek disregulator cells in D1/D2 (n 2-4, seed 1,
+  the live probe folder) are not marked probe; L1's headline is contradicted by its Creative writing panel; R3's soft
+  "needs regulators" rests on the 18-run probe. UNVERIFIED: the rendered page (no screenshot taken in this check).
