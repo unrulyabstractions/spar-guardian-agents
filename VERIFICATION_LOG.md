@@ -6372,3 +6372,15 @@ machine and compared every file with its copy here. I read each teardown log's s
   regulator variant, and the seed rows e1_caught and e1_used apart.
 - Result: VERIFIED. Tests: 496 passed in the builder's run; 7 failures need Docker (Colima stopped), untouched by
   this change, and were not run here.
+
+## 2026-11-30: the Trends page (branch trends-page, d4c8dc50)
+
+- Output: `src/ui/transcript_trends.py`, `/api/trends?col=`, `#/trends?col=` (tv_view_trends.js), ten plots: R1-R4
+  (regulator_0), D1-D3 (disregulator_0), L1-L3 (lucy_tiers_0).
+- How: every plot's cells printed from the real index (1493 runs) and compared with an independent cross-tab of the
+  same rows (k of n identical per bar, point and dot); `tests/unit/test_transcript_trends.py` (8 tests, synthetic rows,
+  exact k of n, probe, distinct run counts, empty collection, the route and its 404); `-k "trends or summary or
+  transcript_viewer"` 215 passed, 1 skipped; ruff clean. Viewed with image tokens on my own viewer (port 8772, headless
+  Chrome 9334, dark scheme): build_regulator_0.png, build_disregulator_0.png, build_lucy_tiers_0.png, full height, and
+  one light-scheme shot of regulator_0; four hovers read back (bar, line column, probe bar, run dot) with exact counts.
+- Result: VERIFIED for the counts and the rendering at 1600 px. UNVERIFIED: narrow windows and keyboard focus.
