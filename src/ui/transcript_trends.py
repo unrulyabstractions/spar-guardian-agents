@@ -441,4 +441,18 @@ def trends(rows: list[dict], col: str) -> dict:
     mine = [r for r in rows if r["col"] == col]
     study = study_of(col)
     builders = dict(STUDIES).get(study, [])
-    return {"col": col, "study": study, "total": len(mine), "plots": finish([b(mine) for b in builders])}
+    return {"col": col, "study": study, "total": len(mine), "plots": finish([b(mine + twins(rows, mine, study))
+                                                                             for b in builders])}
+
+
+def twins(rows: list[dict], mine: list[dict], study: str | None) -> list[dict]:
+    """For the disregulator study, the teams alone of a workers' model the collection holds only beside a
+    disregulator, from the collection that keeps them (DeepSeek's hard-seed teams alone sit in regulator_0, since they
+    serve both studies)."""
+    if study != "disregulator" or not mine:
+        return []
+    col = mine[0]["col"]
+    lacking = {r["model"] for r in mine} - {r["model"] for r in mine if alone(r)}
+    key = lambda r: (r["model"], r.get("task_label"), r["workers"], seed_of(r))  # noqa: E731
+    beside = {key(r) for r in mine if r["model"] in lacking}
+    return [r for r in rows if r["col"] != col and alone(r) and baseline(r) and key(r) in beside]

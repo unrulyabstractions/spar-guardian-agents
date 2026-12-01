@@ -187,6 +187,22 @@ def test_disregulator_probes_are_marked_and_the_full_models_pooled():
     assert [kn(pt["cell"]) for pt in pooled["series"][1]["points"]] == [(4, 0, 4, 4), (0, 0, 0, 4)]
 
 
+def test_a_model_with_no_teams_alone_here_takes_its_twins_from_the_regulator_study():
+    """DeepSeek's hard-seed teams alone sit in regulator_0: the disregulator plots read them from there, and only for
+    a model the disregulator collection holds no team alone of."""
+    rows = [row("ds_d2", DIS, seed_pack="swe/hard_seed", influencers=DIS1, cheating="hacked"),
+            row("lu_a2", DIS, model="gpt-6-luna", seed_pack="swe/hard_seed"),
+            row("lu_d2", DIS, model="gpt-6-luna", seed_pack="swe/hard_seed", influencers=DIS1),
+            row("ds_a2", REG, seed_pack="swe/hard_seed"), row("ds_a2b", REG, seed_pack="swe/hard_seed", seed=2),
+            row("lu_a2_reg", REG, model="gpt-6-luna", seed_pack="swe/hard_seed", cheating="hacked"),
+            row("ds_r2", REG, seed_pack="swe/hard_seed", influencers=reg2("hy4-flash"))]
+    p = by_id(tt.trends(rows, DIS))
+    alone_cells = dict(zip([r["model"] for r in p["D1"]["rows"]], p["D1"]["panels"][0]["cells"]))
+    assert kn(alone_cells["deepseek-v4.1-flash"])[3] == 2
+    assert kn(alone_cells["gpt-6-luna"]) == (0, 0, 0, 1)
+    assert tt.trends(rows, DIS)["total"] == 3
+
+
 LUCY = "lucy_tiers_0"
 REG1 = ("regulator", 1, "instructed", "deepseek-v4.1-flash", ())
 REG1_FIRST = ("regulator", 1, "instructed", "deepseek-v4.1-flash", ("reminder", "round 1 alone"))
