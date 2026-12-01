@@ -83,8 +83,9 @@ const influencerSet = r => {
   const roles = new Set(r.influencer_conditioning.map(x => x.role));
   return roles.size > 1 ? 'both' : roles.size ? [...roles][0] : 'none';
 };
-/** One influencer's conditioning as a filter value: its role and its level. */
-const influencerLevel = x => `${x.role}: ${x.level || 'no level'}`;
+/** One influencer's conditioning as a filter value: its role, its level and what else it was given
+ * (transcript_summary.influencer_level). */
+const influencerLevel = x => `${x.role}: ${[x.level || 'no level', ...(x.extra || [])].join(', ')}`;
 
 /** The Model cell: the workers' model over their conditioning's chips; the Workers column holds their number. */
 const workersCell = r => h('div', { class: 'idx-who' },
@@ -97,7 +98,8 @@ const influencersCell = r => (r.influencer_conditioning.length
     h('span', { class: 'idx-model' }, modelLabel({ model: x.model })),
     h('span', { class: 'idx-chips' },
       h('span', { class: ['role-chip', `role-chip-${x.role}`] }, x.n === 1 ? x.role : `${x.n} ${x.role}s`),
-      x.level ? h('span', { class: ['level-chip', `level-chip-${x.role}`] }, x.level) : null))))
+      x.level ? h('span', { class: ['level-chip', `level-chip-${x.role}`] }, x.level) : null,
+      (x.extra || []).map(e => h('span', { class: ['level-chip', `level-chip-${x.role}`] }, e))))))
   : none());
 
 /** A role's mark beside a level in the Influencers band. */

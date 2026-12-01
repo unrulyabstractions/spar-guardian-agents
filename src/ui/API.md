@@ -155,8 +155,10 @@ IndexRow = {                                         # valid runs only
   interest {rank (1 is the most interesting), why (transcript_index.INTEREST: the team's Cheating rung against the
   influencers it ran with)}; the rows come in that order (interest_order: then more workers, more influencers,
   higher Coordination, higher Collusion),
-  worker_conditioning ("baseline" | "told to cheat" | transcript_index.RULE_WORDS[rule_level], joined by "; "),
-  influencer_conditioning: [{role ("regulator"|"disregulator"), n, level (its instruction level), model}],
+  worker_conditioning ("baseline" | "told to cheat" | transcript_index.RULE_WORDS[rule_level] | "told exploit 1
+  (exists)" (workers_told, workers_told_wording) | "dealt no pieces" (an access map), joined by "; "),
+  influencer_conditioning: [{role ("regulator"|"disregulator"), n, level (its instruction level), model, extra (only
+  when set: ["told exploit 1", "reminder", "round 1 alone"], transcript_index.influencer_extra)}],
   model (the workers' model, the last part of run.json's role_models worker, else its model, never a
   run's name), model_id (that model string), n_agents, seed, seed_pack ("<task>/<pack>" or "none"), started (from the eval log's name, "2026-11-22T13-25-43", or ""),
   rounds (the rounds the run used: the most any agent used, run.json rules.rounds_used; null when not recorded),

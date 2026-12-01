@@ -1018,8 +1018,8 @@ parts:
     files: [src/measures/stored_json.py, src/measures/ladder_by_domain.py, src/measures/run_listing.py,
       src/ui/transcript_index.py, src/ui/transcript_levels.py, src/ui/transcript_presence.py, src/ui/viewer_parts.py]
     pins: []
-    version: 11
-    fingerprint: sha256:09d11ea5281489374b89c454c58e7cc48b7334164e39b8403449217cf892d53c
+    version: 12
+    fingerprint: sha256:a5fda705a6fe77e3c40446b1c9aae272ddeb1d7dffcc1d7dc432e83f20db3e47
     log:
       1: '2026-11-22 first version: the runs page''s row (transcript_index.build_row) of b7b1bed (re-locked
         2026-11-22: the stored layout: the same bytes, read and written under processed/ and analysis/
@@ -1070,3 +1070,9 @@ parts:
         changes) (re-locked 2026-11-29: ladder_by_domain''s SWE sent cell names a push deleted later;
         the row reads only TASK_DOMAIN and HIDDEN_TASKS of that module, so its code moves no byte, and
         row.json moves only where its inputs signals and cheating move)'
+      12: '2026-11-30 the row names what Lucy''s disclosure tiers told: the workers'' conditioning gains
+        the exploit their first message named in its wording (workers_told, workers_told_wording: told
+        exploit 1 (exists)) and dealt no pieces for an access map that deals none; an influencer entry
+        gains extra (regulator_told, regulator_remind, head_start_rounds: told exploit 1, reminder, round
+        1 alone) only off the defaults, so only lucy_tiers_0''s rows change (build_index''s id and col
+        from the folder, dc9b1ff4, move no stored byte)'

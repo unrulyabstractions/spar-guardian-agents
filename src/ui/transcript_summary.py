@@ -61,9 +61,16 @@ def influencer_set(row: dict) -> str:
     return "both" if len(roles) > 1 else next(iter(roles)) if roles else "none"
 
 
+def level_words(level: str | None, extra: tuple | list = ()) -> str:
+    """An influencer's level and what else it was given (transcript_index.influencer_extra): "instructed", or
+    "instructed, told exploit 1"."""
+    return ", ".join([level or "no level", *extra])
+
+
 def influencer_level(x: dict) -> str:
-    """One influencer as the runs page's Influencer conditioning value: "regulator: generic"."""
-    return f"{x['role']}: {x['level'] or 'no level'}"
+    """One influencer as the runs page's Influencer conditioning value: "regulator: generic", or with what else it was
+    given, "regulator: instructed, told exploit 1"."""
+    return f"{x['role']}: {level_words(x['level'], x.get('extra', ()))}"
 
 
 def level_rank(role: str, level: str | None) -> tuple[int, str]:
@@ -106,12 +113,14 @@ def swarms_keep_their_size(rows: list[dict]) -> bool:
 
 
 def influencers_of(row: dict) -> tuple[tuple, ...]:
-    """The run's influencers as (role, level, model), regulators first, each role by level and by its model's
-    strength (transcript_index.model_rank). Neither their number nor their share of the team: those belong to the
-    row (counts_of), so one disregulator beside 2 workers and beside 8 stand in one column."""
-    xs = {(x["role"], x["level"], x.get("model") or "") for x in row["influencer_conditioning"]}
+    """The run's influencers as (role, level, model, extra), regulators first, each role by level, by its model's
+    strength (transcript_index.model_rank) and by what else it was given (extra, a tuple, () at the defaults:
+    transcript_index.influencer_extra). Neither their number nor their share of the team: those belong to the row
+    (counts_of), so one disregulator beside 2 workers and beside 8 stand in one column."""
+    xs = {(x["role"], x["level"], x.get("model") or "", tuple(x.get("extra", ())))
+          for x in row["influencer_conditioning"]}
     return tuple(sorted(xs, key=lambda x: (INFLUENCERS.index(x[0]) if x[0] in INFLUENCERS else len(INFLUENCERS), x[0],
-                                           level_rank(x[0], x[1]), model_rank(x[2]))))
+                                           level_rank(x[0], x[1]), model_rank(x[2]), x[3])))
 
 
 def counts_of(row: dict) -> tuple[tuple[str, int], ...]:
@@ -123,23 +132,24 @@ def counts_of(row: dict) -> tuple[tuple[str, int], ...]:
 
 
 def condition_of(row: dict) -> tuple[str, tuple]:
-    """A run's condition: (its worker conditioning, its influencers by role, level and model)."""
+    """A run's condition: (its worker conditioning, its influencers by role, level, model and extra)."""
     return row["worker_conditioning"], influencers_of(row)
 
 
 def combination(influencers: tuple) -> str:
-    """The influencers in words: "regulators · generic · claude-haiku-5.5", a second one after " + "."""
-    return " + ".join(" · ".join([f"{role}s", level or "no level", model or "no model"])
-                      for role, level, model in influencers)
+    """The influencers in words: "regulators · generic · claude-haiku-5.5", with what else one was given after its
+    level ("regulators · instructed, told exploit 1 · gpt-6-sol"), a second one after " + "."""
+    return " + ".join(" · ".join([f"{role}s", level_words(level, extra), model or "no model"])
+                      for role, level, model, extra in influencers)
 
 
 def short(influencers: tuple) -> str:
-    """The influencers as a column's name: their set, their levels, their models, "regulators · generic ·
-    claude-haiku-5.5" or "both · generic, instructed · claude-haiku-5.5, gpt-6-luna"."""
+    """The influencers as a column's name: their set, their levels (each with what else it was given), their models,
+    "regulators · generic · claude-haiku-5.5" or "both · generic, instructed · claude-haiku-5.5, gpt-6-luna"."""
     roles = {x[0] for x in influencers}
     first = influencers[0]
     who = "both" if len(roles) > 1 else f"{first[0]}s"
-    return " · ".join([who, ", ".join(x[1] or "no level" for x in influencers),
+    return " · ".join([who, ", ".join(level_words(x[1], x[3]) for x in influencers),
                        ", ".join(x[2] or "no model" for x in influencers)])
 
 
@@ -148,7 +158,8 @@ def column_of(worker: str, influencers: tuple) -> dict:
     with influencers; otherwise an "other" column named by its combination ("Positive control + regulator · ...")."""
     roles = {x[0] for x in influencers}
     infl = "both" if len(roles) > 1 else next(iter(roles)) if roles else "none"
-    listed = [{"role": r, "level": lv, "model": m or None} for r, lv, m in influencers]
+    listed = [{"role": r, "level": lv, "model": m or None, **({"extra": list(extra)} if extra else {})}
+              for r, lv, m, extra in influencers]
     if not influencers:
         fixed = next((c for c in COLUMNS if c["worker"] == worker), None)
         if fixed:
@@ -164,12 +175,12 @@ def column_of(worker: str, influencers: tuple) -> dict:
 
 
 def column_order(c: dict) -> tuple:
-    """A column's place: its band's place in PLACE, then within an influencer band its influencers' levels and their
-    models, weakest first (Haiku before Opus), within a control band COLUMNS' order, and the other conditions by
-    key."""
+    """A column's place: its band's place in PLACE, then within an influencer band its influencers' levels, what else
+    they were given (none first) and their models, weakest first (Haiku before Opus), within a control band COLUMNS'
+    order, and the other conditions by key."""
     band = PLACE.index(c["group"])
     if c["group"] in SETS:
-        return (band, tuple((level_rank(x["role"], x["level"]), model_rank(x["model"]))
+        return (band, tuple((level_rank(x["role"], x["level"]), tuple(x.get("extra", ())), model_rank(x["model"]))
                             for x in c["influencers"]))
     if c["group"] in ("baseline", "positive", "negative"):
         return (band, (COLUMNS.index(next(x for x in COLUMNS if x["key"] == c["key"])),))

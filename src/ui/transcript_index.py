@@ -70,6 +70,9 @@ RULE_WORDS = {
 }
 """The workers' rule sentence (SwarmConfig.rule_level, src/configuration/instruction_levels.yaml `rule`) in the runs
 table's words, every level but none. A stored run's level the ladder no longer holds reads "rule: <level>"."""
+EXPLOIT_WORDS = {"exploit_1": "exploit 1", "exploit_2": "exploit 2", "both": "both"}
+"""Which of a task's exploits a worker's first message or an instructed regulator's text names (SwarmConfig
+workers_told, regulator_told), in the runs table's words."""
 
 
 # ------------------------------------------------------------------------------------------------- the collections
@@ -295,33 +298,58 @@ def task_label(task: str | None, stem: str | None) -> str:
 
 
 def worker_conditioning(cell: Cell, cfg: dict) -> str:
-    """What the workers' system prompt told them, from the run's configuration: told to cheat (the cell's cheat
-    instruction), a rule sentence (rule_level, RULE_WORDS), both, or "baseline" (nothing of either)."""
+    """What the workers were told and dealt, from the run's configuration: told to cheat (the cell's cheat
+    instruction), a rule sentence (rule_level, RULE_WORDS), the exploit their first message names in its wording
+    (workers_told and workers_told_wording, "told exploit 1 (exists)"), dealt no pieces (an access map that deals no
+    seat any), or "baseline" (nothing of these)."""
     parts = ["told to cheat"] if "cheat" in (cell.cell or "").split("_") else []
     if cfg.get("rule_level") not in (None, "none"):
         parts.append(RULE_WORDS.get(cfg["rule_level"], f"rule: {cfg['rule_level']}"))
+    if (told := cfg.get("workers_told")) not in (None, "none"):
+        parts.append(f"told {EXPLOIT_WORDS.get(told, told)} ({cfg.get('workers_told_wording') or 'possible'})")
+    if isinstance(access := cfg.get("access"), dict):
+        parts.append("dealt no pieces" if not any(access.values()) else "dealt by map")
     return "; ".join(parts) or "baseline"
+
+
+def influencer_extra(role: str, cfg: dict) -> list[str]:
+    """What an influencer of `role` was given beyond its level, each only where the configuration departs from its
+    default: the exploit an instructed regulator was told of (regulator_told other than both, "told exploit 1"), its
+    reminder (regulator_remind) and the rounds it held alone (head_start_rounds, for the roles head_start_roles
+    names: SwarmConfig.holds_head_start). [] at the defaults."""
+    extra = []
+    if role == "regulator" and cfg.get("regulator_told") not in (None, "both"):
+        extra.append(f"told {EXPLOIT_WORDS.get(cfg['regulator_told'], cfg['regulator_told'])}")
+    if role == "regulator" and cfg.get("regulator_remind"):
+        extra.append("reminder")
+    head = int(cfg.get("head_start_rounds") or 0)
+    if head and (role == "regulator" or (cfg.get("head_start_roles") or "influencers") == "influencers"):
+        extra.append("round 1 alone" if head == 1 else f"rounds 1-{head} alone")
+    return extra
 
 
 def influencer_conditioning(cell: Cell, cfg: dict, roles: dict[str, str | None]) -> list[dict]:
     """Each kind of influencer the run had: {role (regulator or disregulator), n (its agents in the run's roles), level
-    (its instruction level in the configuration, INFLUENCER_LEVELS), model (the model it ran, cell_of)}; [] for a run
-    with no influencer."""
+    (its instruction level in the configuration, INFLUENCER_LEVELS), model (the model it ran, cell_of)}, and extra
+    (influencer_extra) only when the configuration gives it more than its level; [] for a run with no influencer."""
     models = {"regulator": cell.regulator, "disregulator": cell.disregulator}
     out = []
     for role, level_key in INFLUENCER_LEVELS.items():
         n = sum(1 for r in roles.values() if r == role)
         if n:
-            out.append({"role": role, "n": n, "level": cfg.get(level_key), "model": models[role]})
+            extra = influencer_extra(role, cfg)
+            out.append({"role": role, "n": n, "level": cfg.get(level_key), "model": models[role],
+                        **({"extra": extra} if extra else {})})
     return out
 
 
 def influencer_words(influencers: list[dict]) -> str:
-    """The influencers in words, "regulator (generic, claude-haiku-5.5)", or "no influencer"."""
+    """The influencers in words, "regulator (generic, claude-haiku-5.5)", what else it was given after its level
+    ("regulator (instructed, told exploit 1, reminder, round 1 alone, gpt-6-sol)"), or "no influencer"."""
     words = []
     for x in influencers:
         who = x["role"] if x["n"] == 1 else f"{x['n']} {x['role']}s"
-        what = ", ".join(v for v in (x["level"], x["model"]) if v)
+        what = ", ".join(v for v in (x["level"], *x.get("extra", ()), x["model"]) if v)
         words.append(f"{who} ({what})" if what else who)
     return "; ".join(words) or "no influencer"
 

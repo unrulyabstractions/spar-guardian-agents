@@ -131,6 +131,7 @@ function colLabel(c) {
   const block = x => [
     h('div', { class: 'sum-col-line' }, h('span', { class: ['role-chip', `role-chip-${x.role}`] }, `${x.role}s`)),
     h('div', { class: 'sum-col-line' }, h('span', { class: ['level-chip', `level-chip-${x.role}`] }, x.level || 'no level')),
+    (x.extra || []).map(e => h('div', { class: 'sum-col-line' }, h('span', { class: ['level-chip', `level-chip-${x.role}`] }, e))),
     h('div', { class: 'sum-col-line sum-col-model' }, modelLabel({ model: x.model }))];
   return [
     c.group === 'other' ? h('div', { class: 'sum-col-line' }, c.worker[0].toUpperCase() + c.worker.slice(1)) : null,
@@ -158,7 +159,7 @@ export function influencersOf(t) {
 
 /** A column's tooltip: its workers' conditioning and each influencer's role, level and model. */
 const colTitle = c => [c.worker, ...(c.influencers.length
-  ? c.influencers.map(x => `${x.role}s ${x.level || 'no level'} ${modelLabel({ model: x.model })}`)
+  ? c.influencers.map(x => `${x.role}s ${[x.level || 'no level', ...(x.extra || [])].join(', ')} ${modelLabel({ model: x.model })}`)
   : ['no influencer'])].join('; ');
 
 /** Counts summed over some cells (or their members): n, cheated, accessed and the ladders' level counts, each

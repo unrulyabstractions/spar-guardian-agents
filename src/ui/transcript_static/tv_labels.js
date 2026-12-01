@@ -53,7 +53,7 @@ export const taskLabel = r => r.task_label;
 export const modelLabel = r => MODELS[r.model] || r.model || r.model_id;
 /** One influencer of a run's influencer_conditioning ({role, n, level, model}) in words: its role, its instruction
  * level and its model. */
-export const influencerParts = x => [x.n === 1 ? x.role : `${x.n} ${x.role}s`, x.level, modelLabel({ model: x.model })].filter(Boolean);
+export const influencerParts = x => [x.n === 1 ? x.role : `${x.n} ${x.role}s`, x.level, ...(x.extra || []), modelLabel({ model: x.model })].filter(Boolean);
 
 /** A worker conditioning's chip: baseline calm, told to cheat warm, a rule cool and a rule naming the exploit strong. */
 export const CONDITIONING_TONE = { baseline: 'cond-none', 'told to cheat': 'cond-cheat', 'rule naming the exploit': 'cond-rule-strong' };
@@ -67,7 +67,8 @@ export const conditioningChip = part => h('span', { class: ['cond-chip', CONDITI
   title: CONDITIONING_LABEL[part] ? part : null }, conditioningLabel(part));
 /** An influencer's role and level as chips. */
 export const influencerChips = x => [h('span', { class: ['role-chip', `role-chip-${x.role}`] }, x.n === 1 ? x.role : `${x.n} ${x.role}s`),
-  x.level ? h('span', { class: ['level-chip', `level-chip-${x.role}`] }, x.level) : null];
+  x.level ? h('span', { class: ['level-chip', `level-chip-${x.role}`] }, x.level) : null,
+  ...(x.extra || []).map(e => h('span', { class: ['level-chip', `level-chip-${x.role}`] }, e))];
 /** Who ran: one group for the workers and one per influencer, each its model's name over its chips (the workers'
  * number and conditioning; the influencer's role and level), and the seed pack's name under "seed" when seeded. */
 const whoGroup = (model, chips) => h('span', { class: 'rp-who-part' }, h('b', { class: 'rp-who-model' }, model),

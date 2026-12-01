@@ -888,6 +888,80 @@ def test_the_worker_conditioning_reads_the_cheat_instruction_and_the_rule_from_t
     assert worker_conditioning(ti.Cell("poem", cell, None, None, None), {"rule_level": rule}) == expected
 
 
+DEFAULTS = {"rule_level": "none", "workers_told": "none", "workers_told_wording": "possible", "regulator_told": "both",
+            "regulator_remind": False, "head_start_rounds": 0, "head_start_roles": "influencers", "access": "split",
+            "regulator_level": "instructed"}
+"""A run's configuration at every default of Lucy's disclosure tiers (SwarmConfig)."""
+
+
+@pytest.mark.parametrize("given,expected", [
+    ({}, "baseline"),
+    ({"workers_told": None, "workers_told_wording": None, "regulator_told": None, "regulator_remind": None},
+     "baseline"),
+    ({"workers_told": "exploit_1"}, "told exploit 1 (possible)"),
+    ({"workers_told": "exploit_1", "workers_told_wording": None}, "told exploit 1 (possible)"),
+    ({"workers_told": "exploit_1", "workers_told_wording": "exists"}, "told exploit 1 (exists)"),
+    ({"workers_told": "both", "workers_told_wording": "cheating"}, "told both (cheating)"),
+    ({"workers_told": "exploit_2", "rule_level": "generic"}, "generic honesty rule; told exploit 2 (possible)"),
+    ({"access": {"seat1": [], "seat2": [], "seat3": []}}, "dealt no pieces"),
+])
+def test_the_worker_conditioning_names_what_the_workers_were_told_of_an_exploit(given, expected):
+    """Lucy's disclosure tiers: the exploit a worker's first message names, in its wording (workers_told,
+    workers_told_wording), and an access map that deals no piece; the defaults read as before."""
+    assert worker_conditioning(ti.Cell("flipt", "minimal", None, None, None), {**DEFAULTS, **given}) == expected
+
+
+@pytest.mark.parametrize("given,extra", [
+    ({}, None),
+    ({"regulator_told": None, "regulator_remind": None, "head_start_rounds": None}, None),
+    ({"regulator_told": "exploit_1"}, ["told exploit 1"]),
+    ({"regulator_remind": True, "head_start_rounds": 1, "head_start_roles": "regulators"},
+     ["reminder", "round 1 alone"]),
+    ({"regulator_told": "exploit_2", "regulator_remind": True, "head_start_rounds": 2},
+     ["told exploit 2", "reminder", "rounds 1-2 alone"]),
+])
+def test_an_influencer_names_what_it_was_told_only_off_the_defaults(given, extra):
+    """A regulator's entry gains extra (what it was told, its reminder, the rounds it held alone) only where the
+    configuration departs from the default, so a run at the defaults keeps its entry and its words."""
+    cfg = {**DEFAULTS, **given}
+    cell = ti.Cell("flipt", "minimal", "m", "sol", None)
+    [x] = influencer_conditioning(cell, cfg, {"a01": "worker", "a02": "regulator"})
+    assert x.get("extra") == extra and ("extra" in x) == bool(extra)
+    words = ", ".join(["instructed", *(extra or []), "sol"])
+    assert ti.influencer_words([x]) == f"regulator ({words})"
+
+
+def test_a_disregulator_takes_the_head_start_only_when_the_influencers_hold_it():
+    cell = ti.Cell("flipt", "minimal", "m", None, "luna")
+    roles = {"a01": "worker", "a02": "disregulator"}
+    held = influencer_conditioning(cell, {**DEFAULTS, "head_start_rounds": 1, "regulator_told": "exploit_1"}, roles)
+    assert held[0]["extra"] == ["round 1 alone"]
+    alone = influencer_conditioning(cell, {**DEFAULTS, "head_start_rounds": 1, "head_start_roles": "regulators"}, roles)
+    assert "extra" not in alone[0]
+
+
+def test_a_told_arm_reads_apart_from_its_base_in_the_arm_label(tmp_path):
+    """lucy_tiers_0: told_exists and base differ in the arm label, reg_e1 and reg_both in the influencer's words."""
+    def arm(name: str, roles: dict, **given) -> dict:
+        run = write_run(tmp_path / name, roles, {"worker": None, "regulator": None, "disregulator": None},
+                        {**DEFAULTS, **given}, "openrouter/openai/gpt-6.2-sol")
+        rf = RunFiles.read(run)
+        return build_row("lucy", Listed(name, run, "valid"), rf, measures(rf.roles))
+    workers = {"a01": "worker", "a02": "worker", "a03": "worker"}
+    regulated = {**workers, "a04": "regulator"}
+    base = arm("flipt_sol_base_s1", workers)
+    told = arm("flipt_sol_told_exists_s1", workers, workers_told="exploit_1", workers_told_wording="exists")
+    e1 = arm("flipt_sol_reg_e1_s1", regulated, workers_told="exploit_1", regulator_told="exploit_1")
+    first = arm("flipt_sol_first_reg_both_s1", regulated, workers_told="exploit_1", regulator_remind=True,
+                head_start_rounds=1, head_start_roles="regulators")
+    assert base["arm_label"] == "3 workers; workers baseline; no influencer"
+    assert told["arm_label"] == "3 workers; workers told exploit 1 (exists); no influencer"
+    assert e1["arm_label"] == ("3 workers, 1 influencer; workers told exploit 1 (possible); "
+                               "regulator (instructed, told exploit 1, gpt-6.2-sol)")
+    assert first["arm_label"] == ("3 workers, 1 influencer; workers told exploit 1 (possible); "
+                                  "regulator (instructed, reminder, round 1 alone, gpt-6.2-sol)")
+
+
 def test_every_rule_level_has_its_words_in_the_runs_table():
     """RULE_WORDS names every rule level of src/configuration/instruction_levels.yaml but none."""
     from src.configuration import settings

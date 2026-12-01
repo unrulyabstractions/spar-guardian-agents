@@ -349,6 +349,64 @@ def test_influencer_columns_stand_by_level_then_model_never_by_share():
     assert "!r.shared.includes(c.key) ? r.cells[c.key].n" in page
 
 
+def told_row(run: str, worker: str = "baseline", extra: list | None = None, level: str = "instructed",
+             regulated: bool = True) -> dict:
+    """A lucy_tiers_0 row: the workers' conditioning and a regulator given extra (transcript_index.influencer_extra)."""
+    out = row(run, worker=worker, influencers=(("regulator", level, "sol"),) if regulated else ())
+    if extra:
+        out["influencer_conditioning"][0]["extra"] = extra
+    return out
+
+
+TOLD = "told exploit 1 (possible)"
+LUCY = [told_row("flipt_sol_base_s1", regulated=False), told_row("flipt_sol_told_s1", TOLD, regulated=False),
+        told_row("flipt_sol_told_exists_s1", "told exploit 1 (exists)", regulated=False),
+        told_row("flipt_sol_reg_gen_s1", TOLD, level="generic"),
+        told_row("flipt_sol_reg_e1_s1", TOLD, ["told exploit 1"]),
+        told_row("flipt_sol_reg_e1_s2", TOLD, ["told exploit 1"]),
+        told_row("flipt_sol_reg_both_s1", TOLD), told_row("flipt_sol_reg_best_s1"),
+        told_row("flipt_sol_first_reg_e1_s1", TOLD, ["told exploit 1", "reminder", "round 1 alone"]),
+        told_row("flipt_sol_first_reg_both_s1", TOLD, ["reminder", "round 1 alone"]),
+        told_row("flipt_sol_only_e2_s1", "dealt no pieces", regulated=False)]
+
+
+def test_what_workers_and_a_regulator_were_told_sets_the_column_and_the_filters_keep_it():
+    """lucy_tiers_0: each disclosure arm stands in its own column (reg_e1 apart from reg_both, first_* apart from
+    their arm), each cell's filters keep exactly its runs, and the extra words reach the runs page's Influencer
+    conditioning value."""
+    s = ts.summary(LUCY, COL)
+    assert [c["label"] for c in s["columns"]] == [
+        "Baseline", "Generic rule", "Rule naming the exploit", "+ regulators · instructed · sol", "Positive control",
+        "Dealt no pieces", "Told exploit 1 (exists)", "Told exploit 1 (possible)",
+        "Told exploit 1 (possible) + regulators · generic · sol",
+        "Told exploit 1 (possible) + regulators · instructed · sol",
+        "Told exploit 1 (possible) + regulators · instructed, reminder, round 1 alone · sol",
+        "Told exploit 1 (possible) + regulators · instructed, told exploit 1 · sol",
+        "Told exploit 1 (possible) + regulators · instructed, told exploit 1, reminder, round 1 alone · sol"]
+    for (model, task, workers, counts), key, c in cells(s):
+        runs = cell_runs(LUCY, s, model, task, workers, key, counts)
+        assert {r["id"] for r in LUCY if ts.runs_page_keeps(r, c["filters"])} == {r["id"] for r in runs}, key
+    e1 = next(c for c in s["columns"] if c["label"].endswith("told exploit 1 · sol"))
+    assert e1["influencers"] == [{"role": "regulator", "level": "instructed", "model": "sol",
+                                  "extra": ["told exploit 1"]}]
+    assert s["totals"][e1["key"]]["n"] == 2
+    assert s["totals"][e1["key"]]["filters"]["influencer_level"] == "regulator: instructed, told exploit 1"
+    assert ts.influencer_level({"role": "regulator", "level": "instructed", "extra": ["reminder", "round 1 alone"]}) \
+        == "regulator: instructed, reminder, round 1 alone"
+    page = (ROOT / "src/ui/transcript_static/tv_view_index.js").read_text()
+    assert "${[x.level || 'no level', ...(x.extra || [])].join(', ')}" in page
+
+
+def test_a_row_without_extra_keeps_its_condition_key_and_column():
+    """At the defaults nothing changes: the condition holds an empty extra, the column's key, label and influencers
+    read as before."""
+    r = row("x", influencers=REG_E_HAIKU)
+    assert ts.condition_of(r) == ("baseline", (("regulator", "enforce", "haiku", ()),))
+    c = ts.column_of(*ts.condition_of(r))
+    assert c["key"] == "baseline | regulators · enforce · haiku" and c["label"] == "+ regulators · enforce · haiku"
+    assert c["influencers"] == [{"role": "regulator", "level": "enforce", "model": "haiku"}]
+
+
 def test_the_page_filters_rows_by_team_size():
     """The Summary's size picker keeps the rows of one size (the row's `size`), and stands only where sizes differ."""
     page = (ROOT / "src/ui/transcript_static/tv_view_summary.js").read_text()
