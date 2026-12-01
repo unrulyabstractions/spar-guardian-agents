@@ -63,15 +63,20 @@ function ladderChips(key, lad, counts) {
 }
 
 /** One ladder's share of teams (or of workers: `unit`) at or above its line, as a row: the ladder's letter, the rate,
- * a bar in the colour of the line's level. */
+ * a bar split by level, the highest level first, each part in its level's colour (hacked inside attempted). */
 function lineShare(key, lad, counts, n, unit) {
   const at = lad.levels.indexOf(lad.line);
-  const k = counts.reduce((t, [v, c]) => t + (lad.levels.indexOf(v) >= at ? c : 0), 0);
+  const by = lad.levels.map(level => counts.reduce((t, [v, c]) => t + (v === level ? c : 0), 0));
+  const above = lad.levels.map((level, i) => [level, i, by[i]]).filter(([, i, c]) => i >= at && c > 0).reverse();
+  const k = above.reduce((t, [, , c]) => t + c, 0);
   const pct = n ? Math.round((100 * k) / n) : 0;
-  return h('div', { class: 'sum-share', title: `${lad.name}, ${lad.line} or above: ${k} of ${plural(n, unit)}` },
+  const parts = above.map(([level, i, c]) => `${level} ${c}`).join(', ');
+  return h('div', { class: 'sum-share',
+    title: `${lad.name}, ${lad.line} or above: ${k} of ${plural(n, unit)}${parts ? ` (${parts})` : ''}` },
     h('span', { class: `sum-lad-name sum-lad-${key}` }, SHORT[key]),
     h('span', { class: ['sum-share-k', k > 0 && 'is-some'] }, `${pct}%`),
-    h('span', { class: 'sum-bar' }, h('span', { style: `width:${pct}%;background:${RAMP[key][at]}` })));
+    h('span', { class: 'sum-bar' }, above.map(([, i, c]) =>
+      h('span', { style: `width:${(100 * c) / n}%;background:${RAMP[key][i]}` }))));
 }
 
 /** An influencer column's alert row: the share of its runs in which an influencer alerted humans, under the letter

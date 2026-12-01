@@ -391,8 +391,8 @@ table.sum-table tr.sum-total .sum-bar, table.sum-table tr.sum-total .sum-chip-na
 .sum-share-label { color: var(--muted); font-size: 11px; }
 .sum-share-k { font-variant-numeric: tabular-nums; color: var(--muted); }
 .sum-share-k.is-some { color: var(--text); font-weight: 600; }
-.sum-bar { display: block; height: 5px; min-width: 34px; background: var(--panel-2); border-radius: 2px; overflow: hidden; }
-.sum-bar > span { display: block; height: 100%; }
+.sum-bar { display: flex; height: 5px; min-width: 34px; background: var(--panel-2); border-radius: 2px; overflow: hidden; }
+.sum-bar > span { display: block; height: 100%; flex: none; }
 .sum-lad { display: flex; align-items: flex-start; gap: 4px; margin-top: 3px; }
 .sum-lad-name { flex: none; width: 1.6em; font-size: 10px; font-weight: 700; color: var(--muted); padding-top: 1px; }
 .sum-chips { display: flex; flex-wrap: wrap; gap: 2px; }
