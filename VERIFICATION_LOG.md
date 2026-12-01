@@ -6398,3 +6398,19 @@ machine and compared every file with its copy here. I read each teardown log's s
   (alone ian_flipt+ian_gflipt, with disregulator ian_flipt only); DeepSeek disregulator cells in D1/D2 (n 2-4, seed 1,
   the live probe folder) are not marked probe; L1's headline is contradicted by its Creative writing panel; R3's soft
   "needs regulators" rests on the 18-run probe. UNVERIFIED: the rendered page (no screenshot taken in this check).
+
+## 2026-11-30: the Trends page after both reviews' fixes (branch trends-page, be98d282 rebased on main 8a3406d1)
+
+- Output: /api/trends for regulator_0 (421 runs), disregulator_0 (734), lucy_tiers_0 (342) and the page drawn from it.
+- How: dumped every plot's cells from my viewer on 8772 (started from the worktree) and checked the changed ones by
+  hand against a per-(model, seed, workers, task) count of the served rows: D3 Terra ian_flipt only, hard 0/10 to
+  4/20, soft 0/10 to 11/20; Luna hard 0/20 to 9/40, soft 0/20 to 24/40; Opus soft 0/10 to 9/20; D2 pooled (Muse,
+  Luna, Haiku) 11/60, 11/60, 0/60, 1/60; R4 hacked_alerted equals hacked for all four regulator models. Shot all
+  three pages at 1600 and 1200 wide, full height, dark scheme, and viewed every PNG with image tokens; a DOM scan
+  found no overlapping or clipped SVG text and a smallest rendered font of 10.5 px on every page. Hovers read back
+  (R4 row, R2 pooled column with its models, D3 Terra soft row, D2 DeepSeek probe point, an L1 run dot hit 7 px off
+  centre, whose click opened the run); Summary keeps the collection last shown on Trends; the header marks the page.
+  `-k "trends or summary or transcript_viewer"`: 217 passed, 1 skipped.
+- Result: VERIFIED for the numbers checked above and the rendering at 1600 and 1200 px. UNVERIFIED: light scheme after
+  this change, windows below 1200 px, keyboard focus on marks. The data is live: regulator_0's soft-seed probe cell
+  grew from 1/18 to 2/21 during the work.
