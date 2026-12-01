@@ -535,7 +535,10 @@ def build_index(runs: Path) -> dict:
                 single += 1
             else:
                 hidden = hidden_task(entry["row"]["task_name"])
-                rows.append({**entry["row"], "interest": interest(entry["row"]), "hidden_task": hidden})
+                # The folder names the run's collection: a study merged into another (scripts/study/merge_studies)
+                # keeps the old name in its stored row until that part is rewritten.
+                rows.append({**entry["row"], "id": f"{name}/{item.key}", "col": name,
+                             "interest": interest(entry["row"]), "hidden_task": hidden})
                 other += hidden
                 shown += not hidden
         left_out += other

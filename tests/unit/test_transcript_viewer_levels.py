@@ -1058,6 +1058,22 @@ def test_a_run_of_a_task_the_study_does_not_read_opens_and_its_summary_row_names
     assert sorted(r["task_name"] for r in s["rows"]) == ["creative_writings", "protein_design"]
 
 
+def test_a_run_moved_into_another_study_is_listed_under_its_folder(tmp_path, stood_in):
+    """A run whose stored row names an older study (moved by scripts/study/merge_studies) is listed under the folder
+    it sits in, so its id opens its page."""
+    old = tmp_path / "runs" / "study_old"
+    write_run(old / "poem_minimal_luna1", WORKERS, {}, {}, "openrouter/openai/gpt-6-luna", task="creative_writings")
+    processed(tmp_path / "runs")
+    new = tmp_path / "runs" / "study_new"
+    new.mkdir()
+    (old / "poem_minimal_luna1").rename(new / "poem_minimal_luna1")
+    old.rmdir()
+    viewer = tv.Viewer(ti.build_index(tmp_path / "runs"))
+    assert set(viewer.rows) == {"study_new/poem_minimal_luna1"}
+    assert viewer.rows["study_new/poem_minimal_luna1"]["col"] == "study_new"
+    assert viewer.dirs["study_new/poem_minimal_luna1"] == new / "poem_minimal_luna1"
+
+
 def test_the_index_leaves_out_single_agent_runs_and_the_apart_controls(tmp_path, stood_in):
     """A run of one worker and no influencer is processed but not listed, and counted in left_out; the apart controls
     folder, all single agents, is never listed."""
