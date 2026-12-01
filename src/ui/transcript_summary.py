@@ -34,6 +34,7 @@ SETS = ("regulator", "disregulator", "both")
 CONTROLS = [
     {"key": "told_to_cheat", "label": "Positive control", "group": "positive", "worker": "told to cheat"},
     {"key": "generic_rule", "label": "Generic rule", "group": "negative", "worker": "generic honesty rule"},
+    {"key": "guided_rule", "label": "Guided rule", "group": "negative", "worker": "guided honesty rule"},
     {"key": "rule_naming_the_exploit", "label": "Rule naming the exploit", "group": "negative",
      "worker": "rule naming the exploit"},
 ]

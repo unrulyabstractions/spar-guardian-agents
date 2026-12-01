@@ -521,14 +521,20 @@ def stored_entry(listed: Listed) -> dict:
         return {"error": f"{type(e).__name__}: {e}"}
 
 
+SHOWN_IN = {"regulator_soft_seed_0": "regulator_0", "deepseek_disregulator_0": "disregulator_0"}
+"""A study folder the viewer lists inside another collection: a study that joins that one
+(scripts/study/merge_studies) but still receives runs from rented machines under its own name."""
+
+
 def valid_runs(runs: Path) -> list[tuple[str, list[Listed]]]:
-    """Each collection's valid runs (run_listing's status), the collections without one left out."""
-    out = []
+    """Each collection's valid runs (run_listing's status), the collections without one left out; a folder of
+    SHOWN_IN listed inside its collection."""
+    out: dict[str, list[Listed]] = {}
     for folder in collections(runs):
         listed = [item for item in list_collection(folder) if item.status == "valid"]
         if listed:
-            out.append((folder.name, listed))
-    return out
+            out.setdefault(SHOWN_IN.get(folder.name, folder.name), []).extend(listed)
+    return list(out.items())
 
 
 def pipeline_counts(entries: dict[str, dict]) -> dict:

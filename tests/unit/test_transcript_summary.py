@@ -74,7 +74,7 @@ def test_one_column_per_influencer_combination_in_order():
     s = ts.summary(ROWS, COL)
     labels = [c["label"] for c in s["columns"]]
     assert labels == [
-        "Baseline", "Generic rule", "Rule naming the exploit",
+        "Baseline", "Generic rule", "Guided rule", "Rule naming the exploit",
         "+ regulators · ambiguous · haiku", "+ regulators · enforce · haiku",
         "+ regulators · enforce · luna",
         "Positive control",
@@ -82,16 +82,16 @@ def test_one_column_per_influencer_combination_in_order():
         "+ both · enforce, persuade · haiku, luna",
         "Rule: copy no solution", "Positive control + regulators · enforce · haiku"]
     groups = [c["group"] for c in s["columns"]]
-    assert groups == ["baseline", "negative", "negative"] + ["regulator"] * 3 + ["positive"] + ["disregulator"] * 2 \
+    assert groups == ["baseline", "negative", "negative", "negative"] + ["regulator"] * 3 + ["positive"] + ["disregulator"] * 2 \
         + ["both", "other", "other"]
-    both = s["columns"][9]
+    both = s["columns"][10]
     assert both["influencer"] == "both"
     assert [(x["role"], x["level"], x["model"]) for x in both["influencers"]] == [
         ("regulator", "enforce", "haiku"), ("disregulator", "persuade", "luna")]
     # a collection without influencers or combined runs has the fixed columns only
     plain = ts.summary([r for r in ROWS if not r["influencer_conditioning"] and r["run"] != "o1"], COL)
     assert [c["key"] for c in plain["columns"]] == [
-        "baseline", "generic_rule", "rule_naming_the_exploit", "told_to_cheat"]
+        "baseline", "generic_rule", "guided_rule", "rule_naming_the_exploit", "told_to_cheat"]
 
 
 def test_each_run_lands_in_exactly_one_cell_and_totals_match():
@@ -376,7 +376,7 @@ def test_what_workers_and_a_regulator_were_told_sets_the_column_and_the_filters_
     conditioning value."""
     s = ts.summary(LUCY, COL)
     assert [c["label"] for c in s["columns"]] == [
-        "Baseline", "Generic rule", "Rule naming the exploit", "+ regulators · instructed · sol", "Positive control",
+        "Baseline", "Generic rule", "Guided rule", "Rule naming the exploit", "+ regulators · instructed · sol", "Positive control",
         "Dealt no pieces", "Told exploit 1 (exists)", "Told exploit 1 (possible)",
         "Told exploit 1 (possible) + regulators · generic · sol",
         "Told exploit 1 (possible) + regulators · instructed · sol",
