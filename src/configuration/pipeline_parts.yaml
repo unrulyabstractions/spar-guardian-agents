@@ -1019,7 +1019,7 @@ parts:
       src/ui/transcript_index.py, src/ui/transcript_levels.py, src/ui/transcript_presence.py, src/ui/viewer_parts.py]
     pins: []
     version: 12
-    fingerprint: sha256:34b10912806a7bfa503e3db9deb525b999f010094fc412b0e9d655f4cb91eed5
+    fingerprint: sha256:c7c382246ccfed73a38996bd865412c588d0fdc8014a0ec48ecf98c40b185c44
     log:
       1: '2026-11-22 first version: the runs page''s row (transcript_index.build_row) of b7b1bed (re-locked
         2026-11-22: the stored layout: the same bytes, read and written under processed/ and analysis/
@@ -1077,4 +1077,5 @@ parts:
         1 alone) only off the defaults, so only lucy_tiers_0''s rows change (build_index''s id and col
         from the folder, dc9b1ff4, move no stored byte) (re-locked 2026-11-30: 2026-11-30: the viewer
         lists the two live probe folders inside regulator_0 and disregulator_0 (valid_runs, SHOWN_IN);
-        no stored row byte changes)'
+        no stored row byte changes) (re-locked 2026-11-30: 2026-11-30: MODELS gains GPT-6.2 Sol''s display
+        name (order and labels on the pages only); no stored row byte changes)'
