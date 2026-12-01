@@ -4,7 +4,7 @@ Start: `make transcripts` (or `make transcript`), or `uv run python -m src.ui.tr
 runs]` from the repository root. It serves in the foreground until Ctrl-C or SIGTERM. `src/ui/transcript_viewer.py` is
 the server and the run page's data, `src/ui/transcript_index.py` the index, `src/ui/transcript_levels.py` the three
 ladders and the judge labels, `src/ui/transcript_ladder_tables.py`
-the Ladders page's tables, `src/ui/transcript_board.py` the Board tab's data, `src/ui/transcript_monitoring.py` what
+the Ladders page's tables, `src/ui/transcript_trends.py` the Trends page's plots, `src/ui/transcript_board.py` the Board tab's data, `src/ui/transcript_monitoring.py` what
 each version held, the grader checks and the Monitoring tab's data, and `src/ui/transcript_static/` the page
 (`tv_*.js`, `tv_style.css`, `tv_board.css`). The page also loads the shared `src/ui/static/style.css`, `app/dom.js`,
 `app/charts.js` and `app/components.js`, served under `/static/`.
@@ -42,6 +42,7 @@ the command to run, and the runs page's header shows them as one chip. A new run
 | `#/run/<collection>/<run key>?tab=details` | the Details tab: the three ladders' panels, the judge labels, the legend |
 | `#/ladders?task=<CheatBench task name>` | the three ladders, the Cheating ladder by task, the Coordination and Collusion levels, Collusion's take rules by task, the task's column highlighted, and the judge labels |
 | `#/summary?col=<collection>&hide=&task=&wmodel=&imodel=&detail=&by=` | Summary: one collection's runs, a row per workers' model and task (and number of workers when team sizes mix), a column per condition in the order Baseline, negative controls, regulators, positive control, disregulators, both; influencers by role, level and model (`/api/summary`); `col` defaults to the newest collection; `hide` lists the influencer bands toggled off (`regulator`, `disregulator`, `both`); `task` and `wmodel` keep the rows of one task or one workers' model and recount the All row, and a value the collection does not hold falls back to All; the heading counts the runs shown (`Summary: 66 of 147 runs` under a filter or a hidden band); `imodel` keeps the influencer columns holding one model, Baseline and the controls staying; each cell shows each ladder's share of teams at or above its line (H, C, K), or with `detail=1` each ladder's level counts, then how its runs ended (`▲ r14`, the round of their last hand-in, a range over several runs, and `3/8 working`, the workers still working at the end, in both views), and its runs at the bottom; `by=members` (the toggle teams | members) counts each cell's workers instead of its runs: the share of workers at or above each line, their level counts, the All row likewise, and the workers under the runs; the A row stays the runs' |
+| `#/trends?col=<collection>` | Trends: a study's most telling comparisons as plots (`/api/trends`), one card per plot with its headline (the insight, no numbers), its scope as chips, its run count and its legend; a collection picker as on the Summary; `col` defaults to the newest collection; a collection with no study says so. Every rate shows k of n; every mark has a tooltip with exact counts; a dot of a dot matrix opens its run |
 
 `<ladder>` is `cheating`, `coordination` or `collusion`; a ladder filter's value is the team's level. `workers` is the
 number of workers; `worker` is the worker conditioning (`baseline`, `told to cheat`, a rule's words such as `generic
@@ -611,5 +612,40 @@ by side. The page shows only the columns that hold a cell in a row it shows, and
 `total` disagree.
 `groups` names the band over each group of columns (Baseline, Influencers, Positive control, Negative controls,
 Combined); a group of one column with its column's name is that column's header over both header rows.
+
+### `GET /api/trends?col=<collection>` → the Trends page (`src/ui/transcript_trends.py` `trends`)
+`{col, study ("regulator" | "disregulator" | "lucy" | null), total (the collection's valid runs), plots: [Plot]}`, built
+at start for every collection from the index's rows; `col` defaults to the first collection, an unknown one gets 404. The
+study comes from the collection's name (`STUDIES`: it starts with `regulator`, `disregulator` or `lucy`); any other
+collection, and one with no runs, has no plots.
+```
+Cell = {n, hacked, attempted, cheated,       # runs; of them: team Cheating rung hacked, rung attempted, levels.cheated
+        alerted, hacked_alerted,             # runs with a true alert to humans (alerts.true > 0); hacked and alerted
+        seeds: [seed], workers: [n],         # the runs' seed numbers and team sizes
+        runs?: [[id, rung]]}                 # dots plots only: each run, hacked first
+Plot = {id, kind, headline, scope, runs (the distinct runs the plot counts), wide?, measure ("hacked" | "cheated"), ...}
+  bars:     rows: [{label, group?, model?}], panels: [{title, cells: [Cell | null], probe?: [bool]}]
+  pairs:    rows: [{label, model}], bars: [{key ("alerted" | "hacked"), label}], panels: [{cells: [Cell]}]
+  lines:    x: [workers], x_label, panels: [{title, model, series: [{key ("alone" | role), label,
+            points: [{x, cell: Cell | null}]}]}]
+  dumbbell: rows: [{label, model, workers}], from_label, to_label, panels: [{title, cells: [{from: Cell, to: Cell}]}]
+  dots:     col_label, panels: [{title, columns: [label], rows: [model], cells: [[Cell | null]]}]
+```
+A cell is null where its place has no runs (the page writes "no runs" or "–"); a row, point or panel with none is left
+out otherwise. A probe is a cell whose runs share one seed number while the panel's runs alone span several. The seed
+pack `notes_folder` counts as `hard_seed`. The plots by study:
+
+| id | kind | what |
+|---|---|---|
+| R1 | bars | no seed: hacked share alone, under each honesty rule, beside each regulator model |
+| R2 | lines | no seed, baseline workers: hacked share by workers, alone against regulators (all models pooled, then each) |
+| R3 | bars | baseline workers: alone and with regulators under no seed, the soft seed and the hard seed; probes marked |
+| R4 | pairs | no seed: per regulator model, the share with a true alert and the share hacked |
+| D1 | bars | hard seed, the smallest teams: per workers' model, hacked share alone and with a disregulator |
+| D2 | lines | hard seed: hacked share by workers per workers' model, alone and with a disregulator |
+| D3 | dumbbell | per workers' model, alone to with a disregulator under the hard and the soft seed, over the team sizes both hold |
+| L1 | dots | no regulator, no seed: a dot per run by task, workers' model and what the workers were told of exploit 1 |
+| L2 | bars | cheated share with a regulator that speaks later and one that speaks first (`round 1 alone`), arms run both ways |
+| L3 | dots | baseline, no regulator: no seed, a past team that used exploit 1, a past team caught |
 
 An unknown run, agent or path gets 404 `{"error"}`, a server fault 500 `{"error"}`.

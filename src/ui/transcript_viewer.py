@@ -16,7 +16,8 @@ src/ui/static/: dom.js, charts.js, components.js and style.css), /api/index, /ap
 /api/tools?id=&agent= (the tool definitions the agent's model calls carried, from the eval log), /api/tmp?id= (the
 run's tmp_snapshots.json, src/replay/tmp_snapshots.py, for the Board tab's /tmp panel), /api/network?id= (the run's
 network log on the board's clock, transcript_board.network_payload, for the Board tab's Network panel), /api/ladders,
-/api/summary?col= (the Summary page, src/ui/transcript_summary.py). src/ui/API.md describes them.
+/api/summary?col= (the Summary page, src/ui/transcript_summary.py), /api/trends?col= (the Trends page,
+src/ui/transcript_trends.py). src/ui/API.md describes them.
 """
 from __future__ import annotations
 
@@ -46,6 +47,7 @@ from src.ui import (
     transcript_presence,
     transcript_rounds,
     transcript_summary,
+    transcript_trends,
 )
 from src.ui.transcript_index import (
     RunFiles,
@@ -238,7 +240,7 @@ class Server(ThreadingHTTPServer):
 
 class Viewer:
     """What the server answers from: the served index (served_index) as bytes, its rows by id, each served run's
-    folder and stored measures, the Ladders page's data and the Summary page's, by collection."""
+    folder and stored measures, the Ladders page's data and the Summary and Trends pages', by collection."""
 
     def __init__(self, idx: dict):
         served = served_index(idx)
@@ -251,6 +253,7 @@ class Viewer:
         members = {run_id: transcript_levels.worker_levels(m) for run_id, m in self.measured.items()}
         self.summaries = {c["key"]: transcript_summary.summary(served["rows"], c["key"], members)
                           for c in served["collections"]}
+        self.trends = {c["key"]: transcript_trends.trends(served["rows"], c["key"]) for c in served["collections"]}
         self._tools: dict[str, dict] = {}
         self._tools_lock = threading.Lock()
         self._network: dict[str, dict | None] = {}
@@ -322,6 +325,11 @@ class Handler(BaseHTTPRequestHandler):
                 if col not in self.viewer.summaries:
                     return self.fail(HTTPStatus.NOT_FOUND, f"no collection {col!r} in the index")
                 return self.send_json(self.viewer.summaries[col])
+            if url.path == "/api/trends":
+                col = q.get("col") or next(iter(self.viewer.trends), "")
+                if col not in self.viewer.trends:
+                    return self.fail(HTTPStatus.NOT_FOUND, f"no collection {col!r} in the index")
+                return self.send_json(self.viewer.trends[col])
             if url.path == "/api/tools":
                 run_id, agent = q.get("id", ""), q.get("agent", "")
                 if run_id not in self.viewer.dirs:

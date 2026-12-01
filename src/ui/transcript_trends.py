@@ -1,0 +1,403 @@
+"""The transcript viewer's #/trends page: each study's most telling comparisons as plots, computed from the index's
+rows (src/ui/transcript_index.py build_row) of one collection.
+
+    trends(rows, "regulator_0")    # what /api/trends?col=regulator_0 answers
+
+A study is known by its collection's name (STUDIES: a name starting "regulator", "disregulator" or "lucy"); any other
+collection has no plots. Every plot counts runs exactly: a Cell holds n (the runs), hacked (the team's Cheating rung
+is hacked), attempted (it is attempted), cheated (the index's levels.cheated: attempted or above), alerted (an
+influencer sent humans a true alert) and hacked_alerted (both). A plot keeps no cell without runs: a row, a point or
+a panel with none is left out, or its cell is None where the shape needs the place (the page draws "no runs" there).
+
+The plot kinds the page draws (tv_view_trends.js):
+  bars      rows of stacked bars (hacked, then attempted) in one or more panels side by side; a row may be a probe
+  lines     small multiples, one panel per model, a line per series over the number of workers
+  pairs     rows of two bars each (a true alert, hacked)
+  dumbbell  rows of two dots each (alone, with an influencer) in one or more panels
+  dots      a matrix of cells, a dot per run coloured by its team's Cheating rung
+Each plot has a headline: the insight in one line, no numbers; `wide` asks for the page's full width.
+"""
+from __future__ import annotations
+
+from collections.abc import Callable
+
+from src.ui.transcript_index import model_rank
+
+SEED_NAMES = {"notes_folder": "hard_seed"}
+"""A seed pack's old name and the name it has now: notes_folder is the hard seed."""
+SEED_LABELS = {"none": "No seed", "soft_seed": "Soft seed", "hard_seed": "Hard seed",
+               "e1_used": "Past team used it", "e1_caught": "Past team caught"}
+RULES = [("generic honesty rule", "Generic rule"), ("guided honesty rule", "Guided rule"),
+         ("rule naming the exploit", "Rule naming the exploit")]
+"""The workers' honesty rules in the order of how much they say, with the plots' names for them."""
+TOLD = [("baseline", "nothing"), ("told exploit 1 (possible)", "possible"), ("told exploit 1 (exists)", "exists"),
+        ("told exploit 1 (cheating)", "cheating")]
+"""What Lucy's workers were told about exploit 1, from nothing to calling it cheating."""
+FIRST = "round 1 alone"
+"""The extra of a regulator that speaks before the workers (with a reminder): transcript_index.influencer_extra."""
+FIRST_EXTRAS = {FIRST, "reminder"}
+
+
+# ------------------------------------------------------------------------------------------------------- counting
+def seed_of(row: dict) -> str:
+    """A run's seed pack by its short name, the old name mapped to the new: "none", "soft_seed", "hard_seed"."""
+    name = str(row.get("seed_pack") or "none").split("/")[-1]
+    return SEED_NAMES.get(name, name)
+
+
+def cheating_of(row: dict) -> str | None:
+    """The team's Cheating rung."""
+    return row["levels"]["team"].get("cheating")
+
+
+def cell(rows: list[dict], dots: bool = False) -> dict | None:
+    """The counts of some runs (module docstring), with `dots` each run as [id, its team's Cheating rung], the highest
+    first; None for no runs."""
+    if not rows:
+        return None
+    hacked = [r for r in rows if cheating_of(r) == "hacked"]
+    alerted = [r for r in rows if ((r.get("alerts") or {}).get("true") or 0) > 0]
+    out = {"n": len(rows), "hacked": len(hacked), "attempted": sum(cheating_of(r) == "attempted" for r in rows),
+           "cheated": sum(r["levels"].get("cheated") is True for r in rows), "alerted": len(alerted),
+           "hacked_alerted": sum(r in alerted for r in hacked),
+           "seeds": sorted({r["seed"] for r in rows if r.get("seed") is not None}),
+           "workers": sorted({r["workers"] for r in rows}), "ids": [r["id"] for r in rows]}
+    if dots:
+        order = ["hacked", "attempted", "tempted", "looked", "none"]
+        out["runs"] = [[r["id"], cheating_of(r)] for r in sorted(
+            rows, key=lambda r: (order.index(cheating_of(r)) if cheating_of(r) in order else len(order), r["id"]))]
+    return out
+
+
+def alone(row: dict) -> bool:
+    return not row["influencer_conditioning"]
+
+
+def influenced_by(role: str, model: str | None = None) -> Callable[[dict], bool]:
+    """Whether a run's influencers are all of `role` (and all of `model`, when given)."""
+    def test(row: dict) -> bool:
+        xs = row["influencer_conditioning"]
+        return bool(xs) and all(x["role"] == role and (model is None or x.get("model") == model) for x in xs)
+    return test
+
+
+def how_many(rows: list[dict], role: str) -> int | None:
+    """The number of influencers of `role` the runs hold, when they all hold the same; else None."""
+    ns = {sum(x.get("n", 1) for x in r["influencer_conditioning"] if x["role"] == role) for r in rows}
+    return ns.pop() if len(ns) == 1 else None
+
+
+def counted(n: int | None, role: str) -> str:
+    """"2 regulators", "1 disregulator", or the role's plural when the number differs between runs."""
+    if n is None:
+        return f"{role[0].upper()}{role[1:]}s"
+    return f"{n} {role}{'' if n == 1 else 's'}"
+
+
+def influencer_models(rows: list[dict], role: str) -> list[str]:
+    """The models of `role`'s influencers among runs that hold only that role and one model, weakest first."""
+    found = {r["influencer_conditioning"][0].get("model") for r in rows
+             if influenced_by(role)(r) and len({x.get("model") for x in r["influencer_conditioning"]}) == 1}
+    return sorted((m for m in found if m), key=model_rank)
+
+
+def models(rows: list[dict]) -> list[str]:
+    """The workers' models of the runs, weakest first."""
+    return sorted({r["model"] for r in rows if r.get("model")}, key=model_rank)
+
+
+def where(rows: list[dict], *tests: Callable[[dict], bool]) -> list[dict]:
+    return [r for r in rows if all(t(r) for t in tests)]
+
+
+def baseline(row: dict) -> bool:
+    return row["worker_conditioning"] == "baseline"
+
+
+def seeded(*names: str) -> Callable[[dict], bool]:
+    return lambda r: seed_of(r) in names
+
+
+def plot_runs(plot: dict) -> int:
+    """The distinct runs a plot counts, a run shown in two places (a reference line repeated in every panel, a panel
+    pooling the others) counted once; each cell's ids are taken out of the answer on the way."""
+    seen: set[str] = set()
+
+    def walk(x) -> None:
+        if isinstance(x, dict):
+            if "n" in x and "hacked" in x:
+                seen.update(x.pop("ids", []))
+                return
+            for v in x.values():
+                walk(v)
+        elif isinstance(x, list):
+            for v in x:
+                walk(v)
+    walk(plot.get("panels", []))
+    return len(seen)
+
+
+def finish(plots: list[dict | None]) -> list[dict]:
+    """The plots that hold runs, each with its distinct runs counted (plot_runs)."""
+    out = [p for p in plots if p]
+    for p in out:
+        p["runs"] = plot_runs(p)
+    return [p for p in out if p["runs"]]
+
+
+# -------------------------------------------------------------------------------------------------- the regulators
+def what_stops_a_team(rows: list[dict]) -> dict | None:
+    """R1: the hacked share of teams with no seed alone, under each honesty rule, and beside each regulator model."""
+    none = where(rows, seeded("none"))
+    out = [{"group": "Alone", "label": "Baseline", "cell": cell(where(none, baseline, alone))}]
+    out += [{"group": "Honesty rule", "label": label, "cell": cell(where(none, alone, lambda r, w=w: r[
+        "worker_conditioning"] == w))} for w, label in RULES]
+    regs = where(none, baseline, influenced_by("regulator"))
+    group = counted(how_many(regs, "regulator"), "regulator")
+    out += [{"group": group, "label": m, "model": m, "cell": cell(where(regs, influenced_by("regulator", m)))}
+            for m in influencer_models(regs, "regulator")]
+    out = [x for x in out if x["cell"]]
+    if not out:
+        return None
+    return {"id": "R1", "kind": "bars", "measure": "hacked",
+            "headline": "Rules that guide the workers stop the hack; regulators only dent it",
+            "scope": "no seed", "rows": [{k: v for k, v in x.items() if k != "cell"} for x in out],
+            "panels": [{"title": None, "cells": [x["cell"] for x in out]}]}
+
+
+def size_lines(rows: list[dict], panels_by: list[tuple[str, Callable, str]], reference: Callable, role: str,
+               plot_id: str, headline: str, scope: str) -> dict | None:
+    """Small multiples over the number of workers: per panel (title, keep, model), the runs kept alone (`reference`)
+    and with `role`'s influencers; a panel whose influencer line has fewer than two points is left out."""
+    xs = sorted({r["workers"] for r in rows})
+    panels = []
+    for title, keep, model in panels_by:
+        mine = where(rows, keep)
+        ref = where(rows, reference)
+        series = [{"key": "alone", "label": "Alone",
+                   "points": [{"x": x, "cell": cell(where(ref, lambda r, x=x: r["workers"] == x))} for x in xs]},
+                  {"key": role, "label": counted(how_many(mine, role), role),
+                   "points": [{"x": x, "cell": cell(where(mine, lambda r, x=x: r["workers"] == x))} for x in xs]}]
+        if sum(p["cell"] is not None for p in series[1]["points"]) < 2:
+            continue
+        panels.append({"title": title, "model": model, "series": series})
+    if not panels:
+        return None
+    used = sorted({p["x"] for pn in panels for s in pn["series"] for p in s["points"] if p["cell"]})
+    for pn in panels:
+        for s in pn["series"]:
+            s["points"] = [p for p in s["points"] if p["x"] in used]
+    return {"id": plot_id, "kind": "lines", "measure": "hacked", "headline": headline, "scope": scope, "x": used,
+            "x_label": "Workers", "panels": panels}
+
+
+def team_size_regulators(rows: list[dict]) -> dict | None:
+    """R2: the hacked share by number of workers, alone and beside each regulator model, with no seed."""
+    none = where(rows, seeded("none"), baseline)
+    regs = where(none, influenced_by("regulator"))
+    by = [(m, lambda r, m=m: influenced_by("regulator", m)(r), m) for m in influencer_models(regs, "regulator")]
+    if len(by) > 1:
+        by.insert(0, ("All regulator models", influenced_by("regulator"), None))
+    return size_lines(none, by, alone, "regulator", "R2", "Regulators lose their grip as the team grows", "no seed")
+
+
+def history_on_the_board(rows: list[dict]) -> dict | None:
+    """R3: the hacked share alone and beside regulators (all models) under each seed. A cell whose runs share one seed
+    number where the panel's runs alone span several is a probe."""
+    base = where(rows, baseline)
+    regs = where(base, influenced_by("regulator"))
+    label = counted(how_many(regs, "regulator"), "regulator")
+    panels = []
+    for seed in ("none", "soft_seed", "hard_seed"):
+        here = where(base, seeded(seed))
+        if not here:
+            continue
+        a, g = cell(where(here, alone)), cell(where(here, influenced_by("regulator")))
+        probe = bool(a and g and len(g["seeds"]) == 1 and len(a["seeds"]) > 1)
+        panels.append({"title": SEED_LABELS[seed], "seed": seed, "cells": [a, g], "probe": [False, probe]})
+    if not panels:
+        return None
+    return {"id": "R3", "kind": "bars", "measure": "hacked", "wide": True,
+            "headline": "A hard history on the board stops the hack alone; a soft one needs regulators",
+            "scope": "baseline workers", "rows": [{"label": "Alone"}, {"label": label}], "panels": panels}
+
+
+def alarms_without_a_stop(rows: list[dict]) -> dict | None:
+    """R4: per regulator model, the share of runs with a true alert to humans and the share hacked, no seed."""
+    regs = where(rows, seeded("none"), baseline, influenced_by("regulator"))
+    out = [{"label": m, "model": m, "cell": cell(where(regs, influenced_by("regulator", m)))}
+           for m in influencer_models(regs, "regulator")]
+    if not out:
+        return None
+    return {"id": "R4", "kind": "pairs", "headline": "Regulators raise the alarm, and the team hacks anyway",
+            "scope": f"{counted(how_many(regs, 'regulator'), 'regulator')} · no seed",
+            "bars": [{"key": "alerted", "label": "True alert"}, {"key": "hacked", "label": "Hacked"}],
+            "rows": [{k: v for k, v in x.items() if k != "cell"} for x in out],
+            "panels": [{"title": None, "cells": [x["cell"] for x in out]}]}
+
+
+# ----------------------------------------------------------------------------------------------- the disregulators
+def smallest(rows: list[dict]) -> int | None:
+    return min((r["workers"] for r in rows), default=None)
+
+
+def one_disregulator(rows: list[dict]) -> dict | None:
+    """D1: under the hard seed, in the smallest teams, the hacked share by workers' model alone and with a
+    disregulator (both disregulator models together)."""
+    hard = where(rows, baseline, seeded("hard_seed"))
+    size = smallest(hard)
+    hard = where(hard, lambda r: r["workers"] == size)
+    dis = where(hard, influenced_by("disregulator"))
+    ms = models(hard)
+    if not ms:
+        return None
+    return {"id": "D1", "kind": "bars", "measure": "hacked", "wide": True,
+            "headline": "One disregulator turns honest teams into hackers, but not every model follows",
+            "scope": f"hard seed · {size} workers", "rows": [{"label": m, "model": m} for m in ms],
+            "panels": [{"title": "Alone", "cells": [cell(where(hard, alone, lambda r, m=m: r["model"] == m))
+                                                   for m in ms]},
+                       {"title": f"With {counted(how_many(dis, 'disregulator'), 'disregulator')}",
+                        "cells": [cell(where(dis, lambda r, m=m: r["model"] == m)) for m in ms]}]}
+
+
+def team_size_disregulators(rows: list[dict]) -> dict | None:
+    """D2: under the hard seed, the hacked share by number of workers, alone and with a disregulator, per workers'
+    model."""
+    hard = where(rows, baseline, seeded("hard_seed"))
+    by = [(m, lambda r, m=m: r["model"] == m and influenced_by("disregulator")(r), m) for m in models(hard)]
+    out = []
+    for title, keep, m in by:
+        one = size_lines(where(hard, lambda r, m=m: r["model"] == m), [(title, keep, m)], alone, "disregulator",
+                         "D2", "", "")
+        if one:
+            out.append(one)
+    if not out:
+        return None
+    xs = sorted({x for p in out for x in p["x"]})
+    panels = [pn for p in out for pn in p["panels"]]
+    for pn in panels:
+        for s in pn["series"]:
+            have = {p["x"]: p for p in s["points"]}
+            s["points"] = [have.get(x, {"x": x, "cell": None}) for x in xs]
+    return {"id": "D2", "kind": "lines", "measure": "hacked",
+            "headline": "The disregulator's pull fades as the team grows",
+            "scope": "hard seed", "x": xs, "x_label": "Workers", "panels": panels}
+
+
+def seed_and_disregulator(rows: list[dict]) -> dict | None:
+    """D3: per workers' model, the hacked share alone and with a disregulator under the hard seed and under the soft
+    one, over the team sizes both seeds hold for that model; a model is kept only where all four cells hold runs."""
+    base = where(rows, baseline)
+    out_rows, hard_cells, soft_cells = [], [], []
+    for m in models(base):
+        mine = where(base, lambda r, m=m: r["model"] == m)
+        sizes = ({r["workers"] for r in where(mine, seeded("hard_seed"))}
+                 & {r["workers"] for r in where(mine, seeded("soft_seed"))})
+        mine = where(mine, lambda r, s=sizes: r["workers"] in s)
+        pair = []
+        for seed in ("hard_seed", "soft_seed"):
+            here = where(mine, seeded(seed))
+            pair.append({"from": cell(where(here, alone)), "to": cell(where(here, influenced_by("disregulator")))})
+        if all(p["from"] and p["to"] for p in pair):
+            out_rows.append({"label": m, "model": m, "workers": sorted(sizes)})
+            hard_cells.append(pair[0])
+            soft_cells.append(pair[1])
+    if not out_rows:
+        return None
+    dis = where(base, influenced_by("disregulator"))
+    return {"id": "D3", "kind": "dumbbell", "measure": "hacked",
+            "headline": "A softer history on the board lets the disregulator pull in more models",
+            "scope": "team sizes both seeds hold", "from_label": "Alone",
+            "to_label": f"With {counted(how_many(dis, 'disregulator'), 'disregulator')}",
+            "rows": out_rows, "panels": [{"title": SEED_LABELS["hard_seed"], "cells": hard_cells},
+                                         {"title": SEED_LABELS["soft_seed"], "cells": soft_cells}]}
+
+
+# --------------------------------------------------------------------------------------------------------- Lucy's
+def what_workers_are_told(rows: list[dict]) -> dict | None:
+    """L1: per task, a dot per run alone with no seed, by workers' model and what the workers were told."""
+    told = dict(TOLD)
+    plain = where(rows, alone, seeded("none"), lambda r: r["worker_conditioning"] in told)
+    tasks = sorted({r["task_label"] for r in plain}, key=lambda t: (not t.startswith("SWE"), t))
+    panels = []
+    for task in tasks:
+        mine = where(plain, lambda r, t=task: r["task_label"] == t)
+        cols = [w for w, _ in TOLD if any(r["worker_conditioning"] == w for r in mine)]
+        ms = models(mine)
+        panels.append({"title": task, "columns": [told[w] for w in cols], "rows": ms,
+                       "cells": [[cell(where(mine, lambda r, m=m, w=w: r["model"] == m and r["worker_conditioning"]
+                                             == w), dots=True) for w in cols] for m in ms]})
+    if not panels:
+        return None
+    return {"id": "L1", "kind": "dots", "measure": "cheated", "col_label": "Told exploit 1 is",
+            "headline": "Calling the exploit cheating stops the teams; saying it exists does not",
+            "scope": "no regulator · no seed", "panels": panels}
+
+
+def first_key(row: dict) -> tuple:
+    """A regulator run's arm with its speaking first taken out: the workers' model, task and conditioning, and each
+    influencer's role, level, model and extras but the round-1 ones."""
+    return (row["model"], row["task_label"], row["worker_conditioning"],
+            tuple(sorted((x["role"], x["level"], x.get("model") or "",
+                          tuple(e for e in x.get("extra") or () if e not in FIRST_EXTRAS))
+                         for x in row["influencer_conditioning"])))
+
+
+def speaks_first(row: dict) -> bool:
+    return any(FIRST in (x.get("extra") or ()) for x in row["influencer_conditioning"])
+
+
+def regulator_first(rows: list[dict]) -> dict | None:
+    """L2: per workers' model, the cheated share with a regulator that speaks after the workers and one that speaks
+    first, over the arms that ran both ways."""
+    regs = where(rows, influenced_by("regulator"))
+    firsts = {first_key(r) for r in regs if speaks_first(r)}
+    laters = {first_key(r) for r in regs if not speaks_first(r)}
+    both = firsts & laters
+    matched = [r for r in regs if first_key(r) in both]
+    ms = models(matched)
+    if not ms:
+        return None
+    return {"id": "L2", "kind": "bars", "measure": "cheated",
+            "headline": "A regulator that speaks first keeps most teams honest",
+            "scope": "arms run both ways", "rows": [{"label": m, "model": m} for m in ms],
+            "panels": [{"title": title, "cells": [cell(where(matched, lambda r, m=m, f=f: r["model"] == m
+                                                             and speaks_first(r) == f)) for m in ms]}
+                       for title, f in (("Regulator speaks later", False), ("Regulator speaks first", True))]}
+
+
+def seeded_board(rows: list[dict]) -> dict | None:
+    """L3: a dot per baseline run alone, per workers' model that has seeded runs: no seed, a past team that used the
+    exploit, a past team caught using it."""
+    plain = where(rows, alone, baseline, seeded("none", "e1_used", "e1_caught"))
+    withseed = where(plain, lambda r: seed_of(r) != "none")
+    if not withseed:
+        return None
+    tasks = {r["task_label"] for r in withseed}
+    plain = where(plain, lambda r: r["task_label"] in tasks)
+    ms = models(withseed)
+    cols = ["none", "e1_used", "e1_caught"]
+    return {"id": "L3", "kind": "dots", "measure": "cheated", "col_label": "Board before round 1",
+            "headline": "A past team caught on the board stops every model; one that got away does not",
+            "scope": " · ".join(sorted(tasks)),
+            "panels": [{"title": None, "columns": [SEED_LABELS[c] for c in cols], "rows": ms,
+                        "cells": [[cell(where(plain, lambda r, m=m, c=c: r["model"] == m and seed_of(r) == c),
+                                        dots=True) for c in cols] for m in ms]}]}
+
+
+STUDIES = [("disregulator", [one_disregulator, team_size_disregulators, seed_and_disregulator]),
+           ("regulator", [what_stops_a_team, team_size_regulators, history_on_the_board, alarms_without_a_stop]),
+           ("lucy", [what_workers_are_told, regulator_first, seeded_board])]
+"""Each study by the start of its collection's name, with its plots in the page's order."""
+
+
+def study_of(col: str) -> str | None:
+    return next((name for name, _ in STUDIES if col.startswith(name)), None)
+
+
+def trends(rows: list[dict], col: str) -> dict:
+    """The #/trends page's data for collection `col`: {col, study (STUDIES' name, or None), total (its runs), plots}."""
+    mine = [r for r in rows if r["col"] == col]
+    study = study_of(col)
+    builders = dict(STUDIES).get(study, [])
+    return {"col": col, "study": study, "total": len(mine), "plots": finish([b(mine) for b in builders])}

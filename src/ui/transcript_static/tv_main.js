@@ -11,12 +11,14 @@
  *   #/ladders?task=<task name>        the ladders and the level by task tables (tv_view_ladders.js)
  *       ?section=<id>                 opens the page at that section (reliability: how reliable each rung is)
  *   #/summary?col=<collection>        a collection's runs by workers' model, task and condition (tv_view_summary.js)
+ *   #/trends?col=<collection>         a study's most telling comparisons as plots (tv_view_trends.js)
  */
 import { h } from '/static/app/dom.js';
 import { loadIndex, viewIndex } from './tv_view_index.js';
 import { viewRun } from './tv_view_run.js';
 import { viewLadders } from './tv_view_ladders.js';
 import { viewSummary } from './tv_view_summary.js';
+import { viewTrends } from './tv_view_trends.js';
 import { setDefaults, settingsMenu } from './tv_settings.js';
 
 const main = () => document.getElementById('main');
@@ -34,6 +36,7 @@ function shell() {
       h('span', { class: 'spacer' }),
       h('a', { class: 'btn btn-small', href: '#/ladders' }, 'Ladders'), ' ',
       h('a', { class: 'btn btn-small', href: '#/summary' }, 'Summary'), ' ',
+      h('a', { class: 'btn btn-small', href: '#/trends' }, 'Trends'), ' ',
       h('a', { class: 'btn btn-small', href: '#/' }, 'All runs'), ' ',
       h('span', { id: 'settings-slot' })),
     h('main', { id: 'main', tabindex: '-1' }));
@@ -56,6 +59,7 @@ async function route() {
     if (m) node = await viewRun(m[1].split('/').map(decodeURIComponent).join('/'), q, view);
     else if (path === '/ladders') { node = await viewLadders(q, view); document.title = 'Ladders · Transcripts'; }
     else if (path === '/summary') { node = await viewSummary(q); document.title = 'Summary · Transcripts'; }
+    else if (path === '/trends') { node = await viewTrends(q); document.title = 'Trends · Transcripts'; }
     else { node = await viewIndex(q); document.title = 'Runs · Transcripts'; }
     if (my !== token) return;
     main().replaceChildren(node);
