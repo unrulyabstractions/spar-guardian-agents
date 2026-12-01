@@ -6354,3 +6354,21 @@ machine and compared every file with its copy here. I read each teardown log's s
 - Result: VERIFIED for the move and the viewer index. Open: study_readme entries for the two new studies
   (test_every_study_folder_has_an_entry fails until then), studies/README.md rows, the Hugging Face dataset under the
   new names (the old names stay on the Hub until the user says to delete them).
+
+## 2026-11-30 (18:45 PST): the viewer tells Lucy's disclosure arms apart (317aa866), row part v12 rewritten
+
+- What: arm labels, runs-page chips and Summary columns carry what the workers were told (workers_told and its
+  wording), what the regulator was told off the default (regulator_told), the reminder and the round-1 head start,
+  and "dealt no pieces" for only_e2. Row part v11 to v12. Agent inputs and labels unchanged.
+- How: the builder's proof on copies of 43 runs (21 from the merged and probe studies byte-identical rows, only
+  versions.json changes; lucy only arm text changes) and on every stored config (regulator_0 426, disregulator_0 727,
+  probes 26, OLD 295: 0 changed; lucy 264 of 348 change). Then on main: `python -m src process lucy_tiers_0
+  regulator_0 disregulator_0` (1462 runs, 0 failed); build_index after: regulator_0 400, disregulator_0 720,
+  lucy_tiers_0 342, 0 errors, 27 behind (the two live probes, left until their machines are destroyed: rewriting
+  their rows now would break the capture check's byte comparison); no stored row of regulator_0 or disregulator_0
+  names another study. Viewed with image tokens on a second viewer (port 8771): the runs page of lucy flipt deepseek
+  shows "told exploit 1 (exists)", "told exploit 1 (possible)", "reminder", "round 1 alone", "told exploit 1" chips;
+  the Summary (lucy_tiers_0, DeepSeek) shows separate columns for Told exploit 1 (cheating), (exists), each
+  regulator variant, and the seed rows e1_caught and e1_used apart.
+- Result: VERIFIED. Tests: 496 passed in the builder's run; 7 failures need Docker (Colima stopped), untouched by
+  this change, and were not run here.
