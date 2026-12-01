@@ -6324,3 +6324,14 @@ machine and compared every file with its copy here. I read each teardown log's s
 - Result: VERIFIED. regulator_headline_0: 28219 local, 28219 on the Hub, 0 missing, 0 size differences, 0 Hub-only
   (101.34 GB). deepseek_soft_seed_0: 2854, 2854, 0, 0, 0 (4.89 GB). Stray evals (`attempts/`) are not uploaded
   by design and stay local only.
+
+## 2026-11-30 (17:50 PST): scripts/study/merge_studies.py, built in worktree/merge-studies, not applied
+
+- What: the tool that merges studies into regulator_0 and disregulator_0 (seed_baselines_0 split by `_deepseek_`),
+  with its tests in tests/unit/test_merge_studies.py.
+- How: `uv run pytest tests/unit -k "merge_studies or sort_study or archive_study" -q` (24 passed); a dry run against
+  main's runs/ and logs/ for the seven closed sources, with the tree's entry count read before and after (3370 and
+  3370), and the seed_baselines_0 lines counted by target (126 to regulator_0, every one `_deepseek_`; 255 to
+  disregulator_0, none).
+- Result: VERIFIED for the dry run: 3604 moves, 80,379 files, 432.51 GB, 400 run folders into regulator_0 and 720
+  into disregulator_0, no refusal. The apply on the real tree is UNVERIFIED: it has not run.
