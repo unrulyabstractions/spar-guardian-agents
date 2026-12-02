@@ -6414,3 +6414,21 @@ machine and compared every file with its copy here. I read each teardown log's s
 - Result: VERIFIED for the numbers checked above and the rendering at 1600 and 1200 px. UNVERIFIED: light scheme after
   this change, windows below 1200 px, keyboard focus on marks. The data is live: regulator_0's soft-seed probe cell
   grew from 1/18 to 2/21 during the work.
+
+## 2026-12-02: regulator_0 soft-seed regulator rows complete (96 of 96), every machine captured and destroyed
+
+- Output: the 16 runs of teams of 16 under swe/soft_seed with Haiku or Luna regulators, seeds 2 to 5
+  (studies/plans/regulator_0_soft_seed_regulators.yaml), in runs/regulator_0 and logs/regulator_0.
+- How: a script read the plan and checked runs/regulator_0/<run>/analysis/row.json for all 96 planned runs: 96 present.
+  Machines 63553971, 63553976, 63558732, 63572714 and 63568888 were each destroyed only by .claude/box_teardown.sh after its
+  capture check passed (63568888: 394 files read back from the snapshot and matched to the manifest, 4832.1 MB,
+  gone_from_account true). On 63568888 the two eval logs (2,099,326,350 and 2,673,212,868 bytes) were pulled in 64 MB
+  pieces and each joined file's sha256 matched the box's (6d78380c97c0..., f792af801064...) before it went into place.
+  Machine 63557503 went down mid-run (VM halted at 20:18 UTC); its 4 partial runs are set aside under
+  runs/regulator_0/attempts/ and logs/regulator_0/attempts/ (.1), and the machine was destroyed with --accept-loss (the
+  user chose a rerun). Two machines that never answered ssh and one refused by setup were destroyed with --accept-loss
+  before running anything. The viewer restarted and serves regulator_0: 520 runs, 0 behind, 0 not processed.
+- Result: VERIFIED for presence, row storage and capture. ian_gflipt_deepseek_w16_reg2_luna_soft_seed_s4 ended by
+  error (OpenAI context_length_exceeded in a Luna regulator call, exit 3), stored like the earlier Luna overflow runs.
+  The 3 KB early copies of two eval logs and the interrupted partial copies are kept in the session scratchpad
+  (stub_evals_63568888, partial_63568888). UNVERIFIED: no second reader has checked the 16 new runs' labels.
