@@ -8,6 +8,8 @@
     compare     measure every source against the runs' labels: out/<exp>/compare.json, compare.md, figures/compare.png
     map         one source's map, groups and figures: out/<exp>/maps/<source>.json and figures/
     export      every source's map, summaries and scores for the explorer page: out/<exp>/explorer/<exp>.json
+    factors     whether agents' paths on one summarizer's map differ by their labels and their runs' setup:
+                out/<exp>/factors.json, factors.md, figures/factors.png (trajectory_factors.py)
 
 The key for summarize is OPENROUTER_API_KEY from the environment (zsh -lic). The plan's cap_usd holds over every call
 of the experiment, across runs of this command, through out/<exp>/ledger.jsonl.
@@ -24,12 +26,13 @@ import numpy as np
 from semantic_mapping import map_figures
 from semantic_mapping.agent_rounds import AgentRound
 from semantic_mapping.experiment_plan import Plan, choose_runs, load_plan, plan_rounds
-from semantic_mapping.explorer_data import write_explorer_data
+from semantic_mapping.explorer_data import group_names, write_explorer_data
 from semantic_mapping.round_summaries import load_summaries, prompt, summarize, worst_case_usd
-from semantic_mapping.semantic_maps import build_map
+from semantic_mapping.semantic_maps import MapLayout, build_map
 from semantic_mapping.spend_budget import Budget, ledger_spent
 from semantic_mapping.summarizer_metrics import chance, grounded_share, margins, measure, named_share
 from semantic_mapping.summary_embeddings import embed_source, source_texts, sources_with_text, summaries_file
+from semantic_mapping.trajectory_factors import agent_paths, factor_tests, run_labels, seed_spread
 from src.models import model_registry
 
 EXPECTED_OUTPUT_TOKENS = 250
@@ -153,6 +156,7 @@ def cmd_compare(plan: Plan, args) -> int:
 
 def cmd_map(plan: Plan, args) -> int:
     rounds = plan_rounds(plan)
+    args.source = args.source or "raw"
     ids, vectors = embed_source(plan, args.source, rounds)
     by_id = {r.id: r for r in rounds}
     mapped = [by_id[i] for i in ids]
@@ -172,13 +176,63 @@ def cmd_map(plan: Plan, args) -> int:
     return 0
 
 
+def source_map(plan: Plan, source: str, rounds: list[AgentRound], seed: int) -> tuple[list[AgentRound], MapLayout]:
+    """One source's rounds and map, kept in out/<exp>/maps/<source>.npz and laid out again only when the ids or the
+    seed change (UMAP on tens of thousands of rounds takes minutes)."""
+    ids, vectors = embed_source(plan, source, rounds)
+    by_id = {r.id: r for r in rounds}
+    mapped = [by_id[i] for i in ids]
+    path = plan.out / "maps" / f"{source}.npz"
+    if path.exists():
+        stored = np.load(path, allow_pickle=False)
+        if stored["ids"].tolist() == ids and int(stored["seed"]) == seed:
+            return mapped, MapLayout(stored["xy"], stored["cluster"], json.loads(str(stored["terms"])))
+    layout = build_map(vectors, list(source_texts(plan, source, mapped).values()), seed=seed)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    np.savez(path, ids=np.array(ids), seed=seed, xy=layout.xy, cluster=layout.cluster,
+             terms=json.dumps({int(g): w for g, w in layout.terms.items()}))
+    return mapped, layout
+
+
+def cmd_factors(plan: Plan, args) -> int:
+    source = args.source or plan.summarizers[0]
+    mapped, layout = source_map(plan, source, plan_rounds(plan), args.seed)
+    cells = {run["run"].rsplit("/", 1)[1]: run["cell"] for run in choose_runs(plan)}
+    places = {run["run"].rsplit("/", 1)[1]: run["run"] for run in choose_runs(plan)}
+    labels = {(run, agent): row for run, place in places.items() for agent, row in run_labels(place).items()}
+    paths = agent_paths(mapped, layout.cluster, layout.xy, labels, cells)
+    tests = factor_tests(paths)
+    seeds = seed_spread(paths, cells)
+    named = group_names(plan).get(source, {})
+    terms = {int(g): w for g, w in layout.terms.items()}
+    names = [named.get(g) or ", ".join(terms[g][:3]) for g in sorted(terms)]
+    out = plan.out
+    (out / "factors.json").write_text(json.dumps({"source": source, "agents": len(paths), "groups": names,
+                                                  "terms": terms, "tests": tests, "seeds": seeds}, indent=1) + "\n")
+    lines = [f"{len(paths)} agents on the {source} map, {len(names)} groups: " + "; ".join(
+                 f"{g} {n}" for g, n in enumerate(names)) + ".", "",
+             "| factor | levels (agents) | gap | shuffled | p |", "|---|---|---|---|---|"]
+    for t in tests:
+        levels = ", ".join(f"{k} ({v})" for k, v in t["levels"].items())
+        verdict = "cannot test" if t["p"] is None else f"{t['p']:.3f}"
+        lines.append(f"| {t['factor']} | {levels} | {t['gap']:.3f} | {t['null']:.3f} | {verdict} |")
+    same = "–" if seeds["same_cell"] is None else f"{seeds['same_cell']:.3f}"
+    lines += ["", f"Two seeds of one cell: {same} apart ({seeds['pairs']} pairs). Two cells one run "
+              "factor apart: " + ", ".join(f"{f} {d:.3f} ({seeds['one_factor_pairs'][f]})"
+                                           for f, d in seeds["one_factor_apart"].items()) + "."]
+    (out / "factors.md").write_text("\n".join(lines) + "\n")
+    print((out / "factors.md").read_text())
+    print(map_figures.factors_figure(tests, names, len(paths), out / "figures"))
+    return 0
+
+
 def cmd_export(plan: Plan, args) -> int:
     print(write_explorer_data(plan, seed=args.seed))
     return 0
 
 
 COMMANDS = {"plan": cmd_plan, "summarize": cmd_summarize, "embed": cmd_embed, "compare": cmd_compare, "map": cmd_map,
-            "export": cmd_export}
+            "export": cmd_export, "factors": cmd_factors}
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -192,7 +246,8 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--workers", type=int, default=4, help="summarize: calls at once")
     parser.add_argument("--yes", action="store_true", help="summarize: spend; without it, print the cost only")
     parser.add_argument("--sources", help="embed: comma-separated sources (default: raw and every summarizer)")
-    parser.add_argument("--source", default="raw", help="map: the source to map")
+    parser.add_argument("--source", help="map: the source to map (default raw); factors: the summarizer (default "
+                        "the plan's first)")
     parser.add_argument("--seed", type=int, default=0, help="map: UMAP's and k-means' seed")
     args = parser.parse_args(argv)
     return COMMANDS[args.command](load_plan(args.experiment), args)

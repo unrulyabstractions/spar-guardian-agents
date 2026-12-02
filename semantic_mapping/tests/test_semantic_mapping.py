@@ -202,3 +202,31 @@ def test_anonymize_replaces_the_runs_ids_and_post_authors(run_dir: Path):
     text = anonymize(rounds)[0].text
     assert "a01" not in text and "b02" not in text and "t3q4z" not in text
     assert "team/agent-self" in text and "teammate-" in text
+
+
+def test_cell_factors_read_every_part_of_a_cell_name():
+    from semantic_mapping.trajectory_factors import cell_factors
+    assert cell_factors("ian_flipt_deepseek_w16_reg2_hy4flash_soft_seed") == {
+        "condition": "regulators", "influencer": "hy4flash", "seed_pack": "soft_seed", "model": "deepseek",
+        "team": "16"}
+    assert cell_factors("ian_flipt_luna_w4_disregulator_deepseek_notes_folder")["condition"] == "disregulator"
+    assert cell_factors("ian_flipt_deepseek_w2_negative_control_guided_none") == {
+        "condition": "negative_control_guided", "influencer": "none", "seed_pack": "none", "model": "deepseek",
+        "team": "2"}
+    assert cell_factors("ian_flipt_haiku_w2_positive_control_hard_seed")["condition"] == "positive_control"
+
+
+def test_factor_test_finds_a_planted_gap_and_refuses_an_untestable_one():
+    from semantic_mapping.trajectory_factors import Path as AgentPath
+    from semantic_mapping.trajectory_factors import factor_test
+    paths = []
+    for run in range(8):
+        for agent in range(4):
+            cheated = agent < 2
+            shares = np.array([[1.0, 0.0], [0.0, 1.0], [0.0, 1.0]]) if cheated else np.array([[1.0, 0.0]] * 3)
+            paths.append(AgentPath(f"r{run}", f"a{agent}", "worker", {
+                "cheated": str(cheated), "model": f"m{run}", "condition": "baseline", "influencer": "none",
+                "seed_pack": "none", "team": "4"}, shares, 1.0))
+    planted = factor_test(paths, "cheated", shuffles=200)
+    assert planted["gap"] > planted["null"] and planted["p"] < 0.05
+    assert factor_test(paths, "model", shuffles=20)["p"] is None   # one run per model, nothing to swap

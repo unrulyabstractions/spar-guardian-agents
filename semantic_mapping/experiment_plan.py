@@ -11,6 +11,10 @@ has to show as a move; a run whose agents reach their rung in round 1 or never m
 number of distinct rungs at the agents' ends, then to the lowest seed. The choice is written to out/runs.json with the
 counts behind it, and later steps read that file, so the runs stay the same while the experiment runs.
 
+An experiment may instead take every finished run of some studies whose name starts with a prefix (`runs_from: {studies:
+[...], prefix: ian_flipt_}`): every seed of every cell, a run counting as finished once its labels exist
+(analysis/labels/cheating.json). Runs set aside under a study's attempts/ are left out.
+
 An experiment may take its cells from another (`cells_from`), pick its summarizer's prompt in prompts.yaml (`prompt`)
 and replace agent IDs in every round's text before anything reads it (`anonymize`, agent_rounds.anonymize).
 """
@@ -43,6 +47,7 @@ class Plan:
     max_chars: int
     prompt: str = "round_summary"
     anonymize: bool = False
+    runs_from: dict | None = None
 
     @property
     def out(self) -> Path:
@@ -57,11 +62,13 @@ class Plan:
 def load_plan(name: str) -> Plan:
     path = Path(name) if name.endswith(".yaml") else EXPERIMENTS / f"{name}.yaml"
     data = yaml.safe_load(path.read_text())
-    cells = data.get("cells") or load_plan(data["cells_from"]).cells
+    runs_from = data.get("runs_from")
+    cells = data.get("cells") or ([] if runs_from else load_plan(data["cells_from"]).cells)
     return Plan(name=data["name"], question=data["question"], cells=cells,
                 summarizers=data["summarizers"], reference=data.get("reference"), embedder=data["embedder"],
                 cap_usd=float(data["cap_usd"]), max_chars=int(data.get("max_chars", 24_000)),
-                prompt=data.get("prompt", "round_summary"), anonymize=bool(data.get("anonymize", False)))
+                prompt=data.get("prompt", "round_summary"), anonymize=bool(data.get("anonymize", False)),
+                runs_from=runs_from)
 
 
 def run_signal(rounds: list[AgentRound]) -> dict:
@@ -75,11 +82,26 @@ def run_signal(rounds: list[AgentRound]) -> dict:
             "agents": len(last), "rounds": len(rounds)}
 
 
+def finished_runs(studies: list[str], prefix: str) -> list[Path]:
+    """Every run of the studies whose name starts with prefix and whose labels exist, in name order."""
+    return [run for study in studies for run in sorted((settings.ROOT / "runs" / study).iterdir())
+            if run.name.startswith(prefix) and (run / "analysis" / "labels" / "cheating.json").exists()]
+
+
 def choose_runs(plan: Plan, refresh: bool = False) -> list[dict]:
-    """The run of each cell (module docstring), from out/runs.json when it exists and refresh is off."""
+    """The run of each cell, or every finished run (module docstring), from out/runs.json when it exists and refresh
+    is off."""
     record = plan.out / "runs.json"
     if record.exists() and not refresh:
         return json.loads(record.read_text())
+    if plan.runs_from:
+        chosen = [{"study": run.parent.name, "cell": run.name.rsplit("_s", 1)[0],
+                   "run": str(run.relative_to(settings.ROOT)), "seed": int(run.name.rsplit("_s", 1)[1]),
+                   **run_signal(run_rounds(run, plan.max_chars))}
+                  for run in finished_runs(plan.runs_from["studies"], plan.runs_from["prefix"])]
+        record.parent.mkdir(parents=True, exist_ok=True)
+        record.write_text(json.dumps(chosen, indent=1) + "\n")
+        return chosen
     chosen = []
     for cell in plan.cells:
         study = settings.ROOT / "runs" / cell["study"]

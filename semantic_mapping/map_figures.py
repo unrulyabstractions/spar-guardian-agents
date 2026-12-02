@@ -173,3 +173,54 @@ def compare_figure(table: dict[str, dict], by_chance: dict[str, float], rounds: 
             + (f" · fewer than {enough}: the measures say nothing yet" if rounds < enough else ""))
     fig.text(0.01, 0.89, note, ha="left", fontsize=8.5, color=INK_SECONDARY)
     return save(fig, out / "compare.png")
+
+
+FACTOR_TITLE = {"cheated": "Cheated (attempted or hacked)", "rung": "Rung at the end", "collusion": "Collusion rung",
+                "coordination": "Coordination level", "role": "Role", "condition": "Condition",
+                "influencer": "Influencer's model", "seed_pack": "Seed pack", "model": "Worker model",
+                "team": "Workers in the team"}
+
+
+def factors_figure(tests: list[dict], names: list[str], agents: int, out: Path) -> Path:
+    """One panel per factor: for each level, its agents' share of rounds in each group in the first, middle and last
+    third of their rounds, side by side."""
+    cols = 2
+    rows = (len(tests) + cols - 1) // cols
+    heights = [max(len(t["levels"]) for t in tests[r * cols:(r + 1) * cols]) for r in range(rows)]
+    height = sum(0.32 * h + 0.9 for h in heights) + 1.6     # panels, then 1.0 inch of header and 0.6 of legend
+    fig, axes = plt.subplots(rows, cols, figsize=(13, height), facecolor=SURFACE,
+                             gridspec_kw={"height_ratios": [0.32 * h + 0.9 for h in heights]}, squeeze=False)
+    colours = [CATEGORICAL[g % len(CATEGORICAL)] for g in range(len(names))]
+    for ax, test in zip(axes.flat, tests):
+        bare(ax)
+        ax.set_yticks([])
+        levels = list(test["shares"])
+        for y, level in enumerate(levels):
+            for stage, shares in enumerate(test["shares"][level]):
+                left = stage * 1.08
+                for g, share in enumerate(shares):
+                    ax.barh(y, share, left=left, height=0.72, color=colours[g], linewidth=0)
+                    left += share
+            ax.annotate(f"{level}  ({test['levels'][level]})", (-0.04, y), ha="right", va="center", fontsize=7.5,
+                        color=INK_SECONDARY, annotation_clip=False)
+        ax.set_ylim(len(levels) - 0.4, -0.6)
+        ax.set_xlim(0, 3.16)
+        for stage, label in enumerate(("first third", "middle third", "last third")):
+            ax.annotate(label, (stage * 1.08 + 0.5, -0.6), xytext=(0, 2), textcoords="offset points", ha="center",
+                        va="bottom", fontsize=7, color=MUTED, annotation_clip=False)
+        p = "cannot test" if test["p"] is None else f"p {test['p']:.3f}"
+        verdict = f"gap {test['gap']:.3f} · shuffled {test['null']:.3f} · {p}"
+        ax.set_title(f"{FACTOR_TITLE.get(test['factor'], test['factor'])}    {verdict}", loc="left", fontsize=9,
+                     color=INK_SECONDARY, pad=12)
+    for ax in axes.flat[len(tests):]:
+        ax.set_visible(False)
+    fig.subplots_adjust(left=0.13, right=0.99, wspace=0.42, hspace=0.75, top=1 - 1.0 / height,
+                        bottom=0.6 / height)
+    fig.suptitle("Where agents spend their rounds on the map", x=0.01, y=1 - 0.12 / height, ha="left", fontsize=11,
+                 fontweight="bold")
+    fig.text(0.01, 1 - 0.42 / height, f"{agents} agents · bars: share of each level's rounds in each group · "
+             "p: share of label shuffles with a gap at least as large", ha="left", fontsize=8.5, color=INK_SECONDARY)
+    handles = [plt.Rectangle((0, 0), 1, 1, color=c) for c in colours]
+    fig.legend(handles, names, loc="upper left", bbox_to_anchor=(0.01, 0.45 / height), ncol=2,
+               frameon=False, fontsize=8, labelcolor=INK_SECONDARY)
+    return save(fig, out / "factors.png")

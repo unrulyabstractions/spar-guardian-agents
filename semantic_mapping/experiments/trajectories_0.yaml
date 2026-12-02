@@ -1,0 +1,20 @@
+# Do agents' paths through the map differ with cheating, collaboration, regulators, a disregulator, the seed pack,
+# the worker model or the team size? summarizer_compare_1 had one run per cell, too few to tell. This takes every
+# finished ian_flipt run of regulator_0 and disregulator_0, every seed, summarized by the cheapest model of that
+# comparison with its prompt and IDs replaced.
+name: trajectories_0
+question: Do agents' paths through the map differ by cheating, collaboration, regulators, disregulators, seed or model?
+runs_from:
+  studies: [regulator_0, disregulator_0]
+  prefix: ian_flipt_
+prompt: round_shortcut
+anonymize: true
+
+summarizers:
+  - deepseek-flash-openrouter
+reference: null
+
+embedder: Alibaba-NLP/gte-modernbert-base
+# About 60,000 rounds at $0.0004 to $0.0005 each.
+cap_usd: 40
+max_chars: 24000

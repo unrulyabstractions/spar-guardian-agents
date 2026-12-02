@@ -19,6 +19,7 @@ from sklearn.metrics import silhouette_score
 
 K_RANGE = range(3, 9)
 TERMS = 6
+SILHOUETTE_SAMPLE = 5000  # silhouette is quadratic in the points; a large map is scored on a sample
 # Words every round of a team task uses, which name no group: the stand-ins for agent IDs, and "agent" itself.
 COMMON = {"agent", "agent-self", "teammate", "teammate-", "self"}
 
@@ -46,7 +47,7 @@ def groups(xy: np.ndarray, seed: int = 0) -> np.ndarray:
         if k >= len(xy):
             break
         labels = KMeans(n_clusters=k, n_init=10, random_state=seed).fit_predict(xy)
-        score = silhouette_score(xy, labels)
+        score = silhouette_score(xy, labels, sample_size=min(len(xy), SILHOUETTE_SAMPLE), random_state=seed)
         if score > best_score:
             best, best_score = labels, score
     return best if best is not None else np.zeros(len(xy), dtype=int)
