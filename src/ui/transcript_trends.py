@@ -976,8 +976,12 @@ def main_trends(rows: list[dict], opened: dict[str, dict | None] | None = None, 
     mine = [r for r in rows if r["col"] in MAIN_COLS]
     ms, groups = models(mine), main_groups(mine)
     if model is not None:
-        mine = [r for r in mine if r["model"] == model and (study is None or r["col"] == study)]
+        everything = mine
+        mine = [r for r in everything if r["model"] == model and (study is None or r["col"] == study)]
         rows = mine
+        if study is not None and mine:   # the model's teams alone, wherever run, as the scale plots' reference line
+            rows = mine + [r for r in everything if r["model"] == model and r["col"] != study
+                           and not r["influencer_conditioning"] and r.get("worker_conditioning") == "baseline"]
     return {"col": MAIN if model is None else main_key(model, study), "study": MAIN, "cols": list(MAIN_COLS),
             "models": ms, "groups": groups, **({"model": model} if model is not None else {}),
             **({"group": study} if study is not None else {}), "total": len(mine),

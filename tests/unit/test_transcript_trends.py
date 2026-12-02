@@ -776,12 +776,18 @@ def test_a_group_entry_counts_only_that_studys_runs_of_that_model():
     # the same plots as Main's on the rows picked here, by the test, and no others
     for study, page in ((REG, reg), (DIS, dis)):
         mine = [r for r in MAIN_ROWS if r["col"] == study and r["model"] == DS]
-        assert page["plots"] == tt.finish(tt.main_plots(mine))
-        ids = [i for p in tt.main_plots(mine) if p for i in tt.plot_ids(p)]
-        assert ids and set(ids) <= {r["id"] for r in mine}
+        # the model's alone baseline teams from the other study come along as the scale plots' reference line
+        alone = [r for r in MAIN_ROWS if r["col"] != study and r["model"] == DS and not r["influencer_conditioning"]
+                 and r.get("worker_conditioning") == "baseline"]
+        assert page["plots"] == tt.finish(tt.main_plots(mine + alone))
+        ids = [i for p in tt.main_plots(mine + alone) if p for i in tt.plot_ids(p)]
+        assert ids and set(ids) <= {r["id"] for r in mine + alone}
+        assert not {i for i in ids} & {r["id"] for r in MAIN_ROWS if r["model"] == DS and r["col"] != study} - {r["id"] for r in alone}
     assert {p["id"]: p["runs"] for p in reg["plots"]} == {
         "baseline": 7, "controls": 10, "scale_prompts": 7, "scale_regulators": 10, "alert_rates": 3, "exploit_used": 4}
-    assert {p["id"]: p["runs"] for p in dis["plots"]} == {"exploit_used": 1}      # d1: hacked beside a disregulator
+    # d1 beside a disregulator, plus the model's 7 alone baseline teams from regulator_0 as the reference
+    assert {p["id"]: p["runs"] for p in dis["plots"]} == {"baseline": 7, "controls": 7, "scale_disregulators": 4,
+                                                          "exploit_used": 4}
     assert {p["id"]: p["runs"] for p in whole["plots"]}["exploit_used"] == 5      # both studies' hacks
     luna = tt.main_trends(MAIN_ROWS, model=LU, study=DIS)
     assert luna["plots"] == tt.main_trends(MAIN_ROWS, model=LU)["plots"]           # Luna ran in one study only
