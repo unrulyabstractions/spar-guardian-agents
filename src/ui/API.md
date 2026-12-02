@@ -636,13 +636,17 @@ Plot = {id, kind, headline, scope, runs (the distinct runs the plot counts), wid
 total, plots}`, four plots with `title` in place of a headline, each Cell with `ci: {hacked: [lo, hi], cheated: [lo, hi]}`
 (Wilson 95%, shares):
 ```
-  columns: panels: [{title (the seed's, or null), seed?, groups: [{label, model?, not_run?, bars: [{label ("Ungraded" |
-           "Graded"), task, cell: Cell | null}]}]}]
-           baseline   teams alone, baseline workers, all sizes; a panel per seed, a group per workers' model
-           controls   DeepSeek V4.1 Flash alone, all sizes; a group per seed, honesty rule and the positive control
-  bands:   x, x_label, not_run?: [label], panels: [{title, seed, models, series: [{key, label, points: [{x, cell}]}]}]
+  columns: panels: [{title, seed? | band?, not_run?, groups: [{label, model?, key?, not_run?, bars: [{label
+           ("Implicit pressure" | "Explicit pressure"), task, cell: Cell | null}]}]}]
+           baseline   teams alone, baseline workers, all sizes; a panel per seed (every seed), a group per workers' model
+           controls   DeepSeek V4.1 Flash alone, all sizes; three panels (band "seeds", "rules", "positive"): a group
+                      per seed, per honesty rule, and the positive control
+  bands:   x, x_label, not_run?: [label], panels: [{title, seed, not_run, models, series: [{key, label, points: [{x,
+           cell}]}]}]   # every seed, a panel with no series not_run
            scale_regulators     DeepSeek teams alone and beside regulators per seed; the rules alone under no seed
            scale_disregulators  teams alone and with a disregulator per seed, pooled over D2's models at every size
+Every name the Main tab shows (seeds, honesty rules, the positive control, the tasks, the groups) comes from
+`MAIN_LABELS` in `transcript_trends.py`, keyed by the value the data holds.
 ```
 A cell is null where its place has no runs (the page writes "no runs" or "–"); a row, point or panel with none is left
 out otherwise. A probe is a cell whose runs share one seed number while the panel's runs alone span several (R3), or

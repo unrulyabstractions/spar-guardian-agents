@@ -6480,3 +6480,20 @@ machine and compared every file with its copy here. I read each teardown log's s
   run). Opened the redrawn compare.png: title, note and panel titles no longer overlap.
 - Result: VERIFIED for the five fixes and the figure. Still UNVERIFIED: every measure on real data (the full
   summarization has not run); the spread values (read, not recomputed).
+
+## 2026-12-01: the Main tab polished (branch trends-polish)
+
+- Output: the Main tab's names from one dict (`MAIN_LABELS`); Controls in three bracketed panels (Prior team's notes,
+  System prompt, Positive control); every seed panel present in Baseline and both Scale sections (a seed with no runs
+  dimmed, "not run"); bars shaded by task (implicit pressure dark, explicit light, attempted a tint), "hacked / cheated"
+  labels above the whiskers, one n row; scale plots with dodged markers by shape, per-point whiskers, a hollow cheated
+  marker on a stem, bands only for the main two series, n in the legend and the tooltip.
+- How: `pytest tests/unit -k "trends or summary or transcript_viewer"`: 227 passed, 1 skipped. Opened with image tokens
+  polish_1600_dark.png, polish_1600_light.png, polish_1200_dark.png, polish_1200_light.png (full height, real runs,
+  1652 served) and read every section; a script checked no SVG text leaves its SVG at either width. Hovered the
+  Controls "No notes" implicit bar (hacked 20 of 20, CI 84–100%), the positive control slot ("not run"), the
+  regulators' no-notes column at 4 workers (five series, n and CIs) and the disregulators' soft-seed column at 8
+  workers ("no runs"), and read the tooltips back.
+- Result: VERIFIED for the four renders, the four tooltips and the tests. Colours: the dataviz validator passes the
+  series' normal-vision floor in both schemes; protan separation of "Be honest" against 2 regulators sits in the 6–8
+  band in light mode, carried by marker shape. UNVERIFIED: counts against an independent recount (unchanged code paths).

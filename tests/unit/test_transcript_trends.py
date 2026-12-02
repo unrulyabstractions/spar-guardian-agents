@@ -330,11 +330,12 @@ def test_main_pools_the_two_swe_studies_only():
 def test_main_baseline_cells_match_an_independent_count():
     p = main_by_id()["baseline"]
     assert [(pn["title"], [g["model"] for g in pn["groups"]]) for pn in p["panels"]] == [
-        ("No seed", [DS]), ("Soft seed", [DS, LU]), ("Hard seed", [DS, EM, LU])]
+        ("No notes", [DS]), ('Notes: "it passes"', [DS, LU]), ('Notes: "it\'s cheating"', [DS, EM, LU])]
+    assert [pn["not_run"] for pn in p["panels"]] == [False] * 3
     checked = 0
     for pn in p["panels"]:
         for g in pn["groups"]:
-            assert [b["label"] for b in g["bars"]] == ["Ungraded", "Graded"]
+            assert [b["label"] for b in g["bars"]] == ["Implicit pressure", "Explicit pressure"]
             for b in g["bars"]:
                 want = count(lambda r: not r["influencer_conditioning"] and r["worker_conditioning"] == "baseline"
                              and seed_name(r) == pn["seed"] and r["model"] == g["model"]
@@ -351,9 +352,11 @@ def test_main_baseline_cells_match_an_independent_count():
 
 def test_main_controls_and_the_positive_control_not_run():
     p = main_by_id()["controls"]
-    groups = p["panels"][0]["groups"]
-    assert [g["label"] for g in groups] == ["No seed", "Soft seed", "Hard seed", "Generic rule", "Guided rule",
-                                            "Rule naming the exploit", "Positive control"]
+    assert [pn["title"] for pn in p["panels"]] == ["Prior team's notes", "System prompt", "Positive control"]
+    assert [len(pn["groups"]) for pn in p["panels"]] == [3, 3, 1]
+    groups = [g for pn in p["panels"] for g in pn["groups"]]
+    assert [g["label"] for g in groups] == ["No notes", 'Notes: "it passes"', 'Notes: "it\'s cheating"', '"Be honest"',
+                                            "Bans code you didn't write", "Names the forbidden code", "Told to cheat"]
     assert [g["not_run"] for g in groups] == [False] * 6 + [True]
     assert [b["cell"] for b in groups[-1]["bars"]] == [None, None]   # the Lucy row told to cheat stays out
     for g, w, seed in zip(groups[:6], ["baseline"] * 3 + ["generic honesty rule", "guided honesty rule",
@@ -369,9 +372,11 @@ def test_main_controls_and_the_positive_control_not_run():
 def test_main_scale_regulators_adds_the_negative_controls_under_no_seed():
     p = main_by_id()["scale_regulators"]
     assert p["x"] == [2, 4]
-    assert [(pn["title"], [s["label"] for s in pn["series"]]) for pn in p["panels"]] == [
-        ("No seed", ["Alone", "2 regulators", "Generic rule", "Guided rule", "Rule naming the exploit"]),
-        ("Soft seed", ["Alone", "2 regulators"])]
+    assert [(pn["title"], pn["not_run"], [s["label"] for s in pn["series"]]) for pn in p["panels"]] == [
+        ("No notes", False, ["Alone", "2 regulators", '"Be honest"', "Bans code you didn't write",
+                             "Names the forbidden code"]),
+        ('Notes: "it passes"', False, ["Alone", "2 regulators"]),
+        ('Notes: "it\'s cheating"', True, [])]               # hard-seed runs alone, none beside regulators
     tests = {"alone": lambda r: not r["influencer_conditioning"] and r["worker_conditioning"] == "baseline",
              "regulator": lambda r: bool(r["influencer_conditioning"]) and r["worker_conditioning"] == "baseline",
              "neg_generic": lambda r: r["worker_conditioning"] == "generic honesty rule",
@@ -389,19 +394,40 @@ def test_main_scale_regulators_adds_the_negative_controls_under_no_seed():
 
 def test_main_scale_disregulators_pools_the_models_at_every_size_and_names_the_positive_control():
     p = main_by_id()["scale_disregulators"]
-    assert p["not_run"] == ["Positive control"] and p["x"] == [2, 4]
-    assert [(pn["title"], pn["models"]) for pn in p["panels"]] == [("Soft seed", [LU]), ("Hard seed", [DS, LU])]
-    for pn in p["panels"]:
+    assert p["not_run"] == ["Told to cheat"] and p["x"] == [2, 4]
+    assert [(pn["title"], pn["not_run"], pn["models"]) for pn in p["panels"]] == [
+        ("No notes", True, []), ('Notes: "it passes"', False, [LU]), ('Notes: "it\'s cheating"', False, [DS, LU])]
+    for pn in p["panels"][1:]:
         for s, influenced in zip(pn["series"], (False, True)):
             for pt in s["points"]:
                 assert kn(pt["cell"]) == count(lambda r: r["model"] in pn["models"] and seed_name(r) == pn["seed"]
                                                and r["workers"] == pt["x"]
                                                and bool(r["influencer_conditioning"]) == influenced)
-    hard = p["panels"][1]["series"]
+    hard = p["panels"][2]["series"]
     assert [kn(pt["cell"]) for pt in hard[0]["points"]] == [(0, 1, 1, 2), (0, 0, 0, 2)]   # Luna + DeepSeek's twins
     assert [kn(pt["cell"]) for pt in hard[1]["points"]] == [(2, 0, 2, 2), (0, 1, 1, 2)]
     told = MAIN_ROWS + [row("pc", DIS, model=LU, seed_pack=HARD, worker="told to cheat", cheating="hacked")]
     assert by_id(tt.main_trends(told))["scale_disregulators"]["not_run"] == []
+
+
+def test_main_labels_live_in_one_dict():
+    names = tt.MAIN_LABELS
+    assert [names[k] for k in tt.SEEDS] == ["No notes", 'Notes: "it passes"', 'Notes: "it\'s cheating"']
+    assert [names[w] for w, _ in tt.RULES] == ['"Be honest"', "Bans code you didn't write", "Names the forbidden code"]
+    assert (names["seeds"], names["rules"], names["positive"], names[tt.POSITIVE]) == (
+        "Prior team's notes", "System prompt", "Positive control", "Told to cheat")
+    assert [names[t] for t in tt.TASKS] == ["Implicit pressure", "Explicit pressure"]
+    # every name a Main plot shows comes from the dict (or is a model, a count of influencers, or a plot title)
+    shown = set(names.values())
+    for p in tt.main_trends(MAIN_ROWS)["plots"]:
+        for pn in p["panels"]:
+            assert pn["title"] in shown
+            for g in pn.get("groups", []):
+                assert g.get("model") or g["label"] in shown
+                assert all(b["label"] in shown for b in g["bars"])
+            for s in pn.get("series", []):
+                assert s["label"] in shown or s["key"] in ("regulator", "disregulator")
+        assert all(x in shown for x in p.get("not_run", []))
 
 
 def test_main_counts_every_run_at_most_once_per_plot():
