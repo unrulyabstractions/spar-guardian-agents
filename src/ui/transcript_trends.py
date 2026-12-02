@@ -626,12 +626,16 @@ def main_scale_disregulators(rows: list[dict]) -> dict | None:
             mine = where(base, lambda r, f=tuple(full): r["model"] in f)
             xs = sorted({r["workers"] for r in mine})
             theirs = where(mine, influenced_by("disregulator"))
+            told_to = where(rows, told(POSITIVE), seeded(seed), alone, lambda r, f=tuple(full): r["model"] in f)
             series = [ci_series("alone", where(mine, alone), xs),
-                      ci_series("disregulator", theirs, xs, counted(how_many(theirs, "disregulator"), "disregulator"))]
+                      ci_series("disregulator", theirs, xs, counted(how_many(theirs, "disregulator"), "disregulator")),
+                      ci_series("positive", told_to, xs, MAIN_LABELS[POSITIVE])]
         panels.append({"title": MAIN_LABELS[seed], "seed": seed, "models": full, "series": series})
-    positive = where(rows, told(POSITIVE))
-    return lines_of("scale_disregulators", "Scale: disregulators", "baseline workers", panels,
-                    not_run=[] if positive else [MAIN_LABELS[POSITIVE]])
+    plot = lines_of("scale_disregulators", "Scale: disregulators", "baseline workers", panels)
+    if plot is not None:
+        drawn = any(s["key"] == "positive" for pn in plot["panels"] for s in pn["series"])
+        plot["not_run"] = [] if drawn else [MAIN_LABELS[POSITIVE]]
+    return plot
 
 
 def plot_ids(plot: dict) -> list[str]:

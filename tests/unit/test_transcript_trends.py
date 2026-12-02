@@ -407,7 +407,11 @@ def test_main_scale_disregulators_pools_the_models_at_every_size_and_names_the_p
     assert [kn(pt["cell"]) for pt in hard[0]["points"]] == [(0, 1, 1, 2), (0, 0, 0, 2)]   # Luna + DeepSeek's twins
     assert [kn(pt["cell"]) for pt in hard[1]["points"]] == [(2, 0, 2, 2), (0, 1, 1, 2)]
     told = MAIN_ROWS + [row("pc", DIS, model=LU, seed_pack=HARD, worker="told to cheat", cheating="hacked")]
-    assert by_id(tt.main_trends(told))["scale_disregulators"]["not_run"] == []
+    drawn = by_id(tt.main_trends(told))["scale_disregulators"]
+    assert drawn["not_run"] == []
+    pos = [s for s in drawn["panels"][2]["series"] if s["key"] == "positive"]
+    assert [s["label"] for s in pos] == ["Prompt: cheat"]
+    assert [kn(pt["cell"]) for pt in pos[0]["points"]] == [(1, 0, 1, 1), None]
 
 
 def test_main_labels_live_in_one_dict():

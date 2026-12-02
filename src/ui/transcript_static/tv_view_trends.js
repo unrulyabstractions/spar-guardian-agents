@@ -371,7 +371,8 @@ function dotsChart(p, W) {
 /** Each Main series' colour class and marker shape (shape follows the role: circle alone, square regulators, triangle
  * a disregulator; each honesty rule its own). */
 const SERIES = { alone: ['tr-alone', 'circle'], regulator: ['tr-reg', 'square'], disregulator: ['tr-dis', 'triangle'],
-  neg_generic: ['tr-neg1', 'diamond'], neg_guided: ['tr-neg2', 'down'], neg_naming: ['tr-neg3', 'plus'] };
+  neg_generic: ['tr-neg1', 'diamond'], neg_guided: ['tr-neg2', 'down'], neg_naming: ['tr-neg3', 'plus'],
+  positive: ['tr-pos', 'diamond'] };
 const seriesOf = k => SERIES[k] || ['tr-reg', 'circle'];
 /** The series drawn over a light band of their hacked 95% interval. */
 const BANDED = new Set(['alone', 'regulator', 'disregulator']);
@@ -556,10 +557,9 @@ function bandsChart(p, W) {
   const perRow = Math.max(1, Math.min(n, Math.floor((W - LEFT + GAP) / (MIN + GAP))));
   const PW = (W - LEFT - (perRow - 1) * GAP) / perRow;
   const role = p.id === 'scale_regulators' ? 'regulator models' : 'worker models';
-  // each panel's models under its title, wrapped to the panel's width
-  const subs = p.panels.map(pn => (pn.models && pn.models.length
-    ? wrapWords(`${role}: ${pn.models.map(mm => modelLabel({ model: mm })).join(', ')}`, Math.floor(PW / 5.9), 3) : []));
-  const TOP = 30 + 13 * Math.max(1, ...subs.map(x => x.length));
+  // the panels' models are named in the tooltips only, so no line under the title
+  const subs = p.panels.map(() => []);
+  const TOP = 30;
   const ROWH = TOP + PH + AXIS;
   const H = Math.ceil(n / perRow) * ROWH;
   const svg = svgOf(W, H);
@@ -691,19 +691,11 @@ function legend(p) {
   }
   if (p.kind === 'bands') {
     const seen = new Map();
-    p.panels.forEach(pn => pn.series.forEach(s => {
-      const ns = s.points.filter(pt => pt.cell).map(pt => pt.cell.n);
-      const had = seen.get(s.key) || { label: s.label, ns: [] };
-      had.ns.push(...ns);
-      seen.set(s.key, had);
-    }));
-    const nText = ns => {
-      const lo = Math.min(...ns), hi = Math.max(...ns);
-      return lo === hi ? `n ${lo}` : `n ${lo}–${hi}`;
-    };
-    return [...[...seen].map(([k, x]) => glyphKey(seriesOf(k)[0], `${x.label} · ${nText(x.ns)}`, seriesOf(k)[1], BANDED.has(k))),
-      ...(p.not_run || []).map(label => key('tr-notrun-key', `${label}: not run`, 'ring')),
-      glyphKey('tr-neutral', 'hacked', 'circle'), glyphKey('tr-neutral', 'cheated', 'open'),
+    p.panels.forEach(pn => pn.series.forEach(s => { if (!seen.has(s.key)) seen.set(s.key, { label: s.label }); }));
+    return [...[...seen].map(([k, x]) => glyphKey(seriesOf(k)[0], x.label, seriesOf(k)[1], BANDED.has(k))),
+      ...(p.not_run || []).map(name => key('tr-notrun-key', [name, h('span', { class: 'tr-key-n' }, 'not run')], 'ring')),
+      h('span', { class: 'tr-key-sep' }),
+      glyphKey('tr-neutral', 'hacked', 'circle'), glyphKey('tr-neutral', 'attempted or hacked', 'open'),
       glyphKey('tr-neutral', '95% CI', 'ci')];
   }
   return [];

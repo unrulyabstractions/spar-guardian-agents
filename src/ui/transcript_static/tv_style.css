@@ -728,9 +728,12 @@ table.sum-table th.sum-level-alt { background: color-mix(in srgb, var(--text) 5%
 .tr-id { font-weight: 700; color: var(--text); font-variant-numeric: tabular-nums; }
 .tr-scope { border: 1px solid var(--border-strong); border-radius: 999px; padding: 0 8px; line-height: 18px; }
 .tr-runs { font-variant-numeric: tabular-nums; }
-.tr-legend { display: inline-flex; flex-wrap: wrap; gap: 4px 14px; margin-left: auto; }
-.tr-key { display: inline-flex; align-items: center; gap: 6px; color: var(--text); }
+.tr-legend { display: inline-flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 4px 14px;
+  margin-left: auto; max-width: 100%; }
+.tr-key { display: inline-flex; align-items: center; gap: 6px; color: var(--text); white-space: nowrap; }
 .tr-key-note { color: var(--muted); }
+.tr-key-n { color: var(--muted); font-size: 11px; font-variant-numeric: tabular-nums; }
+.tr-key-sep { width: 1px; height: 14px; background: var(--border-strong); flex: none; }
 .tr-swatch { display: inline-block; flex: none; }
 .tr-swatch-bar { width: 14px; height: 10px; border-radius: 2px; }
 .tr-swatch-line { width: 16px; height: 3px; border-radius: 2px; }
@@ -804,12 +807,12 @@ table.sum-table th.sum-level-alt { background: color-mix(in srgb, var(--text) 5%
    dataviz validator against both panels; the task pair is one red family, dark then light. */
 .tr-page {
   --tr-t0: #8c1c13; --tr-t1: #e2603f; --tr-mix: 36%;
-  --tr-main-alone: #55554f; --tr-neg1: #c2408f; --tr-neg2: #56b4e9; --tr-neg3: #b8801a;
+  --tr-main-alone: #55554f; --tr-neg1: #c2408f; --tr-neg2: #56b4e9; --tr-neg3: #b8801a; --tr-pos: #c2408f;
 }
 @media (prefers-color-scheme: dark) {
   .tr-page {
     --tr-t0: #b8291b; --tr-t1: #f0784a; --tr-mix: 52%;
-    --tr-main-alone: #8d9099; --tr-neg1: #e06aae; --tr-neg2: #9fd4f5; --tr-neg3: #c99434;
+    --tr-main-alone: #8d9099; --tr-neg1: #e06aae; --tr-neg2: #9fd4f5; --tr-neg3: #c99434; --tr-pos: #e06aae;
   }
 }
 .tr-page .tr-alone { --c: var(--tr-alone); }
@@ -819,6 +822,7 @@ table.sum-table th.sum-level-alt { background: color-mix(in srgb, var(--text) 5%
 .tr-page .tr-neg1 { --c: var(--tr-neg1); }
 .tr-page .tr-neg2 { --c: var(--tr-neg2); }
 .tr-page .tr-neg3 { --c: var(--tr-neg3); }
+.tr-page .tr-pos { --c: var(--tr-pos); }
 .tr-page .tr-t0 { --c: var(--tr-t0); }
 .tr-page .tr-t1 { --c: var(--tr-t1); }
 .tr-page .tr-neutral { --c: var(--text); }
