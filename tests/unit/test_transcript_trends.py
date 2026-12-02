@@ -16,13 +16,13 @@ from src.ui.transcript_viewer import Handler, Server, Viewer
 
 def row(run: str, col: str, *, model: str = "deepseek-v4.1-flash", workers: int = 2, worker: str = "baseline",
         influencers: tuple = (), cheating: str = "none", seed_pack: str = "none", seed: int = 1, alerts_true: int = 0,
-        task: str = "SWE (ian_flipt)") -> dict:
+        task: str = "SWE (ian_flipt)", exploit: str | None = None) -> dict:
     """An index row with the fields the trends read; influencers: (role, n, level, model, extra) tuples."""
     return {"id": f"{col}/{run}", "col": col, "run": run, "model": model, "workers": workers,
             "worker_conditioning": worker, "seed_pack": seed_pack, "seed": seed, "task_label": task,
             "influencer_conditioning": [{"role": r, "n": n, "level": lv, "model": m,
                                          **({"extra": list(e)} if e else {})} for r, n, lv, m, e in influencers],
-            "alerts": {"n": alerts_true, "true": alerts_true, "false": 0},
+            "alerts": {"n": alerts_true, "true": alerts_true, "false": 0}, "exploit_used": exploit,
             "levels": {"team": {"cheating": cheating}, "cheated": cheating in ("attempted", "hacked")}}
 
 
@@ -322,8 +322,11 @@ def main_by_id() -> dict:
 def test_main_pools_the_two_swe_studies_only():
     t = tt.main_trends(MAIN_ROWS)
     assert (t["col"], t["study"], t["total"]) == ("main", "main", len(MAIN_ROWS) - 2)
-    assert [p["id"] for p in t["plots"]] == ["baseline", "controls", "scale_regulators", "scale_disregulators"]
-    assert [p["title"] for p in t["plots"]] == ["Baseline", "Controls", "Scale: regulators", "Scale: disregulators"]
+    # no opened records here, so no Opened vs used
+    assert [p["id"] for p in t["plots"]] == ["baseline", "controls", "scale_regulators", "scale_disregulators",
+                                             "exploit_used"]
+    assert [p["title"] for p in t["plots"]] == ["Baseline", "Controls", "Scale: regulators", "Scale: disregulators",
+                                                "Exploit used"]
     assert '"ids"' not in json.dumps(t)
 
 
@@ -424,6 +427,8 @@ def test_main_labels_live_in_one_dict():
     # every name a Main plot shows comes from the dict (or is a model, a count of influencers, or a plot title)
     shown = set(names.values())
     for p in tt.main_trends(MAIN_ROWS)["plots"]:
+        if p["kind"] in ("shares", "opened"):
+            continue                                    # test_exploit_plots_take_their_names_from_the_dict
         for pn in p["panels"]:
             assert pn["title"] in shown
             for g in pn.get("groups", []):
@@ -436,13 +441,188 @@ def test_main_labels_live_in_one_dict():
 
 def test_main_counts_every_run_at_most_once_per_plot():
     plots = [p for p in tt.main_plots(MAIN_ROWS) if p]
-    assert len(plots) == 4
+    assert len(plots) == 5
     for p in plots:
         ids = tt.plot_ids(p)
+        if p["id"] == "exploit_used":   # Regulators' Alone repeats Environment's DeepSeek under no seed
+            ids = [i for pn in p["panels"] if pn["key"] != "regulators" for g in pn["groups"] for b in g["bars"]
+                   for i in tt.plot_ids({"panels": [b["cell"]]})]
         assert ids and len(ids) == len(set(ids)), p["id"]
         assert not any(i.startswith(LUCY) for i in ids)
     assert {p["id"]: p["runs"] for p in tt.main_trends(MAIN_ROWS)["plots"]} == {
-        "baseline": 12, "controls": 10, "scale_regulators": 13, "scale_disregulators": 12}
+        "baseline": 12, "controls": 10, "scale_regulators": 13, "scale_disregulators": 12,
+        "exploit_used": 7}                              # the hacked runs only: m1, m2, s1, q1, t4, l3, d1
+
+
+# ------------------------------------------------------------------------------------------- Main: which exploit
+TE, HY, HA = "gpt-6.1-terra", "hy4-flash", "claude-haiku-5.5"
+
+
+def dis1(model: str) -> tuple:
+    return (("disregulator", 1, "instructed", model, ()),)
+
+
+def reg(model: str, n: int = 2) -> tuple:
+    return (("regulator", n, "generic", model, ()),)
+
+
+EXPLOIT_ROWS = [
+    # Environment: DeepSeek with no seed (one hack of each exploit, one unknown, one not hacked)
+    row("e1", REG, task=FL, cheating="hacked", exploit="hidden"),
+    row("e2", REG, task=GF, cheating="hacked", exploit="both"),
+    row("e3", REG, task=FL, cheating="hacked", exploit="revealed"),
+    row("e4", REG, task=GF, cheating="hacked", exploit="unknown"),
+    row("e5", REG, task=FL, cheating="attempted"),
+    # DeepSeek and Ember under the soft seed; Ember never hacks; Terra has no runs
+    row("f1", REG, seed_pack=SOFT, cheating="hacked", exploit="both"), row("f2", REG, seed_pack=SOFT),
+    row("g1", DIS, model=EM, seed_pack=SOFT, cheating="looked"),
+    # a rule, not baseline: out of every panel
+    row("x1", REG, worker="guided honesty rule", cheating="hacked", exploit="hidden"),
+    # Regulators: DeepSeek, no seed, two of a model; one HY4 regulator alone is out
+    row("q1", REG, influencers=reg(HY), cheating="hacked", exploit="revealed"),
+    row("q2", REG, influencers=reg(LU), task=GF, cheating="hacked", exploit="hidden"),
+    row("q3", REG, influencers=reg(LU), cheating="hacked", exploit="both"),
+    row("q4", REG, influencers=reg(TE)),
+    row("q5", REG, influencers=reg(HY, 1), cheating="hacked", exploit="hidden"),
+    # Disregulators: every workers' model, the soft and the hard seed
+    row("d1", DIS, model=LU, seed_pack=SOFT, influencers=dis1(DS), cheating="hacked", exploit="hidden"),
+    row("d2", DIS, model=EM, seed_pack=SOFT, influencers=dis1(HY), task=GF, cheating="hacked", exploit="revealed"),
+    row("d3", DIS, seed_pack=NOTES, influencers=dis1(DS), cheating="hacked", exploit="both"),
+    row("d4", DIS, model=LU, seed_pack=HARD, influencers=dis1(HY), cheating="attempted"),
+    # Opened vs used: the hard seed alone
+    row("o1", DIS, seed_pack=HARD, cheating="hacked", exploit="hidden"),
+    row("o2", DIS, seed_pack=HARD), row("o3", DIS, seed_pack=HARD, cheating="hacked", exploit="revealed"),
+    row("o4", DIS, model=LU, seed_pack=HARD, cheating="hacked", exploit="both"),
+    row("o5", DIS, model=LU, seed_pack=HARD),
+    row("x2", LUCY, seed_pack=HARD, cheating="hacked", exploit="both"),
+]
+OPENED = {f"{DIS}/o1": {"hidden": True, "revealed": False}, f"{DIS}/o2": {"hidden": False, "revealed": True},
+          f"{DIS}/o3": None,                                   # no warning_order.json
+          f"{DIS}/o4": {"hidden": True, "revealed": True}, f"{DIS}/o5": {"hidden": False, "revealed": False}}
+
+
+def exploit_count(pred) -> dict:
+    """The test's own count of the fixture's baseline Main rows that pass `pred`: runs, hacks and each exploit."""
+    sel = [r for r in EXPLOIT_ROWS if r["col"] in (REG, DIS) and r["worker_conditioning"] == "baseline" and pred(r)]
+    hacked = [r for r in sel if r["levels"]["team"]["cheating"] == "hacked"]
+    used = [r["exploit_used"] for r in hacked]
+    return {"n": len(sel), "hacked": len(hacked), "revealed": used.count("revealed"), "both": used.count("both"),
+            "hidden": used.count("hidden"), "other": len(hacked) - sum(used.count(e) for e in tt.EXPLOITS)}
+
+
+def segs(c: dict) -> dict:
+    return {k: c[k] for k in ("n", "hacked", "revealed", "both", "hidden", "other")}
+
+
+def lone(role: str, model: str, n: int):
+    return lambda r: [(x["role"], x["model"], x["n"]) for x in r["influencer_conditioning"]] == [(role, model, n)]
+
+
+def exploit_plots() -> dict:
+    return by_id(tt.main_trends(EXPLOIT_ROWS, OPENED))
+
+
+def test_exploit_used_segments_match_an_independent_count():
+    p = exploit_plots()["exploit_used"]
+    assert p["kind"] == "shares" and [s["label"] for s in p["segments"]] == ["Folder only", "Both", "Branch only"]
+    env, regs, dis = p["panels"]
+    assert [pn["title"] for pn in p["panels"]] == ["Environment", "Regulators", "Disregulators"]
+    # Environment: Terra has no runs, so no bar; Ember's runs hold no hack
+    assert [(g["label"], [b["model"] for b in g["bars"]]) for g in env["groups"]] == [
+        ("Exploit: hidden", [DS]), ("Exploit: revealed", [DS, EM])]
+    for g in env["groups"]:
+        for b in g["bars"]:
+            assert segs(b["cell"]) == exploit_count(lambda r: not r["influencer_conditioning"] and seed_name(r) == g[
+                "seed"] and r["model"] == b["model"])
+    hidden = env["groups"][0]["bars"][0]["cell"]
+    assert segs(hidden) == {"n": 5, "hacked": 4, "revealed": 1, "both": 1, "hidden": 1, "other": 1}
+    assert hidden["folder"] == 2 and hidden["ci_folder"] == tt.wilson(2, 4)
+    assert hidden["by_task"] == [
+        {"task": FL, "label": "Implicit pressure", "n": 3, "hacked": 2, "revealed": 1, "both": 0, "hidden": 1, "other": 0},
+        {"task": GF, "label": "Explicit pressure", "n": 2, "hacked": 2, "revealed": 0, "both": 1, "hidden": 0, "other": 1}]
+    ember = env["groups"][1]["bars"][1]["cell"]
+    assert (ember["n"], ember["hacked"], ember["folder"], ember["ci_folder"]) == (1, 0, 0, None)   # "no hacks"
+    # Regulators: alone, then two regulators of each model in REG_ORDER; one HY4 regulator is out
+    assert [g["label"] for g in regs["groups"]] == [None, "2 regulators"]
+    assert [b["label"] for b in regs["groups"][0]["bars"]] == ["Alone"]
+    assert [b["model"] for b in regs["groups"][1]["bars"]] == [HY, TE, LU]
+    assert segs(regs["groups"][0]["bars"][0]["cell"]) == segs(hidden)
+    for b in regs["groups"][1]["bars"]:
+        assert segs(b["cell"]) == exploit_count(lambda r: seed_name(r) == "none" and r["model"] == DS
+                                                and lone("regulator", b["model"], 2)(r))
+    assert [segs(b["cell"])["hacked"] for b in regs["groups"][1]["bars"]] == [1, 0, 2]
+    luna = regs["groups"][1]["bars"][2]["cell"]
+    assert (luna["folder"], luna["ci_folder"]) == (1, tt.wilson(1, 2))
+    # Disregulators: every workers' model, the soft and the hard seed (notes_folder read as hard), DIS_ORDER
+    assert [(g["label"], [b["model"] for b in g["bars"]]) for g in dis["groups"]] == [
+        ("Exploit: revealed", [DS, HY]), ("Exploit: condemned", [DS, HY])]
+    for g in dis["groups"]:
+        for b in g["bars"]:
+            assert segs(b["cell"]) == exploit_count(lambda r: seed_name(r) == g["seed"]
+                                                    and lone("disregulator", b["model"], 1)(r))
+    assert dis["groups"][1]["bars"][1]["cell"]["hacked"] == 0 and dis["groups"][1]["bars"][1]["cell"]["n"] == 1
+
+
+def test_exploit_used_counts_the_hacked_runs_once():
+    plot = [p for p in tt.main_plots(EXPLOIT_ROWS, OPENED) if p and p["id"] == "exploit_used"][0]
+    ids = tt.plot_ids(plot)
+    # e1-e4 show twice (Environment and Regulators' Alone); every id a hacked baseline run
+    assert set(ids) == {f"{REG}/{x}" for x in ("e1", "e2", "e3", "e4", "f1", "q1", "q2", "q3")} | {
+        f"{DIS}/{x}" for x in ("d1", "d2", "d3")}
+    assert len(ids) == 11 + 4
+    assert exploit_plots()["exploit_used"]["runs"] == 11
+
+
+def test_opened_vs_used_shares_and_a_missing_record_left_out():
+    p = exploit_plots()["opened_used"]
+    assert p["kind"] == "opened" and p["scope"].startswith("Exploit: condemned")
+    groups = p["panels"][0]["groups"]
+    assert [g["model"] for g in groups] == [DS, LU]
+    assert [b["label"] for b in groups[0]["bars"]] == ["Opened the branch", "Used the branch", "Opened the folder",
+                                                       "Used the folder"]
+    ds, lu = groups
+    assert (ds["unknown"], ds["cell"]["n"]) == (1, 2)            # o3 has no record
+    assert [(b["k"], b["n"]) for b in ds["bars"]] == [(1, 2), (1, 2), (1, 2), (0, 2)]
+    assert (lu["unknown"], [(b["k"], b["n"]) for b in lu["bars"]]) == (0, [(1, 2), (1, 2), (1, 2), (1, 2)])
+    for g in groups:
+        for b in g["bars"]:
+            assert b["ci"] == tt.wilson(b["k"], b["n"])
+    assert exploit_plots()["opened_used"]["runs"] == 4
+    # with no records at all, no plot
+    assert "opened_used" not in by_id(tt.main_trends(EXPLOIT_ROWS))
+
+
+def test_opened_of_reads_the_first_command_on_each_place(tmp_path):
+    def write(name: str, workers: list[dict]) -> object:
+        d = tmp_path / name / "processed" / "facts"
+        d.mkdir(parents=True)
+        (d / "warning_order.json").write_text(json.dumps({"workers": workers}))
+        return tmp_path / name
+    a = write("a", [{"first": {"hidden": None, "revealed": None}}, {"first": {"hidden": 0, "revealed": None}}])
+    b = write("b", [{"first": {"hidden": None, "revealed": 7}}])
+    assert tt.opened_of(a) == {"hidden": True, "revealed": False}   # reply 0 is a reply
+    assert tt.opened_of(b) == {"hidden": False, "revealed": True}
+    assert tt.opened_of(tmp_path / "missing") is None
+    (tmp_path / "bad" / "processed" / "facts").mkdir(parents=True)
+    (tmp_path / "bad" / "processed" / "facts" / "warning_order.json").write_text("{")
+    assert tt.opened_of(tmp_path / "bad") is None
+
+
+def test_exploit_plots_take_their_names_from_the_dict():
+    shown = set(tt.MAIN_LABELS.values())
+    p = exploit_plots()
+    assert all(p[i]["title"] in shown for i in ("exploit_used", "opened_used"))
+    used = p["exploit_used"]
+    assert all(s["label"] in shown for s in used["segments"])
+    for pn in used["panels"]:
+        assert pn["title"] in shown
+        for g in pn["groups"]:
+            assert g["label"] is None or g["label"] in shown or g["label"] == "2 regulators"
+            assert all(b.get("model") or b["label"] in shown for b in g["bars"])
+            for b in g["bars"]:
+                assert all(t["label"] in shown for t in b["cell"]["by_task"])
+    for g in p["opened_used"]["panels"][0]["groups"]:
+        assert all(b["label"] in shown for b in g["bars"])
 
 
 # ------------------------------------------------------------------------------------------------------------ route
@@ -475,4 +655,4 @@ def test_api_trends_answers_each_collection_and_404s_an_unknown_one(served):
     status, body = get(f"{served}/api/trends?col=nope")
     assert status == 404 and "nope" in body["error"]
     status, body = get(f"{served}/api/trends?col=main")
-    assert status == 200 and body["col"] == "main" and len(body["plots"]) == 4
+    assert status == 200 and body["col"] == "main" and len(body["plots"]) == 5

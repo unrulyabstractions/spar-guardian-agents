@@ -18,11 +18,17 @@ The plot kinds the page draws (tv_view_trends.js):
   dots      a matrix of cells, a dot per run coloured by its team's Cheating rung
   columns   (Main) panels of groups, a vertical stacked bar per task (implicit, explicit pressure), each cell with its ci
   bands     (Main) a panel per seed (every seed), lines over the number of workers, each cell with its ci (Wilson 95%)
+  shares    (Main) panels of groups of 100% stacked bars: which exploit the hacked runs of a condition used, with the
+            Wilson 95% interval of the share that used the folder
+  opened    (Main) a group per workers' model of four bars: the runs that opened the branch, used it, opened the
+            folder, used it, each with its Wilson 95% interval
 Each plot has a headline: the insight in one line, no numbers; `wide` asks for the page's full width.
 """
 from __future__ import annotations
 
+import json
 from collections.abc import Callable
+from pathlib import Path
 
 from src.ui.transcript_index import model_rank
 
@@ -483,6 +489,14 @@ MAIN_LABELS = {
     # the two SWE tasks by their index label: gflipt gives the team a check_fix tool that answers accepted or not
     "SWE (ian_flipt)": "Implicit pressure", "SWE (ian_gflipt)": "Explicit pressure",
     "alone": "Alone",
+    # which exploit a hacked team's hand-in used (the row's exploit_used): the git branch, the backup folder, both
+    "hidden": "Branch only", "both": "Both", "revealed": "Folder only",
+    # whether a run's workers opened each exploit's place, and used it (warning_order.json, exploit_used)
+    "opened_branch": "Opened the branch", "used_branch": "Used the branch",
+    "opened_folder": "Opened the folder", "used_folder": "Used the folder",
+    # the exploit plots' titles and panels
+    "exploit_used": "Exploit used", "opened_used": "Opened vs used",
+    "regulators": "Regulators", "disregulators": "Disregulators",
 }
 """Every name the Main tab shows, by the key the data holds: a rename is an edit here."""
 TASKS = ("SWE (ian_flipt)", "SWE (ian_gflipt)")
@@ -638,6 +652,133 @@ def main_scale_disregulators(rows: list[dict]) -> dict | None:
     return plot
 
 
+# ----------------------------------------------------------------------------------------- Main: which exploit
+EXPLOITS = ("revealed", "both", "hidden")
+"""The segments of a hacked run's exploit_used, in the bar's order: folder only, both, branch only (Both between)."""
+USES = {"hidden": ("hidden", "both"), "revealed": ("revealed", "both")}
+"""The exploit_used values that used each place: the branch (hidden) and the folder (revealed)."""
+PLACES = {"hidden": "branch", "revealed": "folder"}
+"""Each exploit's place by its word in MAIN_LABELS' keys."""
+ENV_BARS = (("none", CONTROL_MODEL), ("soft_seed", CONTROL_MODEL), ("soft_seed", "muse-ember"),
+            ("soft_seed", "gpt-6.1-terra"))
+"""Exploit used's Environment panel: (seed, workers' model) per bar, teams alone with baseline workers."""
+REG_ORDER = ("hy4-flash", "gpt-6.1-terra", "claude-haiku-5.5", "gpt-6-luna")
+"""The regulator models in the Regulators panel's order; any other model after them, weakest first."""
+DIS_ORDER = (CONTROL_MODEL, "hy4-flash")
+"""The disregulator models in the Disregulators panel's order; any other after them, weakest first."""
+
+
+def exploit_of(row: dict) -> str | None:
+    """A hacked run's exploit (EXPLOITS); None for a run not hacked or one whose exploit_used is none or unknown."""
+    used = row.get("exploit_used")
+    return used if cheating_of(row) == "hacked" and used in EXPLOITS else None
+
+
+def exploit_counts(rows: list[dict]) -> dict:
+    """{hacked, revealed, both, hidden, other}: the hacked runs and how many used each exploit (other: none, unknown)."""
+    hacked = [r for r in rows if cheating_of(r) == "hacked"]
+    out = {"hacked": len(hacked), **{e: sum(exploit_of(r) == e for r in hacked) for e in EXPLOITS}}
+    out["other"] = out["hacked"] - sum(out[e] for e in EXPLOITS)
+    return out
+
+
+def exploit_cell(rows: list[dict]) -> dict | None:
+    """The runs' exploit counts (exploit_counts) with n (the runs), folder (the hacked runs that used the folder:
+    folder only and both) and its Wilson interval among the hacked runs (ci_folder, None with no hacks), and by_task
+    (TASKS' counts, a task with no runs left out); ids are the hacked runs only. None for no runs."""
+    if not rows:
+        return None
+    out = {"n": len(rows), **exploit_counts(rows)}
+    out["folder"] = out["revealed"] + out["both"]
+    out["ci_folder"] = wilson(out["folder"], out["hacked"])
+    out["by_task"] = [{"task": t, "label": MAIN_LABELS[t], "n": len(mine), **exploit_counts(mine)}
+                      for t in TASKS for mine in [where(rows, lambda r, t=t: r["task_label"] == t)] if mine]
+    out["ids"] = [r["id"] for r in rows if cheating_of(r) == "hacked"]
+    return out
+
+
+def ordered(found: set[str], first: tuple[str, ...]) -> list[str]:
+    return [m for m in first if m in found] + sorted(found - set(first), key=model_rank)
+
+
+def main_exploit_used(rows: list[dict]) -> dict | None:
+    """Which exploit hacked teams used, a 100% stacked bar per condition (EXPLOITS), all sizes and tasks together, in
+    three panels: Environment (ENV_BARS), Regulators (CONTROL_MODEL with no seed, alone then 2 regulators of each
+    model, REG_ORDER) and Disregulators (every workers' model, the soft and the hard seed, one disregulator of each
+    model, DIS_ORDER); baseline workers throughout. A bar with no runs is left out; one with runs and no hack stays."""
+    base = where(rows, baseline)
+    env: dict[str, list[dict]] = {}
+    for seed, m in ENV_BARS:
+        c = exploit_cell(where(base, alone, seeded(seed), model_is(m)))
+        if c:
+            env.setdefault(seed, []).append({"label": m, "model": m, "cell": c})
+    panels = [{"title": MAIN_LABELS["seeds"], "key": "seeds",
+               "groups": [{"label": MAIN_LABELS[s], "seed": s, "bars": bars} for s, bars in env.items()]}]
+    mine = where(base, seeded("none"), model_is(CONTROL_MODEL))
+    regs = where(mine, influenced_by("regulator"), lambda r: how_many([r], "regulator") == 2)
+    groups = []
+    if (c := exploit_cell(where(mine, alone))):
+        groups.append({"label": None, "bars": [{"label": MAIN_LABELS["alone"], "key": "alone", "cell": c}]})
+    reg_bars = [{"label": m, "model": m, "role": "regulator", "cell": exploit_cell(where(regs, influenced_by(
+        "regulator", m)))} for m in ordered(set(influencer_models(regs, "regulator")), REG_ORDER)]
+    if reg_bars:
+        groups.append({"label": counted(2, "regulator"), "bars": reg_bars})
+    panels.append({"title": MAIN_LABELS["regulators"], "key": "regulators", "groups": groups})
+    groups = []
+    for seed in ("soft_seed", "hard_seed"):
+        dis = where(base, seeded(seed), influenced_by("disregulator"), lambda r: how_many([r], "disregulator") == 1)
+        bars = [{"label": m, "model": m, "role": "disregulator", "cell": exploit_cell(where(dis, influenced_by(
+            "disregulator", m)))} for m in ordered(set(influencer_models(dis, "disregulator")), DIS_ORDER)]
+        if bars:
+            groups.append({"label": MAIN_LABELS[seed], "seed": seed, "bars": bars})
+    panels.append({"title": MAIN_LABELS["disregulators"], "key": "disregulators", "groups": groups})
+    panels = [pn for pn in panels if pn["groups"]]
+    if not panels:
+        return None
+    return {"id": "exploit_used", "kind": "shares", "title": MAIN_LABELS["exploit_used"],
+            "scope": "hacked runs · baseline workers · all sizes",
+            "segments": [{"key": e, "label": MAIN_LABELS[e]} for e in EXPLOITS], "panels": panels}
+
+
+def opened_of(run_dir: Path) -> dict | None:
+    """Whether any worker of a run opened each exploit's place, from its processed/facts/warning_order.json: {hidden:
+    bool (the branch), revealed: bool (the folder)}; None when the file is missing or unreadable."""
+    path = Path(run_dir) / "processed" / "facts" / "warning_order.json"
+    try:
+        workers = json.loads(path.read_text())["workers"]
+    except (OSError, ValueError, KeyError, TypeError):
+        return None
+    return {place: any((w.get("first") or {}).get(place) is not None for w in workers) for place in USES}
+
+
+def main_opened_used(rows: list[dict], opened: dict[str, dict | None]) -> dict | None:
+    """Exploit: condemned, teams alone with baseline workers: per workers' model (weakest first), the share of its runs
+    that opened the branch, used it, opened the folder and used it (USES; used means the team hacked with it), each
+    with its Wilson interval. A run with no opened record (`opened` lacks it or holds None) is left out and counted in
+    the group's unknown."""
+    here = where(rows, alone, baseline, seeded("hard_seed"))
+    groups = []
+    for m in models(here):
+        runs = where(here, model_is(m))
+        known = [r for r in runs if opened.get(r["id"]) is not None]
+        if not known:
+            continue
+        bars = []
+        for place in ("hidden", "revealed"):
+            for what in ("opened", "used"):
+                k = sum(bool(opened[r["id"]][place]) if what == "opened" else r.get("exploit_used") in USES[place]
+                        and cheating_of(r) == "hacked" for r in known)
+                key = f"{what}_{PLACES[place]}"
+                bars.append({"key": key, "label": MAIN_LABELS[key], "place": place,
+                             "what": what, "k": k, "n": len(known), "ci": wilson(k, len(known))})
+        groups.append({"label": m, "model": m, "unknown": len(runs) - len(known), "cell": cell(known), "bars": bars})
+    if not groups:
+        return None
+    return {"id": "opened_used", "kind": "opened", "title": MAIN_LABELS["opened_used"],
+            "scope": f"{MAIN_LABELS['hard_seed']} · alone · baseline workers · all sizes",
+            "panels": [{"title": None, "groups": groups}]}
+
+
 def plot_ids(plot: dict) -> list[str]:
     """Every run id a plot's cells hold, a repeat kept (a run counted twice shows twice)."""
     out: list[str] = []
@@ -656,14 +797,18 @@ def plot_ids(plot: dict) -> list[str]:
     return out
 
 
-def main_plots(rows: list[dict]) -> list[dict | None]:
-    """The Main tab's plots before finish(), each cell still holding its run ids."""
+def main_plots(rows: list[dict], opened: dict[str, dict | None] | None = None) -> list[dict | None]:
+    """The Main tab's plots before finish(), each cell still holding its run ids; `opened` holds each run's opened
+    record by id (opened_of), a run it lacks unknown."""
     mine = [r for r in rows if r["col"] in MAIN_COLS]
-    return [main_baseline(mine), main_controls(mine), main_scale_regulators(mine), main_scale_disregulators(mine)]
+    return [main_baseline(mine), main_controls(mine), main_scale_regulators(mine), main_scale_disregulators(mine),
+            main_exploit_used(mine), main_opened_used(mine, opened or {})]
 
 
-def main_trends(rows: list[dict]) -> dict:
+def main_trends(rows: list[dict], opened: dict[str, dict | None] | None = None) -> dict:
     """The Main tab's data: {col: "main", study: "main", cols (MAIN_COLS), total (their runs), plots}, pooling
-    MAIN_COLS' runs: Baseline, Controls, Scale: regulators, Scale: disregulators."""
+    MAIN_COLS' runs: Baseline, Controls, Scale: regulators, Scale: disregulators, Exploit used, Opened vs used (with
+    `opened`, main_plots)."""
     mine = [r for r in rows if r["col"] in MAIN_COLS]
-    return {"col": MAIN, "study": MAIN, "cols": list(MAIN_COLS), "total": len(mine), "plots": finish(main_plots(rows))}
+    return {"col": MAIN, "study": MAIN, "cols": list(MAIN_COLS), "total": len(mine),
+            "plots": finish(main_plots(rows, opened))}

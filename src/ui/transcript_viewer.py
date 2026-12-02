@@ -258,7 +258,9 @@ class Viewer:
                                           transcript_trends.study_of(c["key"])))
                           for c in served["collections"]}
         self.trends = {c["key"]: transcript_trends.trends(served["rows"], c["key"]) for c in served["collections"]}
-        self.trends.setdefault(transcript_trends.MAIN, transcript_trends.main_trends(served["rows"]))
+        opened = {run_id: transcript_trends.opened_of(self.dirs[run_id]) for run_id, r in self.rows.items()
+                  if r["col"] in transcript_trends.MAIN_COLS}
+        self.trends.setdefault(transcript_trends.MAIN, transcript_trends.main_trends(served["rows"], opened))
         self._tools: dict[str, dict] = {}
         self._tools_lock = threading.Lock()
         self._network: dict[str, dict | None] = {}

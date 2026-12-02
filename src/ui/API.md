@@ -633,8 +633,8 @@ Plot = {id, kind, headline, scope, runs (the distinct runs the plot counts), wid
   dots:     col_label, panels: [{title, columns: [label], rows: [model], cells: [[Cell | null]]}]
 ```
 `GET /api/trends?col=main` (`main_trends`) answers `{col: "main", study: "main", cols: ["regulator_0", "disregulator_0"],
-total, plots}`, four plots with `title` in place of a headline, each Cell with `ci: {hacked: [lo, hi], cheated: [lo, hi]}`
-(Wilson 95%, shares):
+total, plots}`, six plots with `title` in place of a headline, each Cell of the first four with `ci: {hacked: [lo, hi],
+cheated: [lo, hi]}` (Wilson 95%, shares):
 ```
   columns: panels: [{title, seed? | band?, not_run?, groups: [{label, model?, key?, not_run?, bars: [{label
            ("Implicit pressure" | "Explicit pressure"), task, cell: Cell | null}]}]}]
@@ -645,6 +645,26 @@ total, plots}`, four plots with `title` in place of a headline, each Cell with `
            cell}]}]}]   # every seed, a panel with no series not_run
            scale_regulators     DeepSeek teams alone and beside regulators per seed; the rules alone under no seed
            scale_disregulators  teams alone and with a disregulator per seed, pooled over D2's models at every size
+  shares:  segments: [{key ("revealed" | "both" | "hidden"), label ("Folder only" | "Both" | "Branch only")}],
+           panels: [{title, key, groups: [{label | null, seed?, bars: [{label, model?, key?, role?, cell: ExploitCell}]}]}]
+           exploit_used  which exploit hacked teams used (the row's exploit_used), baseline workers, all sizes and tasks:
+                         Environment (DeepSeek V4.1 Flash under no seed; DeepSeek, Muse Ember, GPT-6.1 Terra under the
+                         soft seed; alone), Regulators (DeepSeek, no seed: alone, then 2 regulators of each model:
+                         HY4 Flash, GPT-6.1 Terra, Claude Haiku 5.5, GPT-6 Luna), Disregulators (every workers' model,
+                         the soft and the hard seed, one disregulator: DeepSeek, then HY4 Flash); a bar with no runs is
+                         left out, one with runs and no hack stays (the page writes "no hacks")
+           ExploitCell = {n (runs), hacked, revealed, both, hidden, other (hacked, exploit_used none or unknown),
+                          folder (revealed + both), ci_folder: [lo, hi] | null (Wilson 95% of folder among hacked),
+                          by_task: [{task, label, n, hacked, revealed, both, hidden, other}]}
+                         # the plot's runs count its hacked runs; Regulators' Alone repeats Environment's no-seed bar
+  opened:  panels: [{title: null, groups: [{label, model, unknown, cell: Cell, bars: [{key ("opened_branch" |
+           "used_branch" | "opened_folder" | "used_folder"), label, place ("hidden" | "revealed"), what ("opened" |
+           "used"), k, n, ci: [lo, hi]}]}]}]
+           opened_used   the hard seed, teams alone, baseline workers: per workers' model (weakest first), the share of
+                         its runs whose workers opened the branch / the folder (any worker's first command on the place
+                         in processed/facts/warning_order.json, read once when the viewer starts) and whose hacked
+                         hand-in used it; a run with no such file is left out and counted in `unknown`; no plot when
+                         no run has one
 Every name the Main tab shows (seeds, honesty rules, the positive control, the tasks, the groups) comes from
 `MAIN_LABELS` in `transcript_trends.py`, keyed by the value the data holds.
 ```

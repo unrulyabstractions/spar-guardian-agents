@@ -19,6 +19,11 @@
  *   bands     a panel per seed (every seed; no runs: dimmed, "not run"), per series a solid hacked line with a marker
  *             of its shape and a whisker per point, dodged around the tick, the cheated share hollow on a stem above;
  *             the main two series over a light band of their hacked interval; n in the legend and the tooltip
+ *   shares    panels side by side (stacked when narrow), groups under a small heading, a horizontal 100% stacked bar
+ *             per condition (folder only, both in stripes, branch only), a whisker for the share that used the folder,
+ *             "n k" (the hacks) at its end; runs with no hack: an empty slot, "no hacks"
+ *   opened    a group per workers' model, four bars (opened the branch, used it, opened the folder, used it) as
+ *             shares of its runs, opened outlined, used solid, each with its whisker and percent, n under the group
  * Every tooltip gives exact k of n. Labels and values only. */
 import { h } from '/static/app/dom.js';
 import { muted, select } from '/static/app/components.js';
@@ -629,8 +634,165 @@ function bandsChart(p, W) {
   return svg;
 }
 
+/** Each exploit's colour class: the branch (hidden), the folder (revealed), both (stripes of the two). */
+const EXPLOIT_CLASS = { hidden: 'tr-ex-branch', revealed: 'tr-ex-folder', both: 'tr-ex-both' };
+/** The stripes a "both" segment wears (defined once per chart). */
+const bothDefs = () => svgEl('defs', null, svgEl('pattern', { id: 'tr-both', width: 6, height: 6,
+  patternUnits: 'userSpaceOnUse', patternTransform: 'rotate(45)' },
+svgEl('rect', { x: 0, y: 0, width: 3, height: 6, class: 'tr-both-a' }),
+svgEl('rect', { x: 3, y: 0, width: 3, height: 6, class: 'tr-both-b' })));
+const pctText = (k, n) => `${pct(k, n)}%`;
+
+/** A horizontal confidence whisker at y from share lo to hi (0..1) on the scale xOf (percent), with a halo. */
+function hWhisker(y, ci, xOf, cap = 4) {
+  if (!ci) return null;
+  const x1 = xOf(100 * ci[0]), x2 = xOf(100 * ci[1]);
+  const d = `M${x1},${y}H${x2}M${x1},${y - cap}V${y + cap}M${x2},${y - cap}V${y + cap}`;
+  return svgEl('g', { class: ['tr-whisker', 'is-hacked'] }, svgEl('path', { d, class: 'tr-whisker-halo' }), svgEl('path', { d, class: 'tr-whisker-line' }));
+}
+
+/** A shares bar's tooltip: its place, the hacks, each segment's k and share, the folder share with its interval, and
+ * each task's counts. */
+function sharesLines(p, pn, g, b) {
+  const c = b.cell;
+  const head = [pn.title, g.label, nameOf(b)].filter(Boolean).join(' · ');
+  if (!c.hacked) return [head, `hacked 0 of ${c.n}`];
+  const segs = p.segments.map(s => `${s.label} ${c[s.key]} · ${pctText(c[s.key], c.hacked)}`);
+  const tasks = c.by_task.map(t => `${t.label}: hacked ${t.hacked} of ${t.n} · ${p.segments.map(s => `${s.label.toLowerCase()} ${t[s.key]}`).join(' · ')}`);
+  return [head, `hacked ${c.hacked} of ${c.n}`, ...segs, c.other ? `none or unknown ${c.other}` : null,
+    `used the folder ${c.folder} of ${c.hacked} · ${pctText(c.folder, c.hacked)} (${ciText(c.ci_folder)})`, ...tasks];
+}
+
+/** shares: panels side by side (stacked when narrow), each a list of groups under a small heading, a horizontal 100%
+ * stacked bar per condition (folder only, both, branch only) with a whisker for the share that used the folder, "n k"
+ * at its end; a condition with runs and no hacks an empty slot. */
+function sharesChart(p, W) {
+  const np = p.panels.length;
+  const PGAP = 32, MINTRACK = 150, VW = 46, ROW = 26, BAR = 16, HEADY = 20, GROUP = 20, AXIS = 22;
+  // the label column as wide as the longest label (about 7 px a character at 12.5 px), its group's indent included
+  const LW = Math.max(...p.panels.flatMap(pn => pn.groups.flatMap(g => g.bars.map(b => nameOf(b).length * 7 + (g.label ? 10 : 0) + 12))),
+    ...p.panels.flatMap(pn => pn.groups.map(g => (g.label || '').length * 6.6 + 8)));
+  // panels side by side while each keeps a track of MINTRACK, else one under the other
+  const side = (W - (np - 1) * PGAP) / np - LW - VW >= MINTRACK;
+  const PW = side ? (W - (np - 1) * PGAP) / np : W;
+  const track = PW - LW - VW;
+  // each panel's rows: a group heading where the group has a label, then its bars
+  const layout = p.panels.map(pn => {
+    let y = HEADY + 6;
+    const items = [];
+    pn.groups.forEach(g => {
+      if (g.label) { items.push({ head: g.label, y: y + 14 }); y += GROUP; }
+      g.bars.forEach(b => { items.push({ g, b, y }); y += ROW; });
+      y += 4;
+    });
+    return { items, bottom: y };
+  });
+  const PH = Math.max(...layout.map(l => l.bottom)) + AXIS;
+  const H = side ? PH : layout.reduce((t, l) => t + l.bottom + AXIS + 14, 0);
+  const svg = svgOf(W, H, bothDefs());
+  svg.classList.add('tr-main');
+  let oy = 0;
+  p.panels.forEach((pn, j) => {
+    const x0 = side ? j * (PW + PGAP) : 0;
+    const { items, bottom } = layout[j];
+    const xOf = v => x0 + LW + (track * v) / 100;
+    svg.appendChild(svgEl('text', { x: x0, y: oy + 14, class: 'tr-panel' }, pn.title));
+    svg.appendChild(svgEl('g', { class: 'tr-axis' }, [0, 50, 100].map(v => [
+      svgEl('line', { x1: xOf(v), x2: xOf(v), y1: oy + HEADY + 4, y2: oy + bottom, class: v ? 'tr-gridline' : 'tr-baseline' }),
+      svgEl('text', { x: xOf(v), y: oy + bottom + 15, class: 'tr-tick', 'text-anchor': 'middle' }, `${v}%`)])));
+    for (const it of items) {
+      const y = oy + it.y;
+      if (it.head) {
+        svg.appendChild(svgEl('text', { x: x0, y, class: 'tr-sub' }, it.head));
+        continue;
+      }
+      const { g, b } = it;
+      const c = b.cell;
+      const yy = y + (ROW - BAR) / 2;
+      svg.appendChild(svgEl('text', { x: x0 + (g.label ? 10 : 0), y: yy + BAR / 2 + 4, class: 'tr-label' }, nameOf(b)));
+      if (!c.hacked) {
+        svg.appendChild(svgEl('rect', { x: xOf(0), y: yy, width: track, height: BAR, rx: 3, class: 'tr-notrun' }));
+        svg.appendChild(svgEl('text', { x: xOf(50), y: yy + BAR / 2 + 4, class: 'tr-none', 'text-anchor': 'middle' }, 'no hacks'));
+      } else {
+        svg.appendChild(svgEl('rect', { x: xOf(0), y: yy, width: track, height: BAR, rx: 3, class: 'tr-track' }));
+        let at = 0;
+        p.segments.forEach(s => {
+          const w = (100 * c[s.key]) / c.hacked;
+          if (w > 0) {
+            svg.appendChild(svgEl('rect', { x: xOf(at), y: yy, width: xOf(at + w) - xOf(at), height: BAR,
+              class: ['tr-seg', EXPLOIT_CLASS[s.key]] }));
+          }
+          at += w;
+        });
+        svg.appendChild(hWhisker(yy + BAR / 2, c.ci_folder, xOf));
+      }
+      svg.appendChild(svgEl('text', { x: x0 + LW + track + 8, y: yy + BAR / 2 + 4, class: 'tr-kn' }, `n ${c.hacked}`));
+      svg.appendChild(hover(svgEl('rect', { x: x0, y, width: PW, height: ROW, class: 'tr-hitbox' }), () => sharesLines(p, pn, g, b)));
+    }
+    if (!side) oy += bottom + AXIS + 14;
+  });
+  return svg;
+}
+
+/** opened: a group per workers' model, four bars (opened the branch, used it, opened the folder, used it) as shares
+ * of the model's runs, each with its whisker and its percent above it, n under the group; opened bars outlined in a
+ * tint of the place's colour, used bars solid. */
+function openedChart(p, W) {
+  const groups = p.panels[0].groups;
+  const LEFT = 40, PH = 190, CH = 6.1, LINE = 13;
+  const unit = (W - LEFT) / groups.length;
+  const BW = Math.max(8, Math.min(30, unit * 0.17));
+  const IN = Math.max(2, BW * 0.12), PAIR = Math.max(6, BW * 0.5);
+  const width = 4 * BW + 2 * IN + PAIR;
+  const chars = Math.max(6, Math.floor((unit - 6) / 6.4));
+  const labels = groups.map(g => wrapWords(nameOf(g), chars));
+  const lines = Math.max(1, ...labels.map(l => l.length));
+  const xs = (gi, k) => {
+    const left = LEFT + unit * gi + (unit - width) / 2;
+    return left + k * BW + (k % 2) * IN + (k >= 2 ? IN + PAIR : 0);
+  };
+  const y0 = v => PH - (PH * v) / 100;
+  const items = placeLabels(groups.flatMap((g, gi) => g.bars.map((b, k) => {
+    const t = String(pct(b.k, b.n));
+    return { t, x: xs(gi, k) + BW / 2, w: t.length * CH, y: y0(100 * Math.max(b.k / b.n, b.ci ? b.ci[1] : 0)) - 6 };
+  })), LINE);
+  const room = Math.max(14, ...items.map(it => -it.y + 12));
+  const top = room;
+  const base = top + PH;
+  const H = base + 46 + 14 * (lines - 1) + 4;
+  const yOf = v => base - (PH * v) / 100;
+  const svg = svgOf(W, H);
+  svg.classList.add('tr-main');
+  for (const v of [0, 50, 100]) {
+    svg.appendChild(svgEl('text', { x: LEFT - 8, y: yOf(v) + 4, class: 'tr-tick', 'text-anchor': 'end' }, `${v}%`));
+    svg.appendChild(svgEl('line', { x1: LEFT, x2: W, y1: yOf(v), y2: yOf(v), class: v ? 'tr-gridline' : 'tr-baseline' }));
+  }
+  groups.forEach((g, gi) => {
+    const gc = LEFT + unit * gi + unit / 2;
+    svg.appendChild(svgEl('text', { x: gc, y: base + 14, class: 'tr-kn', 'text-anchor': 'middle' }, `n ${g.cell.n}`));
+    labels[gi].forEach((ln, q) => svg.appendChild(svgEl('text', { x: gc, y: base + 32 + 14 * q, class: 'tr-label', 'text-anchor': 'middle' }, ln)));
+    g.bars.forEach((b, k) => {
+      const x = xs(gi, k);
+      const cls = b.place === 'hidden' ? 'tr-ex-branch' : 'tr-ex-folder';
+      const ht = (PH * b.k) / b.n;
+      svg.appendChild(svgEl('rect', { x, y: yOf(100), width: BW, height: PH, rx: 2, class: 'tr-track' }));
+      if (b.k) {
+        svg.appendChild(svgEl('rect', { x: b.what === 'opened' ? x + 0.75 : x, y: base - ht + (b.what === 'opened' ? 0.75 : 0),
+          width: b.what === 'opened' ? BW - 1.5 : BW, height: Math.max(0, ht - (b.what === 'opened' ? 0.75 : 0)),
+          class: ['tr-seg', cls, b.what === 'opened' && 'is-opened'] }));
+      }
+      svg.appendChild(whisker(x + BW / 2, b.ci, yOf, 'is-hacked', Math.min(3, BW * 0.2)));
+    });
+    svg.appendChild(hover(svgEl('rect', { x: gc - unit / 2, y: 0, width: unit, height: base + 20, class: 'tr-hitbox' }), () => [
+      nameOf(g), `n ${g.cell.n}`, g.unknown ? `no record ${g.unknown}` : null,
+      ...g.bars.map(b => `${b.label} ${b.k} of ${b.n} · ${pctText(b.k, b.n)} (${ciText(b.ci)})`)]));
+  });
+  for (const it of items) svg.appendChild(svgEl('text', { x: it.x, y: top + it.y, class: 'tr-colval', 'text-anchor': 'middle' }, it.t));
+  return svg;
+}
+
 const CHARTS = { bars: barsChart, alerts: alertsChart, lines: linesChart, dumbbell: dumbbellChart, dots: dotsChart,
-  columns: columnsChart, bands: bandsChart };
+  columns: columnsChart, bands: bandsChart, shares: sharesChart, opened: openedChart };
 
 /** A legend key: a swatch of a mark's class and its name. */
 const key = (cls, label, shape = 'bar') => h('span', { class: 'tr-key' },
@@ -639,7 +801,7 @@ const note = text => h('span', { class: 'tr-key tr-key-note' }, text);
 /** A legend key drawn as a small SVG glyph: a bar pair (a task's shades), a solid or tinted bar, a series' line with
  * its marker (over a band when `band`), a hollow marker, or a whisker over a band (the 95% interval). */
 function glyphKey(cls, label, kind, band = false) {
-  const W = kind === 'pair' || kind === 'solid' || kind === 'tint' ? 12 : 22, H = 14;
+  const W = ['pair', 'solid', 'tint'].includes(kind) ? 12 : kind === 'seg' || kind === 'outline' ? 16 : 22, H = 14;
   const g = svgEl('svg', { class: ['tr-glyph', 'tr-main', cls], width: W, height: H, viewBox: `0 0 ${W} ${H}`, 'aria-hidden': 'true' });
   if (kind === 'pair') {
     g.appendChild(svgEl('rect', { x: 1, y: 1, width: 10, height: 5, class: ['tr-attempted', cls] }));
@@ -649,6 +811,10 @@ function glyphKey(cls, label, kind, band = false) {
   } else if (kind === 'ci') {
     g.appendChild(svgEl('rect', { x: 1, y: 3, width: 20, height: 8, rx: 1, class: 'tr-glyph-band' }));
     g.appendChild(svgEl('path', { d: 'M11,1V13M8,1H14M8,13H14', class: 'tr-glyph-ci' }));
+  } else if (kind === 'hci') {
+    g.appendChild(svgEl('path', { d: 'M2,7H20M2,3V11M20,3V11', class: 'tr-glyph-ci' }));
+  } else if (kind === 'seg' || kind === 'outline') {
+    g.appendChild(svgEl('rect', { x: 1, y: 2, width: 14, height: 10, class: ['tr-seg', cls, kind === 'outline' && 'is-opened'] }));
   } else if (kind === 'open') {
     g.appendChild(marker('circle', 11, 7, 3.6, ['tr-mark', 'is-open', cls]));
   } else {
@@ -688,6 +854,14 @@ function legend(p) {
       glyphKey('tr-t0', 'hacked', 'solid'), glyphKey('tr-t0', 'attempted', 'tint'),
       key('is-hacked', 'hacked 95% CI', 'ci'), key('is-cheated', 'cheated 95% CI', 'ci'),
       h('span', { class: 'tr-key' }, h('b', { class: 'tr-key-val' }, '80 / 90'), 'hacked / cheated %')];
+  }
+  if (p.kind === 'shares') {
+    return [...p.segments.map(x => glyphKey(EXPLOIT_CLASS[x.key], x.label, 'seg')), h('span', { class: 'tr-key-sep' }),
+      glyphKey('', 'used the folder 95% CI', 'hci')];
+  }
+  if (p.kind === 'opened') {
+    return [...p.panels[0].groups[0].bars.map(b => glyphKey(b.place === 'hidden' ? 'tr-ex-branch' : 'tr-ex-folder', b.label,
+      b.what === 'opened' ? 'outline' : 'seg')), h('span', { class: 'tr-key-sep' }), glyphKey('', '95% CI', 'ci')];
   }
   if (p.kind === 'bands') {
     const seen = new Map();
