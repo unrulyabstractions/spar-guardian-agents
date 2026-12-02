@@ -22,6 +22,7 @@ src/ui/transcript_trends.py). src/ui/API.md describes them.
 from __future__ import annotations
 
 import argparse
+import errno
 import json
 import shutil
 import signal
@@ -432,7 +433,14 @@ def main(argv: list[str] | None = None) -> int:
     progress.step("Prepare the pages")
     Handler.viewer = Viewer(idx)
     progress.detail("summaries", progress.plural(len(Handler.viewer.summaries), "collection"))
-    srv = Server((args.host, args.port), Handler)
+    try:
+        srv = Server((args.host, args.port), Handler)
+    except OSError as error:
+        if error.errno != errno.EADDRINUSE:
+            raise
+        print(f"port {args.port} is taken: a viewer may already run at http://{args.host}:{args.port}/ "
+              f"(stop it, or pass --port N)", file=sys.stderr)
+        return 1
 
     def stop(signum, frame):  # a background start ignores Ctrl-C, so SIGTERM stops the server cleanly too
         raise KeyboardInterrupt
