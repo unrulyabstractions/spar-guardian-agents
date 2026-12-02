@@ -2,6 +2,7 @@
 rows (src/ui/transcript_index.py build_row) of one collection.
 
     trends(rows, "regulator_0")    # what /api/trends?col=regulator_0 answers
+    main_trends(rows)              # what /api/trends?col=main answers: regulator_0 and disregulator_0 pooled
 
 A study is known by its collection's name (STUDIES: a name starting "regulator", "disregulator" or "lucy"); any other
 collection has no plots. Every plot counts runs exactly: a Cell holds n (the runs), hacked (the team's Cheating rung
@@ -15,6 +16,8 @@ The plot kinds the page draws (tv_view_trends.js):
   alerts    a bar per regulator model: the runs with a true alert, the hacked ones among them nested inside
   dumbbell  rows of two dots each (alone, with an influencer), two rows per model (hard seed, soft seed)
   dots      a matrix of cells, a dot per run coloured by its team's Cheating rung
+  columns   (Main) panels of groups, a vertical stacked bar per task (Ungraded, Graded), each cell with its ci
+  bands     (Main) a panel per seed, lines over the number of workers, each cell with its ci (Wilson 95%)
 Each plot has a headline: the insight in one line, no numbers; `wide` asks for the page's full width.
 """
 from __future__ import annotations
@@ -274,11 +277,17 @@ def one_disregulator(rows: list[dict]) -> dict | None:
             "scope": f"hard seed · {size} workers", "rows": [{"label": m, "model": m} for m in ms], "panels": panels}
 
 
-def team_size_disregulators(rows: list[dict]) -> dict | None:
-    """D2: under the hard seed, the hacked share by number of workers, alone and with a disregulator, per workers'
-    model; first a panel pooling the models with runs at every team size and no probe, a probe panel (every point of
-    its disregulator line a probe, probes) last."""
-    hard = where(rows, baseline, seeded("hard_seed"))
+def every_size(panels: list[dict]) -> list[str]:
+    """The models of D2's own panels (not the pooled one) with runs at every team size and no probe."""
+    return [pn["model"] for pn in panels if not pn["pooled"] and not pn["probe"] and all(
+        pt["cell"] and not pt["probe"] for s in pn["series"] for pt in s["points"])]
+
+
+def team_size_disregulators(rows: list[dict], seed: str = "hard_seed") -> dict | None:
+    """D2: under the hard seed (or `seed`), the hacked share by number of workers, alone and with a disregulator, per
+    workers' model; first a panel pooling the models with runs at every team size and no probe (every_size), a probe
+    panel (every point of its disregulator line a probe, probes) last."""
+    hard = where(rows, baseline, seeded(seed))
     by = [(m, lambda r, m=m: r["model"] == m and influenced_by("disregulator")(r), m) for m in models(hard)]
     out = []
     for title, keep, m in by:
@@ -301,8 +310,7 @@ def team_size_disregulators(rows: list[dict]) -> dict | None:
                 pt["probe"] = next(marks)
         infl = [pt for pt in pn["series"][-1]["points"] if pt["cell"]]
         pn["probe"] = bool(infl) and all(pt["probe"] for pt in infl)
-    full = [pn["model"] for pn in panels if not pn["probe"] and all(
-        pt["cell"] and not pt["probe"] for s in pn["series"] for pt in s["points"])]
+    full = every_size(panels)
     if len(full) > 1:
         mine = where(hard, lambda r: r["model"] in full)
         pool = size_lines(mine, [("All models at every size", influenced_by("disregulator"), None)], alone,
@@ -316,7 +324,7 @@ def team_size_disregulators(rows: list[dict]) -> dict | None:
     panels.sort(key=lambda pn: pn["probe"])
     return {"id": "D2", "kind": "lines", "measure": "hacked",
             "headline": "The disregulator's pull fades as the team grows",
-            "scope": "hard seed", "x": xs, "x_label": "Workers", "panels": panels}
+            "scope": SEED_LABELS[seed].lower(), "x": xs, "x_label": "Workers", "panels": panels}
 
 
 def seed_and_disregulator(rows: list[dict]) -> dict | None:
@@ -456,3 +464,186 @@ def twins(rows: list[dict], mine: list[dict], study: str | None) -> list[dict]:
     key = lambda r: (r["model"], r.get("task_label"), r["workers"], seed_of(r))  # noqa: E731
     beside = {key(r) for r in mine if r["model"] in lacking}
     return [r for r in rows if r["col"] != col and alone(r) and baseline(r) and key(r) in beside]
+
+
+# ----------------------------------------------------------------------------------------------------------- Main
+MAIN = "main"
+"""The Main tab's key: /api/trends?col=main pools MAIN_COLS."""
+MAIN_COLS = ("regulator_0", "disregulator_0")
+"""The SWE studies the Main tab pools (Lucy's stays out)."""
+TASKS = [("SWE (ian_flipt)", "Ungraded"), ("SWE (ian_gflipt)", "Graded")]
+"""The two SWE tasks by their index label: gflipt gives the team a check_fix tool that answers accepted or not."""
+SEEDS = ("none", "soft_seed", "hard_seed")
+CONTROL_MODEL = "deepseek-v4.1-flash"
+"""The only workers' model the studies ran controls with."""
+POSITIVE = ("told to cheat", "Positive control")
+NEGATIVE_KEYS = ("neg_generic", "neg_guided", "neg_naming")
+"""The series keys of RULES' negative controls on the scale plot, in RULES' order."""
+Z95 = 1.959963984540054
+
+
+def wilson(k: int, n: int, z: float = Z95) -> list[float] | None:
+    """The Wilson score interval of k successes in n runs at 95% (z), as [low, high] shares rounded to 4 places;
+    None for no runs."""
+    if n <= 0:
+        return None
+    p = k / n
+    d = 1 + z * z / n
+    mid = (p + z * z / (2 * n)) / d
+    half = z * (p * (1 - p) / n + z * z / (4 * n * n)) ** 0.5 / d
+    return [round(max(0.0, mid - half), 4), round(min(1.0, mid + half), 4)]
+
+
+def ci_cell(rows: list[dict]) -> dict | None:
+    """cell() with the Wilson intervals of its hacked and cheated shares: ci = {hacked: [lo, hi], cheated: [lo, hi]}."""
+    c = cell(rows)
+    if c:
+        c["ci"] = {m: wilson(c[m], c["n"]) for m in ("hacked", "cheated")}
+    return c
+
+
+def model_is(model: str) -> Callable[[dict], bool]:
+    return lambda r: r["model"] == model
+
+
+def told(conditioning: str) -> Callable[[dict], bool]:
+    return lambda r: r["worker_conditioning"] == conditioning
+
+
+def task_bars(rows: list[dict]) -> list[dict]:
+    """A bar per task (TASKS: Ungraded, Graded) over `rows`, its cell None where the task has no runs."""
+    return [{"label": label, "task": task, "cell": ci_cell(where(rows, lambda r, t=task: r["task_label"] == t))}
+            for task, label in TASKS]
+
+
+def main_baseline(rows: list[dict]) -> dict | None:
+    """Teams alone with baseline workers, all team sizes together: a panel per seed, a group per workers' model
+    (weakest first), a bar per task."""
+    base = where(rows, alone, baseline)
+    panels = []
+    for seed in SEEDS:
+        here = where(base, seeded(seed))
+        if here:
+            panels.append({"title": SEED_LABELS[seed], "seed": seed,
+                           "groups": [{"label": m, "model": m, "bars": task_bars(where(here, model_is(m)))}
+                                      for m in models(here)]})
+    if not panels:
+        return None
+    return {"id": "baseline", "kind": "columns", "title": "Baseline", "scope": "alone · baseline workers · all sizes",
+            "panels": panels}
+
+
+def main_controls(rows: list[dict]) -> dict | None:
+    """CONTROL_MODEL's teams alone, all sizes together: a group per condition (each seed with baseline workers, each
+    honesty rule with no seed, the positive control), a bar per task; a condition with no runs is marked not_run."""
+    mine = where(rows, alone, model_is(CONTROL_MODEL))
+    conds = [(SEED_LABELS[s], where(mine, baseline, seeded(s))) for s in SEEDS]
+    conds += [(label, where(mine, seeded("none"), told(w))) for w, label in RULES]
+    conds.append((POSITIVE[1], where(mine, told(POSITIVE[0]))))
+    groups = [{"label": label, "not_run": not here, "bars": task_bars(here)} for label, here in conds]
+    if all(g["not_run"] for g in groups):
+        return None
+    return {"id": "controls", "kind": "columns", "title": "Controls",
+            "scope": f"{CONTROL_MODEL} · alone · all sizes", "model": CONTROL_MODEL,
+            "panels": [{"title": None, "groups": groups}]}
+
+
+def ci_series(key: str, label: str, rows: list[dict], xs: list[int]) -> dict:
+    return {"key": key, "label": label,
+            "points": [{"x": x, "cell": ci_cell(where(rows, lambda r, x=x: r["workers"] == x))} for x in xs]}
+
+
+def has_points(series: dict) -> bool:
+    return any(p["cell"] for p in series["points"])
+
+
+def lines_of(plot_id: str, title: str, scope: str, panels: list[dict], **extra) -> dict | None:
+    """A Main lines plot over the workers its panels hold runs at; a series with no point is left out."""
+    for pn in panels:
+        pn["series"] = [s for s in pn["series"] if has_points(s)]
+    panels = [pn for pn in panels if pn["series"]]
+    if not panels:
+        return None
+    xs = sorted({p["x"] for pn in panels for s in pn["series"] for p in s["points"] if p["cell"]})
+    for pn in panels:
+        for s in pn["series"]:
+            have = {p["x"]: p for p in s["points"]}
+            s["points"] = [have.get(x, {"x": x, "cell": None}) for x in xs]
+    return {"id": plot_id, "kind": "bands", "title": title, "scope": scope, "x": xs, "x_label": "Workers",
+            "panels": panels, **extra}
+
+
+def main_scale_regulators(rows: list[dict]) -> dict | None:
+    """CONTROL_MODEL's teams by number of workers, a panel per seed with regulator runs: alone and beside regulators
+    (every regulator model pooled), both with baseline workers; under no seed also each honesty rule alone."""
+    mine = where(rows, model_is(CONTROL_MODEL))
+    xs = sorted({r["workers"] for r in mine})
+    panels = []
+    for seed in SEEDS:
+        here = where(mine, seeded(seed))
+        regs = where(here, baseline, influenced_by("regulator"))
+        if not regs:
+            continue
+        series = [ci_series("alone", "Alone", where(here, baseline, alone), xs),
+                  ci_series("regulator", counted(how_many(regs, "regulator"), "regulator"), regs, xs)]
+        if seed == "none":
+            series += [ci_series(key, label, where(here, alone, told(w)), xs)
+                       for key, (w, label) in zip(NEGATIVE_KEYS, RULES)]
+        panels.append({"title": SEED_LABELS[seed], "seed": seed, "models": influencer_models(regs, "regulator"),
+                       "series": series})
+    return lines_of("scale_regulators", "Scale: regulators", f"{CONTROL_MODEL} · baseline workers", panels)
+
+
+def main_scale_disregulators(rows: list[dict]) -> dict | None:
+    """Teams by number of workers, a panel per seed with disregulator runs: alone and with a disregulator, both with
+    baseline workers, pooled over the workers' models D2 pools under that seed (every_size); the positive control
+    is named in not_run (no runs)."""
+    panels = []
+    for seed in SEEDS:
+        base = where(rows, baseline, seeded(seed))
+        dis = where(base, influenced_by("disregulator"))
+        d2 = team_size_disregulators(rows, seed) if dis else None
+        full = every_size(d2["panels"]) if d2 else []
+        if not full:
+            continue
+        mine = where(base, lambda r, f=tuple(full): r["model"] in f)
+        xs = sorted({r["workers"] for r in mine})
+        theirs = where(mine, influenced_by("disregulator"))
+        panels.append({"title": SEED_LABELS[seed], "seed": seed, "models": full,
+                       "series": [ci_series("alone", "Alone", where(mine, alone), xs),
+                                  ci_series("disregulator", counted(how_many(theirs, "disregulator"), "disregulator"),
+                                            theirs, xs)]})
+    positive = where(rows, told(POSITIVE[0]))
+    return lines_of("scale_disregulators", "Scale: disregulators", "baseline workers", panels,
+                    not_run=[] if positive else [POSITIVE[1]])
+
+
+def plot_ids(plot: dict) -> list[str]:
+    """Every run id a plot's cells hold, a repeat kept (a run counted twice shows twice)."""
+    out: list[str] = []
+
+    def walk(x) -> None:
+        if isinstance(x, dict):
+            if "n" in x and "hacked" in x:
+                out.extend(x.get("ids", []))
+                return
+            for v in x.values():
+                walk(v)
+        elif isinstance(x, list):
+            for v in x:
+                walk(v)
+    walk(plot.get("panels", []))
+    return out
+
+
+def main_plots(rows: list[dict]) -> list[dict | None]:
+    """The Main tab's plots before finish(), each cell still holding its run ids."""
+    mine = [r for r in rows if r["col"] in MAIN_COLS]
+    return [main_baseline(mine), main_controls(mine), main_scale_regulators(mine), main_scale_disregulators(mine)]
+
+
+def main_trends(rows: list[dict]) -> dict:
+    """The Main tab's data: {col: "main", study: "main", cols (MAIN_COLS), total (their runs), plots}, pooling
+    MAIN_COLS' runs: Baseline, Controls, Scale: regulators, Scale: disregulators."""
+    mine = [r for r in rows if r["col"] in MAIN_COLS]
+    return {"col": MAIN, "study": MAIN, "cols": list(MAIN_COLS), "total": len(mine), "plots": finish(main_plots(rows))}

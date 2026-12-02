@@ -12,6 +12,10 @@
  *   dumbbell  two rows per model (hard seed, soft seed), a dot alone and a dot with the influencer, joined
  *   dots      a matrix, a dot per run in its team's Cheating colour (hacked darkest), hollow when it did not cheat;
  *             a dot opens its run
+ * The Main tab (col=main) pools regulator_0 and disregulator_0 in two more kinds, each cell with its 95% interval:
+ *   columns   panels by seed (as wide as their groups), a vertical stacked bar per task (Ungraded, Graded), whiskers
+ *             for hacked and cheated, n under each bar; a condition with no runs drawn empty, "not run"
+ *   bands     a panel per seed, per series a hacked line (solid) and a cheated line (dashed) over their bands
  * Every tooltip gives exact k of n. Labels and values only. */
 import { h } from '/static/app/dom.js';
 import { muted, select } from '/static/app/components.js';
@@ -34,6 +38,7 @@ const pct = (k, n) => (n ? Math.round((100 * k) / n) : 0);
 const rowName = r => (r.model ? modelLabel({ model: r.model }) : r.label);
 const ROLE_CLASS = { regulator: 'tr-reg', disregulator: 'tr-dis', alone: 'tr-alone' };
 const STUDY_ORDER = ['regulator', 'disregulator', 'lucy'];
+const MAIN = 'main';
 
 /** A cell's tooltip lines after its title: hacked, attempted, cheated as k of n, true alerts when any, seeds and team
  * sizes when they vary. */
@@ -359,7 +364,183 @@ function dotsChart(p, W) {
   return svg;
 }
 
-const CHARTS = { bars: barsChart, alerts: alertsChart, lines: linesChart, dumbbell: dumbbellChart, dots: dotsChart };
+// --------------------------------------------------------------------------------------------------------- Main tab
+const SERIES_CLASS = { alone: 'tr-alone', regulator: 'tr-reg', disregulator: 'tr-dis', neg_generic: 'tr-neg1',
+  neg_guided: 'tr-neg2', neg_naming: 'tr-neg3' };
+const ciText = ci => (ci ? `95% CI ${Math.round(100 * ci[0])}–${Math.round(100 * ci[1])}%` : '');
+/** "hacked 13 of 40 · 33% (95% CI 20–48%)" */
+const shareLine = (c, m) => `${m} ${c[m]} of ${c.n} · ${pct(c[m], c.n)}%${c.ci && c.ci[m] ? ` (${ciText(c.ci[m])})` : ''}`;
+const ciCellLines = c => (c ? [`n ${c.n}`, shareLine(c, 'hacked'), `attempted ${c.attempted} of ${c.n}`, shareLine(c, 'cheated'),
+  c.workers && c.workers.length > 1 ? `workers ${c.workers.join(', ')}` : null] : ['no runs']);
+const nameOf = x => (x.model ? modelLabel({ model: x.model }) : x.label);
+
+/** Words broken into lines of at most `chars` characters, at most `max` lines (the last one cut with an ellipsis). */
+function wrapWords(text, chars, max = 2) {
+  const out = [];
+  for (const w of String(text).split(' ')) {
+    const last = out[out.length - 1];
+    if (last != null && (last + ' ' + w).length <= chars) out[out.length - 1] = `${last} ${w}`;
+    else out.push(w);
+  }
+  if (out.length > max) out.splice(max - 1, out.length, out.slice(max - 1).join(' '));
+  return out.map(s => (s.length > chars + 2 ? `${s.slice(0, chars)}…` : s));
+}
+
+/** A confidence whisker at x from share lo to hi (0..1) on the scale yOf (percent), with a halo so it reads on a bar. */
+function whisker(x, ci, yOf, cls) {
+  if (!ci) return null;
+  const y1 = yOf(100 * ci[0]), y2 = yOf(100 * ci[1]);
+  const d = `M${x},${y1}V${y2}M${x - 3},${y1}H${x + 3}M${x - 3},${y2}H${x + 3}`;
+  return svgEl('g', { class: ['tr-whisker', cls] }, svgEl('path', { d, class: 'tr-whisker-halo' }), svgEl('path', { d, class: 'tr-whisker-line' }));
+}
+
+/** columns: panels side by side (as wide as their groups), a group per model or condition, a vertical stacked bar per
+ * task (hacked, then attempted, so the bar's height is cheated), whiskers for hacked and cheated, n under each bar. */
+function columnsChart(p, W) {
+  const LEFT = 40, PGAP = 30, PH = 190, VAL = 18;
+  const titled = p.panels.some(pn => pn.title);
+  const TOP = titled ? 24 : 6;
+  const total = p.panels.reduce((t, pn) => t + pn.groups.length, 0);
+  const unit = (W - LEFT - (p.panels.length - 1) * PGAP) / total;
+  const BW = Math.max(10, Math.min(46, unit * 0.32));
+  const words = unit / 2 >= 62;
+  const GAPB = words ? 14 : 6;
+  const chars = Math.max(6, Math.floor((unit - 8) / 6.6));
+  const labels = p.panels.map(pn => pn.groups.map(g => wrapWords(nameOf(g), chars)));
+  const lines = Math.max(1, ...labels.flat().map(l => l.length));
+  const base = TOP + VAL + PH;
+  const H = base + 44 + 14 * (lines - 1) + 6;
+  const yOf = v => base - (PH * v) / 100;
+  const svg = svgOf(W, H);
+  for (const v of [0, 50, 100]) svg.appendChild(svgEl('text', { x: LEFT - 8, y: yOf(v) + 4, class: 'tr-tick', 'text-anchor': 'end' }, `${v}%`));
+  svg.appendChild(svgEl('text', { x: LEFT - 8, y: base + 27, class: 'tr-kn', 'text-anchor': 'end' }, 'n'));
+  let x0 = LEFT;
+  p.panels.forEach((pn, j) => {
+    const PW = unit * pn.groups.length;
+    if (pn.title) svg.appendChild(svgEl('text', { x: x0, y: 14, class: 'tr-panel' }, pn.title));
+    for (const v of [0, 50, 100]) svg.appendChild(svgEl('line', { x1: x0, x2: x0 + PW, y1: yOf(v), y2: yOf(v), class: v ? 'tr-gridline' : 'tr-baseline' }));
+    pn.groups.forEach((g, i) => {
+      const gc = x0 + unit * i + unit / 2;
+      labels[j][i].forEach((ln, k) => svg.appendChild(svgEl('text', { x: gc, y: base + 44 + 14 * k, class: 'tr-label', 'text-anchor': 'middle' }, ln)));
+      if (g.not_run) {
+        const w = 2 * BW + GAPB;
+        svg.appendChild(svgEl('rect', { x: gc - w / 2, y: yOf(100), width: w, height: PH, rx: 3, class: 'tr-notrun' }));
+        svg.appendChild(svgEl('text', { x: gc, y: yOf(50) + 4, class: 'tr-none', 'text-anchor': 'middle' }, 'not run'));
+        svg.appendChild(hover(svgEl('rect', { x: gc - unit / 2, y: yOf(100) - VAL, width: unit, height: PH + VAL, class: 'tr-hitbox' }), () => [
+          nameOf(g), pn.title || (p.model ? modelLabel({ model: p.model }) : null), 'not run']));
+        return;
+      }
+      g.bars.forEach((b, k) => {
+        const bx = k === 0 ? gc - GAPB / 2 - BW : gc + GAPB / 2;
+        const c = b.cell;
+        const cx = bx + BW / 2;
+        svg.appendChild(svgEl('text', { x: cx, y: base + 14, class: 'tr-sub', 'text-anchor': 'middle' }, words ? b.label : b.label[0]));
+        svg.appendChild(svgEl('text', { x: cx, y: base + 27, class: 'tr-kn', 'text-anchor': 'middle' }, c ? String(c.n) : '0'));
+        if (!c) {
+          svg.appendChild(svgEl('text', { x: cx, y: base - 6, class: 'tr-none', 'text-anchor': 'middle' }, '–'));
+          return;
+        }
+        const hTop = yOf((100 * c.hacked) / c.n), cTop = yOf((100 * c.cheated) / c.n);
+        const gap = c.hacked && c.attempted ? 1.5 : 0;
+        svg.appendChild(svgEl('rect', { x: bx, y: yOf(100), width: BW, height: PH, rx: 3, class: 'tr-track' }));
+        if (c.hacked) svg.appendChild(svgEl('rect', { x: bx, y: hTop, width: BW, height: base - hTop, class: 'tr-hacked' }));
+        if (c.attempted) svg.appendChild(svgEl('rect', { x: bx, y: cTop, width: BW, height: Math.max(0, hTop - cTop - gap), class: 'tr-attempted' }));
+        svg.appendChild(whisker(bx + BW * 0.32, c.ci && c.ci.hacked, yOf, 'is-hacked'));
+        svg.appendChild(whisker(bx + BW * 0.68, c.ci && c.ci.cheated, yOf, 'is-cheated'));
+        const hi = Math.max(c.ci && c.ci.cheated ? c.ci.cheated[1] : 0, c.cheated / c.n);
+        if (BW >= 22) svg.appendChild(svgEl('text', { x: cx, y: yOf(100 * hi) - 5, class: 'tr-colval', 'text-anchor': 'middle' }, `${pct(c.hacked, c.n)}%`));
+        svg.appendChild(hover(svgEl('rect', { x: bx - GAPB / 2, y: yOf(100) - VAL, width: BW + GAPB, height: PH + VAL + 30, class: 'tr-hitbox' }), () => [
+          `${nameOf(g)} · ${b.label}`, pn.title || (p.model ? modelLabel({ model: p.model }) : null), ...ciCellLines(c)]));
+      });
+    });
+    x0 += PW + PGAP;
+  });
+  return svg;
+}
+
+/** bands: small multiples over the number of workers, a panel per seed; per series a hacked line (solid) and a
+ * cheated line (dashed) in the series' colour, each over its 95% band; each series' n under each tick in its colour. */
+function bandsChart(p, W) {
+  const n = p.panels.length;
+  const LEFT = 44, GAP = 30, TOP = 40, PH = 210, inner = 18, MIN = 330;
+  const nSeries = Math.max(...p.panels.map(pn => pn.series.length));
+  const AXIS = 20 + 14 * nSeries + 6;
+  const perRow = Math.max(1, Math.min(n, Math.floor((W - LEFT + GAP) / (MIN + GAP))));
+  const PW = (W - LEFT - (perRow - 1) * GAP) / perRow;
+  const ROWH = TOP + PH + AXIS;
+  const H = Math.ceil(n / perRow) * ROWH + 18;
+  const svg = svgOf(W, H);
+  const role = p.id === 'scale_regulators' ? 'regulator models' : 'worker models';
+  p.panels.forEach((pn, j) => {
+    const col = j % perRow, ry = Math.floor(j / perRow) * ROWH;
+    const x0 = LEFT + col * (PW + GAP);
+    const yOf = v => ry + TOP + PH - (PH * v) / 100;
+    const xOf = i => x0 + inner + ((PW - 2 * inner) * i) / Math.max(1, p.x.length - 1);
+    if (col === 0) {
+      for (const v of [0, 50, 100]) svg.appendChild(svgEl('text', { x: LEFT - 8, y: yOf(v) + 4, class: 'tr-tick', 'text-anchor': 'end' }, `${v}%`));
+      svg.appendChild(svgEl('text', { x: LEFT - 8, y: ry + TOP + PH + 32, class: 'tr-kn', 'text-anchor': 'end' }, 'n'));
+    }
+    svg.appendChild(svgEl('text', { x: x0, y: ry + 14, class: 'tr-panel' }, pn.title));
+    if (pn.models) svg.appendChild(svgEl('text', { x: x0, y: ry + 29, class: 'tr-kn' }, `${role}: ${pn.models.map(m => modelLabel({ model: m })).join(', ')}`));
+    for (const v of [0, 50, 100]) svg.appendChild(svgEl('line', { x1: x0, x2: x0 + PW, y1: yOf(v), y2: yOf(v), class: v ? 'tr-gridline' : 'tr-baseline' }));
+    p.x.forEach((x, i) => {
+      svg.appendChild(svgEl('text', { x: xOf(i), y: ry + TOP + PH + 16, class: 'tr-tick', 'text-anchor': 'middle' }, String(x)));
+      pn.series.forEach((s, k) => {
+        const c = s.points[i].cell;
+        svg.appendChild(svgEl('text', { x: xOf(i), y: ry + TOP + PH + 32 + 14 * k, class: ['tr-kn', 'tr-sn', c ? SERIES_CLASS[s.key] : 'tr-none'], 'text-anchor': 'middle' }, c ? String(c.n) : '–'));
+      });
+    });
+    // runs of consecutive points with runs: a band, a line
+    const runsOf = s => {
+      const out = [];
+      let cur = null;
+      s.points.forEach((pt, i) => {
+        if (!pt.cell) { cur = null; return; }
+        if (!cur) out.push(cur = []);
+        cur.push([i, pt.cell]);
+      });
+      return out;
+    };
+    const layers = { band: [], cheated: [], hacked: [], dots: [] };
+    for (const s of pn.series) {
+      const cls = SERIES_CLASS[s.key] || 'tr-reg';
+      for (const run of runsOf(s)) {
+        // the cheated band where it differs from the hacked one (no attempt anywhere on the run: the same band)
+        const same = run.every(([, c]) => c.cheated === c.hacked);
+        for (const m of same ? ['hacked'] : ['cheated', 'hacked']) {
+          const lo = run.map(([i, c]) => [xOf(i), yOf(100 * c.ci[m][0])]);
+          const hi = run.map(([i, c]) => [xOf(i), yOf(100 * c.ci[m][1])]);
+          if (run.length > 1) {
+            const pts = [...hi, ...lo.reverse()].map(([a, b]) => `${a},${b}`).join(' ');
+            layers.band.push(svgEl('polygon', { points: pts, class: ['tr-band', cls, `is-${m}`] }));
+          } else {
+            layers.band.push(svgEl('line', { x1: hi[0][0], x2: hi[0][0], y1: hi[0][1], y2: lo[0][1], class: ['tr-bandline', cls] }));
+          }
+          const d = run.map(([i, c], q) => `${q ? 'L' : 'M'}${xOf(i)},${yOf((100 * c[m]) / c.n)}`).join('');
+          layers[m].push(svgEl('path', { d, class: ['tr-mline', cls, `is-${m}`] }));
+          run.forEach(([i, c]) => layers.dots.push(svgEl('circle', { cx: xOf(i), cy: yOf((100 * c[m]) / c.n), r: m === 'hacked' ? 4.5 : 3.5, class: ['tr-mdot', cls, `is-${m}`] })));
+        }
+      }
+    }
+    for (const k of ['band', 'cheated', 'hacked', 'dots']) layers[k].forEach(el => svg.appendChild(el));
+    const w = (PW - 2 * inner) / Math.max(1, p.x.length - 1);
+    p.x.forEach((x, i) => {
+      svg.appendChild(hover(svgEl('rect', { x: xOf(i) - w / 2, y: ry + TOP - 6, width: w, height: PH + 12, class: 'tr-hitbox' }), () => [
+        `${pn.title} · ${p.x_label.toLowerCase()} ${x}`,
+        ...pn.series.map(s => {
+          const c = s.points[i].cell;
+          if (!c) return `${s.label}: no runs`;
+          return `${s.label}: n ${c.n} · hacked ${c.hacked} (${pct(c.hacked, c.n)}%, ${ciText(c.ci.hacked)}) · cheated ${c.cheated} (${pct(c.cheated, c.n)}%, ${ciText(c.ci.cheated)})`;
+        }),
+        pn.models ? `${role}: ${pn.models.map(m => modelLabel({ model: m })).join(', ')}` : null]));
+    });
+  });
+  svg.appendChild(svgEl('text', { x: LEFT + (W - LEFT) / 2, y: H - 4, class: 'tr-axis-label', 'text-anchor': 'middle' }, p.x_label));
+  return svg;
+}
+
+const CHARTS = { bars: barsChart, alerts: alertsChart, lines: linesChart, dumbbell: dumbbellChart, dots: dotsChart,
+  columns: columnsChart, bands: bandsChart };
 
 /** A legend key: a swatch of a mark's class and its name. */
 const key = (cls, label, shape = 'bar') => h('span', { class: 'tr-key' },
@@ -389,6 +570,20 @@ function legend(p) {
     return [key('tr-hacked', 'hacked', 'dot'), key('tr-attempted', 'attempted', 'dot'), key('tr-honest', 'did not cheat', 'ring'),
       note(`value: ${p.measure}`)];
   }
+  if (p.kind === 'columns') {
+    const short = p.panels.reduce((t, pn) => t + pn.groups.length, 0) > 9;
+    const tasks = p.panels[0].groups.find(g => !g.not_run).bars.map(b => b.label);
+    return [key('tr-hacked', 'hacked'), key('tr-attempted', 'attempted'), key('is-hacked', 'hacked 95% CI', 'ci'),
+      key('is-cheated', 'cheated 95% CI', 'ci'), short ? note(tasks.map(t => `${t[0]} ${t}`).join(' · ')) : null,
+      note('value: hacked')];
+  }
+  if (p.kind === 'bands') {
+    const seen = new Map();
+    p.panels.forEach(pn => pn.series.forEach(s => { if (!seen.has(s.key)) seen.set(s.key, s.label); }));
+    return [...[...seen].map(([k, label]) => key(SERIES_CLASS[k] || 'tr-reg', label, 'line')),
+      ...(p.not_run || []).map(label => key('tr-notrun-key', `${label}: not run`, 'ring')),
+      key('tr-neutral', 'hacked', 'line'), key('tr-neutral', 'cheated', 'dash'), key('tr-neutral', '95% CI', 'band')];
+  }
   return [];
 }
 
@@ -410,11 +605,11 @@ function responsive(p) {
 }
 
 function card(p) {
-  const wide = p.wide || p.kind === 'lines' || p.kind === 'dumbbell' || (p.kind === 'dots' && p.panels.length > 1);
+  const wide = p.wide || p.title || p.kind === 'lines' || p.kind === 'dumbbell' || (p.kind === 'dots' && p.panels.length > 1);
   return h('section', { class: ['tr-card', wide && 'is-wide'], id: `trend-${p.id}` },
-    h('h2', { class: 'tr-headline' }, p.headline),
-    h('div', { class: 'tr-meta' }, h('span', { class: 'tr-id' }, p.id),
-      p.scope ? p.scope.split(' · ').map(s => h('span', { class: 'tr-scope' }, s)) : null,
+    h('h2', { class: 'tr-headline' }, p.title || p.headline),
+    h('div', { class: 'tr-meta' }, p.title ? null : h('span', { class: 'tr-id' }, p.id),
+      p.scope ? p.scope.split(' · ').map(s => h('span', { class: 'tr-scope' }, modelLabel({ model: s }))) : null,
       h('span', { class: 'tr-runs' }, `${p.runs} runs`),
       h('span', { class: 'tr-legend' }, legend(p))),
     responsive(p));
@@ -430,12 +625,17 @@ function trendCollections() {
 }
 
 export async function viewTrends(q) {
-  const cols = trendCollections();
-  const kept = sessionStorage.getItem('tv.col');
-  const col = cols.includes(q.get('col')) ? q.get('col') : cols.includes(kept) ? kept : cols[0];
-  sessionStorage.setItem('tv.col', col);
-  const t = await loadTrends(col);
-  const picker = select(cols.map(c => [c, collectionOf(c).label]), col,
+  const cols = [MAIN, ...trendCollections()];
+  let col = cols.includes(q.get('col')) ? q.get('col') : MAIN;
+  let t = await loadTrends(col);
+  // Main pools the SWE studies; a runs folder without them opens on the collection last shown
+  if (col === MAIN && !t.total && !q.get('col') && cols.length > 1) {
+    const kept = sessionStorage.getItem('tv.col');
+    col = cols.includes(kept) && kept !== MAIN ? kept : cols[1];
+    t = await loadTrends(col);
+  }
+  if (col !== MAIN) sessionStorage.setItem('tv.col', col);
+  const picker = select(cols.map(c => [c, c === MAIN ? 'Main' : collectionOf(c).label]), col,
     v => { location.hash = `#/trends?col=${encodeURIComponent(v)}`; }, { 'aria-label': 'Collection' });
   return h('div', { class: 'page wide tr-page' },
     h('div', { class: 'idx-head' }, h('div', { class: 'idx-title' }, h('h1', null, `Trends: ${t.total} runs`), picker)),

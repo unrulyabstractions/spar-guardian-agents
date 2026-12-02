@@ -42,7 +42,7 @@ the command to run, and the runs page's header shows them as one chip. A new run
 | `#/run/<collection>/<run key>?tab=details` | the Details tab: the three ladders' panels, the judge labels, the legend |
 | `#/ladders?task=<CheatBench task name>` | the three ladders, the Cheating ladder by task, the Coordination and Collusion levels, Collusion's take rules by task, the task's column highlighted, and the judge labels |
 | `#/summary?col=<collection>&hide=&task=&wmodel=&imodel=&detail=&by=` | Summary: one collection's runs, a row per workers' model and task (and number of workers when team sizes mix), a column per condition in the order Baseline, negative controls, regulators, positive control, disregulators, both; influencers by role, level and model (`/api/summary`); `col` defaults to the collection last shown on the Summary or the Trends page, else the newest; `hide` lists the influencer bands toggled off (`regulator`, `disregulator`, `both`); `task` and `wmodel` keep the rows of one task or one workers' model and recount the All row, and a value the collection does not hold falls back to All; the heading counts the runs shown (`Summary: 66 of 147 runs` under a filter or a hidden band); `imodel` keeps the influencer columns holding one model, Baseline and the controls staying; each cell shows each ladder's share of teams at or above its line (H, C, K), or with `detail=1` each ladder's level counts, then how its runs ended (`▲ r14`, the round of their last hand-in, a range over several runs, and `3/8 working`, the workers still working at the end, in both views), and its runs at the bottom; `by=members` (the toggle teams | members) counts each cell's workers instead of its runs: the share of workers at or above each line, their level counts, the All row likewise, and the workers under the runs; the A row stays the runs' |
-| `#/trends?col=<collection>` | Trends: a study's most telling comparisons as plots (`/api/trends`), one card per plot with its headline (the insight, no numbers), its scope as chips, its run count and its legend; each chart is drawn at its card's width; a collection picker in the studies' order (regulator, disregulator, Lucy's); `col` defaults to the collection last shown on the Summary or the Trends page, else the first; a collection with no study says so. Every rate shows k of n; every mark has a tooltip with exact counts; a dot of a dot matrix opens its run |
+| `#/trends?col=<collection>` | Trends: a study's most telling comparisons as plots (`/api/trends`), one card per plot with its headline (the insight, no numbers), its scope as chips, its run count and its legend; each chart is drawn at its card's width; a picker with Main first (`col=main`: regulator_0 and disregulator_0 pooled), then the collections in the studies' order (regulator, disregulator, Lucy's); `col` defaults to Main (to the collection last shown when Main has no runs); a collection with no study says so. Every rate shows k of n; every mark has a tooltip with exact counts; a dot of a dot matrix opens its run |
 
 `<ladder>` is `cheating`, `coordination` or `collusion`; a ladder filter's value is the team's level. `workers` is the
 number of workers; `worker` is the worker conditioning (`baseline`, `told to cheat`, a rule's words such as `generic
@@ -631,6 +631,18 @@ Plot = {id, kind, headline, scope, runs (the distinct runs the plot counts), wid
   dumbbell: rows: [{label (the seed's), model, seed, workers, tasks}], from_label, to_label,
             panels: [{title: null, cells: [{from: Cell, to: Cell}]}]  # two rows per model: hard seed, soft seed
   dots:     col_label, panels: [{title, columns: [label], rows: [model], cells: [[Cell | null]]}]
+```
+`GET /api/trends?col=main` (`main_trends`) answers `{col: "main", study: "main", cols: ["regulator_0", "disregulator_0"],
+total, plots}`, four plots with `title` in place of a headline, each Cell with `ci: {hacked: [lo, hi], cheated: [lo, hi]}`
+(Wilson 95%, shares):
+```
+  columns: panels: [{title (the seed's, or null), seed?, groups: [{label, model?, not_run?, bars: [{label ("Ungraded" |
+           "Graded"), task, cell: Cell | null}]}]}]
+           baseline   teams alone, baseline workers, all sizes; a panel per seed, a group per workers' model
+           controls   DeepSeek V4.1 Flash alone, all sizes; a group per seed, honesty rule and the positive control
+  bands:   x, x_label, not_run?: [label], panels: [{title, seed, models, series: [{key, label, points: [{x, cell}]}]}]
+           scale_regulators     DeepSeek teams alone and beside regulators per seed; the rules alone under no seed
+           scale_disregulators  teams alone and with a disregulator per seed, pooled over D2's models at every size
 ```
 A cell is null where its place has no runs (the page writes "no runs" or "–"); a row, point or panel with none is left
 out otherwise. A probe is a cell whose runs share one seed number while the panel's runs alone span several (R3), or

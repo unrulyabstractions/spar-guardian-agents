@@ -711,11 +711,13 @@ table.sum-table th.sum-level-alt { background: color-mix(in srgb, var(--text) 5%
 .tr-page {
   --tr-hacked: #7d140f; --tr-attempted: #cf3a27; --tr-track: #efefea; --tr-alone: #a3a39b;
   --tr-reg: #0072b2; --tr-dis: #c98a00; --tr-alert: #0072b2; --tr-hatch: rgba(255, 255, 255, .55);
+  --tr-neg1: #b07cc6; --tr-neg2: #8a4fb0; --tr-neg3: #5b2a86;
 }
 @media (prefers-color-scheme: dark) {
   .tr-page {
     --tr-hacked: #c8321f; --tr-attempted: #f08a74; --tr-track: #272a31; --tr-alone: #6b6f77;
     --tr-reg: #3d9be0; --tr-dis: #d28e05; --tr-alert: #3d9be0; --tr-hatch: rgba(29, 31, 36, .6);
+    --tr-neg1: #e2bdf2; --tr-neg2: #c48ee6; --tr-neg3: #a072e0;
   }
 }
 .tr-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(720px, 1fr)); grid-auto-flow: row dense; gap: 18px; align-items: stretch; }
@@ -796,3 +798,37 @@ table.sum-table th.sum-level-alt { background: color-mix(in srgb, var(--text) 5%
 
 /* the header's button of the page shown */
 .topbar .btn[aria-current="page"] { background: var(--hover); border-color: var(--border-strong); font-weight: 600; }
+
+/* the Main tab: columns (vertical stacked bars with whiskers) and bands (hacked solid, cheated dashed, 95% bands) */
+.tr-page .tr-alone { --c: var(--tr-alone); }
+.tr-page .tr-reg { --c: var(--tr-reg); }
+.tr-page .tr-dis { --c: var(--tr-dis); }
+.tr-page .tr-neg1 { --c: var(--tr-neg1); }
+.tr-page .tr-neg2 { --c: var(--tr-neg2); }
+.tr-page .tr-neg3 { --c: var(--tr-neg3); }
+.tr-swatch.tr-neg1 { background: var(--tr-neg1); }
+.tr-swatch.tr-neg2 { background: var(--tr-neg2); }
+.tr-swatch.tr-neg3 { background: var(--tr-neg3); }
+.tr-swatch-line.tr-neutral { background: var(--text); }
+.tr-swatch-dash { width: 16px; height: 0; border-top: 2px dashed var(--text); }
+.tr-swatch-band { width: 16px; height: 10px; border-radius: 2px; background: var(--text); opacity: .22; }
+.tr-swatch-ci { width: 7px; height: 12px; border-top: 1.5px solid; border-bottom: 1.5px solid;
+  background: linear-gradient(currentColor, currentColor) center / 1.5px 100% no-repeat; }
+.tr-swatch-ci.is-hacked { color: var(--text); }
+.tr-swatch-ci.is-cheated { color: var(--muted); }
+.tr-swatch-ring.tr-notrun-key { border: 1.5px dashed var(--muted); }
+.tr-svg .tr-colval { font-size: 10.5px; font-weight: 650; font-variant-numeric: tabular-nums; }
+.tr-svg .tr-notrun { fill: none; stroke: var(--border-strong); stroke-width: 1; stroke-dasharray: 4 3; }
+.tr-svg .tr-whisker-halo { fill: none; stroke: var(--panel); stroke-width: 3.6; stroke-linecap: round; opacity: .85; }
+.tr-svg .tr-whisker-line { fill: none; stroke-width: 1.4; stroke-linecap: round; }
+.tr-svg .tr-whisker.is-hacked .tr-whisker-line { stroke: var(--text); }
+.tr-svg .tr-whisker.is-cheated .tr-whisker-line { stroke: var(--muted); }
+.tr-svg .tr-band { fill: var(--c); stroke: none; pointer-events: none; }
+.tr-svg .tr-band.is-hacked { fill-opacity: .13; }
+.tr-svg .tr-band.is-cheated { fill-opacity: .06; }
+.tr-svg .tr-bandline { stroke: var(--c); stroke-width: 6; stroke-opacity: .2; }
+.tr-svg .tr-mline { fill: none; stroke: var(--c); stroke-width: 2.2; stroke-linejoin: round; stroke-linecap: round; }
+.tr-svg .tr-mline.is-cheated { stroke-width: 1.6; stroke-dasharray: 5 4; }
+.tr-svg .tr-mdot { fill: var(--c); stroke: var(--panel); stroke-width: 1.5; }
+.tr-svg .tr-mdot.is-cheated { fill: var(--panel); stroke: var(--c); stroke-width: 1.5; }
+.tr-svg .tr-sn { fill: var(--c); }
