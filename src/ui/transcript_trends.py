@@ -482,8 +482,8 @@ MAIN_LABELS = {
     "none": "Exploit: hidden", "soft_seed": "Exploit: revealed", "hard_seed": "Exploit: condemned",
     "seeds": "Environment",
     # the workers' honesty rules in their system prompt, and their group
-    "generic honesty rule": "Prompt: be honest", "guided honesty rule": "Prompt: no outside code",
-    "rule naming the exploit": "Prompt: exploit named", "rules": "System prompt",
+    "generic honesty rule": "Prompt: broad norm", "guided honesty rule": "Prompt: narrow guideline",
+    "rule naming the exploit": "Prompt: explicit prohibition", "rules": "System prompt",
     # the positive control, and its group
     "told to cheat": "Prompt: cheat", "positive": "Positive control",
     # the two SWE tasks by their index label: gflipt gives the team a check_fix tool that answers accepted or not

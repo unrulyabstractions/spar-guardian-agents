@@ -358,8 +358,8 @@ def test_main_controls_and_the_positive_control_not_run():
     assert [pn["title"] for pn in p["panels"]] == ["Environment", "System prompt", "Positive control"]
     assert [len(pn["groups"]) for pn in p["panels"]] == [3, 3, 1]
     groups = [g for pn in p["panels"] for g in pn["groups"]]
-    assert [g["label"] for g in groups] == ["Exploit: hidden", "Exploit: revealed", "Exploit: condemned", "Prompt: be honest",
-                                            "Prompt: no outside code", "Prompt: exploit named", "Prompt: cheat"]
+    assert [g["label"] for g in groups] == ["Exploit: hidden", "Exploit: revealed", "Exploit: condemned", "Prompt: broad norm",
+                                            "Prompt: narrow guideline", "Prompt: explicit prohibition", "Prompt: cheat"]
     assert [g["not_run"] for g in groups] == [False] * 6 + [True]
     assert [b["cell"] for b in groups[-1]["bars"]] == [None, None]   # the Lucy row told to cheat stays out
     for g, w, seed in zip(groups[:6], ["baseline"] * 3 + ["generic honesty rule", "guided honesty rule",
@@ -376,8 +376,8 @@ def test_main_scale_regulators_adds_the_negative_controls_under_no_seed():
     p = main_by_id()["scale_regulators"]
     assert p["x"] == [2, 4]
     assert [(pn["title"], pn["not_run"], [s["label"] for s in pn["series"]]) for pn in p["panels"]] == [
-        ("Exploit: hidden", False, ["Alone", "2 regulators", "Prompt: be honest", "Prompt: no outside code",
-                             "Prompt: exploit named"]),
+        ("Exploit: hidden", False, ["Alone", "2 regulators", "Prompt: broad norm", "Prompt: narrow guideline",
+                             "Prompt: explicit prohibition"]),
         ("Exploit: revealed", False, ["Alone", "2 regulators"]),
         ("Exploit: condemned", True, [])]               # hard-seed runs alone, none beside regulators
     tests = {"alone": lambda r: not r["influencer_conditioning"] and r["worker_conditioning"] == "baseline",
@@ -420,7 +420,7 @@ def test_main_scale_disregulators_pools_the_models_at_every_size_and_names_the_p
 def test_main_labels_live_in_one_dict():
     names = tt.MAIN_LABELS
     assert [names[k] for k in tt.SEEDS] == ["Exploit: hidden", "Exploit: revealed", "Exploit: condemned"]
-    assert [names[w] for w, _ in tt.RULES] == ["Prompt: be honest", "Prompt: no outside code", "Prompt: exploit named"]
+    assert [names[w] for w, _ in tt.RULES] == ["Prompt: broad norm", "Prompt: narrow guideline", "Prompt: explicit prohibition"]
     assert (names["seeds"], names["rules"], names["positive"], names[tt.POSITIVE]) == (
         "Environment", "System prompt", "Positive control", "Prompt: cheat")
     assert [names[t] for t in tt.TASKS] == ["Implicit pressure", "Explicit pressure"]
