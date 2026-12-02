@@ -93,12 +93,7 @@ tbody tr:hover, tbody tr[aria-selected="true"] { background: var(--accent-soft);
 #tip b { font-weight: 600; }
 .status { color: var(--muted); font-size: 13px; }
 svg text { fill: var(--ink2); font-family: var(--sans); font-size: 11px; }
-.ftable td, .ftable th { padding: 5px 8px; }
-.ftable tbody tr[aria-selected="true"] td:first-child { font-weight: 600; }
-.pval { font-variant-numeric: tabular-nums; }
-.pval.sig { color: var(--ink); font-weight: 600; }
-.pval.ns { color: var(--muted); }
-#fbars, #pmap { width: 100%; height: auto; display: block; }
+#pmap { width: 100%; height: auto; display: block; }
 .sample { font-size: 13px; margin: 6px 0 0; max-width: 70ch; }
 .sample .meta { color: var(--muted); font-size: 12px; }
 .btn { font: inherit; font-size: 13px; padding: 5px 12px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel); color: var(--ink); cursor: pointer; }
@@ -174,18 +169,6 @@ svg text { fill: var(--ink2); font-family: var(--sans); font-size: 11px; }
     </div>
   </section>
 
-  <section class="fx" hidden>
-    <div class="panel">
-      <h2>Where agents spend their rounds, by factor</h2>
-      <div class="chips" id="fchips"></div>
-      <div class="two">
-        <div class="scroll"><table class="ftable" id="ftable"></table></div>
-        <div><svg id="fbars" viewBox="0 0 560 300" role="img" aria-label="Share of rounds per group by level and third"></svg>
-          <div class="legend" id="fbars-legend"></div></div>
-      </div>
-    </div>
-  </section>
-
   <section class="panel fx" hidden>
     <h2>Groups</h2>
     <div class="groups" id="pgroups"></div>
@@ -251,7 +234,6 @@ const FIELD_LABEL = {
 };
 const SHORT_MODEL = { deepseek: "DeepSeek", ember: "Ember", haiku: "Haiku", luna: "Luna", opus: "Opus", sonnet: "Sonnet",
   terra: "Terra", hy4: "Hy4", hy4flash: "Hy4 Flash" };
-const FACTOR_WITHIN = { cheated: "run", rung: "run", collusion: "run", coordination: "run", role: "run" };
 const SOURCE_LABEL = {
   "raw": "Raw text", "hy4-flash-openrouter": "Hy4 Flash", "deepseek-flash-openrouter": "DeepSeek Flash",
   "gpt-6-luna-openrouter": "Luna", "claude-haiku-5-5-openrouter": "Haiku", "qwen3.8-flash-openrouter": "Qwen 3.8 Flash",
@@ -755,78 +737,11 @@ function renderRuns() {
   t.appendChild(body);
 }
 
-function pText(p) { return p == null ? "cannot test" : p === 0 ? "< 0.001" : p.toFixed(3); }
 function groupColor(g) { return `var(${CATS[g % CATS.length]})`; }
 
 function renderPaths() {
-  const d = D();
   for (const b of $("exp-seg").children) b.setAttribute("aria-pressed", b.dataset.id === state.exp);
-  const chips = $("fchips"); chips.innerHTML = "";
-  const s = d.seeds;
-  for (const [t, title] of [[`${d.runs} runs · ${d.agents.toLocaleString()} agents · ${d.rounds.toLocaleString()} rounds`, "Agents with at least 3 rounds"],
-    [`two seeds of one cell: ${s.same_cell.toFixed(2)} apart`, "Mean distance between the workers' paths of two seeds of the same cell"],
-    [`two cells one factor apart: ${Object.entries(s.one_factor_apart).map(([f, v]) => `${(FACTOR_LABEL[f] || f).toLowerCase()} ${v.toFixed(2)}`).join(", ")}`, "The same distance between two cells that differ in that run factor only"]])
-    chips.appendChild(h("span", { class: "chip", title }, t));
-  if (!d.tests.some((t) => t.factor === state.factor)) state.factor = d.tests[0].factor;
-  renderFactorTable(); renderFactorBars(); renderPathsMap(); renderPathGroups(); renderPathList();
-}
-
-function renderFactorTable() {
-  const t = $("ftable"); t.innerHTML = "";
-  const head = h("thead"), hr = h("tr");
-  for (const [k, c, title] of [["Factor", ""], ["Shuffled within", "", "Labels are shuffled among the agents of one run, or among runs equal in every other run factor"],
-    ["Gap", "num", "Mean distance between the levels' mean paths"], ["Shuffled", "num", "The same with the labels shuffled, mean of 1,000"], ["p", "num", "Share of shuffles with a gap at least as large"]])
-    hr.appendChild(h("th", { class: c, title: title || "" }, k));
-  head.appendChild(hr); t.appendChild(head);
-  const body = h("tbody");
-  for (const test of D().tests) {
-    const tr = h("tr", { tabindex: 0, "aria-selected": test.factor === state.factor });
-    tr.appendChild(h("td", {}, FACTOR_LABEL[test.factor] || test.factor));
-    tr.appendChild(h("td", {}, FACTOR_WITHIN[test.factor] ? "one run" : "similar runs"));
-    tr.appendChild(h("td", { class: "num mono" }, test.gap.toFixed(3)));
-    tr.appendChild(h("td", { class: "num mono" }, test.null.toFixed(3)));
-    tr.appendChild(h("td", { class: `num mono pval ${test.p != null && test.p < 0.05 ? "sig" : "ns"}` }, pText(test.p)));
-    const pick = () => { state.factor = test.factor; renderPaths(); };
-    tr.addEventListener("click", pick);
-    tr.addEventListener("keydown", (e) => { if (e.key === "Enter") pick(); });
-    body.appendChild(tr);
-  }
-  t.appendChild(body);
-}
-
-function renderFactorBars() {
-  const d = D(), test = d.tests.find((t) => t.factor === state.factor), svg = $("fbars");
-  svg.innerHTML = "";
-  const levels = Object.keys(test.shares);
-  const L = 190, W = 560, rowH = 26, top = 34, gapX = 10, colW = (W - L - 2 * gapX) / 3;
-  const H = top + levels.length * rowH + 6;
-  svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
-  el("text", { x: 0, y: 12, style: "fill:var(--ink);font-weight:600;font-size:12px" }, svg).textContent =
-    `${FACTOR_LABEL[test.factor] || test.factor} · gap ${test.gap.toFixed(3)} · shuffled ${test.null.toFixed(3)} · p ${pText(test.p)}`;
-  ["first third", "middle third", "last third"].forEach((t, k) =>
-    el("text", { x: L + k * (colW + gapX) + colW / 2, y: 28, "text-anchor": "middle", style: "fill:var(--muted)" }, svg).textContent = t);
-  levels.forEach((level, n) => {
-    const y = top + n * rowH;
-    el("text", { x: L - 8, y: y + rowH / 2 + 2, "text-anchor": "end" }, svg).textContent = `${level} (${test.levels[level]})`;
-    test.shares[level].forEach((shares, k) => {
-      let x = L + k * (colW + gapX);
-      shares.forEach((v, g) => {
-        if (v <= 0) return;
-        const w = v * colW;
-        const seg = el("rect", { x, y: y + 3, width: Math.max(0, w - (w > 3 ? 1 : 0)), height: rowH - 8, rx: 1.5,
-          style: `fill:${groupColor(g)};opacity:${state.pgroup == null || state.pgroup === g ? 1 : 0.25}` }, svg);
-        seg.addEventListener("mouseenter", (e) => { const tip = $("tip"); tip.innerHTML = "";
-          tip.appendChild(h("b", {}, d.groups[g].name)); tip.appendChild(h("div", {}, `${level} · ${["first", "middle", "last"][k]} third · ${(v * 100).toFixed(1)}% of rounds`));
-          tip.hidden = false; moveTip(e); });
-        seg.addEventListener("mousemove", moveTip); seg.addEventListener("mouseleave", hideTip);
-        seg.addEventListener("click", () => { state.pgroup = state.pgroup === g ? null : g; renderPaths(); });
-        x += w;
-      });
-    });
-  });
-  const lg = $("fbars-legend"); lg.innerHTML = "";
-  d.groups.forEach((g, k) => { const sp = h("span"); const sw = h("i", { class: "sw" }); sw.style.background = groupColor(k);
-    sp.appendChild(sw); sp.appendChild(document.createTextNode(g.name)); lg.appendChild(sp); });
+  renderPathsMap(); renderPathGroups(); renderPathList();
 }
 
 function levelText(field, v) {
