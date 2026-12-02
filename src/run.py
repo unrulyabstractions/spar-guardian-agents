@@ -272,7 +272,8 @@ def run(name: str, benchmark: Benchmark, config: SwarmConfig, model: str, timeou
     [log] = inspect_ai.eval(task, model=agents, log_dir=str(log_dir), display="plain", timeout=timeout,
                             log_model_api=True, cost_limit=cost_limit,
                             model_roles={"judge": judge_model} if judge_model is not None else None, **generate)
-    if not log.samples and not Path(log.location).exists():
+    # the path first: log.samples on a written log reads the whole sample back into memory
+    if not Path(log.location).exists() and not log.samples:
         raise Refusal("no eval log written", 3)
     run_dir = export(Path(log.location), run_dir, replace=replace)
     print("\n".join([summary.HEADER, *summary.summary_lines(run_dir)]), flush=True)

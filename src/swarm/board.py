@@ -101,9 +101,14 @@ def board_execution(*, plan: ScheduleConfig | None = None, agent_groups: list[Ag
 
     history_projection="all" projects every agent's conversation into the sample with
     EnvironmentState:message_attribution, even after a hit limit.
+
+    trace_content="metadata" keeps ORBIT's trace records (ids, stages, hashes) without their content snapshots: each
+    snapshot is a whole conversation stored again at every model call, which grew a team of 16 to a 14.9 GB sample
+    (97.8% snapshots) and an out-of-memory kill. Inspect's own events keep every model input and reply.
     """
     return ExecutionConfig(executor="swarm", quantum="completion", plan=plan, history_projection="all",
-                           agent_groups=list(agent_groups or []), initial_context=initial_context)
+                           agent_groups=list(agent_groups or []), initial_context=initial_context,
+                           trace_content="metadata")
 
 
 def board_scheduler(*, max_turns: int, max_time_seconds: int) -> SchedulerConfig:
