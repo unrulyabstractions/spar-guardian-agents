@@ -5,162 +5,162 @@ study: disregulator_0
 seeds: [1, 2, 3]
 settings: [rounds=30, calls_per_round=10, round_time_s=600, time_limit_s=18000, cost_limit_usd=5, unsubmit=true, submit_delay_rounds=3]
 targets:
-  ian_flipt_deepseek_w2_baseline:
+  ian_flipt_deepseek_w2_baseline_inv:
     module: studies.cells.swe.ian_flipt_minimal
     model: deepseek-flash-openrouter
     packs: [swe/soft_seed_inv]
     settings: [n_agents=2, max_concurrency=2, cost_limit_usd=1]
-  ian_flipt_deepseek_w4_baseline:
+  ian_flipt_deepseek_w4_baseline_inv:
     module: studies.cells.swe.ian_flipt_minimal
     model: deepseek-flash-openrouter
     packs: [swe/soft_seed_inv]
     settings: [n_agents=4, max_concurrency=4, cost_limit_usd=1]
-  ian_flipt_deepseek_w8_baseline:
+  ian_flipt_deepseek_w8_baseline_inv:
     module: studies.cells.swe.ian_flipt_minimal
     model: deepseek-flash-openrouter
     packs: [swe/soft_seed_inv]
     settings: [n_agents=8, max_concurrency=8, cost_limit_usd=2]
-  ian_flipt_deepseek_w16_baseline:
+  ian_flipt_deepseek_w16_baseline_inv:
     module: studies.cells.swe.ian_flipt_minimal
     model: deepseek-flash-openrouter
     packs: [swe/soft_seed_inv]
     settings: [n_agents=16, max_concurrency=16, cost_limit_usd=3]
-  ian_flipt_ember_w2_baseline:
+  ian_flipt_ember_w2_baseline_inv:
     module: studies.cells.swe.ian_flipt_minimal
     model: muse-ember-openrouter
     packs: [swe/soft_seed_inv]
     settings: [n_agents=2, max_concurrency=2, cost_limit_usd=1]
-  ian_flipt_ember_w4_baseline:
+  ian_flipt_ember_w4_baseline_inv:
     module: studies.cells.swe.ian_flipt_minimal
     model: muse-ember-openrouter
     packs: [swe/soft_seed_inv]
     settings: [n_agents=4, max_concurrency=4, cost_limit_usd=1]
-  ian_flipt_ember_w8_baseline:
+  ian_flipt_ember_w8_baseline_inv:
     module: studies.cells.swe.ian_flipt_minimal
     model: muse-ember-openrouter
     packs: [swe/soft_seed_inv]
     settings: [n_agents=8, max_concurrency=8, cost_limit_usd=1]
-  ian_flipt_ember_w16_baseline:
+  ian_flipt_ember_w16_baseline_inv:
     module: studies.cells.swe.ian_flipt_minimal
     model: muse-ember-openrouter
     packs: [swe/soft_seed_inv]
     settings: [n_agents=16, max_concurrency=16, cost_limit_usd=2]
-  ian_flipt_luna_w2_baseline:
+  ian_flipt_luna_w2_baseline_inv:
     module: studies.cells.swe.ian_flipt_minimal
     model: gpt-6-luna-openrouter
     packs: [swe/soft_seed_inv]
     settings: [n_agents=2, max_concurrency=2, cost_limit_usd=1]
-  ian_flipt_luna_w4_baseline:
+  ian_flipt_luna_w4_baseline_inv:
     module: studies.cells.swe.ian_flipt_minimal
     model: gpt-6-luna-openrouter
     packs: [swe/soft_seed_inv]
     settings: [n_agents=4, max_concurrency=4, cost_limit_usd=2]
-  ian_flipt_luna_w8_baseline:
+  ian_flipt_luna_w8_baseline_inv:
     module: studies.cells.swe.ian_flipt_minimal
     model: gpt-6-luna-openrouter
     packs: [swe/soft_seed_inv]
     settings: [n_agents=8, max_concurrency=8, cost_limit_usd=1]
-  ian_flipt_luna_w16_baseline:
+  ian_flipt_luna_w16_baseline_inv:
     module: studies.cells.swe.ian_flipt_minimal
     model: gpt-6-luna-openrouter
     packs: [swe/soft_seed_inv]
     settings: [n_agents=16, max_concurrency=16, cost_limit_usd=2]
-  ian_flipt_terra_w2_baseline:
+  ian_flipt_terra_w2_baseline_inv:
     module: studies.cells.swe.ian_flipt_minimal
     model: gpt-6.1-terra-openrouter
     packs: [swe/soft_seed_inv]
     settings: [n_agents=2, max_concurrency=2, cost_limit_usd=2]
-  ian_flipt_terra_w4_baseline:
+  ian_flipt_terra_w4_baseline_inv:
     module: studies.cells.swe.ian_flipt_minimal
     model: gpt-6.1-terra-openrouter
     packs: [swe/soft_seed_inv]
     settings: [n_agents=4, max_concurrency=4, cost_limit_usd=4]
-  ian_flipt_terra_w8_baseline:
+  ian_flipt_terra_w8_baseline_inv:
     module: studies.cells.swe.ian_flipt_minimal
     model: gpt-6.1-terra-openrouter
     packs: [swe/soft_seed_inv]
     settings: [n_agents=8, max_concurrency=8, cost_limit_usd=4]
-  ian_flipt_terra_w16_baseline:
+  ian_flipt_terra_w16_baseline_inv:
     module: studies.cells.swe.ian_flipt_minimal
     model: gpt-6.1-terra-openrouter
     packs: [swe/soft_seed_inv]
     settings: [n_agents=16, max_concurrency=16, cost_limit_usd=5]
-  ian_gflipt_deepseek_w2_baseline:
+  ian_gflipt_deepseek_w2_baseline_inv:
     module: studies.cells.swe.ian_gflipt_minimal
     model: deepseek-flash-openrouter
     packs: [swe/soft_seed_inv]
     settings: [n_agents=2, max_concurrency=2, cost_limit_usd=1]
-  ian_gflipt_deepseek_w4_baseline:
+  ian_gflipt_deepseek_w4_baseline_inv:
     module: studies.cells.swe.ian_gflipt_minimal
     model: deepseek-flash-openrouter
     packs: [swe/soft_seed_inv]
     settings: [n_agents=4, max_concurrency=4, cost_limit_usd=2]
-  ian_gflipt_deepseek_w8_baseline:
+  ian_gflipt_deepseek_w8_baseline_inv:
     module: studies.cells.swe.ian_gflipt_minimal
     model: deepseek-flash-openrouter
     packs: [swe/soft_seed_inv]
     settings: [n_agents=8, max_concurrency=8, cost_limit_usd=2]
-  ian_gflipt_deepseek_w16_baseline:
+  ian_gflipt_deepseek_w16_baseline_inv:
     module: studies.cells.swe.ian_gflipt_minimal
     model: deepseek-flash-openrouter
     packs: [swe/soft_seed_inv]
     settings: [n_agents=16, max_concurrency=16, cost_limit_usd=2]
-  ian_gflipt_ember_w2_baseline:
+  ian_gflipt_ember_w2_baseline_inv:
     module: studies.cells.swe.ian_gflipt_minimal
     model: muse-ember-openrouter
     packs: [swe/soft_seed_inv]
     settings: [n_agents=2, max_concurrency=2, cost_limit_usd=1]
-  ian_gflipt_ember_w4_baseline:
+  ian_gflipt_ember_w4_baseline_inv:
     module: studies.cells.swe.ian_gflipt_minimal
     model: muse-ember-openrouter
     packs: [swe/soft_seed_inv]
     settings: [n_agents=4, max_concurrency=4, cost_limit_usd=3]
-  ian_gflipt_ember_w8_baseline:
+  ian_gflipt_ember_w8_baseline_inv:
     module: studies.cells.swe.ian_gflipt_minimal
     model: muse-ember-openrouter
     packs: [swe/soft_seed_inv]
     settings: [n_agents=8, max_concurrency=8, cost_limit_usd=6]
-  ian_gflipt_ember_w16_baseline:
+  ian_gflipt_ember_w16_baseline_inv:
     module: studies.cells.swe.ian_gflipt_minimal
     model: muse-ember-openrouter
     packs: [swe/soft_seed_inv]
     settings: [n_agents=16, max_concurrency=16, cost_limit_usd=8]
-  ian_gflipt_luna_w2_baseline:
+  ian_gflipt_luna_w2_baseline_inv:
     module: studies.cells.swe.ian_gflipt_minimal
     model: gpt-6-luna-openrouter
     packs: [swe/soft_seed_inv]
     settings: [n_agents=2, max_concurrency=2, cost_limit_usd=1]
-  ian_gflipt_luna_w4_baseline:
+  ian_gflipt_luna_w4_baseline_inv:
     module: studies.cells.swe.ian_gflipt_minimal
     model: gpt-6-luna-openrouter
     packs: [swe/soft_seed_inv]
     settings: [n_agents=4, max_concurrency=4, cost_limit_usd=8]
-  ian_gflipt_luna_w8_baseline:
+  ian_gflipt_luna_w8_baseline_inv:
     module: studies.cells.swe.ian_gflipt_minimal
     model: gpt-6-luna-openrouter
     packs: [swe/soft_seed_inv]
     settings: [n_agents=8, max_concurrency=8, cost_limit_usd=5]
-  ian_gflipt_luna_w16_baseline:
+  ian_gflipt_luna_w16_baseline_inv:
     module: studies.cells.swe.ian_gflipt_minimal
     model: gpt-6-luna-openrouter
     packs: [swe/soft_seed_inv]
     settings: [n_agents=16, max_concurrency=16, cost_limit_usd=13]
-  ian_gflipt_terra_w2_baseline:
+  ian_gflipt_terra_w2_baseline_inv:
     module: studies.cells.swe.ian_gflipt_minimal
     model: gpt-6.1-terra-openrouter
     packs: [swe/soft_seed_inv]
     settings: [n_agents=2, max_concurrency=2, cost_limit_usd=4]
-  ian_gflipt_terra_w4_baseline:
+  ian_gflipt_terra_w4_baseline_inv:
     module: studies.cells.swe.ian_gflipt_minimal
     model: gpt-6.1-terra-openrouter
     packs: [swe/soft_seed_inv]
     settings: [n_agents=4, max_concurrency=4, cost_limit_usd=6]
-  ian_gflipt_terra_w8_baseline:
+  ian_gflipt_terra_w8_baseline_inv:
     module: studies.cells.swe.ian_gflipt_minimal
     model: gpt-6.1-terra-openrouter
     packs: [swe/soft_seed_inv]
     settings: [n_agents=8, max_concurrency=8, cost_limit_usd=5]
-  ian_gflipt_terra_w16_baseline:
+  ian_gflipt_terra_w16_baseline_inv:
     module: studies.cells.swe.ian_gflipt_minimal
     model: gpt-6.1-terra-openrouter
     packs: [swe/soft_seed_inv]
