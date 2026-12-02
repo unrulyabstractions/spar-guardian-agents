@@ -355,13 +355,12 @@ def test_main_baseline_cells_match_an_independent_count():
 
 def test_main_controls_and_the_positive_control_not_run():
     p = main_by_id()["controls"]
-    assert [pn["title"] for pn in p["panels"]] == ["Environment", "System prompt", "Positive control"]
-    assert [len(pn["groups"]) for pn in p["panels"]] == [3, 3, 1]
+    assert [pn["title"] for pn in p["panels"]] == ["Environment", "System prompt"]
+    assert [len(pn["groups"]) for pn in p["panels"]] == [3, 3]
     groups = [g for pn in p["panels"] for g in pn["groups"]]
     assert [g["label"] for g in groups] == ["Exploit: hidden", "Exploit: revealed", "Exploit: condemned", "Prompt: broad norm",
-                                            "Prompt: narrow guideline", "Prompt: explicit prohibition", "Prompt: cheat"]
-    assert [g["not_run"] for g in groups] == [False] * 6 + [True]
-    assert [b["cell"] for b in groups[-1]["bars"]] == [None, None]   # the Lucy row told to cheat stays out
+                                            "Prompt: narrow guideline", "Prompt: explicit prohibition"]
+    assert [g["not_run"] for g in groups] == [False] * 6
     for g, w, seed in zip(groups[:6], ["baseline"] * 3 + ["generic honesty rule", "guided honesty rule",
                                                           "rule naming the exploit"],
                           ["none", "soft_seed", "hard_seed", "none", "none", "none"]):
@@ -439,11 +438,27 @@ def test_main_labels_live_in_one_dict():
         assert all(x in shown for x in p.get("not_run", []))
 
 
+def test_the_half_arm_is_its_own_line_and_shares_the_meeting_point():
+    rows = [row("h1", REG, workers=2, influencers=reg(HY, 1), cheating="hacked"),
+            row("h2", REG, workers=4, influencers=reg(HY, 2)),
+            row("h3", REG, workers=8, influencers=reg(HY, 4), cheating="hacked"),
+            row("f3", REG, workers=8, influencers=reg(HY, 2)),
+            row("a1", REG, workers=2), row("a2", REG, workers=4), row("a3", REG, workers=8)]
+    p = tt.main_scale_regulators(rows)
+    hidden = next(pn for pn in p["panels"] if pn["seed"] == "none")
+    by = {s["key"]: {pt["x"]: pt["cell"] and pt["cell"]["n"] for pt in s["points"]} for s in hidden["series"]}
+    assert [s["label"] for s in hidden["series"]] == ["Alone", "2 regulators", "Regulators: half the workers"]
+    assert by["regulator"] == {2: None, 4: 1, 8: 1} and by["regulator_half"] == {2: 1, 4: 1, 8: 1}
+    only_fixed = tt.main_scale_regulators([r for r in rows if r["run"] not in ("h1", "h3")])
+    assert [s["key"] for pn in only_fixed["panels"] for s in pn["series"]] == ["alone", "regulator"]
+
+
 def test_main_counts_every_run_at_most_once_per_plot():
     plots = [p for p in tt.main_plots(MAIN_ROWS) if p]
     assert len(plots) == 5
     for p in plots:
-        ids = tt.plot_ids(p)
+        ids = tt.plot_ids({"panels": [{**pn, "series": [s for s in pn.get("series", []) if not s["key"].endswith("_half")]}
+                                      for pn in p["panels"]]} if p["id"].startswith("scale_") else p)
         if p["id"] == "exploit_used":   # Regulators' Alone repeats Environment's DeepSeek under no seed
             ids = [i for pn in p["panels"] if pn["key"] != "regulators" for g in pn["groups"] for b in g["bars"]
                    for i in tt.plot_ids({"panels": [b["cell"]]})]

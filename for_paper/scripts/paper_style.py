@@ -39,7 +39,7 @@ TASK = {"SWE (ian_flipt)": "#00735c", "SWE (ian_gflipt)": "#4fc9a8"}
 """Implicit pressure dark, explicit pressure light (the viewer's order)."""
 SERIES = {"alone": ("#8c8c8c", "o"), "regulator": ("#2a78d6", "s"), "disregulator": ("#eb6834", "^"),
           "neg_generic": ("#d39200", "D"), "neg_guided": ("#a87000", "v"), "neg_naming": ("#6f4a00", "P"),
-          "positive": ("#6250d6", "D")}
+          "positive": ("#6250d6", "D"), "regulator_half": ("#2a78d6", "v"), "disregulator_half": ("#eb6834", "v")}
 """Each bands series' colour and marker, by the series key main_plots gives (the viewer's shapes)."""
 BANDED = {"alone", "regulator", "disregulator"}
 """The series drawn over a light band of their hacked 95% interval."""

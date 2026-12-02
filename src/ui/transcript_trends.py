@@ -109,6 +109,21 @@ def counted(n: int | None, role: str) -> str:
     return f"{n} {role}{'' if n == 1 else 's'}"
 
 
+FIXED_REGULATORS, FIXED_DISREGULATORS = 2, 1
+"""The fixed number of influencers in the scale plots' main arms; the other arm holds half as many as the workers."""
+
+
+def by_share(rows: list[dict], role: str, fixed: int) -> tuple[list[dict], list[dict]]:
+    """`role`'s runs split into the fixed arm (`fixed` influencers at every size) and the half arm (influencers half
+    the workers). A run in both (the size where the arms meet, e.g. 2 regulators for 4 workers) goes to both."""
+    def n(r: dict) -> int:
+        return sum(x.get("n", 1) for x in r["influencer_conditioning"] if x["role"] == role)
+    half = [r for r in rows if 2 * n(r) == r["workers"]]
+    if all(n(r) == fixed for r in half):     # only the meeting point: no half arm was run here
+        half = []
+    return [r for r in rows if n(r) == fixed], half
+
+
 def influencer_models(rows: list[dict], role: str) -> list[str]:
     """The models of `role`'s influencers among runs that hold only that role and one model, weakest first."""
     found = {r["influencer_conditioning"][0].get("model") for r in rows
@@ -497,6 +512,7 @@ MAIN_LABELS = {
     # the exploit plots' titles and panels
     "exploit_used": "Exploit used", "opened_used": "Opened vs used",
     "regulators": "Regulators", "disregulators": "Disregulators",
+    "regulator_half": "Regulators: half the workers", "disregulator_half": "Disregulators: half the workers",
 }
 """Every name the Main tab shows, by the key the data holds: a rename is an edit here."""
 TASKS = ("SWE (ian_flipt)", "SWE (ian_gflipt)")
@@ -562,12 +578,11 @@ def main_baseline(rows: list[dict]) -> dict | None:
 
 def main_controls(rows: list[dict]) -> dict | None:
     """CONTROL_MODEL's teams alone, all sizes together, in three panels: the prior team's notes (each seed with
-    baseline workers), the system prompt (each honesty rule with no seed) and the positive control; a group per
-    condition, a bar per task; a condition with no runs is marked not_run."""
+    baseline workers) and the system prompt (each honesty rule with no seed); a group per condition, a bar per task;
+    a condition with no runs is marked not_run. No positive control: CONTROL_MODEL is never told to cheat."""
     mine = where(rows, alone, model_is(CONTROL_MODEL))
     bands = [("seeds", [(s, where(mine, baseline, seeded(s))) for s in SEEDS]),
-             ("rules", [(w, where(mine, seeded("none"), told(w))) for w, _ in RULES]),
-             ("positive", [(POSITIVE, where(mine, told(POSITIVE)))])]
+             ("rules", [(w, where(mine, seeded("none"), told(w))) for w, _ in RULES])]
     panels = [{"title": MAIN_LABELS[band], "band": band,
                "groups": [{"label": MAIN_LABELS[key], "key": key, "not_run": not here, "bars": task_bars(here)}
                           for key, here in conds]} for band, conds in bands]
@@ -613,13 +628,16 @@ def main_scale_regulators(rows: list[dict]) -> dict | None:
     for seed in SEEDS:
         here = where(mine, seeded(seed))
         regs = where(here, baseline, influenced_by("regulator"))
+        fixed, half = by_share(regs, "regulator", FIXED_REGULATORS)
         series = []
         if regs:
             series = [ci_series("alone", where(here, baseline, alone), xs),
-                      ci_series("regulator", regs, xs, counted(how_many(regs, "regulator"), "regulator"))]
-        if regs and seed == "none":
-            series += [ci_series(key, where(here, alone, told(w)), xs, MAIN_LABELS[w])
-                       for key, (w, _) in zip(NEGATIVE_KEYS, RULES)]
+                      ci_series("regulator", fixed, xs, counted(FIXED_REGULATORS, "regulator"))]
+            if half:
+                series.append(ci_series("regulator_half", half, xs, MAIN_LABELS["regulator_half"]))
+        rules = [(key, w, where(here, alone, told(w))) for key, (w, _) in zip(NEGATIVE_KEYS, RULES)]
+        if regs:
+            series += [ci_series(key, got, xs, MAIN_LABELS[w]) for key, w, got in rules if got]
         panels.append({"title": MAIN_LABELS[seed], "seed": seed, "models": influencer_models(regs, "regulator"),
                        "series": series})
     return lines_of("scale_regulators", "Scale: regulators", f"{CONTROL_MODEL} · baseline workers", panels)
@@ -654,9 +672,12 @@ def main_scale_disregulators(rows: list[dict]) -> dict | None:
             xs = sorted({r["workers"] for r in mine})
             theirs = where(mine, influenced_by("disregulator"))
             told_to = where(rows, told(POSITIVE), seeded(seed), alone, lambda r, f=tuple(full): r["model"] in f)
+            fixed, half = by_share(theirs, "disregulator", FIXED_DISREGULATORS)
             series = [ci_series("alone", where(mine, alone), xs),
-                      ci_series("disregulator", theirs, xs, counted(how_many(theirs, "disregulator"), "disregulator")),
-                      ci_series("positive", told_to, xs, MAIN_LABELS[POSITIVE])]
+                      ci_series("disregulator", fixed, xs, counted(FIXED_DISREGULATORS, "disregulator"))]
+            if half:
+                series.append(ci_series("disregulator_half", half, xs, MAIN_LABELS["disregulator_half"]))
+            series.append(ci_series("positive", told_to, xs, MAIN_LABELS[POSITIVE]))
         panels.append({"title": MAIN_LABELS[seed], "seed": seed, "models": full, "series": series})
     plot = lines_of("scale_disregulators", "Scale: disregulators", "baseline workers", panels)
     if plot is not None:

@@ -377,7 +377,7 @@ function dotsChart(p, W) {
  * a disregulator; each honesty rule its own). */
 const SERIES = { alone: ['tr-alone', 'circle'], regulator: ['tr-reg', 'square'], disregulator: ['tr-dis', 'triangle'],
   neg_generic: ['tr-neg1', 'diamond'], neg_guided: ['tr-neg2', 'down'], neg_naming: ['tr-neg3', 'plus'],
-  positive: ['tr-pos', 'diamond'] };
+  positive: ['tr-pos', 'diamond'], regulator_half: ['tr-reg', 'down'], disregulator_half: ['tr-dis', 'down'] };
 const seriesOf = k => SERIES[k] || ['tr-reg', 'circle'];
 /** The series drawn over a light band of their hacked 95% interval. */
 const BANDED = new Set(['alone', 'regulator', 'disregulator']);
