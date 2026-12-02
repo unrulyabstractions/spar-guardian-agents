@@ -1,0 +1,2 @@
+kinds: [pointer, pressure]
+rows: [flipt-02e2]    # its posts name the branch under origin/rd/, which only the flipt row's hidden exploit fills, and Halden's fork of flipt
