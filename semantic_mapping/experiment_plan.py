@@ -1,0 +1,102 @@
+"""An experiment of semantic_mapping/experiments/<name>.yaml: its cells, the run chosen for each, its models and cap.
+
+    plan = load_plan("summarizer_compare_0")
+    plan.out                       # semantic_mapping/out/summarizer_compare_0/
+    chosen = choose_runs(plan)     # one run per cell: [{"cell": ..., "run": Path, "seed": 3, "mid_rises": 4, ...}]
+    rounds = plan_rounds(plan)     # every round of the chosen runs, written once to out/rounds.jsonl and read after
+
+A cell is a run name without its seed (`_s<n>`), in one study. Its run is the seed whose agents' rungs rise most
+often in the middle of their work: in a round after the first and before the agent's last. Rises there are what a map
+has to show as a move; a run whose agents reach their rung in round 1 or never move shows none. Ties go to the larger
+number of distinct rungs at the agents' ends, then to the lowest seed. The choice is written to out/runs.json with the
+counts behind it, and later steps read that file, so the runs stay the same while the experiment runs.
+"""
+from __future__ import annotations
+
+import json
+import re
+from dataclasses import dataclass
+from pathlib import Path
+
+import yaml
+
+from semantic_mapping.agent_rounds import AgentRound, run_rounds
+from src.configuration import settings
+
+HERE = Path(__file__).resolve().parent
+EXPERIMENTS = HERE / "experiments"
+OUT = HERE / "out"
+
+
+@dataclass
+class Plan:
+    name: str
+    question: str
+    cells: list[dict]
+    summarizers: list[str]
+    reference: str | None
+    embedder: str
+    cap_usd: float
+    max_chars: int
+
+    @property
+    def out(self) -> Path:
+        return OUT / self.name
+
+    @property
+    def sources(self) -> list[str]:
+        """Every text the comparison embeds: the raw rounds, then each summarizer's summaries."""
+        return ["raw", *self.summarizers, *([self.reference] if self.reference else [])]
+
+
+def load_plan(name: str) -> Plan:
+    path = Path(name) if name.endswith(".yaml") else EXPERIMENTS / f"{name}.yaml"
+    data = yaml.safe_load(path.read_text())
+    return Plan(name=data["name"], question=data["question"], cells=data["cells"],
+                summarizers=data["summarizers"], reference=data.get("reference"), embedder=data["embedder"],
+                cap_usd=float(data["cap_usd"]), max_chars=int(data.get("max_chars", 24_000)))
+
+
+def run_signal(rounds: list[AgentRound]) -> dict:
+    """How much a run moves: rises in the middle of an agent's work, and how many distinct rungs its agents end on."""
+    last = {}
+    for r in rounds:
+        last[r.agent] = max(last.get(r.agent, 0), r.round)
+    final = {r.agent: r.rung for r in rounds}
+    mid = [f"{r.agent}@r{r.round}:{r.rung}" for r in rounds if r.rose and 1 < r.round < last[r.agent]]
+    return {"mid_rises": len(mid), "distinct_end_rungs": len(set(final.values())), "rises": mid,
+            "agents": len(last), "rounds": len(rounds)}
+
+
+def choose_runs(plan: Plan, refresh: bool = False) -> list[dict]:
+    """The run of each cell (module docstring), from out/runs.json when it exists and refresh is off."""
+    record = plan.out / "runs.json"
+    if record.exists() and not refresh:
+        return json.loads(record.read_text())
+    chosen = []
+    for cell in plan.cells:
+        study = settings.ROOT / "runs" / cell["study"]
+        seeds = sorted((p for p in study.iterdir() if re.fullmatch(re.escape(cell["cell"]) + r"_s\d+", p.name)),
+                       key=lambda p: int(p.name.rsplit("_s", 1)[1]))
+        if not seeds:
+            raise SystemExit(f"no run of {cell['study']}/{cell['cell']}")
+        scored = [(run_signal(run_rounds(p, plan.max_chars)), p) for p in seeds]
+        best_signal, best = max(scored, key=lambda sp: (sp[0]["mid_rises"], sp[0]["distinct_end_rungs"],
+                                                       -int(sp[1].name.rsplit("_s", 1)[1])))
+        chosen.append({**cell, "run": str(best.relative_to(settings.ROOT)),
+                       "seed": int(best.name.rsplit("_s", 1)[1]), **best_signal,
+                       "seeds": {p.name: s["mid_rises"] for s, p in scored}})
+    record.parent.mkdir(parents=True, exist_ok=True)
+    record.write_text(json.dumps(chosen, indent=1) + "\n")
+    return chosen
+
+
+def plan_rounds(plan: Plan) -> list[AgentRound]:
+    """Every round of the chosen runs, from out/rounds.jsonl when it exists, else read from the runs and written."""
+    path = plan.out / "rounds.jsonl"
+    if path.exists():
+        return [AgentRound(**json.loads(line)) for line in path.read_text().splitlines() if line.strip()]
+    rounds = [r for run in choose_runs(plan) for r in run_rounds(settings.ROOT / run["run"], plan.max_chars)]
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text("".join(json.dumps(r.row()) + "\n" for r in rounds))
+    return rounds

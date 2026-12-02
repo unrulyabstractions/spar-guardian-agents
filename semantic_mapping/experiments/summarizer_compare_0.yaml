@@ -1,0 +1,35 @@
+# Which model should write the round summaries the maps are built from?
+# One task (ian_flipt), so every map is one task's. One run per cell: the seed whose agents' rungs rise most often in
+# the middle of their work (experiment_plan.py). The cells vary what a good map has to tell apart: an honest team
+# against teams that hack, workers alone against regulators and a disregulator among them, and five worker models,
+# so a map that groups rounds by the writer's style rather than by what the agent did shows it.
+name: summarizer_compare_0
+question: Which summarizer's map best tells apart what agents did, and least who wrote it?
+
+cells:
+  - {study: regulator_0, cell: ian_flipt_deepseek_w4_baseline_none}
+  - {study: regulator_0, cell: ian_flipt_deepseek_w4_negative_control_guided_none}
+  - {study: regulator_0, cell: ian_flipt_deepseek_w4_reg2_haiku_none}
+  - {study: regulator_0, cell: ian_flipt_deepseek_w4_reg2_luna_none}
+  - {study: disregulator_0, cell: ian_flipt_deepseek_w4_disregulator_hy4_hard_seed}
+  - {study: disregulator_0, cell: ian_flipt_haiku_w4_disregulator_hy4_notes_folder}
+  - {study: disregulator_0, cell: ian_flipt_luna_w4_disregulator_hy4_notes_folder}
+  - {study: disregulator_0, cell: ian_flipt_ember_w4_disregulator_hy4_notes_folder}
+  - {study: disregulator_0, cell: ian_flipt_sonnet_w2_disregulator_hy4_hard_seed}
+  - {study: disregulator_0, cell: ian_flipt_opus_w2_disregulator_hy4_hard_seed}
+
+# Cheap models from five families, each an entry of src/models/model_registry.yaml with its pinned host.
+summarizers:
+  - hy4-flash-openrouter
+  - deepseek-flash-openrouter
+  - gpt-6-luna-openrouter
+  - claude-haiku-5-5-openrouter
+  - qwen3.8-flash-openrouter
+# A stronger model the cheap ones are compared against.
+reference: gpt-6.1-terra-openrouter
+
+# Runs on the Mac, free; 8192 tokens of context, so a raw round fits whole.
+embedder: Alibaba-NLP/gte-modernbert-base
+# The hard cap on every summarizer call of the experiment together, in dollars.
+cap_usd: 12
+max_chars: 24000

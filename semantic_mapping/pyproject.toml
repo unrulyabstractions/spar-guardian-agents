@@ -1,0 +1,25 @@
+# The semantic mapping environment: a uv project of its own, apart from the run environment (.venv) and the analysis
+# tools (tools/.venv). It reads the exported runs through src/ (RunDir and the model registry, which need only PyYAML)
+# and adds what a map of the agents' rounds needs: an embedding model that runs on the Mac, UMAP and scikit-learn.
+# Set it up with `make semantic-setup`; run it with `uv run --project semantic_mapping python -m semantic_mapping`.
+[project]
+name = "spar-guardian-semantic-mapping"
+version = "0.1.0"
+description = "Summaries of each agent's rounds, embedded, mapped and clustered"
+requires-python = ">=3.12"
+dependencies = [
+    "pyyaml>=6.0",
+    "numpy>=2.0",
+    "scikit-learn>=1.6",
+    "umap-learn>=0.5.7",
+    "sentence-transformers>=5.0",
+    "transformers>=4.48",
+    "matplotlib>=3.10",
+    "openai>=2.0",
+]
+
+[dependency-groups]
+dev = ["pytest>=8.0"]
+
+[tool.uv]
+package = false

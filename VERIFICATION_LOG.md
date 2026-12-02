@@ -6445,3 +6445,21 @@ machine and compared every file with its copy here. I read each teardown log's s
 - Result: VERIFIED for the 1600 px dark render and the tests. UNVERIFIED by me: the 1200 px and light renders (the
   builder viewed them), the eleven hand-checked cells (the builder's numbers, not recounted by me). Known clutter: the
   guided/naming rules' shared 0% band and the Alone line hidden under the generic rule at 100% in the no-seed panel.
+
+## 2026-12-02: semantic_mapping, its first experiment's plan and a six-round trial
+
+- Output: semantic_mapping/ (round splitting, summarizer calls with a hard cap, local embeddings, measures, maps and
+  figures, 12 offline tests), experiments/summarizer_compare_0.yaml, and in semantic_mapping/out/summarizer_compare_0/
+  (not committed): runs.json, rounds.jsonl (650 rounds), embeddings/raw.npz, maps/raw.json, figures/map_raw.png,
+  paths_raw.png, spread_raw.png, compare.png, and summaries of 6 rounds by each of the six summarizers.
+- How: ran the tests (12 passed) and ruff on semantic_mapping (clean). Ran `plan`: ten runs, one per cell, and printed
+  each seed's mid-run rises; read the round split of ian_flipt_deepseek_w4_reg2_haiku_none_s2 against its transcript
+  (round boundaries at steps 3, 9, 15, ... as the user messages carry them; rises at the rounds of their call ids).
+  Ran the paid trial twice ($0.0686 billed in all, from ledger.jsonl): the first showed hy4-flash returning no text
+  (1500 reasoning tokens) and OpenRouter billing hy4-flash at exactly 2.00x the registry price; reasoning is now off for
+  every summarizer (tested on all six). Read one round's six summaries side by side against the round. Opened the four
+  PNGs with image tokens: they render, legends and labels readable; spread_raw.png redrawn after giving runs past the
+  eighth a dashed line.
+- Result: VERIFIED for the code path end to end and the four figures as drawn. UNVERIFIED: every measure (compare ran
+  on 5 shared rounds and says so); the full summarization (not run: about $4.30 expected, cap $12, waits for the
+  user); whether the raw map's groups mean what their words suggest (no round read per group yet).

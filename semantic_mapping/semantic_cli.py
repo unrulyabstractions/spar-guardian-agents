@@ -1,0 +1,186 @@
+"""The command line: python -m semantic_mapping <command> <experiment>, from the repository root, in its own project.
+
+    plan        choose one run per cell, write out/<exp>/runs.json and rounds.jsonl, print the runs and each
+                summarizer's cost; spends nothing
+    summarize   summarize the rounds with each summarizer; prints the cost and stops unless --yes; --limit N takes
+                N rounds spread over the experiment, for a trial
+    embed       embed the raw rounds and every summarizer's summaries on the Mac; free
+    compare     measure every source against the runs' labels: out/<exp>/compare.json, compare.md, figures/compare.png
+    map         one source's map, groups and figures: out/<exp>/maps/<source>.json and figures/
+
+The key for summarize is OPENROUTER_API_KEY from the environment (zsh -lic). The plan's cap_usd holds over every call
+of the experiment, across runs of this command, through out/<exp>/ledger.jsonl.
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import sys
+
+import numpy as np
+
+from semantic_mapping import map_figures
+from semantic_mapping.agent_rounds import AgentRound
+from semantic_mapping.experiment_plan import Plan, choose_runs, load_plan, plan_rounds
+from semantic_mapping.round_summaries import load_summaries, prompt, summarize, worst_case_usd
+from semantic_mapping.semantic_maps import build_map
+from semantic_mapping.spend_budget import Budget
+from semantic_mapping.summarizer_metrics import grounded_share, measure, named_share
+from semantic_mapping.summary_embeddings import embed_source, source_texts, summaries_file
+from src.models import model_registry
+
+EXPECTED_OUTPUT_TOKENS = 250
+CHARS_PER_TOKEN_EXPECTED = 3.6
+MIN_ROUNDS = 100
+
+
+def estimate(plan: Plan, rounds: list[AgentRound], models: list[str]) -> list[dict]:
+    """Each model's expected cost over these rounds and its worst case (every reservation at once)."""
+    texts = prompt()
+    rows = []
+    for model in models:
+        prices = model_registry.usd_per_million(model)
+        chars = [len(texts["system"]) + len(texts["user"]) + len(r.text) for r in rounds]
+        expected = sum(model_registry.cost_usd(prices, int(c / CHARS_PER_TOKEN_EXPECTED), 0, EXPECTED_OUTPUT_TOKENS)
+                       for c in chars)
+        rows.append({"model": model, "rounds": len(rounds), "expected_usd": expected,
+                     "worst_usd": sum(worst_case_usd(model, c) for c in chars)})
+    return rows
+
+
+def print_estimate(rows: list[dict], cap: float, spent: float) -> None:
+    print(f"{'model':32} {'rounds':>6} {'expected $':>11} {'worst $':>9}")
+    for row in rows:
+        print(f"{row['model']:32} {row['rounds']:>6} {row['expected_usd']:>11.3f} {row['worst_usd']:>9.3f}")
+    print(f"{'total':32} {'':>6} {sum(r['expected_usd'] for r in rows):>11.3f} "
+          f"{sum(r['worst_usd'] for r in rows):>9.3f}   cap ${cap:.2f}, spent ${spent:.4f}")
+
+
+def spread_sample(rounds: list[AgentRound], limit: int | None) -> list[AgentRound]:
+    """limit rounds taken at even steps over the whole list, so a trial touches every run; all without a limit."""
+    if not limit or limit >= len(rounds):
+        return rounds
+    step = len(rounds) / limit
+    return [rounds[int(k * step)] for k in range(limit)]
+
+
+def cmd_plan(plan: Plan, args) -> int:
+    for run in choose_runs(plan, refresh=args.refresh):
+        print(f"{run['run']:80} agents {run['agents']:>2}  rounds {run['rounds']:>4}  mid-run rises "
+              f"{run['mid_rises']:>2}  end rungs {run['distinct_end_rungs']}")
+    rounds = plan_rounds(plan)
+    print(f"\n{len(rounds)} rounds in {plan.out / 'rounds.jsonl'}\n")
+    print_estimate(estimate(plan, rounds, [*plan.summarizers, *filter(None, [plan.reference])]), plan.cap_usd,
+                   Budget(plan.cap_usd, plan.out / "ledger.jsonl").spent)
+    return 0
+
+
+def cmd_summarize(plan: Plan, args) -> int:
+    models = args.models.split(",") if args.models else [*plan.summarizers, *filter(None, [plan.reference])]
+    rounds = spread_sample(plan_rounds(plan), args.limit)
+    budget = Budget(plan.cap_usd, plan.out / "ledger.jsonl")
+    print_estimate(estimate(plan, rounds, models), plan.cap_usd, budget.spent)
+    if not args.yes:
+        print("\nnothing spent: add --yes to summarize")
+        return 0
+    for model in models:
+        result = summarize(rounds, model, summaries_file(plan, model), budget, workers=args.workers)
+        print(f"{model}: {result['new']} new, {result['failed']} failed, {result['done']} summarized"
+              f"{', stopped at the cap' if result['stopped'] else ''}; spent so far ${budget.spent:.4f}")
+        if result["stopped"]:
+            return 1
+    return 0
+
+
+def available_sources(plan: Plan) -> list[str]:
+    return ["raw", *(s for s in plan.sources[1:] if load_summaries(summaries_file(plan, s)))]
+
+
+def cmd_embed(plan: Plan, args) -> int:
+    rounds = plan_rounds(plan)
+    for source in args.sources.split(",") if args.sources else available_sources(plan):
+        ids, vectors = embed_source(plan, source, rounds)
+        print(f"{source}: {len(ids)} rounds embedded, {vectors.shape[1] if len(ids) else 0} dimensions")
+    return 0
+
+
+def cmd_compare(plan: Plan, args) -> int:
+    rounds = plan_rounds(plan)
+    sources = available_sources(plan)
+    embedded = {s: dict(zip(*embed_source(plan, s, rounds))) for s in sources}
+    shared = [r for r in rounds if all(r.id in embedded[s] for s in sources)]
+    reference = (np.stack([embedded[plan.reference][r.id] for r in shared])
+                 if plan.reference in embedded else None)
+    raw_texts = {r.id: r.text for r in shared}
+    table = {}
+    for source in sources:
+        vectors = np.stack([embedded[source][r.id] for r in shared])
+        row = measure(shared, vectors, None if source == plan.reference else reference)
+        if source != "raw":
+            texts = source_texts(plan, source, shared)
+            row["grounded"], row["quoted"] = grounded_share(texts, raw_texts)
+            row["named"] = named_share(texts, shared)
+            rows = load_summaries(summaries_file(plan, source))
+            costs = [rows[r.id].get("cost_usd") or 0 for r in shared]
+            row["usd_per_100_rounds"] = 100 * sum(costs) / max(len(costs), 1)
+            row["summary_chars"] = float(np.mean([len(t) for t in texts.values()]))
+        table[source] = row
+    out = plan.out
+    (out / "compare.json").write_text(json.dumps({"rounds": len(shared), "sources": table}, indent=1) + "\n")
+    keys = ["rung", "role", "move", "writer", "same_agent", "grounded", "named", "vs_reference", "usd_per_100_rounds"]
+    lines = ["| source | " + " | ".join(keys) + " |", "|---" * (len(keys) + 1) + "|"]
+    for source, row in table.items():
+        cells = ["–" if row.get(k) is None else f"{row[k]:.3f}" for k in keys]
+        lines.append(f"| {source} | " + " | ".join(cells) + " |")
+    head = f"{len(shared)} rounds summarized by every source."
+    if len(shared) < MIN_ROUNDS:
+        head += f" Fewer than {MIN_ROUNDS}: the measures say nothing yet; this checks only that they compute."
+    (out / "compare.md").write_text(head + "\n\n" + "\n".join(lines) + "\n")
+    map_figures.compare_figure(table, out / "figures")
+    print((out / "compare.md").read_text())
+    return 0
+
+
+def cmd_map(plan: Plan, args) -> int:
+    rounds = plan_rounds(plan)
+    ids, vectors = embed_source(plan, args.source, rounds)
+    by_id = {r.id: r for r in rounds}
+    mapped = [by_id[i] for i in ids]
+    texts = list(source_texts(plan, args.source, mapped).values())
+    layout = build_map(vectors, texts, seed=args.seed)
+    path = plan.out / "maps" / f"{args.source}.json"
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps({"source": args.source, "seed": args.seed, "terms": layout.terms,
+                                "rounds": layout.rows(ids)}, indent=1) + "\n")
+    figures = plan.out / "figures"
+    for written in (map_figures.map_figure(args.source, mapped, layout, figures),
+                    map_figures.paths_figure(args.source, mapped, layout, figures),
+                    map_figures.spread_figure(args.source, mapped, vectors, figures)):
+        print(written)
+    for group, words in sorted(layout.terms.items()):
+        print(f"group {group}: {int((layout.cluster == group).sum())} rounds · {', '.join(words)}")
+    return 0
+
+
+COMMANDS = {"plan": cmd_plan, "summarize": cmd_summarize, "embed": cmd_embed, "compare": cmd_compare, "map": cmd_map}
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(prog="python -m semantic_mapping", description=__doc__,
+                                     formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument("command", choices=COMMANDS)
+    parser.add_argument("experiment", help="a name in semantic_mapping/experiments/ or a path to its YAML")
+    parser.add_argument("--refresh", action="store_true", help="plan: choose the runs again")
+    parser.add_argument("--models", help="summarize: comma-separated registry entries (default: the plan's)")
+    parser.add_argument("--limit", type=int, help="summarize: N rounds spread over the experiment, for a trial")
+    parser.add_argument("--workers", type=int, default=4, help="summarize: calls at once")
+    parser.add_argument("--yes", action="store_true", help="summarize: spend; without it, print the cost only")
+    parser.add_argument("--sources", help="embed: comma-separated sources (default: raw and every summarizer)")
+    parser.add_argument("--source", default="raw", help="map: the source to map")
+    parser.add_argument("--seed", type=int, default=0, help="map: UMAP's and k-means' seed")
+    args = parser.parse_args(argv)
+    return COMMANDS[args.command](load_plan(args.experiment), args)
+
+
+if __name__ == "__main__":
+    sys.exit(main())

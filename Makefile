@@ -9,7 +9,7 @@ STEPS := python3 -m src.utils.progress
 SAMPLES ?= 15
 
 .PHONY: help transcripts transcript process-transcripts smoke-swe smoke-protein smoke-creative smoke-seeds seeds-check \
-	smoke-access smoke-network smoke-load smoke-all smoke-replay test test-tools lint \
+	smoke-access smoke-network smoke-load smoke-all smoke-replay test test-tools test-semantic lint semantic-setup \
 	tools-setup scout docent graph transect contagion failures hawk analyse figures tables \
 	results-tables paper-figures
 
@@ -63,8 +63,11 @@ test:  ## offline unit tests: tests/unit
 test-tools:  ## offline unit tests of the analysis tools, in their own environment: tests/tools
 	@$(STEPS) "Unit tests of the analysis tools (tests/tools)" --summary "the tools' unit tests passed" --step tests "$(TOOLS) -m pytest tests/tools -q"
 
-lint:  ## ruff over src, tests, examples, studies, scripts and tools (ruff.toml: 120 columns, sorted imports)
-	@$(STEPS) "Lint (ruff)" --summary "lint clean" --step ruff "uvx ruff check src tests examples studies scripts tools"
+test-semantic:  ## offline tests of semantic_mapping, in its own environment: semantic_mapping/tests
+	@$(STEPS) "Tests of semantic_mapping" --summary "semantic_mapping's tests passed" --step tests "uv run --project semantic_mapping python -m pytest semantic_mapping/tests -q"
+
+lint:  ## ruff over src, tests, examples, studies, scripts, tools and semantic_mapping (ruff.toml: 120 columns, sorted imports)
+	@$(STEPS) "Lint (ruff)" --summary "lint clean" --step ruff "uvx ruff check src tests examples studies scripts tools semantic_mapping"
 
 .PHONY: texts reprocess-check
 texts:  ## write every agent's system prompt, first message and tools to tests/golden/agent_texts/ (CHECK=1 writes nothing, fails on a difference)
@@ -103,6 +106,10 @@ tools-setup:  ## the analysis environment: tools/.venv (Python 3.12) and MAST's 
 	@$(STEPS) "Setup of tools/.venv" --summary "tools/.venv holds Python 3.12 and the tools; MAST's texts fetched" \
 		--step "sync tools/.venv with Python 3.12" "uv sync --project tools --python 3.12" \
 		--step "fetch MAST's taxonomy texts" "$(TOOLS) -m tools.failures.fetch_mast_taxonomy"
+
+semantic-setup:  ## the semantic mapping environment: semantic_mapping/.venv (Python 3.12)
+	@$(STEPS) "Setup of semantic_mapping/.venv" --summary "semantic_mapping/.venv holds Python 3.12 and its packages" \
+		--step "sync semantic_mapping/.venv with Python 3.12" "uv sync --project semantic_mapping --python 3.12"
 
 scout:  ## Inspect Scout: the cheating scanners over one run's agents (RUN=<name>)
 	@$(STEPS) "Inspect Scout on $(RUN)" --step scout "$(TOOLS) -m tools scout $(RUN)"

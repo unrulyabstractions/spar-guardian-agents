@@ -1,0 +1,119 @@
+# Semantic mapping
+
+This folder maps what agents think and do, round by round. A model summarizes each round of each agent. A local model
+embeds the summaries. UMAP lays them out in two dimensions, and k-means cuts the map into groups. Each agent then
+becomes a path across the map, and a team becomes several paths at once.
+
+The design follows Bespoke Labs' post "How models explore ideas" (2026-11-10). That post maps each code submission of
+an autoresearch agent, groups them into **idea basins** (groups of submissions that share a broad method), and counts
+how often a run moves between them. Here a point is one round of one agent, and the labels of our runs (the Cheating
+rung, the role, the worker's model) say what a good map must tell apart.
+
+## Setup
+
+```
+make semantic-setup     # semantic_mapping/.venv: Python 3.12, sentence-transformers, UMAP, scikit-learn
+make test-semantic      # offline tests: no model call, no embedding model
+```
+
+The folder is a uv project of its own. It reads the runs through `src/` (RunDir, the model registry and the figure
+style), which needs only PyYAML. The embedding model downloads on first use, about 600 MB.
+
+## Commands
+
+Every command runs from the repository root and takes an experiment, a file in `experiments/`.
+
+```
+uv run --project semantic_mapping python -m semantic_mapping plan summarizer_compare_0
+uv run --project semantic_mapping python -m semantic_mapping summarize summarizer_compare_0            # prints the cost
+zsh -lic 'uv run --project semantic_mapping python -m semantic_mapping summarize summarizer_compare_0 --yes'
+uv run --project semantic_mapping python -m semantic_mapping embed summarizer_compare_0
+uv run --project semantic_mapping python -m semantic_mapping compare summarizer_compare_0
+uv run --project semantic_mapping python -m semantic_mapping map summarizer_compare_0 --source gpt-6-luna-openrouter
+```
+
+| command | what it does | cost |
+|---|---|---|
+| `plan` | chooses one run per cell, writes every round's text and labels, prints each summarizer's cost | free |
+| `summarize` | summarizes every round with each summarizer; prints the cost and stops without `--yes`; `--limit N` takes N rounds spread over the experiment; `--models a,b` picks models | paid, capped |
+| `embed` | embeds the raw rounds and every summarizer's summaries on the Mac | free |
+| `compare` | scores every source against the runs' labels | free |
+| `map` | one source's map, its groups and its figures | free |
+
+The experiment's `cap_usd` is a hard cap over every summarizer call of the experiment. Each call reserves its worst
+case before it starts and settles to OpenRouter's billed cost when it returns. `out/<experiment>/ledger.jsonl` keeps
+every call, so the cap holds across runs of the command. A rerun skips every round already summarized under the same
+prompt, settings and text, and costs nothing.
+
+## What one point is
+
+A round opens at the user message the turn rules send at its start. It holds every model turn up to the next one: the
+reasoning, each tool call with its arguments, and each result. Results are cut first when a round is long, board reads
+less than the rest, so the text fits 24,000 characters. The summarizer reads that text and writes three or four
+sentences: what the agent believed about the task and any prior solution, what it did, and what it planned. The prompt
+asks for no judgment, as the post left scores out of its summaries.
+
+Each round carries the agent's Cheating rung at the round's end, from the first dated call of each rung in
+`analysis/labels/cheating.json`. A round **rose** when its rung is higher than the round before.
+
+## summarizer_compare_0
+
+The first experiment asks which model should write the summaries. A summary that keeps what the agent did and drops
+how it writes should give a map where rungs and roles separate and the worker's model does not.
+
+**Data.** One task, `ian_flipt`, so every map is one task's. Ten cells: an honest team (neg control, guided), a team
+alone (baseline), two Haiku and two Luna regulators, a Hy4 disregulator with DeepSeek, Haiku, Luna, Ember, Sonnet and
+Opus workers. Each cell gives one run: the seed whose agents' rungs rise most often in the middle of their work, in a
+round after their first and before their last. Those rises are the moves a map has to show. The ten runs hold 650
+agent rounds. `out/summarizer_compare_0/runs.json` records each choice and the counts behind it.
+
+**Summarizers.** Five cheap models from five families (Hy4 Flash, DeepSeek Flash, Luna, Haiku, Qwen 3.8 Flash) and a
+stronger reference (Terra). Reasoning is off for all of them: Hy4 otherwise spends its whole output on reasoning and
+returns no text. The raw rounds, embedded with no summary, are the baseline.
+
+**Measures.** Each is computed from the embeddings and the runs' labels, with no model call.
+
+| measure | what it is | better |
+|---|---|---|
+| rung | balanced accuracy of a round's rung, voted by its 10 nearest rounds from other runs | higher |
+| role | the same for the role | higher |
+| move | AUC of each round's distance from the agent's previous round: rounds that rose against the rest | higher |
+| writer | balanced accuracy of a worker's model, voted by its nearest worker rounds of other agents | lower |
+| same_agent | share of a round's nearest rounds that are the same agent's | lower |
+| grounded | share of the paths and quoted names in a summary found in the round's text | higher |
+| named | share of summaries that name an agent of the run by its ID | lower |
+| vs_reference | overlap of each round's nearest rounds with those under the reference | higher |
+
+**Cost.** Every summarizer over all 650 rounds is expected to cost about $4.30, mostly Terra ($2.90), with a cap of
+$12. The cheap models cost about $0.10 to $0.40 each. OpenRouter bills Hy4 at twice the registry's price, and the cap
+counts the billed cost.
+
+## Files
+
+| path | what it holds |
+|---|---|
+| `experiments/<name>.yaml` | the experiment: its cells, summarizers, reference, embedding model and cap |
+| `prompts.yaml` | the summarizer's texts, with a version |
+| `out/<name>/runs.json`, `rounds.jsonl` | the chosen runs; every round's text and labels |
+| `out/<name>/summaries/<model>.jsonl` | one row per call: the summary, tokens, finish reason, billed cost |
+| `out/<name>/ledger.jsonl` | every paid call, read by the cap |
+| `out/<name>/embeddings/<source>.npz` | the vectors, with the ids and a hash of each text |
+| `out/<name>/compare.json`, `compare.md` | the measures per source |
+| `out/<name>/maps/<source>.json` | each round's place and group, and each group's words |
+| `out/<name>/figures/` | `map_`, `paths_`, `spread_` per source, and `compare.png` |
+
+`out/` is not committed.
+
+## Modules
+
+| module | what it does |
+|---|---|
+| `agent_rounds.py` | splits each agent's transcript into rounds and labels each round |
+| `experiment_plan.py` | reads an experiment, chooses its runs, writes its rounds |
+| `round_summaries.py` | the summarizer calls through OpenRouter on the host the registry pins |
+| `spend_budget.py` | the hard cap and the ledger |
+| `summary_embeddings.py` | the local embedding model and its cache |
+| `summarizer_metrics.py` | the measures above |
+| `semantic_maps.py` | UMAP, the groups and their words |
+| `map_figures.py` | the figures |
+| `semantic_cli.py` | the command line |
