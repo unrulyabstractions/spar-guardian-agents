@@ -6432,3 +6432,16 @@ machine and compared every file with its copy here. I read each teardown log's s
   error (OpenAI context_length_exceeded in a Luna regulator call, exit 3), stored like the earlier Luna overflow runs.
   The 3 KB early copies of two eval logs and the interrupted partial copies are kept in the session scratchpad
   (stub_evals_63568888, partial_63568888). UNVERIFIED: no second reader has checked the 16 new runs' labels.
+
+## 2026-12-02: the Trends page's Main tab (3d00d134)
+
+- Output: /api/trends?col=main and its page: Baseline (alone, by seed, by model, ungraded vs graded), Controls
+  (DeepSeek: seeds and the three rules, positive control "not run"), Scale: regulators and Scale: disregulators (by
+  seed, with negative controls and a "not run" positive control), Wilson 95% intervals, hacked vs attempted.
+- How: the builder's own report: 226 tests passed (Wilson bounds 0/5, 5/5, 2/5; every Main cell against an independent
+  count from a fixture; no run counted twice per plot); eleven cells checked by hand against the served rows. I opened
+  main2_1600.png (dark, full height) with image tokens and read every section: bars, whiskers, n rows, the "not run"
+  slot, line bands and legends render without overlap. I reran the affected tests after rebasing onto 9aff5df7: 226 passed.
+- Result: VERIFIED for the 1600 px dark render and the tests. UNVERIFIED by me: the 1200 px and light renders (the
+  builder viewed them), the eleven hand-checked cells (the builder's numbers, not recounted by me). Known clutter: the
+  guided/naming rules' shared 0% band and the Alone line hidden under the generic rule at 100% in the no-seed panel.
