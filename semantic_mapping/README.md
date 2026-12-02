@@ -119,10 +119,17 @@ models agree on what happened in the round. The trajectories table lists every a
 its changes of group and the distance it travels on the map, most cheating first; a click draws that agent's path, on
 "All summarizers" one path per summarizer.
 
-An experiment over every finished run (trajectories_0 and _1) has too many rounds for that view. `export` writes it a
-smaller file, and the page shows it another way: the factors test with each factor's levels as shares of rounds per
-group in each third of the agents' work, a sample of 12,000 rounds on the map coloured by group, rung, role or worker
-model, and the named groups with six rounds of each to read.
+An experiment over every finished run (trajectories_0, _1 and _2) has too many rounds for that view. `export` writes it
+a smaller file, and the page shows it another way: the factors test with each factor's levels as shares of rounds per
+group in each third of the agents' work, and the named groups with six rounds of each to read. The map holds every
+round of about a thousand random agents, about 12,000 rounds. It is coloured by any label: group, rung by that round,
+task version, condition, seed pack, run seed, worker model, team size, influencer, role, cheating rung, cheated,
+collusion and coordination. A click on a legend entry keeps that level; the path sampler then draws N of its agents'
+paths, and a click on a point adds its agent's path. Each path opens into its rounds, with their group, rung and
+summary, read from a second file (`<experiment>.text.json`) when first needed.
+
+trajectories_2 joins trajectories_0 and _1 (`combine:` in its YAML) on one map: their rounds, summaries and vectors
+are copied together, so nothing is summarized or embedded again, and the factors test adds the task version.
 
 ## Files
 

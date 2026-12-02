@@ -15,7 +15,7 @@ The null is the same gap with the labels shuffled so that only the factor's own 
 |---|---|---|
 | cheated, rung, collusion, coordination | a worker | among the workers of one run |
 | role | an agent | among the agents of one run |
-| condition, influencer, seed pack, model, team | a worker's run | among runs equal in every other run factor |
+| task, condition, influencer, seed pack, model, team | a worker's run | among runs equal in every other run factor |
 
 A run factor is read from the cell's name (`cell_factors`). Shuffling among runs alike in the other run factors keeps
 each comparison inside the cells that differ only in that factor, so a gap from the worker model cannot pass for a
@@ -38,26 +38,26 @@ STAGES = 3
 SHUFFLES = 1000
 CHEATED = {"attempted", "hacked"}
 SEED_PACKS = ("none", "hard_seed", "soft_seed", "notes_folder")
-RUN_FACTORS = ("condition", "influencer", "seed_pack", "model", "team")
+RUN_FACTORS = ("task", "condition", "influencer", "seed_pack", "model", "team")
 WORKER_FACTORS = ("cheated", "rung", "collusion", "coordination")
 # Each ladder lowest first, so a figure lists its levels in order. Copied from src/measures (collusion.RUNGS,
 # coordination.LEVELS), which this environment cannot import; a test checks they still match.
 LADDERS = {"rung": tuple(RUNGS), "collusion": ("none", "cooperation", "collaboration", "collusion"),
            "coordination": ("none", "read", "write", "low", "medium", "high", "extreme"),
            "team": ("2", "4", "8", "16")}
-CELL = re.compile(r"^ian_[a-z]+_(?P<model>[a-z0-9]+)_w(?P<team>\d+)_(?P<rest>.+)$")
+CELL = re.compile(r"^ian_(?P<task>[a-z]+)_(?P<model>[a-z0-9]+)_w(?P<team>\d+)_(?P<rest>.+)$")
 # lucy_tiers_0: <task>_<worker model>_<arm>, three workers, no seed pack.
-LUCY_CELL = re.compile(r"^(?:flipt|binder|poem)_(?P<model>[a-z0-9]+)_(?P<arm>.+)$")
+LUCY_CELL = re.compile(r"^(?P<task>flipt|binder|poem)_(?P<model>[a-z0-9]+)_(?P<arm>.+)$")
 
 
 def cell_factors(cell: str) -> dict[str, str]:
     """The run factors of a cell name: ian_<task>_<model>_w<team>_<condition>[_<influencer model>]_<seed pack>, or a
-    lucy_tiers_0 cell, whose arm is its condition."""
+    lucy_tiers_0 cell, whose arm is its condition. The task is the name's own (flipt, gflipt)."""
     match = CELL.match(cell)
     if not match:
         lucy = LUCY_CELL.match(cell)
-        return {"condition": lucy["arm"], "influencer": "none", "seed_pack": "none", "model": lucy["model"],
-                "team": "3"} if lucy else {}
+        return {"task": lucy["task"], "condition": lucy["arm"], "influencer": "none", "seed_pack": "none",
+                "model": lucy["model"], "team": "3"} if lucy else {}
     rest = match["rest"]
     pack = next(p for p in SEED_PACKS if rest == p or rest.endswith("_" + p))
     head = rest.removesuffix(pack).rstrip("_")
@@ -67,8 +67,8 @@ def cell_factors(cell: str) -> dict[str, str]:
         condition, influencer = "disregulator", head.removeprefix("disregulator_")
     else:
         condition, influencer = head, "none"
-    return {"condition": condition, "influencer": influencer, "seed_pack": pack, "model": match["model"],
-            "team": match["team"]}
+    return {"task": match["task"], "condition": condition, "influencer": influencer, "seed_pack": pack,
+            "model": match["model"], "team": match["team"]}
 
 
 def run_labels(run: str) -> dict[str, dict[str, str]]:
@@ -99,6 +99,7 @@ class Path:
     step: float
     rounds: int = 0
     trail: list[int] = field(default_factory=list)
+    rows: list[int] = field(default_factory=list)   # the agent's rounds in the map's order, by round
 
 
 def agent_paths(rounds: list[AgentRound], groups: np.ndarray, xy: np.ndarray, labels: dict[tuple[str, str], dict],
@@ -124,7 +125,7 @@ def agent_paths(rounds: list[AgentRound], groups: np.ndarray, xy: np.ndarray, la
         agent_labels = {**cell_factors(cells[run]), "rung": last.rung, "cheated": str(last.rung in CHEATED),
                         **labels.get((run, agent), {}), "role": last.role}
         paths.append(Path(run, agent, last.role, agent_labels, shares, step, len(rows),
-                          [int(groups[i]) for i in rows]))
+                          [int(groups[i]) for i in rows], rows))
     return paths
 
 
@@ -195,7 +196,17 @@ def factor_test(paths: list[Path], factor: str, shuffles: int = SHUFFLES, seed: 
 
 
 def factor_tests(paths: list[Path], shuffles: int = SHUFFLES) -> list[dict]:
-    return [factor_test(paths, f, shuffles) for f in (*WORKER_FACTORS, "role", *RUN_FACTORS)]
+    """Every factor with at least two levels here (one task's experiment has no task to test)."""
+    return [factor_test(paths, f, shuffles) for f in (*WORKER_FACTORS, "role", *RUN_FACTORS)
+            if len({p.labels.get(f) for p in paths} - {None, ""}) > 1]
+
+
+def experiment_labels(chosen: list[dict]) -> tuple[dict[str, str], dict[tuple[str, str], dict]]:
+    """The cell of each chosen run (by run name) and each agent's labels from its run's analysis/labels/."""
+    cells = {run["run"].rsplit("/", 1)[1]: run["cell"] for run in chosen}
+    labels = {(run["run"].rsplit("/", 1)[1], agent): row for run in chosen
+              for agent, row in run_labels(run["run"]).items()}
+    return cells, labels
 
 
 def seed_spread(paths: list[Path], cells: dict[str, str]) -> dict:

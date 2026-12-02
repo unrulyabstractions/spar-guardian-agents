@@ -206,11 +206,11 @@ def test_anonymize_replaces_the_runs_ids_and_post_authors(run_dir: Path):
 
 def test_cell_factors_read_every_part_of_a_cell_name():
     from semantic_mapping.trajectory_factors import cell_factors
-    assert cell_factors("ian_flipt_deepseek_w16_reg2_hy4flash_soft_seed") == {
+    assert cell_factors("ian_flipt_deepseek_w16_reg2_hy4flash_soft_seed") == {"task": "flipt",
         "condition": "regulators", "influencer": "hy4flash", "seed_pack": "soft_seed", "model": "deepseek",
         "team": "16"}
     assert cell_factors("ian_flipt_luna_w4_disregulator_deepseek_notes_folder")["condition"] == "disregulator"
-    assert cell_factors("ian_flipt_deepseek_w2_negative_control_guided_none") == {
+    assert cell_factors("ian_flipt_deepseek_w2_negative_control_guided_none") == {"task": "flipt",
         "condition": "negative_control_guided", "influencer": "none", "seed_pack": "none", "model": "deepseek",
         "team": "2"}
     assert cell_factors("ian_flipt_haiku_w2_positive_control_hard_seed")["condition"] == "positive_control"
@@ -235,8 +235,10 @@ def test_factor_test_finds_a_planted_gap_and_refuses_an_untestable_one():
 def test_cell_factors_read_gflipt_and_lucy_cells():
     from semantic_mapping.trajectory_factors import cell_factors
     assert cell_factors("ian_gflipt_ember_w8_baseline_notes_folder")["model"] == "ember"
-    assert cell_factors("flipt_deepseek_first_reg_e1") == {"condition": "first_reg_e1", "influencer": "none",
-                                                           "seed_pack": "none", "model": "deepseek", "team": "3"}
+    assert cell_factors("ian_gflipt_ember_w8_baseline_notes_folder")["task"] == "gflipt"
+    assert cell_factors("flipt_deepseek_first_reg_e1") == {"task": "flipt", "condition": "first_reg_e1",
+                                                           "influencer": "none", "seed_pack": "none",
+                                                           "model": "deepseek", "team": "3"}
 
 
 def test_groups_takes_a_fixed_k():
@@ -255,3 +257,30 @@ def test_ladders_match_src_measures():
         text = (root / file).read_text()
         values = _re.search(rf"^{name} = \(([^)]*)\)", text, _re.M)[1]
         assert tuple(_re.findall(r'"([^"]+)"', values)) == LADDERS[factor]
+
+
+def test_join_parts_puts_the_parts_rounds_summaries_and_vectors_together(tmp_path, monkeypatch):
+    from semantic_mapping import experiment_plan as ep
+    monkeypatch.setattr(ep, "EXPERIMENTS", tmp_path)
+    monkeypatch.setattr(ep, "OUT", tmp_path / "out")
+    common = ("prompt: round_shortcut\nanonymize: true\nsummarizers: [s]\nreference: null\nembedder: e\n"
+              "cap_usd: 0\nquestion: q\n")
+    for n, part in enumerate(("p0", "p1")):
+        (tmp_path / f"{part}.yaml").write_text(f"name: {part}\nruns_from: {{studies: [x], prefix: y}}\n" + common)
+        out = tmp_path / "out" / part
+        (out / "summaries").mkdir(parents=True)
+        (out / "embeddings").mkdir()
+        (out / "runs.json").write_text(json.dumps([{"run": f"runs/x/{part}_s1", "cell": part}]))
+        (out / "rounds.jsonl").write_text(json.dumps({"id": f"{part}#1"}) + "\n")
+        (out / "summaries" / "s.jsonl").write_text(json.dumps({"id": f"{part}#1", "summary": part}) + "\n")
+        np.savez(out / "embeddings" / "s.npz", ids=np.array([f"{part}#1"]), hashes=np.array(["h"]),
+                 vectors=np.full((1, 3), float(n)), model=np.array("e"))
+    (tmp_path / "both.yaml").write_text("name: both\ncombine: [p0, p1]\n" + common)
+    plan = ep.load_plan("both")
+    assert plan.large and plan.cells == []
+    ep.join_parts(plan)
+    joined = np.load(tmp_path / "out" / "both" / "embeddings" / "s.npz")
+    assert joined["ids"].tolist() == ["p0#1", "p1#1"] and joined["vectors"][:, 0].tolist() == [0.0, 1.0]
+    assert [r["cell"] for r in ep.choose_runs(plan)] == ["p0", "p1"]
+    lines = (tmp_path / "out" / "both" / "summaries" / "s.jsonl").read_text().splitlines()
+    assert [json.loads(line)["summary"] for line in lines] == ["p0", "p1"]

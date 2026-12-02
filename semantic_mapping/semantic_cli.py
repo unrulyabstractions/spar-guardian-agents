@@ -32,7 +32,7 @@ from semantic_mapping.semantic_maps import MapLayout, build_map, group_terms, gr
 from semantic_mapping.spend_budget import Budget, ledger_spent
 from semantic_mapping.summarizer_metrics import chance, grounded_share, margins, measure, named_share
 from semantic_mapping.summary_embeddings import embed_source, source_texts, sources_with_text, summaries_file
-from semantic_mapping.trajectory_factors import agent_paths, factor_tests, run_labels, seed_spread
+from semantic_mapping.trajectory_factors import agent_paths, experiment_labels, factor_tests, seed_spread
 from src.models import model_registry
 
 EXPECTED_OUTPUT_TOKENS = 250
@@ -82,6 +82,8 @@ def cmd_plan(plan: Plan, args) -> int:
 
 
 def cmd_summarize(plan: Plan, args) -> int:
+    if plan.combine:
+        raise SystemExit(f"{plan.name} joins {', '.join(plan.combine)}: summarize those")
     models = args.models.split(",") if args.models else [*plan.summarizers, *filter(None, [plan.reference])]
     rounds = spread_sample(plan_rounds(plan), args.limit)
     print_estimate(estimate(plan, rounds, models), plan.cap_usd, ledger_spent(plan.out / "ledger.jsonl"))
@@ -206,9 +208,7 @@ def source_map(plan: Plan, source: str, rounds: list[AgentRound], seed: int) -> 
 def cmd_factors(plan: Plan, args) -> int:
     source = args.source or plan.summarizers[0]
     mapped, layout = source_map(plan, source, plan_rounds(plan), args.seed)
-    cells = {run["run"].rsplit("/", 1)[1]: run["cell"] for run in choose_runs(plan)}
-    places = {run["run"].rsplit("/", 1)[1]: run["run"] for run in choose_runs(plan)}
-    labels = {(run, agent): row for run, place in places.items() for agent, row in run_labels(place).items()}
+    cells, labels = experiment_labels(choose_runs(plan))
     paths = agent_paths(mapped, layout.cluster, layout.xy, labels, cells)
     tests = factor_tests(paths)
     seeds = seed_spread(paths, cells)
@@ -236,7 +236,7 @@ def cmd_factors(plan: Plan, args) -> int:
 
 
 def cmd_export(plan: Plan, args) -> int:
-    write = write_factors_data if plan.runs_from else write_explorer_data
+    write = write_factors_data if plan.large else write_explorer_data
     print(write(plan, seed=args.seed))
     return 0
 

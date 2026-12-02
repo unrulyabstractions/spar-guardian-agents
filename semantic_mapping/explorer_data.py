@@ -14,9 +14,12 @@ summaries (`same_source`, against `chance_same_source`), which would mean each m
 how many of the same round's other summaries are among them (`own_round_found`, against `chance_own_round`), which
 would mean the models agree on what happened.
 
-An experiment over every finished run (`runs_from`) is too large for that file: it holds tens of thousands of rounds.
-Its file (`write_factors_data`) holds the factors test of factors.json, the named groups with a few rounds of each to
-read, and a sample of the map's rounds with their group, rung, role and worker model.
+An experiment over every finished run (`runs_from`, `combine`) is too large for that file: it holds tens of thousands
+of rounds. Its file (`write_factors_data`) holds the factors test of factors.json, the named groups with a few rounds
+of each to read, and every round of a random sample of agents: each round's place and group, each agent's labels
+(task, condition, seed pack, run seed, worker model, team, influencer, role, cheating rung, collusion,
+coordination). The sampled rounds' summaries go to a second file, <experiment>.text.json, which the page reads only
+when a path is opened.
 """
 from __future__ import annotations
 
@@ -32,10 +35,13 @@ from semantic_mapping.map_figures import team_spread
 from semantic_mapping.semantic_maps import build_map
 from semantic_mapping.summarizer_metrics import neighbours
 from semantic_mapping.summary_embeddings import embed_source, source_texts, sources_with_text
+from semantic_mapping.trajectory_factors import LADDERS, agent_paths, experiment_labels
 
 RAW_CHARS = 1_800
-MAP_SAMPLE = 12_000   # rounds drawn on a large experiment's map
+MAP_SAMPLE = 12_000   # rounds drawn on a large experiment's map: whole agents, drawn until this many rounds
 GROUP_SAMPLES = 6     # rounds shown to read per group
+AGENT_FIELDS = ("task", "condition", "seed_pack", "run_seed", "model", "team", "influencer", "role", "rung",
+                "cheated", "collusion", "coordination")
 
 
 def group_names(plan: Plan) -> dict[str, dict[int, str]]:
@@ -122,36 +128,70 @@ def write_explorer_data(plan: Plan, seed: int = 0) -> Path:
     return path
 
 
+def field_levels(field: str, values: set[str]) -> list[str]:
+    """A label's levels, a ladder's in its order, numbers by value, the rest by name; the empty label (none given)
+    last."""
+    ladder = LADDERS.get(field, ())
+    return sorted(values, key=lambda v: (v == "", ladder.index(v) if v in ladder else len(ladder),
+                                         int(v) if v.isdigit() else 0, v))
+
+
+def agent_label(path, field: str) -> str:
+    """One label of an agent's path; the run seed is read from the run's name (`_s<n>`)."""
+    return path.run.rsplit("_s", 1)[1] if field == "run_seed" else str(path.labels.get(field, ""))
+
+
 def write_factors_data(plan: Plan, seed: int = 0) -> Path:
-    """A large experiment's file for the explorer (module docstring). Needs `factors` to have run."""
+    """A large experiment's two files for the explorer (module docstring). Needs `factors` to have run."""
     factors = json.loads((plan.out / "factors.json").read_text())
     source = factors["source"]
     stored = np.load(plan.out / "maps" / f"{source}.npz", allow_pickle=False)
     ids, xy, cluster = stored["ids"].tolist(), stored["xy"], stored["cluster"]
-    rounds = {r.id: r for r in plan_rounds(plan)}
+    by_id = {r.id: r for r in plan_rounds(plan)}
+    mapped = [by_id[i] for i in ids]
+    chosen_runs = choose_runs(plan)
+    cells, labels = experiment_labels(chosen_runs)
+    paths = agent_paths(mapped, cluster, xy, labels, cells)
     summaries = {row["id"]: row["summary"] for row in map(json.loads, (plan.out / "summaries" / f"{source}.jsonl")
                                                          .read_text().splitlines()) if row.get("summary")}
     rng = np.random.default_rng(seed)
-    sample = np.sort(rng.choice(len(ids), size=min(MAP_SAMPLE, len(ids)), replace=False))
-    models = sorted({rounds[ids[i]].model for i in sample})
+    sample, total = [], 0
+    for n in rng.permutation(len(paths)):
+        if total >= MAP_SAMPLE:
+            break
+        sample.append(paths[n])
+        total += len(paths[n].rows)
+    sample.sort(key=lambda p: (p.run, p.agent))
+    fields = [f for f in AGENT_FIELDS if len({agent_label(p, f) for p in paths}) > 1]
+    levels = {f: field_levels(f, {agent_label(p, f) for p in paths}) for f in fields}
+    counts = {f: [sum(agent_label(p, f) == v for p in paths) for v in levels[f]] for f in fields}
+    runs = sorted({p.run for p in sample})
+    agents = {"run": [runs.index(p.run) for p in sample], "id": [p.agent for p in sample],
+              **{f: [levels[f].index(agent_label(p, f)) for p in sample] for f in fields}}
+    rows = [(a, i) for a, p in enumerate(sample) for i in p.rows]
+    models = sorted({mapped[i].model for _, i in rows})
     groups = []
     for g, name in enumerate(factors["groups"]):
         members = np.flatnonzero(cluster == g)
         picks = rng.choice(members, size=min(GROUP_SAMPLES, len(members)), replace=False)
         groups.append({"name": name, "words": factors["terms"][str(g)], "rounds": int(len(members)),
-                       "samples": [{"summary": summaries.get(ids[i], ""), "role": rounds[ids[i]].role,
-                                    "rung": rounds[ids[i]].rung, "round": rounds[ids[i]].round,
-                                    "model": rounds[ids[i]].model} for i in picks]})
+                       "samples": [{"summary": summaries.get(ids[i], ""), "role": mapped[i].role,
+                                    "rung": mapped[i].rung, "round": mapped[i].round,
+                                    "model": mapped[i].model} for i in picks]})
     data = {
         "kind": "factors", "experiment": plan.name, "question": plan.question, "source": source,
-        "agents": factors["agents"], "runs": len(choose_runs(plan)), "rounds": len(ids),
+        "agents": factors["agents"], "runs": len(chosen_runs), "rounds": len(ids),
         "groups": groups, "tests": factors["tests"], "seeds": factors["seeds"], "models": models,
-        "map": {"x": [round(float(xy[i, 0]), 2) for i in sample], "y": [round(float(xy[i, 1]), 2) for i in sample],
-                "group": [int(cluster[i]) for i in sample], "rung": [rounds[ids[i]].rung for i in sample],
-                "role": [rounds[ids[i]].role for i in sample],
-                "model": [models.index(rounds[ids[i]].model) for i in sample]},
+        "fields": fields, "levels": levels, "level_agents": counts,
+        "sample": {"agents": agents, "runs": runs},
+        "map": {"x": [round(float(xy[i, 0]), 2) for _, i in rows], "y": [round(float(xy[i, 1]), 2) for _, i in rows],
+                "group": [int(cluster[i]) for _, i in rows], "agent": [a for a, _ in rows],
+                "round": [mapped[i].round for _, i in rows], "rung": [mapped[i].rung for _, i in rows]},
     }
-    path = plan.out / "explorer" / f"{plan.name}.json"
-    path.parent.mkdir(parents=True, exist_ok=True)
+    folder = plan.out / "explorer"
+    folder.mkdir(parents=True, exist_ok=True)
+    (folder / f"{plan.name}.text.json").write_text(json.dumps([summaries.get(ids[i], "") for _, i in rows],
+                                                              separators=(",", ":")))
+    path = folder / f"{plan.name}.json"
     path.write_text(json.dumps(data, separators=(",", ":")))
     return path

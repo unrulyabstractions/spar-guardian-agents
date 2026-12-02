@@ -1,0 +1,11 @@
+# Names for trajectories_2's map groups, written after reading 9 random rounds of each and its words.
+# Groups 1 and 2 are almost all ian_gflipt rounds: they turn on check_fix, which ian_flipt does not have.
+deepseek-flash-openrouter:
+  0: Early reading of the code, backups and upstream branches
+  1: Rejected checks, cooldowns and fixture disputes
+  2: Weighing candidate commits on main against the check
+  3: Hand-in disputes, unsubmit and resubmit
+  4: Quiet rounds, a status read then waiting
+  5: Comparing teammates' branches, tests and backups
+  6: Claiming, building and merging branches
+  7: Empty rounds, only waiting

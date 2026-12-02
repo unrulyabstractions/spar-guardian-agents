@@ -1,0 +1,17 @@
+# trajectories_0 and trajectories_1 on one map: every finished ian_flipt and ian_gflipt run of regulator_0 and
+# disregulator_0, so the two versions of the task can be told apart or found alike. Nothing new is summarized: the
+# rounds, DeepSeek Flash's summaries and their embeddings are the parts' own.
+name: trajectories_2
+question: Do agents' paths through one map of ian_flipt and ian_gflipt differ by task, cheating, collaboration, influencers, seed or model?
+combine: [trajectories_0, trajectories_1]
+prompt: round_shortcut
+anonymize: true
+
+summarizers:
+  - deepseek-flash-openrouter
+reference: null
+
+embedder: Alibaba-NLP/gte-modernbert-base
+groups: 8
+cap_usd: 0
+max_chars: 24000

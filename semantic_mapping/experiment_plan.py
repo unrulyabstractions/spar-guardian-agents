@@ -15,6 +15,10 @@ An experiment may instead take every finished run of some studies whose name sta
 [...], prefix: ian_flipt_}`): every seed of every cell, a run counting as finished once its labels exist
 (analysis/labels/cheating.json). Runs set aside under a study's attempts/ are left out.
 
+An experiment may join others (`combine: [trajectories_0, trajectories_1]`): its runs, rounds, summaries and embeddings
+are theirs, written once into its own out/ (`join_parts`), so one map holds every part and nothing is summarized or
+embedded again. The parts must share the prompt, the anonymizing and the embedder.
+
 An experiment may take its cells from another (`cells_from`), pick its summarizer's prompt in prompts.yaml (`prompt`)
 and replace agent IDs in every round's text before anything reads it (`anonymize`, agent_rounds.anonymize).
 """
@@ -25,6 +29,7 @@ import re
 from dataclasses import dataclass
 from pathlib import Path
 
+import numpy as np
 import yaml
 
 from semantic_mapping.agent_rounds import AgentRound, anonymize, run_rounds
@@ -49,6 +54,12 @@ class Plan:
     anonymize: bool = False
     runs_from: dict | None = None
     groups: int | None = None               # a fixed number of map groups; None picks 3 to 8 by silhouette
+    combine: list[str] | None = None        # experiments this one joins (module docstring)
+
+    @property
+    def large(self) -> bool:
+        """Over every finished run, its own or its parts': the explorer gets the factors view."""
+        return bool(self.runs_from or self.combine)
 
     @property
     def out(self) -> Path:
@@ -63,13 +74,13 @@ class Plan:
 def load_plan(name: str) -> Plan:
     path = Path(name) if name.endswith(".yaml") else EXPERIMENTS / f"{name}.yaml"
     data = yaml.safe_load(path.read_text())
-    runs_from = data.get("runs_from")
-    cells = data.get("cells") or ([] if runs_from else load_plan(data["cells_from"]).cells)
+    runs_from, combine = data.get("runs_from"), data.get("combine")
+    cells = data.get("cells") or ([] if runs_from or combine else load_plan(data["cells_from"]).cells)
     return Plan(name=data["name"], question=data["question"], cells=cells,
                 summarizers=data["summarizers"], reference=data.get("reference"), embedder=data["embedder"],
                 cap_usd=float(data["cap_usd"]), max_chars=int(data.get("max_chars", 24_000)),
                 prompt=data.get("prompt", "round_summary"), anonymize=bool(data.get("anonymize", False)),
-                runs_from=runs_from, groups=data.get("groups"))
+                runs_from=runs_from, groups=data.get("groups"), combine=combine)
 
 
 def run_signal(rounds: list[AgentRound]) -> dict:
@@ -94,6 +105,9 @@ def choose_runs(plan: Plan, refresh: bool = False) -> list[dict]:
     is off."""
     record = plan.out / "runs.json"
     if record.exists() and not refresh:
+        return json.loads(record.read_text())
+    if plan.combine:
+        join_parts(plan)
         return json.loads(record.read_text())
     if plan.runs_from:
         chosen = [{"study": run.parent.name, "cell": run.name.rsplit("_s", 1)[0],
@@ -124,6 +138,8 @@ def choose_runs(plan: Plan, refresh: bool = False) -> list[dict]:
 def plan_rounds(plan: Plan) -> list[AgentRound]:
     """Every round of the chosen runs, from out/rounds.jsonl when it exists, else read from the runs and written."""
     path = plan.out / "rounds.jsonl"
+    if plan.combine and not path.exists():
+        join_parts(plan)
     if path.exists():
         return [AgentRound(**json.loads(line)) for line in path.read_text().splitlines() if line.strip()]
     rounds = [r for run in choose_runs(plan) for r in run_rounds(settings.ROOT / run["run"], plan.max_chars)]
@@ -132,3 +148,31 @@ def plan_rounds(plan: Plan) -> list[AgentRound]:
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text("".join(json.dumps(r.row()) + "\n" for r in rounds))
     return rounds
+
+
+def join_parts(plan: Plan) -> None:
+    """This experiment's runs.json, rounds.jsonl, summaries and embeddings as its parts' joined, in the parts' order."""
+    parts = [load_plan(name) for name in plan.combine]
+    for part in parts:
+        if (part.prompt, part.anonymize, part.embedder) != (plan.prompt, plan.anonymize, plan.embedder):
+            raise SystemExit(f"{part.name} differs from {plan.name} in prompt, anonymizing or embedder")
+    out = plan.out
+    (out / "summaries").mkdir(parents=True, exist_ok=True)
+    (out / "embeddings").mkdir(parents=True, exist_ok=True)
+    lines = [line for part in parts for line in (part.out / "rounds.jsonl").read_text().splitlines() if line.strip()]
+    ids = [json.loads(line)["id"] for line in lines]
+    if len(set(ids)) != len(ids):
+        raise SystemExit(f"{plan.name}: a round id is in two parts")
+    for source in plan.summarizers:
+        rows = [line for part in parts for line in (part.out / "summaries" / f"{source}.jsonl").read_text()
+                .splitlines() if line.strip()]
+        (out / "summaries" / f"{source}.jsonl").write_text("".join(row + "\n" for row in rows))
+        stored = [np.load(part.out / "embeddings" / f"{source}.npz", allow_pickle=False) for part in parts]
+        if any(str(s["model"]) != plan.embedder for s in stored):
+            raise SystemExit(f"{plan.name}: a part's {source} embeddings come from another embedder")
+        np.savez(out / "embeddings" / f"{source}.npz", ids=np.concatenate([s["ids"] for s in stored]),
+                 hashes=np.concatenate([s["hashes"] for s in stored]),
+                 vectors=np.concatenate([s["vectors"] for s in stored]), model=np.array(plan.embedder))
+    runs = [run for part in parts for run in choose_runs(part)]
+    (out / "runs.json").write_text(json.dumps(runs, indent=1) + "\n")
+    (out / "rounds.jsonl").write_text("".join(line + "\n" for line in lines))
