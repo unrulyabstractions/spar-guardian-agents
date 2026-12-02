@@ -6515,3 +6515,20 @@ machine and compared every file with its copy here. I read each teardown log's s
 - Result: VERIFIED for the counts, the cost, the scores as computed and the seven figures viewed. UNVERIFIED: whether
   differences of a few hundredths between summarizers are real (no error margins yet); the redrawn raw figures (not
   reopened); whether the groups mean what their words say (no round read per group).
+
+## 2026-12-02: summarizer_compare_1 and the explorer page
+
+- Output: semantic_mapping/out/summarizer_compare_1/ (650 rounds with agent IDs replaced, summarized by DeepSeek Flash
+  and Haiku under prompts.yaml round_shortcut; compare.json; explorer data), compare_0 rescored with jackknife margins
+  and chance, experiments/summarizer_compare_1.groups.yaml, and the explorer page published privately at
+  https://claude.ai/artifact/KwHU3LDSkWAbd9aSi8ej5h (index.html with data/summarizer_compare_0.json and _1.json).
+- How: counted rounds naming a run agent in the summarizer's input: 638 of 650 before the replacement, 0 after;
+  summaries naming an ID: 0.000 (DeepSeek) and 0.002 (Haiku). Cost from the ledger: $0.670 for both models (estimate
+  printed $0.62, live projection $0.68). The groups were named after reading five summaries of each group of DeepSeek's
+  and Haiku's maps (seed 0); re-export kept every group's size. The page's script parsed (node); four headless Chrome
+  screenshots viewed with image tokens: the default view (dark), a run with its paths, slider at round 9 and a
+  selected round (light), compare_1 coloured by group (light), the group colouring with neutral paths and agent labels
+  (dark). 16 tests pass, ruff clean.
+- Result: VERIFIED for the counts, the cost, the scores as computed and the page views shown. UNVERIFIED: the page as
+  served from claude.ai (not opened after publish); phone width (not rendered); group names for compare_0's sources
+  and the raw maps (only words).

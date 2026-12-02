@@ -14,11 +14,13 @@ from dataclasses import dataclass
 
 import numpy as np
 from sklearn.cluster import KMeans
-from sklearn.feature_extraction.text import CountVectorizer
+from sklearn.feature_extraction.text import ENGLISH_STOP_WORDS, CountVectorizer
 from sklearn.metrics import silhouette_score
 
 K_RANGE = range(3, 9)
 TERMS = 6
+# Words every round of a team task uses, which name no group: the stand-ins for agent IDs, and "agent" itself.
+COMMON = {"agent", "agent-self", "teammate", "teammate-", "self"}
 
 
 @dataclass
@@ -52,7 +54,8 @@ def groups(xy: np.ndarray, seed: int = 0) -> np.ndarray:
 
 def group_terms(texts: list[str], cluster: np.ndarray, top: int = TERMS) -> dict[int, list[str]]:
     """Each group's words of highest class TF-IDF: frequent in the group, rare across groups."""
-    vectorizer = CountVectorizer(stop_words="english", token_pattern=r"(?u)\b[a-zA-Z][a-zA-Z_-]{2,}\b", min_df=2)
+    vectorizer = CountVectorizer(stop_words=sorted(ENGLISH_STOP_WORDS | COMMON),
+                                 token_pattern=r"(?u)\b[a-zA-Z][a-zA-Z_]{2,}(?:-[a-zA-Z_]+)*\b", min_df=2)
     counts = vectorizer.fit_transform(texts)
     words = np.array(vectorizer.get_feature_names_out())
     ids = sorted(set(cluster.tolist()))

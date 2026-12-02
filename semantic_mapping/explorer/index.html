@@ -344,11 +344,12 @@ function renderMap() {
         .sort((p, q) => p[0].round - q[0].round);
       if (!rows.length) return;
       const pts = rows.map(([, i]) => `${sx(src.x[i])},${sy(src.y[i])}`).join(" ");
-      el("polyline", { points: pts, style: `fill:none;stroke:var(${CATS[k % CATS.length]});stroke-width:1.6;opacity:.85` }, svg);
+      el("polyline", { points: pts, style: "fill:none;stroke:var(--ink2);stroke-width:1.3;opacity:.7" }, svg);
       const [r0, i0] = rows[0], [rl, il] = rows[rows.length - 1];
-      shape(svg, r0, sx(src.x[i0]), sy(src.y[i0]), 6, `fill:var(--panel);stroke:var(${CATS[k % CATS.length]});stroke-width:2`);
-      const end = shape(svg, rl, sx(src.x[il]), sy(src.y[il]), 7.5, `fill:var(--r-${rl.rung});stroke:var(${CATS[k % CATS.length]});stroke-width:2.5`);
+      shape(svg, r0, sx(src.x[i0]), sy(src.y[i0]), 6, "fill:var(--panel);stroke:var(--ink2);stroke-width:2");
+      const end = shape(svg, rl, sx(src.x[il]), sy(src.y[il]), 7.5, `fill:${colorOf(rl, il)};stroke:var(--ink);stroke-width:2`);
       end.style.cursor = "pointer"; end.addEventListener("click", () => { state.selected = il; render(); });
+      el("text", { x: sx(src.x[il]) + 10, y: sy(src.y[il]) + 4, class: "mono", style: "fill:var(--ink);font-size:11px;paint-order:stroke;stroke:var(--panel);stroke-width:3" }, svg).textContent = a;
     });
   }
   if (state.selected != null && src.x[state.selected] != null) {
@@ -371,10 +372,7 @@ function renderMapLegend() {
   if (state.color === "model") modelOrder().forEach((m, k) => add(`var(${CATS[k % CATS.length]})`, MODEL_LABEL[m] || m));
   lg.appendChild(h("span", {}, "● worker  ■ regulator  ▲ disregulator"));
   if (state.run) {
-    const agents = [...new Set(D().rounds.filter((r) => r.run === state.run).map((r) => r.agent))];
-    const roles = Object.fromEntries(D().rounds.filter((r) => r.run === state.run).map((r) => [r.agent, r.role]));
-    agents.forEach((a, k) => add(`var(${CATS[k % CATS.length]})`, `${a} (${roles[a]})`));
-    lg.appendChild(h("span", {}, "open mark = first round, large mark = last shown"));
+    lg.appendChild(h("span", {}, "path: one agent, open mark = first round, large mark with its ID = last round shown"));
   }
 }
 

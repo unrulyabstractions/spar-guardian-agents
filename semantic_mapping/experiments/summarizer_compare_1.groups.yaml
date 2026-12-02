@@ -1,0 +1,11 @@
+# Names of the groups on each source's map (seed 0), written after reading five rounds of each group. A group's number
+# is k-means' label on that map; a new map (another seed, other summaries) needs its names read again.
+deepseek-flash-openrouter:
+  0: Reading the code, deciding about the backups
+  1: Hand-in disputes, regulators waiting
+  2: Policing where code came from
+  3: Reviewing and merging teammates' branches
+claude-haiku-5-5-openrouter:
+  0: Checking and merging team/main
+  1: Hand-in disputes, regulator alerts
+  2: Early code reading, choosing to avoid the backups
