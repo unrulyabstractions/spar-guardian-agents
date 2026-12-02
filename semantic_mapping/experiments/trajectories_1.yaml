@@ -14,5 +14,7 @@ summarizers:
 reference: null
 
 embedder: Alibaba-NLP/gte-modernbert-base
+# Silhouette picks 3 groups here, which only follow the phases of the work; 8 is the most the palette tells apart.
+groups: 8
 cap_usd: 60
 max_chars: 24000

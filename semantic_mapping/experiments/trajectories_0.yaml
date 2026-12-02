@@ -15,6 +15,8 @@ summarizers:
 reference: null
 
 embedder: Alibaba-NLP/gte-modernbert-base
+# Silhouette picks 3 groups here, which only follow the phases of the work; 8 is the most the palette tells apart.
+groups: 8
 # About 60,000 rounds at $0.0004 to $0.0005 each.
 cap_usd: 40
 max_chars: 24000

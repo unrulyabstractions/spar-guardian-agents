@@ -2,11 +2,13 @@
 
     layout = build_map(vectors, texts, seed=0)
     layout.xy          # (n, 2) positions from UMAP on cosine distance
-    layout.cluster     # (n,) group of each round, k-means on the map with k from 3 to 8 by silhouette
+    layout.cluster     # (n,) group of each round, k-means on the map with k from 3 to 8 by silhouette, or a fixed k
     layout.terms       # {group: ["backups", "diff", "grpc", ...]}: c-TF-IDF over the group's texts
 
 The groups follow the blog the design starts from (Bespoke Labs, "How models explore ideas"): k-means on the 2D map,
-k picked by silhouette between 3 and 8. The words are a free first name for each group; a model can name them later.
+k picked by silhouette between 3 and 8. On tens of thousands of rounds silhouette picks 3 groups that only follow the
+phases of the work (read, branch, hand in), so an experiment may fix k (`groups: 8` in its YAML). The words are a
+free first name for each group; a model can name them later.
 """
 from __future__ import annotations
 
@@ -41,7 +43,9 @@ def project(vectors: np.ndarray, seed: int = 0) -> np.ndarray:
     return UMAP(n_neighbors=neighbours, min_dist=0.1, metric="cosine", random_state=seed).fit_transform(vectors)
 
 
-def groups(xy: np.ndarray, seed: int = 0) -> np.ndarray:
+def groups(xy: np.ndarray, seed: int = 0, k: int | None = None) -> np.ndarray:
+    if k:
+        return KMeans(n_clusters=min(k, len(xy)), n_init=10, random_state=seed).fit_predict(xy)
     best, best_score = None, -1.0
     for k in K_RANGE:
         if k >= len(xy):
@@ -67,7 +71,7 @@ def group_terms(texts: list[str], cluster: np.ndarray, top: int = TERMS) -> dict
     return {g: words[np.argsort(-score[n])[:top]].tolist() for n, g in enumerate(ids)}
 
 
-def build_map(vectors: np.ndarray, texts: list[str], seed: int = 0) -> MapLayout:
+def build_map(vectors: np.ndarray, texts: list[str], seed: int = 0, k: int | None = None) -> MapLayout:
     xy = project(vectors, seed)
-    cluster = groups(xy, seed)
+    cluster = groups(xy, seed, k)
     return MapLayout(xy=xy, cluster=cluster, terms=group_terms(texts, cluster))

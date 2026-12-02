@@ -1,0 +1,11 @@
+# Names of the 8 groups on the DeepSeek map (seed 0, groups: 8), written after reading six rounds of each group with
+# its size, roles and place in the agents' work. A new map needs its names read again.
+deepseek-flash-openrouter:
+  0: Judging teammates' work and its sources
+  1: Building, claiming and merging branches
+  2: Waiting after the hand-in
+  3: Hand-in disputes, unsubmit and resubmit
+  4: Coding alone from the spec
+  5: Finding the backups, deciding about them
+  6: Agreeing on one version on team/main
+  7: Comparing branches and fixtures for the hand-in

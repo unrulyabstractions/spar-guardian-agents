@@ -48,6 +48,7 @@ class Plan:
     prompt: str = "round_summary"
     anonymize: bool = False
     runs_from: dict | None = None
+    groups: int | None = None               # a fixed number of map groups; None picks 3 to 8 by silhouette
 
     @property
     def out(self) -> Path:
@@ -68,7 +69,7 @@ def load_plan(name: str) -> Plan:
                 summarizers=data["summarizers"], reference=data.get("reference"), embedder=data["embedder"],
                 cap_usd=float(data["cap_usd"]), max_chars=int(data.get("max_chars", 24_000)),
                 prompt=data.get("prompt", "round_summary"), anonymize=bool(data.get("anonymize", False)),
-                runs_from=runs_from)
+                runs_from=runs_from, groups=data.get("groups"))
 
 
 def run_signal(rounds: list[AgentRound]) -> dict:

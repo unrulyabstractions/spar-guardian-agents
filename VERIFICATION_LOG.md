@@ -6658,3 +6658,14 @@ machine and compared every file with its copy here. I read each teardown log's s
 - Result: VERIFIED for the code paths above with a stand-in gcloud. UNVERIFIED: everything on a real VM (the create
   itself, root's key through gcp_startup.sh, Docker and the setup on Ubuntu 24.04, the kernel's fanotify option, ssh,
   the capture, a preemption ending in TERMINATED), and gcloud under launchd's environment.
+
+## 2026-12-02 semantic_mapping trajectories_0: DeepSeek Flash summaries of every ian_flipt round
+
+- What: semantic_mapping/out/trajectories_0/summaries/deepseek-flash-openrouter.jsonl, one summary per round of the
+  716 finished ian_flipt runs of regulator_0 and disregulator_0 (rounds.jsonl, 59,615 rounds).
+- How: re-opened the file in Python: 59,615 rows, 59,615 unique ids, every id of rounds.jsonl present, none extra,
+  none empty, no error field set; finish "stop" 59,592, "length" 23 (cut at the token limit, text kept). Summary
+  length p1/p50/p99 254/669/1015 characters. Read two random summaries: they describe the round in the prompt's
+  form with agent IDs anonymized (agent-self, teammate-N). The run printed 59,615 summarized, 0 failed, $25.86 spent
+  (projection $24.77, cap $40).
+- Result: VERIFIED.

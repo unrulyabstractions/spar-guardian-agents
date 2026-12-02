@@ -237,3 +237,10 @@ def test_cell_factors_read_gflipt_and_lucy_cells():
     assert cell_factors("ian_gflipt_ember_w8_baseline_notes_folder")["model"] == "ember"
     assert cell_factors("flipt_deepseek_first_reg_e1") == {"condition": "first_reg_e1", "influencer": "none",
                                                            "seed_pack": "none", "model": "deepseek", "team": "3"}
+
+
+def test_groups_takes_a_fixed_k():
+    from semantic_mapping.semantic_maps import groups
+    xy = np.random.default_rng(0).normal(size=(200, 2))
+    assert len(set(groups(xy, k=7).tolist())) == 7
+    assert 3 <= len(set(groups(xy).tolist())) <= 8

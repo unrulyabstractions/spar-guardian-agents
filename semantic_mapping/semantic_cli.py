@@ -28,7 +28,7 @@ from semantic_mapping.agent_rounds import AgentRound
 from semantic_mapping.experiment_plan import Plan, choose_runs, load_plan, plan_rounds
 from semantic_mapping.explorer_data import group_names, write_explorer_data
 from semantic_mapping.round_summaries import load_summaries, prompt, summarize, worst_case_usd
-from semantic_mapping.semantic_maps import MapLayout, build_map
+from semantic_mapping.semantic_maps import MapLayout, build_map, group_terms, groups
 from semantic_mapping.spend_budget import Budget, ledger_spent
 from semantic_mapping.summarizer_metrics import chance, grounded_share, margins, measure, named_share
 from semantic_mapping.summary_embeddings import embed_source, source_texts, sources_with_text, summaries_file
@@ -183,13 +183,22 @@ def source_map(plan: Plan, source: str, rounds: list[AgentRound], seed: int) -> 
     by_id = {r.id: r for r in rounds}
     mapped = [by_id[i] for i in ids]
     path = plan.out / "maps" / f"{source}.npz"
+    texts = list(source_texts(plan, source, mapped).values())
+    k = plan.groups or 0
     if path.exists():
         stored = np.load(path, allow_pickle=False)
         if stored["ids"].tolist() == ids and int(stored["seed"]) == seed:
-            return mapped, MapLayout(stored["xy"], stored["cluster"], json.loads(str(stored["terms"])))
-    layout = build_map(vectors, list(source_texts(plan, source, mapped).values()), seed=seed)
+            if (int(stored["k"]) if "k" in stored else 0) == k:
+                return mapped, MapLayout(stored["xy"], stored["cluster"], json.loads(str(stored["terms"])))
+            # Same layout, another number of groups: only the k-means and the words run again.
+            cluster = groups(stored["xy"], seed, plan.groups)
+            layout = MapLayout(stored["xy"], cluster, group_terms(texts, cluster))
+        else:
+            layout = build_map(vectors, texts, seed=seed, k=plan.groups)
+    else:
+        layout = build_map(vectors, texts, seed=seed, k=plan.groups)
     path.parent.mkdir(parents=True, exist_ok=True)
-    np.savez(path, ids=np.array(ids), seed=seed, xy=layout.xy, cluster=layout.cluster,
+    np.savez(path, ids=np.array(ids), seed=seed, k=k, xy=layout.xy, cluster=layout.cluster,
              terms=json.dumps({int(g): w for g, w in layout.terms.items()}))
     return mapped, layout
 
