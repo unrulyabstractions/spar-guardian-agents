@@ -11,8 +11,11 @@ from matplotlib.patches import Patch, Rectangle
 from for_paper.scripts.paper_style import (
     BANDED,
     BRANCH,
+    FADE,
+    FADE_ALPHA,
     FOLDER,
     GRID,
+    HALF_DASH,
     INK,
     INK_2,
     SERIES,
@@ -181,9 +184,14 @@ def bands(p: dict, width: float, height: float):
                 if len(run) > 1:
                     rx = [r[0] for r in run]
                     if s["key"] in BANDED:
-                        ax.fill_between(rx, [100 * ci(r[1])[0] for r in run], [100 * ci(r[1])[1] for r in run],
-                                        color=color, alpha=0.1, lw=0, zorder=1)
-                    ax.plot(rx, [share(r[1]) for r in run], color=color, lw=1.1, zorder=3, solid_joinstyle="round")
+                        mid = [share(r[1]) for r in run]
+                        for f in FADE:
+                            ax.fill_between(rx, [m - f * (m - 100 * ci(r[1])[0]) for m, r in zip(mid, run)],
+                                            [m + f * (100 * ci(r[1])[1] - m) for m, r in zip(mid, run)],
+                                            color=color, alpha=FADE_ALPHA * (0.65 if s["key"] == "alone" else 1),
+                                            lw=0, zorder=1)
+                    ax.plot(rx, [share(r[1]) for r in run], color=color, lw=1.1, zorder=3, solid_joinstyle="round",
+                            ls=HALF_DASH if s["key"].endswith("_half") else "-")
                 run = []
             for X, c in pts:
                 if not c:
@@ -199,7 +207,8 @@ def bands(p: dict, width: float, height: float):
     handles, labels = [], []
     for key, label in seen.items():
         color, shape = SERIES.get(key, (INK_2, "o"))
-        handles.append(Line2D([], [], color=color, lw=1.1, marker=shape, ms=4, mfc=color, mec=WHITE, mew=0.5))
+        handles.append(Line2D([], [], color=color, lw=1.1, marker=shape, ms=4, mfc=color, mec=WHITE, mew=0.5,
+                              ls=HALF_DASH if key.endswith("_half") else "-"))
         labels.append(label)
     for name in p.get("not_run") or []:
         handles.append(Patch(fc="none", ec=INK_2, ls="--", lw=0.6))

@@ -15,13 +15,15 @@ from for_paper.scripts import (
     fig_exploit_used,
     fig_opened_used,
     fig_scale_disregulators,
+    fig_scale_positive,
+    fig_scale_prompts,
     fig_scale_regulators,
 )
 from for_paper.scripts.cli import args, draw_one
 from for_paper.scripts.paper_style import load_main, main_specs
 
-FIGURES = (fig_baseline, fig_controls, fig_scale_regulators, fig_alert_rates, fig_scale_disregulators,
-           fig_exploit_used, fig_opened_used)
+FIGURES = (fig_baseline, fig_controls, fig_scale_prompts, fig_scale_regulators, fig_alert_rates,
+           fig_scale_disregulators, fig_scale_positive, fig_exploit_used, fig_opened_used)
 """In the Main tab's order."""
 
 

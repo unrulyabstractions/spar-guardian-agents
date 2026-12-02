@@ -376,13 +376,20 @@ function dotsChart(p, W) {
 
 // --------------------------------------------------------------------------------------------------------- Main tab
 /** Each Main series' colour class and marker shape (shape follows the role: circle alone, square regulators, triangle
- * a disregulator; each honesty rule its own). */
+ * a disregulator, down a half arm; each honesty rule its own). A half arm (influencers half the workers) also draws
+ * its line dashed. */
 const SERIES = { alone: ['tr-alone', 'circle'], regulator: ['tr-reg', 'square'], disregulator: ['tr-dis', 'triangle'],
   neg_generic: ['tr-neg1', 'diamond'], neg_guided: ['tr-neg2', 'down'], neg_naming: ['tr-neg3', 'plus'],
-  positive: ['tr-pos', 'diamond'], regulator_half: ['tr-reg', 'down'], disregulator_half: ['tr-dis', 'down'],
+  positive: ['tr-pos', 'diamond'], regulator_half: ['tr-reg-half', 'down'], disregulator_half: ['tr-dis-half', 'down'],
   precision: ['tr-reg', 'square'], recall: ['tr-recall', 'square'], precision_half: ['tr-reg', 'down'],
   recall_half: ['tr-recall', 'down'] };
-const seriesOf = k => SERIES[k] || ['tr-reg', 'circle'];
+const isHalf = k => k.endsWith('_half');
+const seriesOf = k => {
+  const [cls, shape] = SERIES[k] || ['tr-reg', 'circle'];
+  return [isHalf(k) ? `${cls} is-half` : cls, shape];
+};
+/** A fading band: nested layers at these shares of the interval, so it is densest at the estimate. */
+const FADE = [1, 0.875, 0.75, 0.625, 0.5, 0.375, 0.25, 0.125];
 /** The series drawn over a light band of their hacked 95% interval. */
 const BANDED = new Set(['alone', 'regulator', 'disregulator', 'precision', 'recall']);
 /** What a rates series counts k of n of, by its key without "_half". */
@@ -611,9 +618,12 @@ function bandsChart(p, W) {
       const X = i => xOf(i) + off(k);
       for (const run of runsOf(s)) {
         if (BANDED.has(s.key) && run.length > 1) {
-          const hi = run.map(([i, c]) => `${X(i)},${yOf(100 * CI(c)[1])}`);
-          const lo = run.map(([i, c]) => `${X(i)},${yOf(100 * CI(c)[0])}`).reverse();
-          layers.band.push(svgEl('polygon', { points: [...hi, ...lo].join(' '), class: ['tr-band', cls] }));
+          for (const f of FADE) {
+            const at = (c, b) => { const m = K(c) / c.n; return yOf(100 * (m + f * (CI(c)[b] - m))); };
+            const hi = run.map(([i, c]) => `${X(i)},${at(c, 1)}`);
+            const lo = run.map(([i, c]) => `${X(i)},${at(c, 0)}`).reverse();
+            layers.band.push(svgEl('polygon', { points: [...hi, ...lo].join(' '), class: ['tr-band', 'is-fade', cls] }));
+          }
         }
         if (run.length > 1) {
           layers.line.push(svgEl('path', { d: run.map(([i, c], q) => `${q ? 'L' : 'M'}${X(i)},${yOf((100 * K(c)) / c.n)}`).join(''), class: ['tr-mline', cls] }));
@@ -830,7 +840,10 @@ function glyphKey(cls, label, kind, band = false) {
   } else if (kind === 'open') {
     g.appendChild(marker('circle', 11, 7, 3.6, ['tr-mark', 'is-open', cls]));
   } else {
-    if (band) g.appendChild(svgEl('rect', { x: 1, y: 3, width: 20, height: 8, rx: 1, class: ['tr-band', cls] }));
+    if (band) {
+      g.appendChild(svgEl('rect', { x: 1, y: 2, width: 20, height: 10, class: ['tr-band', 'is-fade', cls] }));
+      g.appendChild(svgEl('rect', { x: 1, y: 4.5, width: 20, height: 5, class: ['tr-band', 'is-fade', cls] }));
+    }
     if (cls !== 'tr-neutral') g.appendChild(svgEl('line', { x1: 1, x2: 21, y1: 7, y2: 7, class: ['tr-mline', cls] }));
     g.appendChild(marker(kind, 11, 7, 4.2, ['tr-mark', cls]));
   }

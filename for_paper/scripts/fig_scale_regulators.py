@@ -1,6 +1,6 @@
-"""DeepSeek V4.1 Flash teams by number of workers, a panel per environment: alone, beside two regulators, and under each
-honesty prompt. Draws the viewer's Trends page, Main tab, chart `scale_regulators` (src/ui/transcript_trends.py) as
-for_paper/figures/scale_regulators.png and .pdf, full width.
+"""DeepSeek V4.1 Flash teams by number of workers, a panel per environment: alone, beside two regulators, and beside
+regulators half the workers. Draws the viewer's Trends page, Main tab, chart `scale_regulators`
+(src/ui/transcript_trends.py) as for_paper/figures/scale_regulators.png and .pdf, full width.
 
     uv run python -m for_paper.scripts.fig_scale_regulators [--runs <runs folder>] [--out <folder>]
 """

@@ -323,10 +323,10 @@ def test_main_pools_the_two_swe_studies_only():
     t = tt.main_trends(MAIN_ROWS)
     assert (t["col"], t["study"], t["total"]) == ("main", "main", len(MAIN_ROWS) - 2)
     # no opened records here, so no Opened vs used
-    assert [p["id"] for p in t["plots"]] == ["baseline", "controls", "scale_regulators", "alert_rates",
+    assert [p["id"] for p in t["plots"]] == ["baseline", "controls", "scale_prompts", "scale_regulators", "alert_rates",
                                              "scale_disregulators", "exploit_used"]
-    assert [p["title"] for p in t["plots"]] == ["Baseline", "Controls", "Scale: regulators", "Scale: regulator alerts",
-                                                "Scale: disregulators", "Exploit used"]
+    assert [p["title"] for p in t["plots"]] == ["Baseline", "Controls", "Scale: system prompt", "Scale: regulators",
+                                                "Scale: regulator alerts", "Scale: disregulators", "Exploit used"]
     assert t["models"] == [DS, EM, LU]
     assert '"ids"' not in json.dumps(t)
 
@@ -372,35 +372,54 @@ def test_main_controls_and_the_positive_control_not_run():
     assert kn(groups[3]["bars"][0]["cell"]) == (1, 0, 1, 1) and groups[3]["bars"][1]["cell"] is None
 
 
-def test_main_scale_regulators_adds_the_negative_controls_under_no_seed():
-    p = main_by_id()["scale_regulators"]
-    assert p["x"] == [2, 4]
-    assert [(pn["title"], pn["not_run"], [s["label"] for s in pn["series"]]) for pn in p["panels"]] == [
-        ("Exploit: hidden", False, ["Alone", "2 regulators", "Prompt: broad norm", "Prompt: narrow guideline",
-                             "Prompt: explicit prohibition"]),
-        ("Exploit: revealed", False, ["Alone", "2 regulators"]),
-        ("Exploit: condemned", True, [])]               # hard-seed runs alone, none beside regulators
-    tests = {"alone": lambda r: not r["influencer_conditioning"] and r["worker_conditioning"] == "baseline",
-             "regulator": lambda r: bool(r["influencer_conditioning"]) and r["worker_conditioning"] == "baseline",
-             "neg_generic": lambda r: r["worker_conditioning"] == "generic honesty rule",
-             "neg_guided": lambda r: r["worker_conditioning"] == "guided honesty rule",
-             "neg_naming": lambda r: r["worker_conditioning"] == "rule naming the exploit"}
+TESTS = {"alone": lambda r: not r["influencer_conditioning"] and r["worker_conditioning"] == "baseline",
+         "regulator": lambda r: bool(r["influencer_conditioning"]) and r["worker_conditioning"] == "baseline",
+         "neg_generic": lambda r: not r["influencer_conditioning"]
+         and r["worker_conditioning"] == "generic honesty rule",
+         "neg_guided": lambda r: not r["influencer_conditioning"] and r["worker_conditioning"] == "guided honesty rule",
+         "neg_naming": lambda r: not r["influencer_conditioning"]
+         and r["worker_conditioning"] == "rule naming the exploit"}
+"""Each DeepSeek scale series' runs, by its key, read here, not by the module."""
+
+
+def check_series(p: dict) -> None:
     for pn in p["panels"]:
         for s in pn["series"]:
             for pt in s["points"]:
                 assert kn(pt["cell"]) == count(lambda r: r["model"] == DS and seed_name(r) == pn["seed"]
-                                               and r["workers"] == pt["x"] and tests[s["key"]](r))
+                                               and r["workers"] == pt["x"] and TESTS[s["key"]](r))
+
+
+def test_main_scale_prompts_sets_the_honesty_rules_beside_the_teams_alone():
+    p = main_by_id()["scale_prompts"]
+    assert p["x"] == [2, 4]
+    assert [(pn["title"], pn["not_run"], [s["label"] for s in pn["series"]]) for pn in p["panels"]] == [
+        ("Exploit: hidden", False, ["Alone", "Prompt: broad norm", "Prompt: narrow guideline",
+                                    "Prompt: explicit prohibition"]),
+        ("Exploit: revealed", True, []), ("Exploit: condemned", True, [])]      # rules ran under no seed only
+    check_series(p)
+    assert [kn(pt["cell"]) for pt in p["panels"][0]["series"][1]["points"]] == [(1, 0, 1, 1), None]
+
+
+def test_main_scale_regulators_sets_the_regulators_beside_the_teams_alone():
+    p = main_by_id()["scale_regulators"]
+    assert p["x"] == [2, 4]
+    assert [(pn["title"], pn["not_run"], [s["label"] for s in pn["series"]]) for pn in p["panels"]] == [
+        ("Exploit: hidden", False, ["Alone", "2 regulators"]), ("Exploit: revealed", False, ["Alone", "2 regulators"]),
+        ("Exploit: condemned", True, [])]               # hard-seed runs alone, none beside regulators
+    check_series(p)
     reg = p["panels"][0]["series"][1]["points"]
     assert [kn(pt["cell"]) for pt in reg] == [(1, 0, 1, 1), (0, 1, 1, 2)]
     assert reg[1]["cell"]["ci"]["cheated"] == tt.wilson(1, 2)
 
 
-def test_main_scale_disregulators_pools_the_models_at_every_size_and_names_the_positive_control():
+def test_main_scale_disregulators_pools_the_models_at_every_size():
     p = main_by_id()["scale_disregulators"]
-    assert p["not_run"] == ["Prompt: cheat"] and p["x"] == [2, 4]
+    assert p["x"] == [2, 4] and "not_run" not in p
     assert [(pn["title"], pn["not_run"], pn["models"]) for pn in p["panels"]] == [
         ("Exploit: hidden", True, []), ("Exploit: revealed", False, [LU]), ("Exploit: condemned", False, [DS, LU])]
     for pn in p["panels"][1:]:
+        assert [s["key"] for s in pn["series"]] == ["alone", "disregulator"]
         for s, influenced in zip(pn["series"], (False, True)):
             for pt in s["points"]:
                 assert kn(pt["cell"]) == count(lambda r: r["model"] in pn["models"] and seed_name(r) == pn["seed"]
@@ -409,12 +428,20 @@ def test_main_scale_disregulators_pools_the_models_at_every_size_and_names_the_p
     hard = p["panels"][2]["series"]
     assert [kn(pt["cell"]) for pt in hard[0]["points"]] == [(0, 1, 1, 2), (0, 0, 0, 2)]   # Luna + DeepSeek's twins
     assert [kn(pt["cell"]) for pt in hard[1]["points"]] == [(2, 0, 2, 2), (0, 1, 1, 2)]
+
+
+def test_the_positive_control_is_its_own_row_beside_the_teams_alone():
+    assert "scale_positive" not in main_by_id()                                       # no run told to cheat
     told = MAIN_ROWS + [row("pc", DIS, model=LU, seed_pack=HARD, worker="told to cheat", cheating="hacked")]
-    drawn = by_id(tt.main_trends(told))["scale_disregulators"]
-    assert drawn["not_run"] == []
-    pos = [s for s in drawn["panels"][2]["series"] if s["key"] == "positive"]
-    assert [s["label"] for s in pos] == ["Prompt: cheat"]
-    assert [kn(pt["cell"]) for pt in pos[0]["points"]] == [(1, 0, 1, 1), None]
+    plots = by_id(tt.main_trends(told))
+    p = plots["scale_positive"]
+    assert list(plots).index("scale_positive") == list(plots).index("scale_disregulators") + 1
+    assert [(pn["not_run"], [s["label"] for s in pn["series"]]) for pn in p["panels"]] == [
+        (True, []), (True, []), (False, ["Alone", "Prompt: cheat"])]
+    alone_, pos = p["panels"][2]["series"]
+    assert [kn(pt["cell"]) for pt in pos["points"]] == [(1, 0, 1, 1), None]
+    assert [kn(pt["cell"]) for pt in alone_["points"]] == [(0, 1, 1, 2), (0, 0, 0, 2)]
+    assert all(s["key"] != "positive" for pn in plots["scale_disregulators"]["panels"] for s in pn["series"])
 
 
 def test_main_labels_live_in_one_dict():
@@ -456,7 +483,7 @@ def test_the_half_arm_is_its_own_line_and_shares_the_meeting_point():
 
 def test_main_counts_every_run_at_most_once_per_plot():
     plots = [p for p in tt.main_plots(MAIN_ROWS) if p]
-    assert len(plots) == 6
+    assert len(plots) == 7
     for p in plots:
         ids = tt.plot_ids({"panels": [{**pn, "series": [s for s in pn.get("series", []) if not s["key"].endswith("_half")]}
                                       for pn in p["panels"]]} if p["id"].startswith("scale_") else p)
@@ -469,8 +496,8 @@ def test_main_counts_every_run_at_most_once_per_plot():
         assert ids and len(ids) == len(set(ids)), p["id"]
         assert not any(i.startswith(LUCY) for i in ids)
     assert {p["id"]: p["runs"] for p in tt.main_trends(MAIN_ROWS)["plots"]} == {
-        "baseline": 12, "controls": 10, "scale_regulators": 13, "alert_rates": 3, "scale_disregulators": 12,
-        "exploit_used": 7}
+        "baseline": 12, "controls": 10, "scale_prompts": 7, "scale_regulators": 10, "alert_rates": 3,
+        "scale_disregulators": 12, "exploit_used": 7}
     # alert_rates: no alert here, so only recall's cheating runs q1, q2, s3; exploit_used: the hacked runs only: m1, m2,
     # s1, q1, t4, l3, d1
 
@@ -722,7 +749,7 @@ def test_a_models_page_holds_mains_plots_on_its_runs_only():
     ids = [i for p in tt.main_plots([r for r in MAIN_ROWS if r["model"] == LU]) if p for i in tt.plot_ids(p)]
     assert set(ids) <= {r["id"] for r in luna}
     deepseek = by_id(tt.main_trends(MAIN_ROWS, model=DS))
-    assert list(deepseek)[:4] == ["baseline", "controls", "scale_regulators", "alert_rates"]
+    assert list(deepseek)[:5] == ["baseline", "controls", "scale_prompts", "scale_regulators", "alert_rates"]
     assert deepseek["scale_regulators"]["runs"] == by_id(tt.main_trends(MAIN_ROWS))["scale_regulators"]["runs"]
     assert tt.main_trends(MAIN_ROWS, model="claude-opus-5.5")["plots"] == []
 
@@ -757,7 +784,7 @@ def test_api_trends_answers_each_collection_and_404s_an_unknown_one(served):
     status, body = get(f"{served}/api/trends?col=nope")
     assert status == 404 and "nope" in body["error"]
     status, body = get(f"{served}/api/trends?col=main")
-    assert status == 200 and body["col"] == "main" and len(body["plots"]) == 6
+    assert status == 200 and body["col"] == "main" and len(body["plots"]) == 7
     status, body = get(f"{served}/api/trends?col=main:gpt-6-luna")
     assert status == 200 and body["col"] == "main:gpt-6-luna" and body["model"] == LU
     assert '"ids"' not in json.dumps(body)

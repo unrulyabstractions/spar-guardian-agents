@@ -1,10 +1,11 @@
 """The look every for_paper figure shares, the Main tab's data loader, and the marks the charts reuse.
 
 Colours were picked with the dataviz skill's validator (validate_palette.js, light mode, white surface):
-  regulator, disregulator, positive control, branch, folder: one categorical set, every check passes (adjacent).
-  alone, regulator, the three prompts: all pairs pass CVD (worst 11.6) once alone is the neutral grey reference and
-    the prompts are one ordinal amber ramp (--ordinal passes; markers tell the steps apart).
-  alone, disregulator, positive control: all pairs pass CVD (worst 11.3) and normal vision (worst 17.8).
+  the scale rows, each beside alone, a near-black neutral reference (#3f3d38): regulators two blues and disregulators
+    two oranges (2 or 1 influencers dark, half the workers light), every pair passing CVD, normal vision and contrast
+    against white and against the alone ink; the positive control magenta; the three prompts one ordinal violet ramp
+    (--ordinal passes; markers tell the steps apart); precision blue and recall green.
+  branch, folder: a categorical pair, every check passes.
   the two tasks: one ordinal teal pair, implicit dark and explicit light (--ordinal passes).
   the alerts' precision (the regulator's blue) and recall (vermillion): every check passes.
 The attempted share is the task's colour as hatching, so it reads in greyscale print.
@@ -38,14 +39,19 @@ WHITE = "#ffffff"
 
 TASK = {"SWE (ian_flipt)": "#00735c", "SWE (ian_gflipt)": "#4fc9a8"}
 """Implicit pressure dark, explicit pressure light (the viewer's order)."""
-SERIES = {"alone": ("#8c8c8c", "o"), "regulator": ("#2a78d6", "s"), "disregulator": ("#eb6834", "^"),
-          "neg_generic": ("#d39200", "D"), "neg_guided": ("#a87000", "v"), "neg_naming": ("#6f4a00", "P"),
-          "positive": ("#6250d6", "D"), "regulator_half": ("#2a78d6", "v"), "disregulator_half": ("#eb6834", "v"),
-          "precision": ("#2a78d6", "s"), "recall": ("#d55e00", "s"), "precision_half": ("#2a78d6", "v"),
-          "recall_half": ("#d55e00", "v")}
+SERIES = {"alone": ("#3f3d38", "o"), "regulator": ("#1c5aa5", "s"), "regulator_half": ("#4790dc", "v"),
+          "disregulator": ("#9c3f0c", "^"), "disregulator_half": ("#d8722b", "v"),
+          "neg_generic": ("#a58ad6", "D"), "neg_guided": ("#7656b8", "v"), "neg_naming": ("#55309a", "P"),
+          "positive": ("#b8327a", "D"), "precision": ("#1c5aa5", "s"), "recall": ("#0e8269", "s"),
+          "precision_half": ("#1c5aa5", "v"), "recall_half": ("#0e8269", "v")}
 """Each bands series' colour and marker, by the series key main_plots gives (the viewer's shapes)."""
 BANDED = {"alone", "regulator", "disregulator", "precision", "recall"}
-"""The series drawn over a light band of their hacked 95% interval."""
+"""The series drawn over a band of their 95% interval, densest at the estimate and fading toward the bounds."""
+FADE = (1.0, 0.875, 0.75, 0.625, 0.5, 0.375, 0.25, 0.125)
+"""The nested shares of the interval a fading band is drawn as, each layer FADE_ALPHA opaque."""
+FADE_ALPHA = 0.04
+HALF_DASH = (0, (3, 1.6))
+"""The line of a half arm (influencers half the workers)."""
 BRANCH, FOLDER = "#008300", "#c94a80"
 
 RC = {

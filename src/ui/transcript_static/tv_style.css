@@ -803,18 +803,28 @@ table.sum-table th.sum-level-alt { background: color-mix(in srgb, var(--text) 5%
 .topbar .btn[aria-current="page"] { background: var(--hover); border-color: var(--border-strong); font-weight: 600; }
 
 /* the Main tab: columns (a bar per task in its shade: hacked solid, attempted a tint of it; whiskers) and bands (a
-   marker and whisker per series and point, the cheated share hollow on a stem above it). Colours checked with the
-   dataviz validator against both panels; the task pair is one red family, dark then light. */
+   marker and whisker per series and point, the cheated share hollow on a stem above it). The task pair is one red
+   family, dark then light. The scale rows' series, each beside alone (a neutral ink reference), checked with the
+   dataviz validator against the page (light #faf9f5, dark #1c1b19) and against the alone ink, all pairs: regulators
+   two blues and disregulators two oranges (2 or 1 influencers the stronger, half the workers the other, also dashed),
+   the positive control magenta, precision blue and recall green; the three prompts one ordinal violet ramp, the
+   broadest rule faintest (--ordinal passes). */
 .tr-page {
   --tr-t0: #8c1c13; --tr-t1: #e2603f; --tr-mix: 36%;
-  --tr-main-alone: #55554f; --tr-neg1: #c2408f; --tr-neg2: #56b4e9; --tr-neg3: #b8801a; --tr-pos: #c2408f;
+  --tr-main-alone: #3f3d38; --tr-neg1: #a58ad6; --tr-neg2: #7656b8; --tr-neg3: #55309a; --tr-pos: #b8327a;
+  --tr-reg: #1c5aa5; --tr-reg-half: #4790dc; --tr-dis: #9c3f0c; --tr-dis-half: #d8722b; --tr-recall: #0e8269;
 }
 @media (prefers-color-scheme: dark) {
   .tr-page {
     --tr-t0: #b8291b; --tr-t1: #f0784a; --tr-mix: 52%;
-    --tr-main-alone: #8d9099; --tr-neg1: #e06aae; --tr-neg2: #9fd4f5; --tr-neg3: #c99434; --tr-pos: #e06aae;
+    --tr-main-alone: #d0cdc5; --tr-neg1: #6f53a8; --tr-neg2: #9a7fd4; --tr-neg3: #c8b4f0; --tr-pos: #e0609f;
+    --tr-reg: #5d9de0; --tr-reg-half: #2f69b0; --tr-dis: #e07b39; --tr-dis-half: #a84d12; --tr-recall: #2fb08f;
   }
 }
+.tr-page .tr-reg-half { --c: var(--tr-reg-half); }
+.tr-page .tr-dis-half { --c: var(--tr-dis-half); }
+.tr-page .tr-recall { --c: var(--tr-recall); }
+.tr-svg .tr-mline.is-half, .tr-glyph .tr-mline.is-half { stroke-dasharray: 5 3; }
 .tr-page .tr-alone { --c: var(--tr-alone); }
 .tr-page .tr-main .tr-alone, .tr-page .tr-main.tr-alone { --c: var(--tr-main-alone); }
 .tr-page .tr-reg { --c: var(--tr-reg); }
@@ -852,6 +862,11 @@ table.sum-table th.sum-level-alt { background: color-mix(in srgb, var(--text) 5%
 .tr-svg .tr-whisker.tr-swhisker .tr-whisker-line { stroke: var(--c); stroke-width: 1.2; opacity: .85; }
 .tr-svg .tr-band { fill: var(--c); fill-opacity: .1; stroke: none; pointer-events: none; }
 .tr-glyph .tr-band { fill: var(--c); fill-opacity: .22; }
+/* a fading band: eight nested layers, so the interval is densest at the estimate and clears toward its bounds; the
+   neutral alone reference lighter, so a coloured band reads over it */
+.tr-svg .tr-band.is-fade { fill-opacity: .04; }
+.tr-svg .tr-band.is-fade.tr-alone { fill-opacity: .026; }
+.tr-glyph .tr-band.is-fade { fill-opacity: .16; }
 .tr-svg .tr-mline, .tr-glyph .tr-mline { fill: none; stroke: var(--c); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
 .tr-svg .tr-cstem { stroke: var(--c); stroke-width: 1; opacity: .8; }
 .tr-svg .tr-mark, .tr-glyph .tr-mark { fill: var(--c); stroke: var(--panel); stroke-width: 1.2; }
@@ -863,13 +878,6 @@ table.sum-table th.sum-level-alt { background: color-mix(in srgb, var(--text) 5%
 @media (prefers-color-scheme: dark) {
   .tr-page { --tr-branch: #3fa95b; --tr-folder: #e56fa6; }
 }
-/* the regulator alerts plot (rates): precision in the regulators' blue, recall vermillion; each mode's pair passes the
-   dataviz validator against its surface (light #0072b2/#d55e00 on #ffffff, dark #3d9be0/#e8763a on #1d1f24). */
-.tr-page { --tr-recall: #d55e00; }
-@media (prefers-color-scheme: dark) {
-  .tr-page { --tr-recall: #e8763a; }
-}
-.tr-page .tr-recall { --c: var(--tr-recall); }
 .tr-page .tr-ex-branch { --c: var(--tr-branch); }
 .tr-page .tr-ex-folder { --c: var(--tr-folder); }
 .tr-svg .tr-seg, .tr-glyph .tr-seg { fill: var(--c); stroke: var(--panel); stroke-width: 1; }
@@ -877,3 +885,48 @@ table.sum-table th.sum-level-alt { background: color-mix(in srgb, var(--text) 5%
 .tr-svg .tr-both-a { fill: var(--tr-folder); }
 .tr-svg .tr-both-b { fill: var(--tr-branch); }
 .tr-svg .tr-seg.is-opened, .tr-glyph .tr-seg.is-opened { fill: color-mix(in srgb, var(--c) 26%, var(--panel)); stroke: var(--c); stroke-width: 1.5; }
+
+/* ---------- the Trends page as camera-ready figures (after transformer-circuits.pub): a warm off-white page, no card
+   frames or pill chips, figure titles in one accent, quiet small-caps scope lines, inline legends, hairline grids and
+   a dark axis line; dark mode its own warm charcoal, not an inversion. */
+body:has(.tr-page) { --bg: #faf9f5; background: #faf9f5; }
+.tr-page {
+  --panel: #faf9f5; --panel-2: #f1efe8; --text: #1f1e1b; --muted: #6b6a65; --border: #e3e0d6; --border-strong: #c9c5b9;
+  --grid: #ebe8df; --tr-axis-ink: #55534d; --tr-accent: #b5553a; --tr-track: transparent;
+  --tr-title-font: "Styrene A", "Styrene B", system-ui, -apple-system, "Helvetica Neue", Arial, sans-serif;
+  color: var(--text);
+}
+.page.wide.tr-page { max-width: 1480px; margin: 0 auto; }
+@media (prefers-color-scheme: dark) {
+  body:has(.tr-page) { --bg: #1c1b19; background: #1c1b19; }
+  .tr-page {
+    --panel: #1c1b19; --panel-2: #262521; --text: #ebe8e0; --muted: #a39f95; --border: #34322d; --border-strong: #4a4740;
+    --grid: #2b2a26; --tr-axis-ink: #9a968c; --tr-accent: #e28d6f;
+  }
+}
+.tr-page .idx-head { margin: 8px 0 18px; padding-bottom: 14px; border-bottom: 1px solid var(--border); }
+.tr-page .idx-title h1 { font-family: var(--tr-title-font); font-weight: 500; font-size: 26px; letter-spacing: -.01em; }
+.tr-page .idx-title select { background: transparent; border: 0; border-bottom: 1px solid var(--border-strong);
+  border-radius: 0; font-size: 15px; padding: 2px 18px 2px 0; color: var(--text); }
+.tr-page .tr-cards { grid-template-columns: 1fr; gap: 0; }
+.tr-page .tr-card { background: transparent; border: 0; border-radius: 0; box-shadow: none; padding: 30px 4px 26px;
+  border-top: 1px solid var(--border); }
+.tr-page .tr-card:first-child { border-top: 0; padding-top: 6px; }
+.tr-page .tr-headline { font-family: var(--tr-title-font); font-weight: 500; font-size: 19px; color: var(--tr-accent);
+  text-align: center; margin: 0 0 4px; letter-spacing: .005em; }
+.tr-page .tr-meta { justify-content: center; gap: 4px 0; margin-bottom: 14px; color: var(--muted); }
+.tr-page .tr-scope, .tr-page .tr-runs { border: 0; border-radius: 0; padding: 0; line-height: 18px;
+  font-variant: all-small-caps; letter-spacing: .05em; font-size: 13px; }
+.tr-page .tr-scope + .tr-scope::before, .tr-page .tr-runs::before { content: "·"; margin: 0 8px; color: var(--border-strong); }
+.tr-page .tr-legend { flex-basis: 100%; justify-content: center; margin: 8px 0 0; gap: 4px 18px; font-size: 12px; }
+.tr-page .tr-key { color: var(--text); }
+.tr-page .tr-key-sep { background: var(--border); }
+.tr-page .tr-svg text { fill: var(--text); }
+.tr-page .tr-svg .tr-tick { fill: var(--tr-axis-ink); font-size: 11px; }
+.tr-page .tr-svg .tr-axis-label { fill: var(--tr-axis-ink); font-size: 12px; }
+.tr-page .tr-svg .tr-panel { font-weight: 600; font-size: 13px; }
+.tr-page .tr-svg .tr-gridline { stroke: var(--grid); stroke-width: .8; }
+.tr-page .tr-svg .tr-baseline { stroke: var(--tr-axis-ink); stroke-width: 1; }
+.tr-page .tr-svg .tr-bracket-line { stroke: var(--tr-axis-ink); stroke-width: .9; }
+.tr-page .tr-svg .tr-notrun { fill: none; stroke: var(--border-strong); }
+.tr-page .tr-svg .tr-hitbox:hover { fill: var(--text); fill-opacity: .04; }

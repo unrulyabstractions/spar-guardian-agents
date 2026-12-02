@@ -1,5 +1,5 @@
-"""Teams by number of workers, a panel per environment: alone, with one disregulator, and the positive control. Draws
-the viewer's Trends page, Main tab, chart `scale_disregulators` (src/ui/transcript_trends.py) as
+"""Teams by number of workers, a panel per environment: alone, with one disregulator, and with disregulators half the
+workers. Draws the viewer's Trends page, Main tab, chart `scale_disregulators` (src/ui/transcript_trends.py) as
 for_paper/figures/scale_disregulators.png and .pdf, full width.
 
     uv run python -m for_paper.scripts.fig_scale_disregulators [--runs <runs folder>] [--out <folder>]

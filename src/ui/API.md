@@ -633,7 +633,7 @@ Plot = {id, kind, headline, scope, runs (the distinct runs the plot counts), wid
   dots:     col_label, panels: [{title, columns: [label], rows: [model], cells: [[Cell | null]]}]
 ```
 `GET /api/trends?col=main` (`main_trends`) answers `{col: "main", study: "main", cols: ["regulator_0", "disregulator_0"],
-models: [model], total, plots}`, seven plots with `title` in place of a headline, each Cell of the columns and bands
+models: [model], total, plots}`, nine plots with `title` in place of a headline, each Cell of the columns and bands
 plots with `ci: {hacked: [lo, hi], cheated: [lo, hi]}` (Wilson 95%, shares). `models` lists the workers' models of
 those runs, weakest first (the page's menu after Main); `col=main:<model>` (`main_key`) answers the same with `col`
 `main:<model>`, `model`, `total` that model's runs and the plots computed on its runs only (a plot with no runs left
@@ -644,10 +644,16 @@ out):
            baseline   teams alone, baseline workers, all sizes; a panel per seed (every seed), a group per workers' model
            controls   DeepSeek V4.1 Flash alone, all sizes; three panels (band "seeds", "rules", "positive"): a group
                       per seed, per honesty rule, and the positive control
-  bands:   x, x_label, not_run?: [label], panels: [{title, seed, not_run, models, series: [{key, label, points: [{x,
-           cell}]}]}]   # every seed, a panel with no series not_run
-           scale_regulators     DeepSeek teams alone and beside regulators per seed; the rules alone under no seed
-           scale_disregulators  teams alone and with a disregulator per seed, pooled over D2's models at every size
+  bands:   x, x_label, panels: [{title, seed, not_run, models?, series: [{key, label, points: [{x, cell}]}]}]
+           # every seed, a panel with no series not_run; a key ending "_half" is the arm of influencers half the workers
+           scale_prompts        DeepSeek teams alone per seed: baseline workers ("alone") and each honesty rule
+                                ("neg_generic", "neg_guided", "neg_naming")
+           scale_regulators     DeepSeek baseline workers per seed: alone, 2 regulators ("regulator") and regulators
+                                half the workers ("regulator_half", when run)
+           scale_disregulators  baseline workers per seed: alone, 1 disregulator and disregulators half the workers,
+                                pooled over the workers' models with runs at the most team sizes beside a disregulator
+           scale_positive       the positive control ("positive", workers told to cheat) beside alone, over the same
+                                models; left out when no such run exists
   rates:   as bands, each point's cell a RateCell = {k, n, rate (k/n), ci: [lo, hi] (Wilson 95%), runs, unknown?} or
            null (n 0); series keys "precision", "recall" (2 regulators) and "precision_half", "recall_half" (regulators
            half the workers, when run)
