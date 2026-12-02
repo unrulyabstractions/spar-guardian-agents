@@ -114,7 +114,7 @@ svg text { fill: var(--ink2); font-family: var(--sans); font-size: 11px; }
 #plist { max-height: 780px; overflow-y: auto; }
 .ppath li { cursor: default; padding: 4px 6px; border-radius: 6px; }
 .ppath li:hover, .ppath li.on { background: var(--bg); }
-.ramp { display: inline-block; width: 60px; height: 8px; border-radius: 4px; vertical-align: middle; }
+.ramp { display: inline-block; width: 140px; height: 10px; border-radius: 5px; vertical-align: middle; }
 .ppath { padding: 0; }
 .ppath > .head { display: grid; grid-template-columns: 22px minmax(0, 1fr); gap: 2px 10px; cursor: pointer; align-items: start; }
 .ppath > .head:hover .who, .ppath[aria-current="true"] .who { color: var(--accent); }
@@ -870,6 +870,12 @@ function samplePath() {
   if (pool.length) addPath(pool[Math.floor(Math.random() * pool.length)]);
 }
 function addPath(k) { state.path = k; state.phover = null; renderPaths(); loadText(); }
+// Round order: early rounds cool, late rounds warm, every step at a middle lightness so it reads on both themes.
+const ORDER_RAMP = ["#0fb5ae", "#2f80ed", "#7b4fe0", "#c8379f", "#f46a25"];
+function orderColor(t) {
+  const x = Math.max(0, Math.min(1, t)) * (ORDER_RAMP.length - 1), k = Math.min(Math.floor(x), ORDER_RAMP.length - 2);
+  return hexMix(ORDER_RAMP[k], ORDER_RAMP[k + 1], x - k);
+}
 function hexMix(a, b, t) {
   const p = (c) => [1, 3, 5].map((n) => parseInt(c.slice(n, n + 2), 16));
   const [x, y] = [p(a), p(b)];
@@ -880,7 +886,7 @@ function roundColor(i, n, count) {
   const m = D().map;
   if (state.trcolor === "group") return resolve(groupColor(m.group[i]));
   if (state.trcolor === "round_rung") return css(`--r-${m.rung[i]}`);
-  if (state.trcolor === "order") return hexMix(css("--panel"), css("--accent"), 0.3 + 0.7 * (count > 1 ? n / (count - 1) : 1));
+  if (state.trcolor === "order") return orderColor(count > 1 ? n / (count - 1) : 1);
   return css("--ink");
 }
 function loadText() {
@@ -912,7 +918,7 @@ function renderPathsMap() {
     for (let i = 0; i < m.x.length; i++) {
       if (on(i) !== pass) continue;
       // With a path drawn, the points keep their colours but fade behind it.
-      ctx.globalAlpha = withPath ? (pass ? 0.22 : 0.1) : pass ? 0.75 : 0.35;
+      ctx.globalAlpha = withPath ? (pass ? 0.15 : 0.07) : pass ? 0.75 : 0.35;
       ctx.fillStyle = !pass ? faint : colour(pointLevel(field, i));
       ctx.beginPath(); ctx.arc(state.pxy[i][0], state.pxy[i][1], pass ? 2.1 : 1.6, 0, 2 * Math.PI); ctx.fill();
     }
@@ -924,9 +930,18 @@ function renderPathsMap() {
     ctx.lineJoin = "round"; ctx.lineCap = "round";
     ctx.strokeStyle = panel; ctx.lineWidth = 5.5; ctx.beginPath();
     pts.forEach(([x, y], n) => (n ? ctx.lineTo(x, y) : ctx.moveTo(x, y))); ctx.stroke();
-    for (let n = 1; n < pts.length; n++) {   // each step in the colour of the round it reaches
-      ctx.strokeStyle = cols[n]; ctx.lineWidth = 2.4; ctx.beginPath();
-      ctx.moveTo(...pts[n - 1]); ctx.lineTo(...pts[n]); ctx.stroke();
+    for (let n = 1; n < pts.length; n++) {   // each step blends from the round it leaves to the round it reaches
+      const [[ax, ay], [bx, by]] = [pts[n - 1], pts[n]];
+      const g = ctx.createLinearGradient(ax, ay, bx, by); g.addColorStop(0, cols[n - 1]); g.addColorStop(1, cols[n]);
+      ctx.strokeStyle = g; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(ax, ay); ctx.lineTo(bx, by); ctx.stroke();
+      const len = Math.hypot(bx - ax, by - ay);
+      if (len > 22) {   // an arrowhead halfway along: which way the agent moved
+        const ux = (bx - ax) / len, uy = (by - ay) / len, mx = (ax + bx) / 2 + ux * 4, my = (ay + by) / 2 + uy * 4;
+        ctx.beginPath(); ctx.moveTo(mx, my); ctx.lineTo(mx - ux * 8 - uy * 4.5, my - uy * 8 + ux * 4.5);
+        ctx.lineTo(mx - ux * 8 + uy * 4.5, my - uy * 8 - ux * 4.5); ctx.closePath();
+        ctx.fillStyle = hexMix(cols[n - 1], cols[n], 0.5); ctx.fill();
+        ctx.lineWidth = 1; ctx.strokeStyle = panel; ctx.stroke();
+      }
     }
     ctx.font = "500 10px IBM Plex Sans, system-ui, sans-serif";
     pts.forEach(([x, y], n) => {
@@ -1003,8 +1018,8 @@ function renderPathList() {
   const lg = h("div", { class: "legend" });
   if (state.trcolor === "order") {
     const ramp = h("i", { class: "ramp" });
-    ramp.style.background = `linear-gradient(90deg, ${roundColor(rows[0], 0, 2)}, ${roundColor(rows[0], 1, 2)})`;
-    lg.append(h("span", {}, "first round"), ramp, h("span", {}, "last round"));
+    ramp.style.background = `linear-gradient(90deg, ${ORDER_RAMP.join(", ")})`;
+    lg.append(h("span", {}, `round ${d.map.round[rows[0]]}`), ramp, h("span", {}, `round ${d.map.round[rows[rows.length - 1]]}`));
   } else if (state.trcolor !== "plain") {
     const seen = new Map();
     rows.forEach((i, n) => { const key = state.trcolor === "group" ? d.groups[d.map.group[i]].name : d.map.rung[i];
