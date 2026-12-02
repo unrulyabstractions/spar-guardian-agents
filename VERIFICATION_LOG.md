@@ -6776,3 +6776,8 @@ machine and compared every file with its copy here. I read each teardown log's s
 - WHAT: machine 63694892 after its rerun of ian_gflipt_luna_w16_disregulator_hy4_none_s1 (first attempt refused by OpenAI's usage-policy check, set aside on the machine as attempts/...s1.1).
 - HOW: the first teardown refused (8 files missing; nothing pulled because this Mac held the failed attempt's eval under the run's name). Confirmed that stray copy is byte-identical (SHA-256) to logs/disregulator_0/attempts/ian_gflipt_luna_w16_disregulator_hy4_none_s1.1/, removed the duplicate, reran .claude/box_teardown.sh: 67731 files swept, 1792 captured, 0 missing, 0 different; destroy confirmed gone from the account, files_lost 0.
 - RESULT: VERIFIED (capture and destroy). The rerun's own eval (69,485,720 bytes) is in logs/disregulator_0/ian_gflipt_luna_w16_disregulator_hy4_none_s1/.
+
+## 2026-12-02 vast 63704279 (disregulator_0, 50% disregulators under condemned, seed 1)
+- WHAT: machine 63704279 after its 12 runs ended with exit 0.
+- HOW: the driver's teardown refused at the second check before destroy (0 missing, 0 different reported, a transient failure); reran .claude/box_teardown.sh: 67229 files swept, 1334 captured, 0 missing, 0 different on both checks; destroy confirmed gone from the account, files_lost 0.
+- RESULT: VERIFIED (capture and destroy).
