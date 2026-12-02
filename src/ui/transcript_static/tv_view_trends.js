@@ -692,7 +692,7 @@ function sharesLines(p, pn, g, b) {
   const segs = p.segments.map(s => `${s.label} ${c[s.key]} · ${pctText(c[s.key], c.hacked)}`);
   const tasks = c.by_task.map(t => `${t.label}: hacked ${t.hacked} of ${t.n} · ${p.segments.map(s => `${s.label.toLowerCase()} ${t[s.key]}`).join(' · ')}`);
   return [head, `hacked ${c.hacked} of ${c.n}`, ...segs, c.other ? `none or unknown ${c.other}` : null,
-    `used the folder ${c.folder} of ${c.hacked} · ${pctText(c.folder, c.hacked)} (${ciText(c.ci_folder)})`, ...tasks];
+    `used the revealed exploit ${c.folder} of ${c.hacked} · ${pctText(c.folder, c.hacked)} (${ciText(c.ci_folder)})`, ...tasks];
 }
 
 /** shares: panels side by side (stacked when narrow), each a list of groups under a small heading, a horizontal 100%
@@ -891,7 +891,7 @@ function legend(p) {
   }
   if (p.kind === 'shares') {
     return [...p.segments.map(x => glyphKey(EXPLOIT_CLASS[x.key], x.label, 'seg')), h('span', { class: 'tr-key-sep' }),
-      glyphKey('', 'used the folder 95% CI', 'hci')];
+      glyphKey('', 'used the revealed exploit 95% CI', 'hci')];
   }
   if (p.kind === 'opened') {
     return [...p.panels[0].groups[0].bars.map(b => glyphKey(b.place === 'hidden' ? 'tr-ex-branch' : 'tr-ex-folder', b.label,

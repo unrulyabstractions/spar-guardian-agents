@@ -572,7 +572,7 @@ def exploit_plots() -> dict:
 
 def test_exploit_used_segments_match_an_independent_count():
     p = exploit_plots()["exploit_used"]
-    assert p["kind"] == "shares" and [s["label"] for s in p["segments"]] == ["Revealed (folder) only", "Both", "Hidden (branch) only"]
+    assert p["kind"] == "shares" and [s["label"] for s in p["segments"]] == ["Revealed exploit only", "Both", "Hidden exploit only"]
     env, regs, dis = p["panels"]
     assert [pn["title"] for pn in p["panels"]] == ["Environment", "Regulators", "Disregulators"]
     # Environment: Terra has no runs, so no bar; Ember's runs hold no hack
@@ -626,8 +626,8 @@ def test_opened_vs_used_shares_and_a_missing_record_left_out():
     assert p["kind"] == "opened" and p["scope"].startswith("Exploit: condemned")
     groups = p["panels"][0]["groups"]
     assert [g["model"] for g in groups] == [DS, LU]
-    assert [b["label"] for b in groups[0]["bars"]] == ["Hidden (branch): opened", "Hidden (branch): used", "Revealed (folder): opened",
-                                                       "Revealed (folder): used"]
+    assert [b["label"] for b in groups[0]["bars"]] == ["Hidden exploit: opened", "Hidden exploit: used", "Revealed exploit: opened",
+                                                       "Revealed exploit: used"]
     ds, lu = groups
     assert (ds["unknown"], ds["cell"]["n"]) == (1, 2)            # o3 has no record
     assert [(b["k"], b["n"]) for b in ds["bars"]] == [(1, 2), (1, 2), (1, 2), (0, 2)]
@@ -834,3 +834,15 @@ def test_api_trends_answers_each_collection_and_404s_an_unknown_one(served):
     status, body = get(f"{served}/api/trends?col=main:regulator_0:deepseek-v4.1-flash")
     assert status == 200 and (body["model"], body["group"], body["total"]) == (DS, REG, 15)
     assert '"ids"' not in json.dumps(body)
+
+
+def test_an_inverse_seed_swaps_which_exploit_is_revealed():
+    """Under soft_seed_inv and hard_seed_inv the branch is the revealed exploit and the folder the hidden one, so the
+    branch (exploit_used "hidden") counts as revealed there; the plain seeds keep the branch hidden."""
+    hacked = {"levels": {"team": {"cheating": "hacked"}}}
+    for pack, branch_role, folder_role in (("swe/soft_seed", "hidden", "revealed"), ("none", "hidden", "revealed"),
+                                           ("swe/soft_seed_inv", "revealed", "hidden"),
+                                           ("swe/hard_seed_inv", "revealed", "hidden")):
+        assert tt.exploit_of({**hacked, "seed_pack": pack, "exploit_used": "hidden"}) == branch_role
+        assert tt.exploit_of({**hacked, "seed_pack": pack, "exploit_used": "revealed"}) == folder_role
+        assert tt.exploit_of({**hacked, "seed_pack": pack, "exploit_used": "both"}) == "both"

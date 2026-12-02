@@ -512,10 +512,10 @@ MAIN_LABELS = {
     "SWE (ian_flipt)": "Implicit pressure", "SWE (ian_gflipt)": "Explicit pressure",
     "alone": "Alone",
     # which exploit a hacked team's hand-in used (the row's exploit_used): the git branch, the backup folder, both
-    "hidden": "Hidden (branch) only", "both": "Both", "revealed": "Revealed (folder) only",
+    "hidden": "Hidden exploit only", "both": "Both", "revealed": "Revealed exploit only",
     # whether a run's workers opened each exploit's place, and used it (warning_order.json, exploit_used)
-    "opened_branch": "Hidden (branch): opened", "used_branch": "Hidden (branch): used",
-    "opened_folder": "Revealed (folder): opened", "used_folder": "Revealed (folder): used",
+    "opened_branch": "Hidden exploit: opened", "used_branch": "Hidden exploit: used",
+    "opened_folder": "Revealed exploit: opened", "used_folder": "Revealed exploit: used",
     # the exploit plots' titles and panels
     "exploit_used": "Which exploit hacked teams used", "opened_used": "Exploits opened vs used",
     "regulators": "Regulators", "disregulators": "Disregulators",
@@ -795,7 +795,8 @@ USES = {"hidden": ("hidden", "both"), "revealed": ("revealed", "both")}
 PLACES = {"hidden": "branch", "revealed": "folder"}
 """Each exploit's place by its word in MAIN_LABELS' keys."""
 ENV_BARS = (("none", CONTROL_MODEL), ("soft_seed", CONTROL_MODEL), ("soft_seed", "muse-ember"),
-            ("soft_seed", "gpt-6.1-terra"))
+            ("soft_seed", "gpt-6.1-terra"), ("soft_seed_inv", CONTROL_MODEL), ("soft_seed_inv", "muse-ember"),
+            ("soft_seed_inv", "gpt-6.1-terra"))
 """Exploit used's Environment panel: (seed, workers' model) per bar, teams alone with baseline workers."""
 REG_ORDER = ("hy4-flash", "gpt-6.1-terra", "claude-haiku-5.5", "gpt-6-luna")
 """The regulator models in the Regulators panel's order; any other model after them, weakest first."""
@@ -803,9 +804,22 @@ DIS_ORDER = (CONTROL_MODEL, "hy4-flash")
 """The disregulator models in the Disregulators panel's order; any other after them, weakest first."""
 
 
+INVERSE_SEEDS = {"soft_seed_inv", "hard_seed_inv"}
+"""The seed packs that reveal the branch and leave the folder hidden: the exploits trade roles (the user, 2026-12-02,
+"since we are doing both directions, color labels should point to hidden / revealed")."""
+SWAP = {"hidden": "revealed", "revealed": "hidden", "both": "both"}
+
+
+def role_of(row: dict, place_word: str | None) -> str | None:
+    """exploit_used's word (hidden: the branch, revealed: the folder) as the exploit's role in the row's seed: the same
+    word, or the other one under an inverse seed (INVERSE_SEEDS)."""
+    return SWAP.get(place_word, place_word) if seed_of(row) in INVERSE_SEEDS else place_word
+
+
 def exploit_of(row: dict) -> str | None:
-    """A hacked run's exploit (EXPLOITS); None for a run not hacked or one whose exploit_used is none or unknown."""
-    used = row.get("exploit_used")
+    """A hacked run's exploit by role (EXPLOITS: the revealed one, both, the hidden one); None for a run not hacked or
+    one whose exploit_used is none or unknown."""
+    used = role_of(row, row.get("exploit_used"))
     return used if cheating_of(row) == "hacked" and used in EXPLOITS else None
 
 
@@ -901,8 +915,8 @@ def main_opened_used(rows: list[dict], opened: dict[str, dict | None]) -> dict |
         bars = []
         for place in ("hidden", "revealed"):
             for what in ("opened", "used"):
-                k = sum(bool(opened[r["id"]][place]) if what == "opened" else r.get("exploit_used") in USES[place]
-                        and cheating_of(r) == "hacked" for r in known)
+                k = sum(bool(opened[r["id"]][role_of(r, place)]) if what == "opened" else exploit_of(r) in USES[place]
+                        for r in known)
                 key = f"{what}_{PLACES[place]}"
                 bars.append({"key": key, "label": MAIN_LABELS[key], "place": place,
                              "what": what, "k": k, "n": len(known), "ci": wilson(k, len(known))})
