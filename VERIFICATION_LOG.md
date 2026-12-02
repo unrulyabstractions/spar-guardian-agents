@@ -6743,3 +6743,15 @@ machine and compared every file with its copy here. I read each teardown log's s
   after the verifier: sampler skipping shown agents, clicks on hidden rounds, influencers labelled by worker model.
   22 tests pass, ruff clean.
 - Result: VERIFIED for the views shown. UNVERIFIED: the page as served from claude.ai after publish, hover tooltips.
+
+## 2026-12-02 semantic_mapping explorer version 5 (one path beside the map)
+
+- What: the explorer page at the user's ask ("only sample one, how point coloring (transparent) vs traj, traj can have
+  different colorings too. And put all panels below, the traj info next to viz"): one sampled path, a path colour
+  (map group, rung by round, round order, one colour) apart from the points' colour, points faded but coloured under
+  a path, round numbers on the path, hover on a round enlarges it on the map; map and path reader side by side, factors
+  and groups below. Artifact KwHU3LDSkWAbd9aSi8ej5h version 5 (index.html only; data unchanged from version 4).
+- How: headless Chrome screenshots viewed with image tokens: dark (points by condition, path by group, hover on
+  round 4) and light (points cheated only, path by round order), and a true 390 px frame. Fixed after viewing: the
+  round list's left indent.
+- Result: VERIFIED for the views shown. UNVERIFIED: the page as served from claude.ai, mouse hover in a real browser.
