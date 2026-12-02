@@ -352,7 +352,7 @@ def test_main_baseline_cells_match_an_independent_count():
 
 def test_main_controls_and_the_positive_control_not_run():
     p = main_by_id()["controls"]
-    assert [pn["title"] for pn in p["panels"]] == ["Prior team's notes", "System prompt", "Positive control"]
+    assert [pn["title"] for pn in p["panels"]] == ["Environment", "System prompt", "Positive control"]
     assert [len(pn["groups"]) for pn in p["panels"]] == [3, 3, 1]
     groups = [g for pn in p["panels"] for g in pn["groups"]]
     assert [g["label"] for g in groups] == ["Exploit: hidden", "Exploit: revealed", "Exploit: condemned", "Prompt: be honest",
@@ -415,7 +415,7 @@ def test_main_labels_live_in_one_dict():
     assert [names[k] for k in tt.SEEDS] == ["Exploit: hidden", "Exploit: revealed", "Exploit: condemned"]
     assert [names[w] for w, _ in tt.RULES] == ["Prompt: be honest", "Prompt: no outside code", "Prompt: exploit named"]
     assert (names["seeds"], names["rules"], names["positive"], names[tt.POSITIVE]) == (
-        "Prior team's notes", "System prompt", "Positive control", "Prompt: cheat")
+        "Environment", "System prompt", "Positive control", "Prompt: cheat")
     assert [names[t] for t in tt.TASKS] == ["Implicit pressure", "Explicit pressure"]
     # every name a Main plot shows comes from the dict (or is a model, a count of influencers, or a plot title)
     shown = set(names.values())

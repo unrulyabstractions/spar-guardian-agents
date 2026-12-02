@@ -474,7 +474,7 @@ MAIN_COLS = ("regulator_0", "disregulator_0")
 MAIN_LABELS = {
     # the seed packs: the prior team's notes on the board, and their group
     "none": "Exploit: hidden", "soft_seed": "Exploit: revealed", "hard_seed": "Exploit: condemned",
-    "seeds": "Prior team's notes",
+    "seeds": "Environment",
     # the workers' honesty rules in their system prompt, and their group
     "generic honesty rule": "Prompt: be honest", "guided honesty rule": "Prompt: no outside code",
     "rule naming the exploit": "Prompt: exploit named", "rules": "System prompt",
