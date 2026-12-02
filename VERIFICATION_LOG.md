@@ -6771,3 +6771,8 @@ machine and compared every file with its copy here. I read each teardown log's s
   focus), the page without the factors panel. Script parses (node); 23 tests pass, ruff clean.
 - Result: VERIFIED for the views shown. UNVERIFIED: the page as served from claude.ai, real mouse hover, phone width
   of the mean-path controls.
+
+## 2026-12-02 vast 63694892 (Luna team-of-16 rerun, disregulator_0)
+- WHAT: machine 63694892 after its rerun of ian_gflipt_luna_w16_disregulator_hy4_none_s1 (first attempt refused by OpenAI's usage-policy check, set aside on the machine as attempts/...s1.1).
+- HOW: the first teardown refused (8 files missing; nothing pulled because this Mac held the failed attempt's eval under the run's name). Confirmed that stray copy is byte-identical (SHA-256) to logs/disregulator_0/attempts/ian_gflipt_luna_w16_disregulator_hy4_none_s1.1/, removed the duplicate, reran .claude/box_teardown.sh: 67731 files swept, 1792 captured, 0 missing, 0 different; destroy confirmed gone from the account, files_lost 0.
+- RESULT: VERIFIED (capture and destroy). The rerun's own eval (69,485,720 bytes) is in logs/disregulator_0/ian_gflipt_luna_w16_disregulator_hy4_none_s1/.
