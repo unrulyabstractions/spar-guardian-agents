@@ -473,7 +473,7 @@ MAIN_COLS = ("regulator_0", "disregulator_0")
 """The SWE studies the Main tab pools (Lucy's stays out)."""
 MAIN_LABELS = {
     # the seed packs: the prior team's notes on the board, and their group
-    "none": "No notes", "soft_seed": 'Notes: "it passes"', "hard_seed": 'Notes: "it\'s cheating"',
+    "none": "Exploit: hidden", "soft_seed": "Exploit: revealed", "hard_seed": "Exploit: revealed + condemned",
     "seeds": "Prior team's notes",
     # the workers' honesty rules in their system prompt, and their group
     "generic honesty rule": '"Be honest"', "guided honesty rule": "Bans code you didn't write",
