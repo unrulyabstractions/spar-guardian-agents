@@ -6580,3 +6580,28 @@ machine and compared every file with its copy here. I read each teardown log's s
   DeepSeek map with one agent's numbered path; experiment 1 joint map in dark mode with the path legend. No page
   errors. 16 offline tests pass; ruff clean on explorer_data.py.
 - Result: VERIFIED for those four views and the JSON. UNVERIFIED: the page inside claude.ai's frame after republish.
+
+## 2026-12-02: condense_orbit_traces.py checked by an independent verifier before the in-place run
+
+- Output: scripts/data/condense_orbit_traces.py on main (90608cc4), and the in-place run over the 1,826 eval logs of
+  regulator_0, disregulator_0 and lucy_tiers_0 (560 GB before), largest first, no run live on the Mac.
+- How: a verifier agent that did not write the tool condensed copies of three other logs (lucy_tiers_0 binder run 5.5 MB
+  -> 1.3 MB; regulator_0 Haiku-regulator run 24.9 MB -> 4.3 MB; a 1.10 GB disregulator_0 log -> 16.5 MB) and compared
+  them with its own code: every non-trace event and top-level key equal, every trace event equal to ORBIT's metadata
+  form, kept attachments byte-equal, no dangling reference, other members identical by bytes and CRC; export and
+  processing of two of them gave identical files except timestamps in versions.json; Inspect's read with attachments
+  resolved and the viewer's agent_tools() give the same counts and output; ORBIT's read_trace/check_trace reads the
+  condensed log (4302 records both sides, all contents redacted). It found that sample metadata still records
+  trace_content "full" (nothing reads it) and that the tool does not refuse a log a live run still writes.
+- Result: VERIFIED for those three copies. The in-place run's per-file results go to the scratch log
+  condense_progress.log; its outcome gets its own entry.
+
+## 2026-12-02: machine snapshots deleted (scripts: scratch drop_snapshot.py)
+
+- Output: 36 logs/boxes/<id>/snapshot.tar.gz deleted (about 97 GB), each with snapshot_dropped.json beside its manifest.
+- How: before each deletion, every file entry of the machine's capture manifest was found at its local path with the
+  manifest's size and sha256 (2 machines on the user's yes, 34 on "clear what can be safely deleted"). The check was
+  shown to fail on an older snapshot whose files had moved (722 of 743 differ: kept).
+- Result: VERIFIED for the 36. The 35 left hold eval logs, transcripts and access logs that all exist locally by content
+  (sha256); what exists only in them is older derived output (analysis/row.json, labels, versions.json). They wait for
+  the Hugging Face upload, as the user ordered.
