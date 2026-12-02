@@ -160,11 +160,12 @@ def bands(p: dict, width: float, height: float):
         style_axes(ax)
         ax.set_ylim(-3, 103)
         percent_axis(ax.yaxis)
+        ax.tick_params(axis="y", labelleft=True)   # every panel carries its own percent ticks (the user, 2026-12-02)
         ax.set_xlim(-0.5, len(xs) - 0.5)
         ax.set_xticks(range(len(xs)), [str(x) for x in xs])
         ax.set_title(pn["title"], loc="left", fontweight="bold", color=INK_2 if pn.get("not_run") else INK)
         if j == 0:
-            ax.set_ylabel("Rate" if rates else "Share of runs")
+            ax.set_ylabel("Rate" if rates else "Teams")
         if pn.get("not_run"):
             not_run(ax, -0.4, len(xs) - 0.6, 0, 100)
             ax.tick_params(axis="x", labelcolor=GRID)

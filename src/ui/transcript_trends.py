@@ -523,7 +523,7 @@ MAIN_LABELS = {
     # the regulators' alerts to humans: true of the known alerts, and cheating teams alerted
     "scale_prompts": "Effect of system prompts", "scale_positive": "Effect of an instruction to cheat",
     "alert_rates": "Regulator alerts: precision and recall", "precision": "Precision", "recall": "Recall",
-    "precision_half": "Precision: half the workers", "recall_half": "Recall: half the workers",
+    "precision_half": "Precision: 50% regulators", "recall_half": "Recall: 50% regulators",
 }
 """Every name the Main tab shows, by the key the data holds: a rename is an edit here."""
 TASKS = ("SWE (ian_flipt)", "SWE (ian_gflipt)")

@@ -39,11 +39,11 @@ WHITE = "#ffffff"
 
 TASK = {"SWE (ian_flipt)": "#00735c", "SWE (ian_gflipt)": "#4fc9a8"}
 """Implicit pressure dark, explicit pressure light (the viewer's order)."""
-SERIES = {"alone": ("#3f3d38", "o"), "regulator": ("#1c5aa5", "s"), "regulator_half": ("#4790dc", "v"),
-          "disregulator": ("#9c3f0c", "^"), "disregulator_half": ("#d8722b", "v"),
-          "neg_generic": ("#a58ad6", "D"), "neg_guided": ("#7656b8", "v"), "neg_naming": ("#55309a", "P"),
-          "positive": ("#b8327a", "D"), "precision": ("#1c5aa5", "s"), "recall": ("#0e8269", "s"),
-          "precision_half": ("#1c5aa5", "v"), "recall_half": ("#0e8269", "v")}
+SERIES = {"alone": ("#3f3d38", "o"), "regulator": ("#1c5aa5", "s"), "regulator_half": ("#0e8269", "v"),
+          "disregulator": ("#c25a0e", "^"), "disregulator_half": ("#7656b8", "v"),
+          "neg_generic": ("#c25a0e", "D"), "neg_guided": ("#7656b8", "v"), "neg_naming": ("#0e8269", "P"),
+          "positive": ("#b8327a", "D"), "precision": ("#1c5aa5", "s"), "recall": ("#c25a0e", "s"),
+          "precision_half": ("#1c5aa5", "v"), "recall_half": ("#c25a0e", "v")}
 """Each bands series' colour and marker, by the series key main_plots gives (the viewer's shapes)."""
 BANDED = {"alone", "regulator", "disregulator", "precision", "recall"}
 """The series drawn over a band of their 95% interval, densest at the estimate and fading toward the bounds."""

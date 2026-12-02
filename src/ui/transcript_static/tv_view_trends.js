@@ -579,7 +579,7 @@ function bandsChart(p, W) {
   const rates = p.kind === 'rates';
   const K = c => (rates ? c.k : c.hacked);
   const CI = c => (rates ? c.ci : c.ci.hacked);
-  const LEFT = 44, GAP = 28, PH = 230, inner = 26, MIN = 300, AXIS = 44;
+  const LEFT = 62, GAP = 46, PH = 230, inner = 26, MIN = 300, AXIS = 44;
   const perRow = Math.max(1, Math.min(n, Math.floor((W - LEFT + GAP) / (MIN + GAP))));
   const PW = (W - LEFT - (perRow - 1) * GAP) / perRow;
   const role = p.id === 'scale_regulators' || rates ? 'regulator models' : 'worker models';
@@ -600,11 +600,16 @@ function bandsChart(p, W) {
     const d = Math.min(8, step / (m + 2));
     const off = k => (k - (m - 1) / 2) * d;
     if (col === 0) {
-      for (const v of [0, 50, 100]) svg.appendChild(svgEl('text', { x: LEFT - 8, y: yOf(v) + 4, class: 'tr-tick', 'text-anchor': 'end' }, `${v}%`));
+      const mid = ry + TOP + PH / 2;
+      svg.appendChild(svgEl('text', { x: 14, y: mid, class: 'tr-axis-label', 'text-anchor': 'middle', transform: `rotate(-90 14 ${mid})` }, rates ? 'Rate' : 'Teams'));
+    }
+    // every panel carries its own y ticks and a grid at quarters, the halves stronger
+    for (const v of [0, 25, 50, 75, 100]) {
+      svg.appendChild(svgEl('text', { x: x0 - 7, y: yOf(v) + 4, class: ['tr-tick', 'tr-ytick', v % 50 && 'is-minor', pn.not_run && 'is-dim'], 'text-anchor': 'end' }, `${v}%`));
+      svg.appendChild(svgEl('line', { x1: x0, x2: x0 + PW, y1: yOf(v), y2: yOf(v), class: [v ? 'tr-gridline' : 'tr-baseline', v % 50 && 'is-minor', pn.not_run && 'is-dim'] }));
     }
     svg.appendChild(svgEl('text', { x: x0, y: ry + 14, class: ['tr-panel', pn.not_run && 'is-dim'] }, pn.title));
     subs[j].forEach((ln, q) => svg.appendChild(svgEl('text', { x: x0, y: ry + 29 + 13 * q, class: 'tr-kn' }, ln)));
-    for (const v of [0, 50, 100]) svg.appendChild(svgEl('line', { x1: x0, x2: x0 + PW, y1: yOf(v), y2: yOf(v), class: [v ? 'tr-gridline' : 'tr-baseline', pn.not_run && 'is-dim'] }));
     p.x.forEach((x, i) => svg.appendChild(svgEl('text', { x: xOf(i), y: ry + TOP + PH + 16, class: ['tr-tick', pn.not_run && 'is-dim'], 'text-anchor': 'middle' }, String(x))));
     svg.appendChild(svgEl('text', { x: x0 + PW / 2, y: ry + TOP + PH + 34, class: ['tr-axis-label', pn.not_run && 'is-dim'], 'text-anchor': 'middle' }, p.x_label));
     if (pn.not_run) {

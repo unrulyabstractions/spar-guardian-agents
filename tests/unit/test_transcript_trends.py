@@ -704,8 +704,8 @@ def test_alert_rates_pool_precision_and_count_recall_per_size():
     assert (p["id"], p["kind"], p["title"], p["x"]) == ("alert_rates", "rates", "Regulator alerts: precision and recall", [2, 4, 8])
     hidden, revealed, condemned = p["panels"]
     assert (hidden["not_run"], revealed["not_run"], condemned["not_run"]) == (False, True, True)
-    assert [s["label"] for s in hidden["series"]] == ["Precision", "Recall", "Precision: half the workers",
-                                                      "Recall: half the workers"]
+    assert [s["label"] for s in hidden["series"]] == ["Precision", "Recall", "Precision: 50% regulators",
+                                                      "Recall: 50% regulators"]
     got = rates_of(hidden)
     # precision: a 2 true + 1 false, b 3 false, c none -> 2 of 6; d 1 true -> 1 of 1; no fixed run at 8
     assert got["precision"] == {2: (2, 6), 4: (1, 1), 8: None}
