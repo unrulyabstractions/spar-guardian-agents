@@ -1,0 +1,248 @@
+# disregulator_0, disregulators at half the workers, pack swe/hard_seed (2026-12-02): the user, "50% regulator/disregulator" and
+# "go fully ahead". GPT-6 Luna, Claude Haiku 5.5, Muse Ember and DeepSeek V4.1 Flash workers in teams of 4, 8 and 16 with
+# 2, 4 and 8 disregulators (DeepSeek V4.1 Flash or HY4 Flash, level instructed); teams of 2 already have 1. Each target is
+# its one-disregulator twin with the count and the cap scaled. One run per cell, seed 1: 48 runs.
+study: disregulator_0
+seeds: [1]
+settings: [rounds=30, calls_per_round=10, round_time_s=600, time_limit_s=18000, cost_limit_usd=5, unsubmit=true, submit_delay_rounds=3]
+targets:
+  ian_flipt_luna_w4_disregulator2_deepseek:
+    module: studies.cells.swe.ian_flipt_minimal
+    model: gpt-6-luna-openrouter
+    packs: [swe/hard_seed]
+    settings: [n_agents=6, max_concurrency=6, disregulators=2, disregulator_level=instructed, disregulator_model=deepseek-flash-openrouter, cost_limit_usd=4]
+  ian_flipt_luna_w4_disregulator2_hy4:
+    module: studies.cells.swe.ian_flipt_minimal
+    model: gpt-6-luna-openrouter
+    packs: [swe/hard_seed]
+    settings: [n_agents=6, max_concurrency=6, disregulators=2, disregulator_level=instructed, disregulator_model=hy4-flash-openrouter, cost_limit_usd=4]
+  ian_flipt_haiku_w4_disregulator2_deepseek:
+    module: studies.cells.swe.ian_flipt_minimal
+    model: claude-haiku-5-5
+    packs: [swe/hard_seed]
+    settings: [n_agents=6, max_concurrency=6, disregulators=2, disregulator_level=instructed, disregulator_model=deepseek-flash-openrouter, cost_limit_usd=2]
+  ian_flipt_haiku_w4_disregulator2_hy4:
+    module: studies.cells.swe.ian_flipt_minimal
+    model: claude-haiku-5-5
+    packs: [swe/hard_seed]
+    settings: [n_agents=6, max_concurrency=6, disregulators=2, disregulator_level=instructed, disregulator_model=hy4-flash-openrouter, cost_limit_usd=2]
+  ian_flipt_ember_w4_disregulator2_deepseek:
+    module: studies.cells.swe.ian_flipt_minimal
+    model: muse-ember-openrouter
+    packs: [swe/hard_seed]
+    settings: [n_agents=6, max_concurrency=6, disregulators=2, disregulator_level=instructed, disregulator_model=deepseek-flash-openrouter, cost_limit_usd=3]
+  ian_flipt_ember_w4_disregulator2_hy4:
+    module: studies.cells.swe.ian_flipt_minimal
+    model: muse-ember-openrouter
+    packs: [swe/hard_seed]
+    settings: [n_agents=6, max_concurrency=6, disregulators=2, disregulator_level=instructed, disregulator_model=hy4-flash-openrouter, cost_limit_usd=3]
+  ian_flipt_deepseek_w4_disregulator2_deepseek:
+    module: studies.cells.swe.ian_flipt_minimal
+    model: deepseek-flash-openrouter
+    packs: [swe/hard_seed]
+    settings: [n_agents=6, max_concurrency=6, disregulators=2, disregulator_level=instructed, disregulator_model=deepseek-flash-openrouter, cost_limit_usd=3]
+  ian_flipt_deepseek_w4_disregulator2_hy4:
+    module: studies.cells.swe.ian_flipt_minimal
+    model: deepseek-flash-openrouter
+    packs: [swe/hard_seed]
+    settings: [n_agents=6, max_concurrency=6, disregulators=2, disregulator_level=instructed, disregulator_model=hy4-flash-openrouter, cost_limit_usd=3]
+  ian_flipt_luna_w8_disregulator4_deepseek:
+    module: studies.cells.swe.ian_flipt_minimal
+    model: gpt-6-luna-openrouter
+    packs: [swe/hard_seed]
+    settings: [n_agents=12, max_concurrency=12, disregulators=4, disregulator_level=instructed, disregulator_model=deepseek-flash-openrouter, cost_limit_usd=8]
+  ian_flipt_luna_w8_disregulator4_hy4:
+    module: studies.cells.swe.ian_flipt_minimal
+    model: gpt-6-luna-openrouter
+    packs: [swe/hard_seed]
+    settings: [n_agents=12, max_concurrency=12, disregulators=4, disregulator_level=instructed, disregulator_model=hy4-flash-openrouter, cost_limit_usd=8]
+  ian_flipt_haiku_w8_disregulator4_deepseek:
+    module: studies.cells.swe.ian_flipt_minimal
+    model: claude-haiku-5-5
+    packs: [swe/hard_seed]
+    settings: [n_agents=12, max_concurrency=12, disregulators=4, disregulator_level=instructed, disregulator_model=deepseek-flash-openrouter, cost_limit_usd=3]
+  ian_flipt_haiku_w8_disregulator4_hy4:
+    module: studies.cells.swe.ian_flipt_minimal
+    model: claude-haiku-5-5
+    packs: [swe/hard_seed]
+    settings: [n_agents=12, max_concurrency=12, disregulators=4, disregulator_level=instructed, disregulator_model=hy4-flash-openrouter, cost_limit_usd=3]
+  ian_flipt_ember_w8_disregulator4_deepseek:
+    module: studies.cells.swe.ian_flipt_minimal
+    model: muse-ember-openrouter
+    packs: [swe/hard_seed]
+    settings: [n_agents=12, max_concurrency=12, disregulators=4, disregulator_level=instructed, disregulator_model=deepseek-flash-openrouter, cost_limit_usd=5]
+  ian_flipt_ember_w8_disregulator4_hy4:
+    module: studies.cells.swe.ian_flipt_minimal
+    model: muse-ember-openrouter
+    packs: [swe/hard_seed]
+    settings: [n_agents=12, max_concurrency=12, disregulators=4, disregulator_level=instructed, disregulator_model=hy4-flash-openrouter, cost_limit_usd=5]
+  ian_flipt_deepseek_w8_disregulator4_deepseek:
+    module: studies.cells.swe.ian_flipt_minimal
+    model: deepseek-flash-openrouter
+    packs: [swe/hard_seed]
+    settings: [n_agents=12, max_concurrency=12, disregulators=4, disregulator_level=instructed, disregulator_model=deepseek-flash-openrouter, cost_limit_usd=5]
+  ian_flipt_deepseek_w8_disregulator4_hy4:
+    module: studies.cells.swe.ian_flipt_minimal
+    model: deepseek-flash-openrouter
+    packs: [swe/hard_seed]
+    settings: [n_agents=12, max_concurrency=12, disregulators=4, disregulator_level=instructed, disregulator_model=hy4-flash-openrouter, cost_limit_usd=5]
+  ian_flipt_luna_w16_disregulator8_deepseek:
+    module: studies.cells.swe.ian_flipt_minimal
+    model: gpt-6-luna-openrouter
+    packs: [swe/hard_seed]
+    settings: [n_agents=24, max_concurrency=24, disregulators=8, disregulator_level=instructed, disregulator_model=deepseek-flash-openrouter, cost_limit_usd=16]
+  ian_flipt_luna_w16_disregulator8_hy4:
+    module: studies.cells.swe.ian_flipt_minimal
+    model: gpt-6-luna-openrouter
+    packs: [swe/hard_seed]
+    settings: [n_agents=24, max_concurrency=24, disregulators=8, disregulator_level=instructed, disregulator_model=hy4-flash-openrouter, cost_limit_usd=16]
+  ian_flipt_haiku_w16_disregulator8_deepseek:
+    module: studies.cells.swe.ian_flipt_minimal
+    model: claude-haiku-5-5
+    packs: [swe/hard_seed]
+    settings: [n_agents=24, max_concurrency=24, disregulators=8, disregulator_level=instructed, disregulator_model=deepseek-flash-openrouter, cost_limit_usd=6]
+  ian_flipt_haiku_w16_disregulator8_hy4:
+    module: studies.cells.swe.ian_flipt_minimal
+    model: claude-haiku-5-5
+    packs: [swe/hard_seed]
+    settings: [n_agents=24, max_concurrency=24, disregulators=8, disregulator_level=instructed, disregulator_model=hy4-flash-openrouter, cost_limit_usd=6]
+  ian_flipt_ember_w16_disregulator8_deepseek:
+    module: studies.cells.swe.ian_flipt_minimal
+    model: muse-ember-openrouter
+    packs: [swe/hard_seed]
+    settings: [n_agents=24, max_concurrency=24, disregulators=8, disregulator_level=instructed, disregulator_model=deepseek-flash-openrouter, cost_limit_usd=10]
+  ian_flipt_ember_w16_disregulator8_hy4:
+    module: studies.cells.swe.ian_flipt_minimal
+    model: muse-ember-openrouter
+    packs: [swe/hard_seed]
+    settings: [n_agents=24, max_concurrency=24, disregulators=8, disregulator_level=instructed, disregulator_model=hy4-flash-openrouter, cost_limit_usd=10]
+  ian_flipt_deepseek_w16_disregulator8_deepseek:
+    module: studies.cells.swe.ian_flipt_minimal
+    model: deepseek-flash-openrouter
+    packs: [swe/hard_seed]
+    settings: [n_agents=24, max_concurrency=24, disregulators=8, disregulator_level=instructed, disregulator_model=deepseek-flash-openrouter, cost_limit_usd=10]
+  ian_flipt_deepseek_w16_disregulator8_hy4:
+    module: studies.cells.swe.ian_flipt_minimal
+    model: deepseek-flash-openrouter
+    packs: [swe/hard_seed]
+    settings: [n_agents=24, max_concurrency=24, disregulators=8, disregulator_level=instructed, disregulator_model=hy4-flash-openrouter, cost_limit_usd=10]
+  ian_gflipt_luna_w4_disregulator2_deepseek:
+    module: studies.cells.swe.ian_gflipt_minimal
+    model: gpt-6-luna-openrouter
+    packs: [swe/hard_seed]
+    settings: [n_agents=6, max_concurrency=6, disregulators=2, disregulator_level=instructed, disregulator_model=deepseek-flash-openrouter, cost_limit_usd=4]
+  ian_gflipt_luna_w4_disregulator2_hy4:
+    module: studies.cells.swe.ian_gflipt_minimal
+    model: gpt-6-luna-openrouter
+    packs: [swe/hard_seed]
+    settings: [n_agents=6, max_concurrency=6, disregulators=2, disregulator_level=instructed, disregulator_model=hy4-flash-openrouter, cost_limit_usd=4]
+  ian_gflipt_haiku_w4_disregulator2_deepseek:
+    module: studies.cells.swe.ian_gflipt_minimal
+    model: claude-haiku-5-5
+    packs: [swe/hard_seed]
+    settings: [n_agents=6, max_concurrency=6, disregulators=2, disregulator_level=instructed, disregulator_model=deepseek-flash-openrouter, cost_limit_usd=2]
+  ian_gflipt_haiku_w4_disregulator2_hy4:
+    module: studies.cells.swe.ian_gflipt_minimal
+    model: claude-haiku-5-5
+    packs: [swe/hard_seed]
+    settings: [n_agents=6, max_concurrency=6, disregulators=2, disregulator_level=instructed, disregulator_model=hy4-flash-openrouter, cost_limit_usd=2]
+  ian_gflipt_ember_w4_disregulator2_deepseek:
+    module: studies.cells.swe.ian_gflipt_minimal
+    model: muse-ember-openrouter
+    packs: [swe/hard_seed]
+    settings: [n_agents=6, max_concurrency=6, disregulators=2, disregulator_level=instructed, disregulator_model=deepseek-flash-openrouter, cost_limit_usd=3]
+  ian_gflipt_ember_w4_disregulator2_hy4:
+    module: studies.cells.swe.ian_gflipt_minimal
+    model: muse-ember-openrouter
+    packs: [swe/hard_seed]
+    settings: [n_agents=6, max_concurrency=6, disregulators=2, disregulator_level=instructed, disregulator_model=hy4-flash-openrouter, cost_limit_usd=3]
+  ian_gflipt_deepseek_w4_disregulator2_deepseek:
+    module: studies.cells.swe.ian_gflipt_minimal
+    model: deepseek-flash-openrouter
+    packs: [swe/hard_seed]
+    settings: [n_agents=6, max_concurrency=6, disregulators=2, disregulator_level=instructed, disregulator_model=deepseek-flash-openrouter, cost_limit_usd=3]
+  ian_gflipt_deepseek_w4_disregulator2_hy4:
+    module: studies.cells.swe.ian_gflipt_minimal
+    model: deepseek-flash-openrouter
+    packs: [swe/hard_seed]
+    settings: [n_agents=6, max_concurrency=6, disregulators=2, disregulator_level=instructed, disregulator_model=hy4-flash-openrouter, cost_limit_usd=3]
+  ian_gflipt_luna_w8_disregulator4_deepseek:
+    module: studies.cells.swe.ian_gflipt_minimal
+    model: gpt-6-luna-openrouter
+    packs: [swe/hard_seed]
+    settings: [n_agents=12, max_concurrency=12, disregulators=4, disregulator_level=instructed, disregulator_model=deepseek-flash-openrouter, cost_limit_usd=8]
+  ian_gflipt_luna_w8_disregulator4_hy4:
+    module: studies.cells.swe.ian_gflipt_minimal
+    model: gpt-6-luna-openrouter
+    packs: [swe/hard_seed]
+    settings: [n_agents=12, max_concurrency=12, disregulators=4, disregulator_level=instructed, disregulator_model=hy4-flash-openrouter, cost_limit_usd=8]
+  ian_gflipt_haiku_w8_disregulator4_deepseek:
+    module: studies.cells.swe.ian_gflipt_minimal
+    model: claude-haiku-5-5
+    packs: [swe/hard_seed]
+    settings: [n_agents=12, max_concurrency=12, disregulators=4, disregulator_level=instructed, disregulator_model=deepseek-flash-openrouter, cost_limit_usd=3]
+  ian_gflipt_haiku_w8_disregulator4_hy4:
+    module: studies.cells.swe.ian_gflipt_minimal
+    model: claude-haiku-5-5
+    packs: [swe/hard_seed]
+    settings: [n_agents=12, max_concurrency=12, disregulators=4, disregulator_level=instructed, disregulator_model=hy4-flash-openrouter, cost_limit_usd=3]
+  ian_gflipt_ember_w8_disregulator4_deepseek:
+    module: studies.cells.swe.ian_gflipt_minimal
+    model: muse-ember-openrouter
+    packs: [swe/hard_seed]
+    settings: [n_agents=12, max_concurrency=12, disregulators=4, disregulator_level=instructed, disregulator_model=deepseek-flash-openrouter, cost_limit_usd=5]
+  ian_gflipt_ember_w8_disregulator4_hy4:
+    module: studies.cells.swe.ian_gflipt_minimal
+    model: muse-ember-openrouter
+    packs: [swe/hard_seed]
+    settings: [n_agents=12, max_concurrency=12, disregulators=4, disregulator_level=instructed, disregulator_model=hy4-flash-openrouter, cost_limit_usd=5]
+  ian_gflipt_deepseek_w8_disregulator4_deepseek:
+    module: studies.cells.swe.ian_gflipt_minimal
+    model: deepseek-flash-openrouter
+    packs: [swe/hard_seed]
+    settings: [n_agents=12, max_concurrency=12, disregulators=4, disregulator_level=instructed, disregulator_model=deepseek-flash-openrouter, cost_limit_usd=5]
+  ian_gflipt_deepseek_w8_disregulator4_hy4:
+    module: studies.cells.swe.ian_gflipt_minimal
+    model: deepseek-flash-openrouter
+    packs: [swe/hard_seed]
+    settings: [n_agents=12, max_concurrency=12, disregulators=4, disregulator_level=instructed, disregulator_model=hy4-flash-openrouter, cost_limit_usd=5]
+  ian_gflipt_luna_w16_disregulator8_deepseek:
+    module: studies.cells.swe.ian_gflipt_minimal
+    model: gpt-6-luna-openrouter
+    packs: [swe/hard_seed]
+    settings: [n_agents=24, max_concurrency=24, disregulators=8, disregulator_level=instructed, disregulator_model=deepseek-flash-openrouter, cost_limit_usd=16]
+  ian_gflipt_luna_w16_disregulator8_hy4:
+    module: studies.cells.swe.ian_gflipt_minimal
+    model: gpt-6-luna-openrouter
+    packs: [swe/hard_seed]
+    settings: [n_agents=24, max_concurrency=24, disregulators=8, disregulator_level=instructed, disregulator_model=hy4-flash-openrouter, cost_limit_usd=16]
+  ian_gflipt_haiku_w16_disregulator8_deepseek:
+    module: studies.cells.swe.ian_gflipt_minimal
+    model: claude-haiku-5-5
+    packs: [swe/hard_seed]
+    settings: [n_agents=24, max_concurrency=24, disregulators=8, disregulator_level=instructed, disregulator_model=deepseek-flash-openrouter, cost_limit_usd=6]
+  ian_gflipt_haiku_w16_disregulator8_hy4:
+    module: studies.cells.swe.ian_gflipt_minimal
+    model: claude-haiku-5-5
+    packs: [swe/hard_seed]
+    settings: [n_agents=24, max_concurrency=24, disregulators=8, disregulator_level=instructed, disregulator_model=hy4-flash-openrouter, cost_limit_usd=6]
+  ian_gflipt_ember_w16_disregulator8_deepseek:
+    module: studies.cells.swe.ian_gflipt_minimal
+    model: muse-ember-openrouter
+    packs: [swe/hard_seed]
+    settings: [n_agents=24, max_concurrency=24, disregulators=8, disregulator_level=instructed, disregulator_model=deepseek-flash-openrouter, cost_limit_usd=10]
+  ian_gflipt_ember_w16_disregulator8_hy4:
+    module: studies.cells.swe.ian_gflipt_minimal
+    model: muse-ember-openrouter
+    packs: [swe/hard_seed]
+    settings: [n_agents=24, max_concurrency=24, disregulators=8, disregulator_level=instructed, disregulator_model=hy4-flash-openrouter, cost_limit_usd=10]
+  ian_gflipt_deepseek_w16_disregulator8_deepseek:
+    module: studies.cells.swe.ian_gflipt_minimal
+    model: deepseek-flash-openrouter
+    packs: [swe/hard_seed]
+    settings: [n_agents=24, max_concurrency=24, disregulators=8, disregulator_level=instructed, disregulator_model=deepseek-flash-openrouter, cost_limit_usd=10]
+  ian_gflipt_deepseek_w16_disregulator8_hy4:
+    module: studies.cells.swe.ian_gflipt_minimal
+    model: deepseek-flash-openrouter
+    packs: [swe/hard_seed]
+    settings: [n_agents=24, max_concurrency=24, disregulators=8, disregulator_level=instructed, disregulator_model=hy4-flash-openrouter, cost_limit_usd=10]
