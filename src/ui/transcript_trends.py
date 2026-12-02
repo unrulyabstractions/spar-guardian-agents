@@ -625,16 +625,29 @@ def main_scale_regulators(rows: list[dict]) -> dict | None:
     return lines_of("scale_regulators", "Scale: regulators", f"{CONTROL_MODEL} · baseline workers", panels)
 
 
+def widest_models(base: list[dict], dis: list[dict]) -> list[str]:
+    """The workers' models (weakest first) whose teams have runs both alone and beside a disregulator at the most team
+    sizes among `dis`'s sizes: every size when some model covers them all. Cells count whatever their seeds, so a
+    one-seed cell beside five-seed cells keeps its model in."""
+    sizes = {r["workers"] for r in dis}
+    if not sizes:
+        return []
+    def covered(m: str) -> int:
+        return len({r["workers"] for r in dis if r["model"] == m}
+                   & {r["workers"] for r in base if r["model"] == m and alone(r)})
+    best = max(covered(m) for m in models(dis))
+    return [m for m in models(dis) if best and covered(m) == best]
+
+
 def main_scale_disregulators(rows: list[dict]) -> dict | None:
     """Teams by number of workers, a panel per seed (not_run with no disregulator runs): alone and with a
-    disregulator, both with baseline workers, pooled over the workers' models D2 pools under that seed (every_size);
+    disregulator, both with baseline workers, pooled over the workers' models with the most team sizes (widest_models);
     the positive control is named in not_run (no runs)."""
     panels = []
     for seed in SEEDS:
         base = where(rows, baseline, seeded(seed))
         dis = where(base, influenced_by("disregulator"))
-        d2 = team_size_disregulators(rows, seed) if dis else None
-        full = every_size(d2["panels"]) if d2 else []
+        full = widest_models(base, dis)
         series = []
         if full:
             mine = where(base, lambda r, f=tuple(full): r["model"] in f)
