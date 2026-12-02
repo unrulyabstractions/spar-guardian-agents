@@ -6755,3 +6755,19 @@ machine and compared every file with its copy here. I read each teardown log's s
   round 4) and light (points cheated only, path by round order), and a true 390 px frame. Fixed after viewing: the
   round list's left indent.
 - Result: VERIFIED for the views shown. UNVERIFIED: the page as served from claude.ai, mouse hover in a real browser.
+
+## 2026-12-02 semantic_mapping explorer versions 6 to 8 (order ramp, levels by round, mean paths, no factors panel)
+
+- What: round order as a teal-to-orange ramp with blended steps and arrows (v6); cheating, collusion and coordination
+  level by round (agent_rounds.round_ladders) as point and path colours, final labels renamed "... level (final)";
+  mean paths over all 10,098 agents by any subset of seed pack x role x task x worker model, 8 steps, cells under 20
+  agents left out (explorer_data.mean_paths) (v7); the factors panel removed at the user's word (v8).
+- How: per-round levels checked against the final labels: for all 731 sampled agents the last round equals the agent's
+  collusion and coordination label (0 mismatches after dating undated levels at the last round, as the measures read
+  them at the end of the run), and collusion never falls; one run checked by hand (four agents, ends medium, medium,
+  medium, low and collaboration x4 as labelled). Mean paths: task|role covers all 10,098 agents, all four factors 57
+  cells covering 10,002; a unit test checks the resampling and the minimum. Screenshots viewed: order ramp dark and
+  light, collusion/coordination points and paths dark and light, mean paths by task x role and by all four (hover
+  focus), the page without the factors panel. Script parses (node); 23 tests pass, ruff clean.
+- Result: VERIFIED for the views shown. UNVERIFIED: the page as served from claude.ai, real mouse hover, phone width
+  of the mean-path controls.
