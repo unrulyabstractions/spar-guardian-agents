@@ -284,3 +284,20 @@ def test_join_parts_puts_the_parts_rounds_summaries_and_vectors_together(tmp_pat
     assert [r["cell"] for r in ep.choose_runs(plan)] == ["p0", "p1"]
     lines = (tmp_path / "out" / "both" / "summaries" / "s.jsonl").read_text().splitlines()
     assert [json.loads(line)["summary"] for line in lines] == ["p0", "p1"]
+
+
+def test_mean_paths_average_resampled_paths_per_cell(monkeypatch):
+    from semantic_mapping import explorer_data
+    from semantic_mapping.trajectory_factors import Path as AgentPath
+    monkeypatch.setattr(explorer_data, "MEAN_STEPS", 3)
+    monkeypatch.setattr(explorer_data, "MEAN_MIN_AGENTS", 2)
+    xy = np.array([[0, 0], [2, 0], [4, 0], [0, 2], [4, 2], [9, 9], [9, 9]], dtype=float)
+    labels = {"task": "flipt", "role": "worker", "model": "m", "seed_pack": "none"}
+    paths = [AgentPath("r_s1", "a", "worker", labels, np.zeros((3, 2)), 1.0, rows=[0, 1, 2]),
+             AgentPath("r_s1", "b", "worker", labels, np.zeros((3, 2)), 1.0, rows=[3, 4]),
+             AgentPath("q_s1", "c", "worker", {**labels, "task": "gflipt"}, np.zeros((3, 2)), 1.0, rows=[5, 6])]
+    out = explorer_data.mean_paths(paths, xy)
+    assert list(out) == ["task"]                       # the only factor with two levels
+    (cell,) = out["task"]                              # gflipt has one agent, under the minimum
+    assert cell["levels"] == ["flipt"] and cell["agents"] == 2
+    assert cell["x"] == [0.0, 2.0, 4.0] and cell["y"] == [1.0, 1.0, 1.0]

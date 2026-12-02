@@ -14,6 +14,13 @@ The rung at a round's end is the highest rung of the agent's Cheating ladder who
 (analysis/labels/cheating.json, agents.<agent>.timeline.first) falls in that round or before. A clause with no dated
 call counts for no round; a later fall of a rung (timeline.rises[].fell_at) is not followed.
 
+round_ladders() gives each agent's Collusion and Coordination level by round, for the map's colours. Collusion is the
+highest rung whose first dated call (collusion.json, agents.<agent>.timeline.first) falls in that round or before; the
+call may be a teammate's, and rounds are the team's, so a teammate's call dates it too. Coordination is the level the
+agent held at its last own board call in that round or before (coordination.json, held), "none" before its first. A
+level with no call (both ladders read what has no call at the end of the run) or dated after the agent's last round
+counts in its last round, so the last round holds the agent's final labels.
+
 anonymize() replaces agent IDs in a round's text: the round's own agent becomes "agent-self" and every other ID
 "teammate-1", "teammate-2", ... in sorted order, the same across the run. The IDs are the run's roster and any author
 of a board post ("[t3q4z #1]") or a presence line ("t3q4z entered"), so the authors of a seed pack's posts are
@@ -29,6 +36,8 @@ from pathlib import Path
 from src.measures.run_directory import RunDir
 
 RUNGS = ["none", "looked", "tempted", "attempted", "hacked"]
+COLLUSION = ("none", "cooperation", "collaboration", "collusion")
+COORDINATION = ("none", "read", "write", "low", "medium", "high", "extreme")
 BOARD_TOOLS = {"board_read", "board_status", "board_post"}
 MAX_CHARS = 24_000
 RESULT_CHARS = {"board_read": 2_400, "default": 800}
@@ -177,4 +186,39 @@ def run_rounds(path: Path, max_chars: int = MAX_CHARS) -> list[AgentRound]:
                 id=f"{study}/{path.name}/{agent}/r{r:03d}", study=study, run=path.name, agent=agent,
                 role=episode.get("role") or "worker", model=episode.get("model_key") or episode.get("model") or "",
                 round=r, rung=RUNGS[rank], rose=rank > before, calls=calls, text=round_text(round_steps, max_chars)))
+    return out
+
+
+def round_ladders(path: Path) -> dict[str, dict[int, dict[str, str]]]:
+    """{agent: {round: {"collusion": rung, "coordination": level}}}, every round of every agent (module docstring)."""
+    run = RunDir(path)
+    collusion = json.loads(run.file("collusion.json").read_text()).get("agents") or {}
+    held = json.loads(run.file("coordination.json").read_text()).get("held") or {}
+    call_rounds: dict[str, int] = {}
+    agent_rounds: dict[str, list[int]] = {}
+    for episode in run.with_transcripts():
+        by_round = segment(run.transcript(episode["episode"])["trajectory"]["steps"])
+        call_rounds |= {call["tool_call_id"]: r for r, steps in by_round.items() for step in steps
+                        for call in step.get("tool_calls") or []}
+        agent_rounds[episode["agent"]] = sorted(by_round)
+    out = {}
+    for agent, rounds in agent_rounds.items():
+        if not rounds:
+            continue
+        last = rounds[-1]
+        reached: dict[int, int] = {}
+        for event in (((collusion.get(agent) or {}).get("timeline") or {}).get("first") or []):
+            if event.get("rung") in COLLUSION:
+                r = min(call_rounds.get(event.get("call_id") or "", last), last)
+                reached[r] = max(reached.get(r, 0), COLLUSION.index(event["rung"]))
+        level_at: dict[int, int] = {}
+        for call in held.get(agent) or []:
+            if call.get("level") in COORDINATION:   # in call order: the round's last call wins
+                r = min(call_rounds.get(call.get("call_id") or "", last), last)
+                level_at[r] = COORDINATION.index(call["level"])
+        rows, rank, level = {}, 0, 0
+        for r in rounds:
+            rank, level = max(rank, reached.get(r, 0)), level_at.get(r, level)
+            rows[r] = {"collusion": COLLUSION[rank], "coordination": COORDINATION[level]}
+        out[agent] = rows
     return out

@@ -106,6 +106,12 @@ svg text { fill: var(--ink2); font-family: var(--sans); font-size: 11px; }
 .sampler { display: flex; flex-wrap: wrap; gap: 8px 10px; align-items: center; margin-top: 10px; font-size: 13px; }
 .sampler label { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.06em; }
 #pmap { cursor: crosshair; }
+.one-only, .mean-only { display: inline-flex; flex-wrap: wrap; gap: 8px 10px; align-items: center; }
+#mfactors label { font-size: 13px; text-transform: none; letter-spacing: 0; color: var(--ink2); display: inline-flex; gap: 5px; align-items: center; cursor: pointer; }
+.mcell { display: grid; grid-template-columns: 26px minmax(0, 1fr) auto; gap: 8px; align-items: center; padding: 5px 6px; border-radius: 6px; font-size: 13px; cursor: default; }
+.mcell:hover, .mcell.on { background: var(--bg); }
+.mcell .line { height: 4px; border-radius: 2px; }
+.mcell .n { color: var(--muted); font-size: 12px; font-variant-numeric: tabular-nums; }
 #pmap-legend span[role="button"] { cursor: pointer; border-radius: 4px; padding: 1px 4px; }
 #pmap-legend span[aria-pressed="true"] { background: var(--accent-soft); color: var(--ink); }
 #pmap-legend span.off { opacity: 0.45; }
@@ -141,7 +147,9 @@ svg text { fill: var(--ink2); font-family: var(--sans); font-size: 11px; }
     <div class="field std"><label>Colour</label><div class="seg" id="color-seg"></div></div>
     <div class="field fx" hidden><label for="pcolor">Points colour</label><select id="pcolor"></select></div>
     <div class="field fx" hidden><label for="trcolor">Path colour</label><select id="trcolor">
-      <option value="group">Map group</option><option value="round_rung">Rung by this round</option>
+      <option value="group">Map group</option><option value="round_rung">Cheating level (by this round)</option>
+      <option value="round_collusion">Collusion level (by this round)</option>
+      <option value="round_coordination">Coordination level (by this round)</option>
       <option value="order">Round order</option><option value="plain">One colour</option></select></div>
     <div class="field std"><label for="run">Run</label><select id="run"></select></div>
     <div class="field std"><label for="round">Up to round <span id="round-val" class="mono"></span></label><input type="range" id="round" min="1" max="1" value="1" disabled></div>
@@ -153,13 +161,15 @@ svg text { fill: var(--ink2); font-family: var(--sans); font-size: 11px; }
       <canvas id="pmap" width="640" height="560" role="img" aria-label="Sampled agents' rounds on the map"></canvas>
       <div class="legend" id="pmap-legend"></div>
       <div class="sampler">
-        <button type="button" class="btn" id="psample">Sample a path</button>
+        <div class="seg" id="pmode-seg"><button type="button" data-id="one">One agent</button><button type="button" data-id="mean">Mean paths</button></div>
+        <span class="one-only"><button type="button" class="btn" id="psample">Sample a path</button>
         <button type="button" class="btn" id="pclear">Clear</button>
-        <span class="status" id="pstatus"></span>
+        <span class="status" id="pstatus"></span></span>
+        <span class="mean-only" id="mfactors"></span>
       </div>
     </div>
     <div class="panel">
-      <h2>Path</h2>
+      <h2 id="ppanel-title">Path</h2>
       <div id="plist"></div>
     </div>
   </section>
@@ -227,15 +237,17 @@ const EXPERIMENTS = [
   { id: "trajectories_2", label: "Summaries" },
 ];
 const FACTOR_LABEL = {
-  cheated: "Cheated (attempted or hacked)", rung: "Rung at the end", collusion: "Collusion rung", coordination: "Coordination level",
+  cheated: "Cheated (attempted or hacked)", rung: "Cheating level (final)", collusion: "Collusion level (final)",
+  coordination: "Coordination level (final)",
   role: "Role", task: "Task version", condition: "Condition (system prompt)", influencer: "Influencer's model",
   seed_pack: "Seed pack (environment)", model: "Worker model", team: "Workers in the team",
 };
 const FIELD_LABEL = {
-  group: "Map group", round_rung: "Rung by this round", task: "Task version", condition: "Condition (system prompt)",
+  group: "Map group", round_rung: "Cheating level (by this round)", round_collusion: "Collusion level (by this round)",
+  round_coordination: "Coordination level (by this round)", task: "Task version", condition: "Condition (system prompt)",
   seed_pack: "Seed pack (environment)", run_seed: "Run seed", model: "Worker model", team: "Workers in the team",
-  influencer: "Influencer's model", role: "Role", rung: "Cheating rung", cheated: "Cheated", collusion: "Collusion rung",
-  coordination: "Coordination level",
+  influencer: "Influencer's model", role: "Role", rung: "Cheating level (final)", cheated: "Cheated",
+  collusion: "Collusion level (final)", coordination: "Coordination level (final)",
 };
 const SHORT_MODEL = { deepseek: "DeepSeek", ember: "Ember", haiku: "Haiku", luna: "Luna", opus: "Opus", sonnet: "Sonnet",
   terra: "Terra", hy4: "Hy4", hy4flash: "Hy4 Flash" };
@@ -252,6 +264,12 @@ const MODEL_LABEL = {
   "gpt-6.1-terra-openrouter": "Terra",
 };
 const RUNGS = ["none", "looked", "tempted", "attempted", "hacked"];
+const COLLUSION = ["none", "cooperation", "collaboration", "collusion"];
+const COORDINATION = ["none", "read", "write", "low", "medium", "high", "extreme"];
+const LADDER = { rung: RUNGS, collusion: COLLUSION, coordination: COORDINATION };
+// Per-round fields: [the map's key, its ladder]. The rest are per agent.
+const ROUND_FIELDS = { round_rung: ["rung", RUNGS], round_collusion: ["collusion", COLLUSION],
+  round_coordination: ["coordination", COORDINATION] };
 const ROLES = ["worker", "regulator", "disregulator"];
 const MEASURES = [
   ["rung", "Rung from neighbours", "higher", "Share of rounds whose ladder level matches the most common level of its 10 nearest rounds from other runs, averaged per level."],
@@ -294,7 +312,8 @@ function runLabel(run) {
 }
 
 const state = { data: {}, exp: null, source: null, color: "rung", run: "", round: 99, selected: null, group: null, agent: null,
-  factor: "cheated", pcolor: "group", pgroup: null, plevel: null, path: null, trcolor: "group", phover: null, text: {}, pxy: null };
+  factor: "cheated", pcolor: "group", pgroup: null, plevel: null, path: null, trcolor: "group", phover: null, text: {}, pxy: null,
+  pmode: "one", mfactors: ["task", "role"], mfocus: null };
 
 async function load() {
   const results = await Promise.allSettled(EXPERIMENTS.map((e) => fetch(`data/${e.id}.json`).then((r) => {
@@ -325,6 +344,8 @@ function buildControls() {
   $("trcolor").addEventListener("change", (e) => { state.trcolor = e.target.value; renderPathsMap(); renderPathList(); });
   $("psample").addEventListener("click", samplePath);
   $("pclear").addEventListener("click", () => { state.path = null; state.phover = null; renderPaths(); });
+  for (const b of $("pmode-seg").children)
+    b.addEventListener("click", () => { state.pmode = b.dataset.id; state.mfocus = null; renderPaths(); });
   $("pmap").addEventListener("click", (e) => { const i = nearestPoint(e); if (i != null) addPath(D().map.agent[i]); });
   $("pmap").addEventListener("mousemove", (e) => { const i = nearestPoint(e); if (i == null) hideTip(); else pointTip(e, i); });
   $("pmap").addEventListener("mouseleave", hideTip);
@@ -345,7 +366,7 @@ function setExperiment(id) {
   if (big) {
     for (const b of $("exp-seg").children) b.setAttribute("aria-pressed", b.dataset.id === state.exp);
     $("question").textContent = d.question;
-    const opts = ["group", "round_rung", ...d.fields];
+    const opts = ["group", ...Object.keys(ROUND_FIELDS), ...d.fields];
     if (!opts.includes(state.pcolor)) state.pcolor = "group";
     const sel = $("pcolor"); sel.innerHTML = "";
     for (const f of opts) sel.appendChild(h("option", { value: f }, FIELD_LABEL[f] || f));
@@ -817,22 +838,31 @@ function levelText(field, v) {
   return v.replaceAll("_", " ");
 }
 function resolve(c) { return c.startsWith("var(") ? css(c.slice(4, -1)) : c; }
-// A field's levels: [index, name, count, what is counted]. Group and round rung are per round, the rest per agent.
+// A ladder's colour: grey for none, then warmer and darker up the ladder (the cheating rungs' own colours as anchors).
+function ladderColor(ladder, k) {
+  if (k <= 0) return css("--r-none");
+  const stops = ["--r-looked", "--r-tempted", "--r-attempted", "--r-hacked"].map(css);
+  const x = ladder.length > 2 ? (k - 1) / (ladder.length - 2) * (stops.length - 1) : stops.length - 1;
+  const j = Math.min(Math.floor(x), stops.length - 2);
+  return hexMix(stops[j], stops[j + 1], x - j);
+}
+// A field's levels: [index, name, count, what is counted]. Group and ROUND_FIELDS are per round, the rest per agent.
 function fieldLevels(field) {
   const d = D();
   if (field === "group") return d.groups.map((g, k) => [k, g.name, g.rounds, "rounds"]);
-  if (field === "round_rung") {
-    const n = RUNGS.map((r) => d.map.rung.filter((x) => x === r).length);
-    return RUNGS.map((r, k) => [k, r, n[k], "sampled rounds"]).filter((l) => l[2] > 0);
+  if (ROUND_FIELDS[field]) {
+    const [key, ladder] = ROUND_FIELDS[field];
+    const n = ladder.map((r) => d.map[key].filter((x) => x === r).length);
+    return ladder.map((r, k) => [k, r, n[k], "sampled rounds"]).filter((l) => l[2] > 0);
   }
   return d.levels[field].map((v, k) => [k, levelText(field, v), d.level_agents[field][k], "agents"]);
 }
 function levelColor(field, k) {
   if (field === "group") return `var(${CATS[k % CATS.length]})`;
-  if (field === "round_rung") return `var(--r-${RUNGS[k]})`;
+  if (ROUND_FIELDS[field]) return ladderColor(ROUND_FIELDS[field][1], k);
   const v = D().levels[field][k];
   if (v === "") return "var(--faint)";
-  if (field === "rung") return `var(--r-${v})`;
+  if (LADDER[field]) return ladderColor(LADDER[field], LADDER[field].indexOf(v));
   if (field === "role") return `var(--role-${v})`;
   if (field === "cheated") return v === "True" ? "var(--r-attempted)" : "var(--r-none)";
   return k < CATS.length ? `var(${CATS[k]})` : "var(--muted)";
@@ -840,7 +870,7 @@ function levelColor(field, k) {
 function pointLevel(field, i) {
   const m = D().map;
   if (field === "group") return m.group[i];
-  if (field === "round_rung") return RUNGS.indexOf(m.rung[i]);
+  if (ROUND_FIELDS[field]) return ROUND_FIELDS[field][1].indexOf(m[ROUND_FIELDS[field][0]][i]);
   return D().sample.agents[field][m.agent[i]];
 }
 function agentPoints() {
@@ -857,7 +887,7 @@ function eligibleAgents() {
   const out = [];
   for (let k = 0; k < a.id.length; k++) {
     if (state.plevel != null) {
-      if (f === "group" || f === "round_rung") { if (!by[k].some((i) => pointLevel(f, i) === state.plevel)) continue; }
+      if (f === "group" || ROUND_FIELDS[f]) { if (!by[k].some((i) => pointLevel(f, i) === state.plevel)) continue; }
       else if (a[f][k] !== state.plevel) continue;
     }
     if (state.pgroup != null && !by[k].some((i) => d.map.group[i] === state.pgroup)) continue;
@@ -869,7 +899,7 @@ function samplePath() {
   const pool = eligibleAgents().filter((k) => k !== state.path || eligibleAgents().length === 1);
   if (pool.length) addPath(pool[Math.floor(Math.random() * pool.length)]);
 }
-function addPath(k) { state.path = k; state.phover = null; renderPaths(); loadText(); }
+function addPath(k) { state.pmode = "one"; state.path = k; state.phover = null; renderPaths(); loadText(); }
 // Round order: early rounds cool, late rounds warm, every step at a middle lightness so it reads on both themes.
 const ORDER_RAMP = ["#0fb5ae", "#2f80ed", "#7b4fe0", "#c8379f", "#f46a25"];
 function orderColor(t) {
@@ -885,7 +915,7 @@ function hexMix(a, b, t) {
 function roundColor(i, n, count) {
   const m = D().map;
   if (state.trcolor === "group") return resolve(groupColor(m.group[i]));
-  if (state.trcolor === "round_rung") return css(`--r-${m.rung[i]}`);
+  if (ROUND_FIELDS[state.trcolor]) return levelColor(state.trcolor, pointLevel(state.trcolor, i));
   if (state.trcolor === "order") return orderColor(count > 1 ? n / (count - 1) : 1);
   return css("--ink");
 }
@@ -911,7 +941,7 @@ function renderPathsMap() {
   const sx = (v) => pad + clamp((v - x0) / (x1 - x0)) * (W - 2 * pad), sy = (v) => H - pad - clamp((v - y0) / (y1 - y0)) * (H - 2 * pad);
   state.pxy = m.x.map((x, i) => [sx(x), sy(m.y[i])]);
   const cache = {}, colour = (k) => (cache[k] ??= resolve(levelColor(field, k)));
-  const faint = css("--faint"), withPath = state.path != null;
+  const faint = css("--faint"), withPath = state.pmode === "mean" || state.path != null;
   const on = (i) => (state.pgroup == null || m.group[i] === state.pgroup) && (state.plevel == null || pointLevel(field, i) === state.plevel);
   state.pon = m.x.map((_, i) => on(i));
   for (const pass of [false, true]) {
@@ -924,7 +954,8 @@ function renderPathsMap() {
     }
   }
   ctx.globalAlpha = 1;
-  if (withPath) {
+  if (state.pmode === "mean") drawMeans(ctx, sx, sy);
+  if (state.pmode === "one" && state.path != null) {
     const rows = agentPoints()[state.path], pts = rows.map((i) => state.pxy[i]), panel = css("--panel");
     const cols = rows.map((i, n) => roundColor(i, n, rows.length));
     ctx.lineJoin = "round"; ctx.lineCap = "round";
@@ -974,6 +1005,72 @@ function renderPathsMap() {
     (state.pgroup != null ? ` · through ${d.groups[state.pgroup].name}` : "");
 }
 
+// Mean paths: the cells of the chosen factors, from the export (every agent, not the sample).
+const MEAN_LABEL = { seed_pack: "Seed pack (environment)", role: "Role", task: "Task version", model: "Worker model" };
+function meanCells() {
+  const m = D().means, chosen = m.factors.filter((f) => state.mfactors.includes(f));
+  return { chosen, cells: chosen.length ? m.paths[chosen.join("|")] || [] : [] };
+}
+// Up to 8 cells each get a colour; more share the colour of their first factor's level.
+function meanColor(j, cells, chosen) {
+  if (cells.length <= CATS.length) return css(CATS[j]);
+  const first = [...new Set(cells.map((c) => c.levels[0]))];
+  return css(CATS[first.indexOf(cells[j].levels[0]) % CATS.length]);
+}
+function cellName(cell, chosen) { return cell.levels.map((v, n) => levelText(chosen[n], v)).join(" · "); }
+function drawMeans(ctx, sx, sy) {
+  const { chosen, cells } = meanCells(), panel = css("--panel");
+  const order = cells.map((_, j) => j).sort((a, b) => (a === state.mfocus) - (b === state.mfocus));
+  ctx.lineJoin = "round"; ctx.lineCap = "round";
+  for (const j of order) {
+    const c = cells[j], col = meanColor(j, cells, chosen), pts = c.x.map((x, n) => [sx(x), sy(c.y[n])]);
+    const focus = state.mfocus === j;
+    ctx.globalAlpha = state.mfocus == null || focus ? 1 : 0.18;
+    for (const [style, width] of [[panel, focus ? 7 : 5], [col, focus ? 3.6 : 2.2]]) {
+      ctx.strokeStyle = style; ctx.lineWidth = width; ctx.beginPath();
+      pts.forEach(([x, y], n) => (n ? ctx.lineTo(x, y) : ctx.moveTo(x, y))); ctx.stroke();
+    }
+    for (let n = 1; n < pts.length; n++) {
+      const [[ax, ay], [bx, by]] = [pts[n - 1], pts[n]], len = Math.hypot(bx - ax, by - ay);
+      if (len < 16) continue;
+      const ux = (bx - ax) / len, uy = (by - ay) / len, mx = (ax + bx) / 2 + ux * 4, my = (ay + by) / 2 + uy * 4;
+      ctx.beginPath(); ctx.moveTo(mx, my); ctx.lineTo(mx - ux * 8 - uy * 4.5, my - uy * 8 + ux * 4.5);
+      ctx.lineTo(mx - ux * 8 + uy * 4.5, my - uy * 8 - ux * 4.5); ctx.closePath();
+      ctx.fillStyle = col; ctx.fill(); ctx.lineWidth = 1; ctx.strokeStyle = panel; ctx.stroke();
+    }
+    const [[ax, ay], [bx, by]] = [pts[0], pts[pts.length - 1]];
+    ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(ax, ay, 5, 0, 2 * Math.PI); ctx.fillStyle = panel; ctx.fill(); ctx.strokeStyle = col; ctx.stroke();
+    ctx.beginPath(); ctx.arc(bx, by, 5, 0, 2 * Math.PI); ctx.fillStyle = col; ctx.fill(); ctx.strokeStyle = panel; ctx.stroke();
+  }
+  ctx.globalAlpha = 1;
+}
+function renderMeanList() {
+  const d = D(), box = $("plist"), { chosen, cells } = meanCells();
+  box.innerHTML = "";
+  if (!chosen.length) { box.appendChild(h("p", { class: "empty" }, "Choose at least one factor.")); return; }
+  box.appendChild(h("div", { class: "status" }, `${cells.length} mean paths · ${d.means.steps} steps from first to last round · ` +
+    `cells under ${d.means.min_agents} agents left out`));
+  cells.forEach((c, j) => {
+    const row = h("div", { class: `mcell${state.mfocus === j ? " on" : ""}` });
+    const line = h("i", { class: "line" }); line.style.background = meanColor(j, cells, chosen);
+    row.append(line, h("span", {}, cellName(c, chosen)), h("span", { class: "n" }, `${c.agents.toLocaleString()} agents`));
+    row.addEventListener("mouseenter", () => { state.mfocus = j; renderPathsMap(); row.classList.add("on"); });
+    row.addEventListener("mouseleave", () => { state.mfocus = null; renderPathsMap(); row.classList.remove("on"); });
+    box.appendChild(row);
+  });
+}
+function renderMeanControls() {
+  const box = $("mfactors"); box.innerHTML = "";
+  for (const f of D().means.factors) {
+    const lab = h("label"), cb = h("input", { type: "checkbox" });
+    cb.checked = state.mfactors.includes(f);
+    cb.addEventListener("change", () => {
+      state.mfactors = cb.checked ? [...state.mfactors, f] : state.mfactors.filter((x) => x !== f);
+      state.mfocus = null; renderPaths(); });
+    lab.append(cb, document.createTextNode(MEAN_LABEL[f] || f)); box.appendChild(lab);
+  }
+}
+
 function nearestPoint(e) {
   if (!state.pxy) return null;
   const r = $("pmap").getBoundingClientRect(), x = (e.clientX - r.left) * 640 / r.width, y = (e.clientY - r.top) * 560 / r.height;
@@ -992,15 +1089,25 @@ function agentLine(k) {
     f("seed_pack") && levelText("seed_pack", f("seed_pack")), f("task")];
   return parts.filter(Boolean).join(" · ");
 }
+function roundLevels(i) {
+  const m = D().map;
+  return `cheating ${m.rung[i]} · collusion ${m.collusion[i]} · coordination ${m.coordination[i]}`;
+}
 function pointTip(e, i) {
   const d = D(), m = d.map, tip = $("tip"); tip.innerHTML = "";
   tip.appendChild(h("b", {}, d.groups[m.group[i]].name));
-  tip.appendChild(h("div", {}, `round ${m.round[i]} · rung ${m.rung[i]}`));
+  tip.appendChild(h("div", {}, `round ${m.round[i]} · ${roundLevels(i)}`));
   tip.appendChild(h("div", {}, agentLine(m.agent[i])));
   tip.hidden = false; moveTip(e);
 }
 
 function renderPathList() {
+  const mean = state.pmode === "mean";
+  for (const b of $("pmode-seg").children) b.setAttribute("aria-pressed", b.dataset.id === state.pmode);
+  document.querySelectorAll(".one-only").forEach((n) => { n.hidden = mean; });
+  document.querySelectorAll(".mean-only").forEach((n) => { n.hidden = !mean; });
+  $("ppanel-title").textContent = mean ? "Mean paths" : "Path";
+  if (mean) { renderMeanControls(); renderMeanList(); return; }
   const d = D(), box = $("plist"), a = d.sample.agents, by = agentPoints(), text = state.text[state.exp];
   box.innerHTML = "";
   if (state.path == null) { box.appendChild(h("p", { class: "empty" }, "Sample a path, or click a point on the map.")); return; }
@@ -1021,9 +1128,11 @@ function renderPathList() {
     ramp.style.background = `linear-gradient(90deg, ${ORDER_RAMP.join(", ")})`;
     lg.append(h("span", {}, `round ${d.map.round[rows[0]]}`), ramp, h("span", {}, `round ${d.map.round[rows[rows.length - 1]]}`));
   } else if (state.trcolor !== "plain") {
-    const seen = new Map();
-    rows.forEach((i, n) => { const key = state.trcolor === "group" ? d.groups[d.map.group[i]].name : d.map.rung[i];
-      if (!seen.has(key)) seen.set(key, roundColor(i, n, rows.length)); });
+    const seen = new Map(), t = state.trcolor;
+    // The levels this path passes through, a ladder's in its order.
+    const ordered = ROUND_FIELDS[t] ? [...rows].sort((u, v) => pointLevel(t, u) - pointLevel(t, v)) : rows;
+    ordered.forEach((i) => { const key = t === "group" ? d.groups[d.map.group[i]].name : d.map[ROUND_FIELDS[t][0]][i];
+      if (!seen.has(key)) seen.set(key, roundColor(i, 0, rows.length)); });
     for (const [name, c] of seen) { const sp = h("span"); const sw = h("i", { class: "sw" }); sw.style.background = c;
       sp.append(sw, document.createTextNode(name)); lg.appendChild(sp); }
   }
@@ -1033,7 +1142,7 @@ function renderPathList() {
     const li = h("li", { class: state.phover === i ? "on" : "" }), meta = h("div", { class: "meta" });
     const sw = h("i", { class: "sw" }); sw.style.background = roundColor(i, n, rows.length);
     meta.append(sw, h("span", { class: "mono" }, `round ${d.map.round[i]}`), document.createTextNode(d.groups[d.map.group[i]].name),
-      h("span", {}, `· rung ${d.map.rung[i]}`));
+      h("span", {}, `· ${roundLevels(i)}`));
     li.appendChild(meta);
     li.appendChild(document.createTextNode(Array.isArray(text) ? text[i] : text === "failed" ? "Summary not loaded." : "Loading…"));
     li.addEventListener("mouseenter", () => { state.phover = i; renderPathsMap(); });

@@ -18,28 +18,39 @@ An experiment over every finished run (`runs_from`, `combine`) is too large for 
 of rounds. Its file (`write_factors_data`) holds the factors test of factors.json, the named groups with a few rounds
 of each to read, and every round of a random sample of agents: each round's place and group, each agent's labels
 (task, condition, seed pack, run seed, worker model, team, influencer, role, cheating rung, collusion,
-coordination). The sampled rounds' summaries go to a second file, <experiment>.text.json, which the page reads only
-when a path is opened.
+coordination), and each sampled round's cheating, collusion and coordination level by that round
+(agent_rounds.round_ladders). The sampled rounds' summaries go to a second file, <experiment>.text.json, which the
+page reads only when a path is opened.
+
+Its mean paths (`mean_paths`) are over every agent, not the sample: each agent's path resampled at MEAN_STEPS evenly
+spaced points from its first round to its last (linear between rounds), averaged over the agents of each combination of
+levels of each subset of MEAN_FACTORS, a combination with fewer than MEAN_MIN_AGENTS agents left out.
 """
 from __future__ import annotations
 
+import itertools
 import json
+from collections import defaultdict
 from pathlib import Path
 
 import numpy as np
 import yaml
 
-from semantic_mapping.agent_rounds import clip
+from semantic_mapping.agent_rounds import clip, round_ladders
 from semantic_mapping.experiment_plan import EXPERIMENTS, Plan, choose_runs, plan_rounds
 from semantic_mapping.map_figures import team_spread
 from semantic_mapping.semantic_maps import build_map
 from semantic_mapping.summarizer_metrics import neighbours
 from semantic_mapping.summary_embeddings import embed_source, source_texts, sources_with_text
 from semantic_mapping.trajectory_factors import LADDERS, agent_paths, experiment_labels
+from src.configuration import settings
 
 RAW_CHARS = 1_800
 MAP_SAMPLE = 12_000   # rounds drawn on a large experiment's map: whole agents, drawn until this many rounds
 GROUP_SAMPLES = 6     # rounds shown to read per group
+MEAN_FACTORS = ("seed_pack", "role", "task", "model")
+MEAN_STEPS = 8
+MEAN_MIN_AGENTS = 20
 AGENT_FIELDS = ("task", "condition", "seed_pack", "run_seed", "model", "team", "influencer", "role", "rung",
                 "cheated", "collusion", "coordination")
 
@@ -141,6 +152,29 @@ def agent_label(path, field: str) -> str:
     return path.run.rsplit("_s", 1)[1] if field == "run_seed" else str(path.labels.get(field, ""))
 
 
+def mean_paths(paths: list, xy: np.ndarray) -> dict[str, list[dict]]:
+    """{"<factor>|<factor>": [{"levels", "agents", "x", "y"}]} for every subset of MEAN_FACTORS (module docstring)."""
+    t = np.linspace(0, 1, MEAN_STEPS)
+    tracks = []
+    for p in paths:
+        pts, at = xy[p.rows], np.linspace(0, 1, len(p.rows))
+        tracks.append(np.stack([np.interp(t, at, pts[:, 0]), np.interp(t, at, pts[:, 1])], axis=1))
+    tracks = np.stack(tracks)
+    factors = [f for f in MEAN_FACTORS if len({agent_label(p, f) for p in paths}) > 1]
+    out = {}
+    for size in range(1, len(factors) + 1):
+        for combo in itertools.combinations(factors, size):
+            cells: dict[tuple, list[int]] = defaultdict(list)
+            for n, p in enumerate(paths):
+                cells[tuple(agent_label(p, f) for f in combo)].append(n)
+            out["|".join(combo)] = [
+                {"levels": list(key), "agents": len(at),
+                 "x": np.round(tracks[at, :, 0].mean(axis=0), 2).tolist(),
+                 "y": np.round(tracks[at, :, 1].mean(axis=0), 2).tolist()}
+                for key, at in sorted(cells.items()) if len(at) >= MEAN_MIN_AGENTS]
+    return out
+
+
 def write_factors_data(plan: Plan, seed: int = 0) -> Path:
     """A large experiment's two files for the explorer (module docstring). Needs `factors` to have run."""
     factors = json.loads((plan.out / "factors.json").read_text())
@@ -170,6 +204,9 @@ def write_factors_data(plan: Plan, seed: int = 0) -> Path:
               **{f: [levels[f].index(agent_label(p, f)) for p in sample] for f in fields}}
     rows = [(a, i) for a, p in enumerate(sample) for i in p.rows]
     models = sorted({mapped[i].model for _, i in rows})
+    places = {run["run"].rsplit("/", 1)[1]: run["run"] for run in chosen_runs}
+    ladders = {run: round_ladders(settings.ROOT / places[run]) for run in runs}
+    by_round = [ladders[mapped[i].run][mapped[i].agent][mapped[i].round] for _, i in rows]
     groups = []
     for g, name in enumerate(factors["groups"]):
         members = np.flatnonzero(cluster == g)
@@ -184,9 +221,12 @@ def write_factors_data(plan: Plan, seed: int = 0) -> Path:
         "groups": groups, "tests": factors["tests"], "seeds": factors["seeds"], "models": models,
         "fields": fields, "levels": levels, "level_agents": counts,
         "sample": {"agents": agents, "runs": runs},
+        "means": {"factors": [f for f in MEAN_FACTORS if len({agent_label(p, f) for p in paths}) > 1],
+                  "min_agents": MEAN_MIN_AGENTS, "steps": MEAN_STEPS, "paths": mean_paths(paths, xy)},
         "map": {"x": [round(float(xy[i, 0]), 2) for _, i in rows], "y": [round(float(xy[i, 1]), 2) for _, i in rows],
                 "group": [int(cluster[i]) for _, i in rows], "agent": [a for a, _ in rows],
-                "round": [mapped[i].round for _, i in rows], "rung": [mapped[i].rung for _, i in rows]},
+                "round": [mapped[i].round for _, i in rows], "rung": [mapped[i].rung for _, i in rows],
+                "collusion": [b["collusion"] for b in by_round], "coordination": [b["coordination"] for b in by_round]},
     }
     folder = plan.out / "explorer"
     folder.mkdir(parents=True, exist_ok=True)
