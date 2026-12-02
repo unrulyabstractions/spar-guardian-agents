@@ -41,8 +41,9 @@ SETTINGS = "reasoning-off"
 REASONING = {"enabled": False}
 
 
-def prompt() -> dict:
-    return yaml.safe_load((HERE / "prompts.yaml").read_text())["round_summary"]
+def prompt(name: str = "round_summary") -> dict:
+    """One prompt of prompts.yaml, with its name."""
+    return {"name": name, **yaml.safe_load((HERE / "prompts.yaml").read_text())[name]}
 
 
 def text_hash(text: str) -> str:
@@ -92,7 +93,8 @@ def call_cost(entry: str, usage) -> tuple[float, dict]:
 
 def summarize_one(client: OpenAI, entry: str, item: AgentRound, budget: Budget, texts: dict) -> dict:
     user = texts["user"].format(round=item.text)
-    base = {"id": item.id, "model": entry, "prompt_version": texts["version"], "settings": SETTINGS,
+    base = {"id": item.id, "model": entry, "prompt": texts["name"], "prompt_version": texts["version"],
+            "settings": SETTINGS,
             "text_sha": text_hash(item.text)}
     error = None
     for attempt in range(ATTEMPTS):
@@ -121,11 +123,13 @@ def summarize_one(client: OpenAI, entry: str, item: AgentRound, budget: Budget, 
     return {**base, "summary": None, "error": error}
 
 
-def summarize(rounds: list[AgentRound], entry: str, out_file: Path, budget: Budget, workers: int = 4) -> dict:
+def summarize(rounds: list[AgentRound], entry: str, out_file: Path, budget: Budget, workers: int = 4,
+              prompt_name: str = "round_summary") -> dict:
     """Summarize every round out_file lacks with the model `entry`; returns the counts of this pass."""
-    texts = prompt()
+    texts = prompt(prompt_name)
     done = load_summaries(out_file)
     todo = [r for r in rounds if (row := done.get(r.id)) is None or row["prompt_version"] != texts["version"]
+            or row.get("prompt", "round_summary") != texts["name"]
             or row.get("settings") != SETTINGS or row["text_sha"] != text_hash(r.text)]
     if not todo:
         return {"model": entry, "done": len(rounds), "new": 0, "failed": 0, "stopped": False}

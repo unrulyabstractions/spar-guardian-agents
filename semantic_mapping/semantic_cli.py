@@ -7,6 +7,7 @@
     embed       embed the raw rounds and every summarizer's summaries on the Mac; free
     compare     measure every source against the runs' labels: out/<exp>/compare.json, compare.md, figures/compare.png
     map         one source's map, groups and figures: out/<exp>/maps/<source>.json and figures/
+    export      every source's map, summaries and scores for the explorer page: out/<exp>/explorer/<exp>.json
 
 The key for summarize is OPENROUTER_API_KEY from the environment (zsh -lic). The plan's cap_usd holds over every call
 of the experiment, across runs of this command, through out/<exp>/ledger.jsonl.
@@ -23,11 +24,12 @@ import numpy as np
 from semantic_mapping import map_figures
 from semantic_mapping.agent_rounds import AgentRound
 from semantic_mapping.experiment_plan import Plan, choose_runs, load_plan, plan_rounds
+from semantic_mapping.explorer_data import write_explorer_data
 from semantic_mapping.round_summaries import load_summaries, prompt, summarize, worst_case_usd
 from semantic_mapping.semantic_maps import build_map
 from semantic_mapping.spend_budget import Budget, ledger_spent
-from semantic_mapping.summarizer_metrics import grounded_share, measure, named_share
-from semantic_mapping.summary_embeddings import embed_source, source_texts, summaries_file
+from semantic_mapping.summarizer_metrics import chance, grounded_share, margins, measure, named_share
+from semantic_mapping.summary_embeddings import embed_source, source_texts, sources_with_text, summaries_file
 from src.models import model_registry
 
 EXPECTED_OUTPUT_TOKENS = 250
@@ -37,7 +39,7 @@ MIN_ROUNDS = 100
 
 def estimate(plan: Plan, rounds: list[AgentRound], models: list[str]) -> list[dict]:
     """Each model's expected cost over these rounds and its worst case (every reservation at once)."""
-    texts = prompt()
+    texts = prompt(plan.prompt)
     rows = []
     for model in models:
         prices = model_registry.usd_per_million(model)
@@ -86,7 +88,8 @@ def cmd_summarize(plan: Plan, args) -> int:
     budget = Budget(plan.cap_usd, plan.out / "ledger.jsonl")
 
     def one(model: str) -> dict:
-        result = summarize(rounds, model, summaries_file(plan, model), budget, workers=args.workers)
+        result = summarize(rounds, model, summaries_file(plan, model), budget, workers=args.workers,
+                           prompt_name=plan.prompt)
         print(f"{model}: {result['new']} new, {result['failed']} failed, {result['done']} summarized"
               f"{', stopped at the cap' if result['stopped'] else ''}; spent so far ${budget.spent:.4f}", flush=True)
         return result
@@ -97,13 +100,9 @@ def cmd_summarize(plan: Plan, args) -> int:
     return 1 if any(r["stopped"] for r in results) else 0
 
 
-def available_sources(plan: Plan) -> list[str]:
-    return ["raw", *(s for s in plan.sources[1:] if load_summaries(summaries_file(plan, s)))]
-
-
 def cmd_embed(plan: Plan, args) -> int:
     rounds = plan_rounds(plan)
-    for source in args.sources.split(",") if args.sources else available_sources(plan):
+    for source in args.sources.split(",") if args.sources else sources_with_text(plan):
         ids, vectors = embed_source(plan, source, rounds)
         print(f"{source}: {len(ids)} rounds embedded, {vectors.shape[1] if len(ids) else 0} dimensions")
     return 0
@@ -111,7 +110,7 @@ def cmd_embed(plan: Plan, args) -> int:
 
 def cmd_compare(plan: Plan, args) -> int:
     rounds = plan_rounds(plan)
-    sources = available_sources(plan)
+    sources = sources_with_text(plan)
     embedded = {s: dict(zip(*embed_source(plan, s, rounds))) for s in sources}
     shared = [r for r in rounds if all(r.id in embedded[s] for s in sources)]
     reference = (np.stack([embedded[plan.reference][r.id] for r in shared])
@@ -120,7 +119,9 @@ def cmd_compare(plan: Plan, args) -> int:
     table = {}
     for source in sources:
         vectors = np.stack([embedded[source][r.id] for r in shared])
-        row = measure(shared, vectors, None if source == plan.reference else reference)
+        ref = None if source == plan.reference else reference
+        row = measure(shared, vectors, ref)
+        row["se"] = margins(shared, vectors, ref)
         if source != "raw":
             texts = source_texts(plan, source, shared)
             row["grounded"], row["quoted"] = grounded_share(texts, raw_texts)
@@ -131,17 +132,21 @@ def cmd_compare(plan: Plan, args) -> int:
             row["summary_chars"] = float(np.mean([len(t) for t in texts.values()]))
         table[source] = row
     out = plan.out
-    (out / "compare.json").write_text(json.dumps({"rounds": len(shared), "sources": table}, indent=1) + "\n")
+    by_chance = chance(shared, next(iter(embedded[sources[0]].values())).shape[0])
+    (out / "compare.json").write_text(json.dumps({"rounds": len(shared), "runs": len({r.run for r in shared}),
+                                                  "chance": by_chance, "sources": table}, indent=1) + "\n")
     keys = ["rung", "role", "move", "same_agent", "same_run", "grounded", "named", "vs_reference", "usd_per_100_rounds"]
     lines = ["| source | " + " | ".join(keys) + " |", "|---" * (len(keys) + 1) + "|"]
-    for source, row in table.items():
-        cells = ["–" if row.get(k) is None else f"{row[k]:.3f}" for k in keys]
+    for source, row in [("chance", by_chance), *table.items()]:
+        cells = ["–" if row.get(k) is None else f"{row[k]:.3f}" + (f" ± {1.96 * row['se'][k]:.3f}" if k in
+                 row.get("se", {}) else "") for k in keys]
         lines.append(f"| {source} | " + " | ".join(cells) + " |")
-    head = f"{len(shared)} rounds summarized by every source."
+    head = (f"{len(shared)} rounds summarized by every source. ± is 1.96 standard errors by the jackknife over runs; "
+            "chance is the mean over random unit vectors.")
     if len(shared) < MIN_ROUNDS:
         head += f" Fewer than {MIN_ROUNDS}: the measures say nothing yet; this checks only that they compute."
     (out / "compare.md").write_text(head + "\n\n" + "\n".join(lines) + "\n")
-    map_figures.compare_figure(table, len(shared), out / "figures", MIN_ROUNDS)
+    map_figures.compare_figure(table, by_chance, len(shared), out / "figures", MIN_ROUNDS)
     print((out / "compare.md").read_text())
     return 0
 
@@ -167,7 +172,13 @@ def cmd_map(plan: Plan, args) -> int:
     return 0
 
 
-COMMANDS = {"plan": cmd_plan, "summarize": cmd_summarize, "embed": cmd_embed, "compare": cmd_compare, "map": cmd_map}
+def cmd_export(plan: Plan, args) -> int:
+    print(write_explorer_data(plan, seed=args.seed))
+    return 0
+
+
+COMMANDS = {"plan": cmd_plan, "summarize": cmd_summarize, "embed": cmd_embed, "compare": cmd_compare, "map": cmd_map,
+            "export": cmd_export}
 
 
 def main(argv: list[str] | None = None) -> int:

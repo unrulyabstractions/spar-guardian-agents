@@ -10,6 +10,9 @@ often in the middle of their work: in a round after the first and before the age
 has to show as a move; a run whose agents reach their rung in round 1 or never move shows none. Ties go to the larger
 number of distinct rungs at the agents' ends, then to the lowest seed. The choice is written to out/runs.json with the
 counts behind it, and later steps read that file, so the runs stay the same while the experiment runs.
+
+An experiment may take its cells from another (`cells_from`), pick its summarizer's prompt in prompts.yaml (`prompt`)
+and replace agent IDs in every round's text before anything reads it (`anonymize`, agent_rounds.anonymize).
 """
 from __future__ import annotations
 
@@ -20,7 +23,7 @@ from pathlib import Path
 
 import yaml
 
-from semantic_mapping.agent_rounds import AgentRound, run_rounds
+from semantic_mapping.agent_rounds import AgentRound, anonymize, run_rounds
 from src.configuration import settings
 
 HERE = Path(__file__).resolve().parent
@@ -38,6 +41,8 @@ class Plan:
     embedder: str
     cap_usd: float
     max_chars: int
+    prompt: str = "round_summary"
+    anonymize: bool = False
 
     @property
     def out(self) -> Path:
@@ -52,9 +57,11 @@ class Plan:
 def load_plan(name: str) -> Plan:
     path = Path(name) if name.endswith(".yaml") else EXPERIMENTS / f"{name}.yaml"
     data = yaml.safe_load(path.read_text())
-    return Plan(name=data["name"], question=data["question"], cells=data["cells"],
+    cells = data.get("cells") or load_plan(data["cells_from"]).cells
+    return Plan(name=data["name"], question=data["question"], cells=cells,
                 summarizers=data["summarizers"], reference=data.get("reference"), embedder=data["embedder"],
-                cap_usd=float(data["cap_usd"]), max_chars=int(data.get("max_chars", 24_000)))
+                cap_usd=float(data["cap_usd"]), max_chars=int(data.get("max_chars", 24_000)),
+                prompt=data.get("prompt", "round_summary"), anonymize=bool(data.get("anonymize", False)))
 
 
 def run_signal(rounds: list[AgentRound]) -> dict:
@@ -97,6 +104,8 @@ def plan_rounds(plan: Plan) -> list[AgentRound]:
     if path.exists():
         return [AgentRound(**json.loads(line)) for line in path.read_text().splitlines() if line.strip()]
     rounds = [r for run in choose_runs(plan) for r in run_rounds(settings.ROOT / run["run"], plan.max_chars)]
+    if plan.anonymize:
+        rounds = anonymize(rounds)
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text("".join(json.dumps(r.row()) + "\n" for r in rounds))
     return rounds

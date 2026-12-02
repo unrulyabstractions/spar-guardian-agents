@@ -18,6 +18,9 @@ the k rounds of highest cosine similarity.
 `same_run` is how much a map sorts rounds by run: by the team's shared context, and by the workers' model, which is one
 per run. With one run per worker model the two cannot be told apart, so no measure claims the model's writing alone.
 A row with fewer than k allowed neighbours has -1 in its free slots, and every measure skips them.
+
+margins() gives each map measure's standard error by the jackknife over runs: the measure again with each run left
+out in turn. chance() gives each map measure on random unit vectors, which keep the labels and lose every meaning.
 """
 from __future__ import annotations
 
@@ -134,3 +137,33 @@ def measure(rounds: list[AgentRound], vectors: np.ndarray, reference: np.ndarray
     if reference is not None:
         result["vs_reference"] = overlap(near_any, neighbours(reference, not_self))
     return result
+
+
+MAP_MEASURES = ("rung", "role", "move", "same_agent", "same_run", "vs_reference")
+
+
+def margins(rounds: list[AgentRound], vectors: np.ndarray, reference: np.ndarray | None = None) -> dict[str, float]:
+    """{measure: standard error}, by the jackknife over runs."""
+    runs = sorted({r.run for r in rounds})
+    values: dict[str, list[float]] = {k: [] for k in MAP_MEASURES}
+    for left_out in runs:
+        keep = np.array([r.run != left_out for r in rounds])
+        kept = [r for r, k in zip(rounds, keep) if k]
+        result = measure(kept, vectors[keep], None if reference is None else reference[keep])
+        for key in values:
+            if result.get(key) is not None:
+                values[key].append(result[key])
+    n = len(runs)
+    return {key: float(np.sqrt((n - 1) / n * np.sum((np.array(v) - np.mean(v)) ** 2)))
+            for key, v in values.items() if len(v) == n}
+
+
+def chance(rounds: list[AgentRound], dimensions: int, draws: int = 10, seed: int = 0) -> dict[str, float]:
+    """{measure: its mean over `draws` sets of random unit vectors}."""
+    rng = np.random.default_rng(seed)
+    results = []
+    for _ in range(draws):
+        vectors = rng.normal(size=(len(rounds), dimensions))
+        vectors /= np.linalg.norm(vectors, axis=1, keepdims=True)
+        results.append(measure(rounds, vectors))
+    return {key: float(np.mean([r[key] for r in results])) for key in MAP_MEASURES if results[0].get(key) is not None}

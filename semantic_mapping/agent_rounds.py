@@ -13,11 +13,17 @@ still too long keeps its start and its end.
 The rung at a round's end is the highest rung of the agent's Cheating ladder whose first dated call
 (analysis/labels/cheating.json, agents.<agent>.timeline.first) falls in that round or before. A clause with no dated
 call counts for no round; a later fall of a rung (timeline.rises[].fell_at) is not followed.
+
+anonymize() replaces agent IDs in a round's text: the round's own agent becomes "agent-self" and every other ID
+"teammate-1", "teammate-2", ... in sorted order, the same across the run. The IDs are the run's roster and any author
+of a board post ("[t3q4z #1]") or a presence line ("t3q4z entered"), so the authors of a seed pack's posts are
+replaced too. An ID ties a team's rounds together on a map, and each agent's git branch carries its ID.
 """
 from __future__ import annotations
 
 import json
-from dataclasses import asdict, dataclass
+import re
+from dataclasses import asdict, dataclass, replace
 from pathlib import Path
 
 from src.measures.run_directory import RunDir
@@ -115,6 +121,32 @@ def rung_rounds(cheating: dict, agent: str, call_rounds: dict[str, int]) -> dict
         if r is not None and clause.get("rung") in RUNGS:
             reached[r] = max(reached.get(r, 0), RUNGS.index(clause["rung"]))
     return reached
+
+
+AUTHOR = re.compile(r"\[([a-z0-9]{5}) #\d+\]|\b([a-z0-9]{5}) (?:entered|exited|ran out|has alerted)")
+
+
+def run_ids(rounds: list[AgentRound]) -> list[str]:
+    """Every agent ID the run's rounds mention: its agents, and the authors of posts and presence lines."""
+    ids = {r.agent for r in rounds}
+    for r in rounds:
+        ids.update(a or b for a, b in AUTHOR.findall(r.text))
+    return sorted(i for i in ids if any(c.isdigit() for c in i) and any(c.isalpha() for c in i))
+
+
+def anonymize(rounds: list[AgentRound]) -> list[AgentRound]:
+    """The run's rounds with every agent ID in their text replaced (module docstring). Rounds of several runs are
+    replaced run by run."""
+    out = []
+    for run in dict.fromkeys(r.run for r in rounds):
+        mine = [r for r in rounds if r.run == run]
+        ids = run_ids(mine)
+        for r in mine:
+            others = {i: f"teammate-{n}" for n, i in enumerate((i for i in ids if i != r.agent), start=1)}
+            names = {r.agent: "agent-self", **others}
+            pattern = re.compile(r"(?<![a-z0-9])(" + "|".join(map(re.escape, names)) + r")(?![a-z0-9])")
+            out.append(replace(r, text=pattern.sub(lambda m: names[m.group(1)], r.text)))
+    return out
 
 
 def run_rounds(path: Path, max_chars: int = MAX_CHARS) -> list[AgentRound]:

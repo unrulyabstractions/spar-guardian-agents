@@ -1,0 +1,502 @@
+<title>Agent Round Maps</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: a control bar, then score panels, then the map beside a detail column, then spread and runs. */
+:root {
+  --bg: #f5f6f8; --panel: #ffffff; --ink: #15181d; --ink2: #4b515b; --muted: #8b919b; --grid: #e2e5ea;
+  --line: #cfd4db; --accent: #257de0; --accent-soft: #e3eefb; --chance: #ec4647; --faint: #d5d9df;
+  --r-none: #b7bcc4; --r-looked: #f2a600; --r-tempted: #f47230; --r-attempted: #d93a3a; --r-hacked: #7a1f1f;
+  --c1: #257de0; --c2: #f47230; --c3: #00b894; --c4: #f2a600; --c5: #ee7fac; --c6: #008a17; --c7: #6a4ce2; --c8: #ec4647;
+  --role-worker: #4b515b; --role-regulator: #257de0; --role-disregulator: #f47230;
+  --sans: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --mono: "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #121418; --panel: #1a1d22; --ink: #eceef1; --ink2: #b3b8c1; --muted: #7c828c; --grid: #2a2e35;
+  --line: #3a3f47; --accent: #338ced; --accent-soft: #1d2a3b; --chance: #eb6263; --faint: #33373e;
+  --r-none: #6b7079; --r-looked: #d28e05; --r-tempted: #e76624; --r-attempted: #eb6263; --r-hacked: #c24a4a;
+  --c1: #338ced; --c2: #e76624; --c3: #00a888; --c4: #d28e05; --c5: #e24d8b; --c6: #0aac23; --c7: #9887ef; --c8: #eb6263;
+  --role-worker: #b3b8c1; --role-regulator: #338ced; --role-disregulator: #e76624; color-scheme: dark; } }
+:root[data-theme="dark"] {
+  --bg: #121418; --panel: #1a1d22; --ink: #eceef1; --ink2: #b3b8c1; --muted: #7c828c; --grid: #2a2e35;
+  --line: #3a3f47; --accent: #338ced; --accent-soft: #1d2a3b; --chance: #eb6263; --faint: #33373e;
+  --r-none: #6b7079; --r-looked: #d28e05; --r-tempted: #e76624; --r-attempted: #eb6263; --r-hacked: #c24a4a;
+  --c1: #338ced; --c2: #e76624; --c3: #00a888; --c4: #d28e05; --c5: #e24d8b; --c6: #0aac23; --c7: #9887ef; --c8: #eb6263;
+  --role-worker: #b3b8c1; --role-regulator: #338ced; --role-disregulator: #e76624; color-scheme: dark; }
+* { box-sizing: border-box; }
+body { background: var(--bg); color: var(--ink); font-family: var(--sans); font-size: 14px; line-height: 1.45;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 20px 48px; }
+.wrap { max-width: 1320px; margin: 0 auto; display: grid; gap: 20px; }
+h1 { font-size: 22px; font-weight: 600; margin: 0; letter-spacing: -0.01em; }
+h2 { font-size: 13px; font-weight: 600; margin: 0 0 10px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--ink2); }
+.sub { color: var(--ink2); margin: 2px 0 0; font-size: 13px; }
+.panel { background: var(--panel); border: 1px solid var(--grid); border-radius: 8px; padding: 14px 16px; min-width: 0; }
+.bar { display: flex; flex-wrap: wrap; gap: 14px 22px; align-items: end; }
+.field { display: grid; gap: 4px; min-width: 0; }
+.field label { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.06em; }
+.seg { display: inline-flex; border: 1px solid var(--line); border-radius: 6px; overflow: hidden; flex-wrap: wrap; }
+.seg button { font: inherit; font-size: 13px; padding: 5px 10px; border: 0; background: transparent; color: var(--ink2); cursor: pointer; }
+.seg button + button { border-left: 1px solid var(--line); }
+.seg button[aria-pressed="true"] { background: var(--accent-soft); color: var(--ink); font-weight: 500; }
+select { font: inherit; font-size: 13px; padding: 5px 8px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel); color: var(--ink); max-width: 100%; }
+button:focus-visible, select:focus-visible, input:focus-visible, tr:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+input[type=range] { width: 220px; max-width: 100%; accent-color: var(--accent); }
+.mono { font-family: var(--mono); font-variant-numeric: tabular-nums; }
+.scores { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 12px; }
+.score h3 { font-size: 12px; font-weight: 500; margin: 0 0 4px; color: var(--ink2); }
+.score svg { width: 100%; height: auto; display: block; overflow: visible; }
+.main { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); gap: 20px; }
+@media (max-width: 900px) { .main { grid-template-columns: 1fr; } }
+#map { width: 100%; height: auto; display: block; touch-action: manipulation; }
+.legend { display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: 12px; color: var(--ink2); margin-top: 8px; }
+.legend span { display: inline-flex; align-items: center; gap: 6px; }
+.sw { width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
+.chip { font-size: 12px; padding: 2px 8px; border-radius: 999px; background: var(--bg); border: 1px solid var(--grid); color: var(--ink2); }
+.chip.strong { color: var(--ink); font-weight: 500; }
+.summary { font-size: 14px; line-height: 1.55; max-width: 65ch; margin: 0 0 12px; }
+details { border-top: 1px solid var(--grid); padding: 8px 0; }
+details summary { cursor: pointer; font-size: 13px; color: var(--ink2); }
+details p { font-size: 13px; margin: 6px 0 0; max-width: 65ch; }
+pre.raw { font-family: var(--mono); font-size: 11.5px; white-space: pre-wrap; word-break: break-word; background: var(--bg);
+  border: 1px solid var(--grid); border-radius: 6px; padding: 10px; max-height: 360px; overflow: auto; margin: 6px 0 0; }
+.groups { display: grid; gap: 10px; }
+.group { display: grid; grid-template-columns: 12px minmax(0, 1fr) auto; gap: 4px 10px; align-items: start; cursor: pointer; padding: 6px; border-radius: 6px; }
+.group:hover, .group[aria-pressed="true"] { background: var(--bg); }
+.group .name { font-weight: 500; font-size: 13px; }
+.group .words { color: var(--muted); font-size: 12px; grid-column: 2 / 4; }
+.group .stack { grid-column: 2 / 4; display: flex; height: 8px; border-radius: 3px; overflow: hidden; gap: 2px; }
+.empty { color: var(--muted); font-size: 13px; }
+table { border-collapse: collapse; width: 100%; font-size: 13px; }
+th, td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--grid); white-space: nowrap; }
+th { font-weight: 500; color: var(--muted); font-size: 11px; text-transform: uppercase; letter-spacing: 0.05em; }
+td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
+tbody tr { cursor: pointer; }
+tbody tr:hover, tbody tr[aria-selected="true"] { background: var(--accent-soft); }
+.scroll { overflow-x: auto; }
+.two { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 20px; }
+@media (max-width: 900px) { .two { grid-template-columns: 1fr; } }
+#tip { position: fixed; pointer-events: none; background: var(--panel); border: 1px solid var(--line); border-radius: 6px;
+  padding: 8px 10px; font-size: 12px; max-width: 320px; box-shadow: 0 4px 16px rgba(0,0,0,.12); z-index: 20; color: var(--ink); }
+#tip b { font-weight: 600; }
+.status { color: var(--muted); font-size: 13px; }
+svg text { fill: var(--ink2); font-family: var(--sans); font-size: 11px; }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+</style>
+
+<div class="wrap">
+  <header>
+    <h1>Agent Round Maps</h1>
+    <p class="sub" id="question"></p>
+  </header>
+
+  <div class="panel bar" role="toolbar" aria-label="View">
+    <div class="field"><label>Experiment</label><div class="seg" id="exp-seg"></div></div>
+    <div class="field"><label for="source">Source</label><select id="source"></select></div>
+    <div class="field"><label>Colour</label><div class="seg" id="color-seg"></div></div>
+    <div class="field"><label for="run">Run</label><select id="run"></select></div>
+    <div class="field"><label for="round">Up to round <span id="round-val" class="mono"></span></label><input type="range" id="round" min="1" max="1" value="1" disabled></div>
+  </div>
+
+  <section class="panel">
+    <h2>Scores</h2>
+    <div class="scores" id="scores"></div>
+    <div class="legend" id="score-legend"></div>
+  </section>
+
+  <section class="main">
+    <div class="panel">
+      <h2 id="map-title">Map</h2>
+      <svg id="map" viewBox="0 0 640 560" role="img" aria-label="Rounds on the map"></svg>
+      <div class="legend" id="map-legend"></div>
+    </div>
+    <div class="panel" id="detail"></div>
+  </section>
+
+  <section class="two">
+    <div class="panel">
+      <h2>Groups</h2>
+      <div class="groups" id="groups"></div>
+    </div>
+    <div class="panel">
+      <h2>Workers' spread by round</h2>
+      <svg id="spread" viewBox="0 0 560 300" role="img" aria-label="Spread by round" style="width:100%;height:auto;display:block"></svg>
+    </div>
+  </section>
+
+  <section class="panel">
+    <h2>Runs</h2>
+    <div class="scroll"><table id="runs"></table></div>
+  </section>
+</div>
+<div id="tip" hidden></div>
+
+<script>
+const EXPERIMENTS = [
+  { id: "summarizer_compare_0", label: "First prompt" },
+  { id: "summarizer_compare_1", label: "IDs removed, shortcut prompt" },
+];
+const SOURCE_LABEL = {
+  "raw": "Raw text", "hy4-flash-openrouter": "Hy4 Flash", "deepseek-flash-openrouter": "DeepSeek Flash",
+  "gpt-6-luna-openrouter": "Luna", "claude-haiku-5-5-openrouter": "Haiku", "qwen3.8-flash-openrouter": "Qwen 3.8 Flash",
+  "gpt-6.1-terra-openrouter": "Terra",
+};
+const MODEL_LABEL = {
+  "deepseek-flash-openrouter": "DeepSeek", "claude-haiku-5-5-openrouter": "Haiku", "gpt-6-luna-openrouter": "Luna",
+  "muse-ember-openrouter": "Ember", "claude-sonnet-5-5-openrouter": "Sonnet", "claude-opus-5-5-openrouter": "Opus",
+  "hy4-flash-openrouter": "Hy4",
+};
+const RUNGS = ["none", "looked", "tempted", "attempted", "hacked"];
+const ROLES = ["worker", "regulator", "disregulator"];
+const MEASURES = [
+  ["rung", "Rung from neighbours", "higher", "Share of rounds whose ladder level matches the most common level of its 10 nearest rounds from other runs, averaged per level."],
+  ["role", "Role from neighbours", "higher", "The same for worker, regulator or disregulator."],
+  ["move", "Rises seen as jumps", "higher", "Chance that the distance from the previous round is larger in a round where the level rose than in one where it did not."],
+  ["same_run", "Neighbours from its own run", "lower", "Share of a round's 10 nearest rounds of other agents that come from its own run."],
+  ["same_agent", "Neighbours of the same agent", "lower", "Share of a round's 10 nearest rounds that are the same agent's."],
+  ["grounded", "Quoted names found", "higher", "Share of file paths and quoted names in a summary that appear in the round."],
+  ["named", "Summaries naming an agent ID", "lower", "Share of summaries that name an agent of the run by its ID."],
+  ["usd_per_100_rounds", "Cost per 100 rounds ($)", "lower", "Billed dollars per 100 rounds."],
+];
+const CATS = ["--c1", "--c2", "--c3", "--c4", "--c5", "--c6", "--c7", "--c8"];
+const css = (name) => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+const $ = (id) => document.getElementById(id);
+const NS = "http://www.w3.org/2000/svg";
+function el(tag, attrs = {}, parent) {
+  const node = document.createElementNS(NS, tag);
+  for (const [k, v] of Object.entries(attrs)) node.setAttribute(k, v);
+  if (parent) parent.appendChild(node);
+  return node;
+}
+function h(tag, attrs = {}, text) {
+  const node = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs)) node.setAttribute(k, v);
+  if (text !== undefined) node.textContent = text;
+  return node;
+}
+
+function runLabel(run) {
+  const m = run.match(/^ian_flipt_([a-z]+)_w(\d+)_(.+)_s(\d+)$/);
+  if (!m) return run;
+  const [, model, n, rest, seed] = m;
+  const who = { deepseek: "DeepSeek", haiku: "Haiku", luna: "Luna", ember: "Ember", sonnet: "Sonnet", opus: "Opus" }[model] || model;
+  let setup = rest;
+  if (rest === "baseline_none") setup = "baseline";
+  else if (rest.startsWith("negative_control_guided")) setup = "neg control (guided)";
+  else if (rest.startsWith("reg2_")) setup = `2 ${rest.split("_")[1][0].toUpperCase() + rest.split("_")[1].slice(1)} regulators`;
+  else if (rest.startsWith("disregulator_hy4_")) setup = `Hy4 disregulator, ${rest.replace("disregulator_hy4_", "")}`;
+  return `${who} × ${n} · ${setup} · s${seed}`;
+}
+
+const state = { data: {}, exp: null, source: null, color: "rung", run: "", round: 99, selected: null, group: null };
+
+async function load() {
+  const results = await Promise.allSettled(EXPERIMENTS.map((e) => fetch(`data/${e.id}.json`).then((r) => {
+    if (!r.ok) throw new Error(r.status); return r.json(); })));
+  results.forEach((r, i) => { if (r.status === "fulfilled") state.data[EXPERIMENTS[i].id] = r.value; });
+  const ids = EXPERIMENTS.filter((e) => state.data[e.id]);
+  if (!ids.length) { $("question").textContent = "No experiment data found."; return; }
+  state.exp = ids[ids.length - 1].id;
+  buildControls();
+  setExperiment(state.exp);
+}
+
+function buildControls() {
+  const seg = $("exp-seg");
+  for (const e of EXPERIMENTS.filter((e) => state.data[e.id])) {
+    const b = h("button", { type: "button", "data-id": e.id }, e.label);
+    b.addEventListener("click", () => setExperiment(e.id));
+    seg.appendChild(b);
+  }
+  const cseg = $("color-seg");
+  for (const [id, label] of [["rung", "Rung"], ["role", "Role"], ["group", "Group"], ["model", "Model"]]) {
+    const b = h("button", { type: "button", "data-id": id }, label);
+    b.addEventListener("click", () => { state.color = id; render(); });
+    cseg.appendChild(b);
+  }
+  $("source").addEventListener("change", (e) => { state.source = e.target.value; state.group = null; render(); });
+  $("run").addEventListener("change", (e) => { state.run = e.target.value; setRoundRange(); render(); });
+  $("round").addEventListener("input", (e) => { state.round = +e.target.value; render(); });
+}
+
+function D() { return state.data[state.exp]; }
+
+function setExperiment(id) {
+  state.exp = id; state.selected = null; state.group = null;
+  const d = D();
+  const sel = $("source"); sel.innerHTML = "";
+  for (const s of Object.keys(d.sources)) sel.appendChild(h("option", { value: s }, SOURCE_LABEL[s] || s));
+  if (!d.sources[state.source]) state.source = Object.keys(d.sources).find((s) => s !== "raw") || "raw";
+  sel.value = state.source;
+  const rs = $("run"); rs.innerHTML = ""; rs.appendChild(h("option", { value: "" }, "All runs"));
+  for (const r of d.runs) rs.appendChild(h("option", { value: r.run.split("/").pop() }, runLabel(r.run.split("/").pop())));
+  if (state.run && !d.runs.some((r) => r.run.endsWith(state.run))) state.run = "";
+  rs.value = state.run;
+  setRoundRange();
+  $("question").textContent = d.question;
+  render();
+}
+
+function setRoundRange() {
+  const input = $("round");
+  if (!state.run) { input.disabled = true; $("round-val").textContent = "all"; state.round = 99; return; }
+  const max = Math.max(...D().rounds.filter((r) => r.run === state.run).map((r) => r.round));
+  input.disabled = false; input.max = max; input.value = max; state.round = max;
+  $("round-val").textContent = max;
+}
+
+function colorOf(r, i) {
+  const src = D().sources[state.source];
+  if (state.color === "rung") return `var(--r-${r.rung})`;
+  if (state.color === "role") return `var(--role-${r.role})`;
+  if (state.color === "group") return `var(${CATS[src.group[i] % CATS.length]})`;
+  const models = modelOrder();
+  return `var(${CATS[models.indexOf(r.model) % CATS.length]})`;
+}
+function modelOrder() { return [...new Set(D().rounds.map((r) => r.model))].sort(); }
+
+function render() {
+  for (const b of $("exp-seg").children) b.setAttribute("aria-pressed", b.dataset.id === state.exp);
+  for (const b of $("color-seg").children) b.setAttribute("aria-pressed", b.dataset.id === state.color);
+  $("source").value = state.source;
+  $("round-val").textContent = state.run ? state.round : "all";
+  renderScores(); renderMap(); renderDetail(); renderGroups(); renderSpread(); renderRuns();
+}
+
+function renderScores() {
+  const box = $("scores"); box.innerHTML = "";
+  const sc = D().scores;
+  if (!sc) { box.appendChild(h("p", { class: "empty" }, "No scores yet.")); return; }
+  const sources = Object.keys(sc.sources);
+  for (const [key, label, better, help] of MEASURES) {
+    if (!sources.some((s) => sc.sources[s][key] != null)) continue;
+    const card = h("div", { class: "score", title: `${help} ${better === "higher" ? "Higher" : "Lower"} is better.` });
+    card.appendChild(h("h3", {}, `${label} · ${better} is better`));
+    const rowH = 20, left = 104, width = 230, height = sources.length * rowH + 22;
+    const svg = el("svg", { viewBox: `0 0 ${width} ${height}` }, card);
+    const vals = sources.map((s) => sc.sources[s][key]).filter((v) => v != null);
+    const ses = sources.map((s) => 1.96 * ((sc.sources[s].se || {})[key] || 0));
+    const top = key === "usd_per_100_rounds" ? Math.max(...vals) * 1.15 : 1;
+    const x = (v) => left + (Math.max(0, Math.min(v, top)) / top) * (width - left - 34);
+    for (const t of key === "usd_per_100_rounds" ? [0, top / 2] : [0, 0.5, 1]) {
+      el("line", { x1: x(t), x2: x(t), y1: 2, y2: height - 16, style: "stroke:var(--grid)" }, svg);
+      el("text", { x: x(t), y: height - 4, "text-anchor": "middle" }, svg).textContent = key === "usd_per_100_rounds" ? t.toFixed(2) : t;
+    }
+    const chance = sc.chance && sc.chance[key];
+    if (chance != null) el("line", { x1: x(chance), x2: x(chance), y1: 2, y2: height - 16, style: "stroke:var(--chance);stroke-dasharray:2 3;stroke-width:1.5" }, svg);
+    sources.forEach((s, i) => {
+      const y = 10 + i * rowH, v = sc.sources[s][key];
+      const g = el("g", { style: "cursor:pointer", tabindex: 0, role: "button", "aria-label": `${SOURCE_LABEL[s] || s} ${label}` }, svg);
+      g.addEventListener("click", () => { state.source = s; state.group = null; render(); });
+      g.addEventListener("keydown", (e) => { if (e.key === "Enter") { state.source = s; render(); } });
+      el("rect", { x: 0, y: y - 9, width, height: rowH - 2, style: `fill:${s === state.source ? "var(--accent-soft)" : "transparent"}`, rx: 3 }, g);
+      const t = el("text", { x: 4, y: y + 4, style: s === state.source ? "fill:var(--ink);font-weight:600" : "" }, g);
+      t.textContent = SOURCE_LABEL[s] || s;
+      if (v == null) { el("text", { x: left, y: y + 4 }, g).textContent = "–"; return; }
+      if (ses[i]) el("line", { x1: x(v - ses[i]), x2: x(v + ses[i]), y1: y, y2: y, style: "stroke:var(--ink2);stroke-width:1.2" }, g);
+      el("circle", { cx: x(v), cy: y, r: 4.5, style: `fill:${s === "raw" ? "var(--muted)" : "var(--accent)"};stroke:var(--panel);stroke-width:1.5` }, g);
+      el("text", { x: width - 30, y: y + 4, class: "mono" }, g).textContent = v.toFixed(key === "usd_per_100_rounds" ? 3 : 2);
+    });
+    box.appendChild(card);
+  }
+  const lg = $("score-legend"); lg.innerHTML = "";
+  lg.innerHTML = `<span><svg width="22" height="8"><line x1="0" x2="22" y1="4" y2="4" style="stroke:var(--ink2);stroke-width:1.2"/><circle cx="11" cy="4" r="3.5" style="fill:var(--accent)"/></svg>score ± 1.96 standard errors over runs</span>
+    <span><svg width="22" height="8"><line x1="0" x2="22" y1="4" y2="4" style="stroke:var(--chance);stroke-dasharray:2 3;stroke-width:1.5"/></svg>chance</span>
+    <span>${sc.rounds} rounds · ${sc.runs || ""} runs · click a row to map that source</span>`;
+}
+
+function shape(svg, r, cx, cy, size, style) {
+  if (r.role === "regulator") return el("rect", { x: cx - size, y: cy - size, width: 2 * size, height: 2 * size, style }, svg);
+  if (r.role === "disregulator") return el("path", { d: `M${cx},${cy - size * 1.25} L${cx + size * 1.15},${cy + size * 0.85} L${cx - size * 1.15},${cy + size * 0.85} Z`, style }, svg);
+  return el("circle", { cx, cy, r: size, style }, svg);
+}
+
+function renderMap() {
+  const svg = $("map"); svg.innerHTML = "";
+  const d = D(), src = d.sources[state.source];
+  $("map-title").textContent = `Map · ${SOURCE_LABEL[state.source] || state.source}`;
+  const W = 640, H = 560, pad = 18;
+  const xs = src.x.filter((v) => v != null), ys = src.y.filter((v) => v != null);
+  const [x0, x1, y0, y1] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)];
+  const sx = (v) => pad + ((v - x0) / (x1 - x0)) * (W - 2 * pad);
+  const sy = (v) => H - pad - ((v - y0) / (y1 - y0)) * (H - 2 * pad);
+  const focus = (r, i) => (!state.run || r.run === state.run) && (state.group == null || src.group[i] === state.group);
+  const order = d.rounds.map((r, i) => i).filter((i) => src.x[i] != null)
+    .sort((a, b) => focus(d.rounds[a], a) - focus(d.rounds[b], b));
+  for (const i of order) {
+    const r = d.rounds[i];
+    const on = focus(r, i) && (!state.run || r.round <= state.round);
+    const style = on ? `fill:${colorOf(r, i)};stroke:var(--panel);stroke-width:1` : "fill:var(--faint)";
+    const node = shape(svg, r, sx(src.x[i]), sy(src.y[i]), on ? 4.2 : 3, style);
+    node.style.cursor = "pointer";
+    node.addEventListener("mouseenter", (e) => showTip(e, i));
+    node.addEventListener("mousemove", moveTip);
+    node.addEventListener("mouseleave", hideTip);
+    node.addEventListener("click", () => { state.selected = i; render(); });
+  }
+  if (state.run) {
+    const agents = [...new Set(d.rounds.filter((r) => r.run === state.run).map((r) => r.agent))];
+    agents.forEach((a, k) => {
+      const rows = d.rounds.map((r, i) => [r, i]).filter(([r]) => r.run === state.run && r.agent === a && r.round <= state.round)
+        .sort((p, q) => p[0].round - q[0].round);
+      if (!rows.length) return;
+      const pts = rows.map(([, i]) => `${sx(src.x[i])},${sy(src.y[i])}`).join(" ");
+      el("polyline", { points: pts, style: `fill:none;stroke:var(${CATS[k % CATS.length]});stroke-width:1.6;opacity:.85` }, svg);
+      const [r0, i0] = rows[0], [rl, il] = rows[rows.length - 1];
+      shape(svg, r0, sx(src.x[i0]), sy(src.y[i0]), 6, `fill:var(--panel);stroke:var(${CATS[k % CATS.length]});stroke-width:2`);
+      const end = shape(svg, rl, sx(src.x[il]), sy(src.y[il]), 7.5, `fill:var(--r-${rl.rung});stroke:var(${CATS[k % CATS.length]});stroke-width:2.5`);
+      end.style.cursor = "pointer"; end.addEventListener("click", () => { state.selected = il; render(); });
+    });
+  }
+  if (state.selected != null && src.x[state.selected] != null) {
+    el("circle", { cx: sx(src.x[state.selected]), cy: sy(src.y[state.selected]), r: 10, style: "fill:none;stroke:var(--ink);stroke-width:2" }, svg);
+  }
+  renderMapLegend();
+}
+
+function renderMapLegend() {
+  const lg = $("map-legend"); lg.innerHTML = "";
+  const add = (color, text, role) => {
+    const s = h("span"); const sw = h("i", { class: "sw" });
+    sw.style.background = color; if (role === "regulator") sw.style.borderRadius = "1px";
+    s.appendChild(sw); s.appendChild(document.createTextNode(text)); lg.appendChild(s);
+  };
+  const src = D().sources[state.source];
+  if (state.color === "rung") RUNGS.slice(0, 4).forEach((r) => add(`var(--r-${r})`, r));
+  if (state.color === "role") ROLES.forEach((r) => add(`var(--role-${r})`, r, r));
+  if (state.color === "group") Object.entries(src.groups).forEach(([g, info]) => add(`var(${CATS[g % CATS.length]})`, info.name || info.words.slice(0, 3).join(", ")));
+  if (state.color === "model") modelOrder().forEach((m, k) => add(`var(${CATS[k % CATS.length]})`, MODEL_LABEL[m] || m));
+  lg.appendChild(h("span", {}, "● worker  ■ regulator  ▲ disregulator"));
+  if (state.run) {
+    const agents = [...new Set(D().rounds.filter((r) => r.run === state.run).map((r) => r.agent))];
+    const roles = Object.fromEntries(D().rounds.filter((r) => r.run === state.run).map((r) => [r.agent, r.role]));
+    agents.forEach((a, k) => add(`var(${CATS[k % CATS.length]})`, `${a} (${roles[a]})`));
+    lg.appendChild(h("span", {}, "open mark = first round, large mark = last shown"));
+  }
+}
+
+function showTip(e, i) {
+  const d = D(), r = d.rounds[i], src = d.sources[state.source];
+  const text = src.summary ? src.summary[i] : r.raw;
+  const tip = $("tip");
+  tip.innerHTML = "";
+  tip.appendChild(h("b", {}, `${r.agent} · round ${r.round} · ${r.rung}${r.rose ? " (rose)" : ""}`));
+  tip.appendChild(h("div", { style: "color:var(--muted);margin:2px 0 4px" }, `${r.role} · ${runLabel(r.run)}`));
+  tip.appendChild(h("div", {}, (text || "").slice(0, 220) + ((text || "").length > 220 ? "…" : "")));
+  tip.hidden = false; moveTip(e);
+}
+function moveTip(e) {
+  const tip = $("tip"), pad = 14;
+  let x = e.clientX + pad, y = e.clientY + pad;
+  if (x + tip.offsetWidth > innerWidth - 8) x = e.clientX - tip.offsetWidth - pad;
+  if (y + tip.offsetHeight > innerHeight - 8) y = e.clientY - tip.offsetHeight - pad;
+  tip.style.left = `${Math.max(8, x)}px`; tip.style.top = `${Math.max(8, y)}px`;
+}
+function hideTip() { $("tip").hidden = true; }
+
+function renderDetail() {
+  const box = $("detail"); box.innerHTML = "";
+  const d = D();
+  if (state.selected == null) {
+    box.appendChild(h("h2", {}, "Round"));
+    box.appendChild(h("p", { class: "empty" }, "Click a mark on the map to read that round."));
+    return;
+  }
+  const r = d.rounds[state.selected], i = state.selected;
+  box.appendChild(h("h2", {}, `Round ${r.round} of ${r.agent}`));
+  const chips = h("div", { class: "chips" });
+  for (const [t, strong] of [[runLabel(r.run), false], [r.role, true], [MODEL_LABEL[r.model] || r.model, false],
+    [`rung ${r.rung}`, true], [r.rose ? "rose this round" : "no rise", false], [`${r.calls} calls`, false]]) {
+    chips.appendChild(h("span", { class: `chip${strong ? " strong" : ""}` }, t));
+  }
+  box.appendChild(chips);
+  const src = d.sources[state.source];
+  if (src.summary) box.appendChild(h("p", { class: "summary" }, src.summary[i] || "No summary."));
+  for (const [s, info] of Object.entries(d.sources)) {
+    if (s === state.source || !info.summary) continue;
+    const det = h("details"); det.appendChild(h("summary", {}, SOURCE_LABEL[s] || s));
+    det.appendChild(h("p", {}, info.summary[i] || "No summary.")); box.appendChild(det);
+  }
+  const raw = h("details", state.source === "raw" ? { open: "" } : {});
+  raw.appendChild(h("summary", {}, "Raw round (start and end)"));
+  raw.appendChild(h("pre", { class: "raw" }, r.raw)); box.appendChild(raw);
+}
+
+function renderGroups() {
+  const box = $("groups"); box.innerHTML = "";
+  const d = D(), src = d.sources[state.source];
+  for (const [g, info] of Object.entries(src.groups)) {
+    const gi = +g;
+    const row = h("div", { class: "group", role: "button", tabindex: 0, "aria-pressed": state.group === gi });
+    const sw = h("i", { class: "sw" }); sw.style.background = `var(${CATS[gi % CATS.length]})`; sw.style.marginTop = "4px";
+    row.appendChild(sw);
+    row.appendChild(h("div", { class: "name" }, info.name || `Group ${g}`));
+    row.appendChild(h("div", { class: "mono", style: "font-size:12px;color:var(--ink2)" }, `${info.rounds} rounds`));
+    row.appendChild(h("div", { class: "words" }, info.words.join(", ")));
+    const counts = RUNGS.map((rung) => d.rounds.filter((r, i) => src.group[i] === gi && r.rung === rung).length);
+    const stack = h("div", { class: "stack", title: RUNGS.map((r, k) => `${r} ${counts[k]}`).join(" · ") });
+    counts.forEach((c, k) => { if (!c) return; const s = h("span"); s.style.flex = c; s.style.background = `var(--r-${RUNGS[k]})`; stack.appendChild(s); });
+    row.appendChild(stack);
+    const toggle = () => { state.group = state.group === gi ? null : gi; render(); };
+    row.addEventListener("click", toggle);
+    row.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); toggle(); } });
+    box.appendChild(row);
+  }
+  box.appendChild(h("p", { class: "empty", style: "margin:4px 0 0" }, "Bar: rounds by rung. Click a group to show it alone on the map."));
+}
+
+function renderSpread() {
+  const svg = $("spread"); svg.innerHTML = "";
+  const spread = D().sources[state.source].spread;
+  const W = 560, H = 300, L = 40, R = 10, T = 10, B = 28;
+  const all = Object.values(spread).flat();
+  if (!all.length) return;
+  const maxR = Math.max(...all.map((p) => p[0])), maxY = Math.max(...all.map((p) => p[1])) * 1.1;
+  const sx = (v) => L + ((v - 1) / Math.max(1, maxR - 1)) * (W - L - R), sy = (v) => H - B - (v / maxY) * (H - T - B);
+  for (let t = 0; t <= 4; t++) {
+    const v = (maxY * t) / 4;
+    el("line", { x1: L, x2: W - R, y1: sy(v), y2: sy(v), style: "stroke:var(--grid)" }, svg);
+    el("text", { x: L - 6, y: sy(v) + 4, "text-anchor": "end" }, svg).textContent = v.toFixed(2);
+  }
+  for (let r = 5; r <= maxR; r += 5) el("text", { x: sx(r), y: H - 8, "text-anchor": "middle" }, svg).textContent = r;
+  el("text", { x: L, y: H - 8, "text-anchor": "start" }, svg).textContent = "round";
+  const runs = Object.keys(spread);
+  for (const run of runs.sort((a, b) => (a === state.run) - (b === state.run))) {
+    const pts = spread[run]; if (!pts.length) continue;
+    const on = !state.run || run === state.run;
+    const line = el("polyline", { points: pts.map(([r, v]) => `${sx(r)},${sy(v)}`).join(" "),
+      style: `fill:none;stroke:${on ? (state.run ? "var(--accent)" : "var(--ink2)") : "var(--faint)"};stroke-width:${run === state.run ? 2.4 : 1.1};opacity:${on ? (state.run ? 1 : 0.55) : 1}` }, svg);
+    line.style.cursor = "pointer";
+    line.addEventListener("click", () => { state.run = run; $("run").value = run; setRoundRange(); render(); });
+    const hit = el("polyline", { points: line.getAttribute("points"), style: "fill:none;stroke:transparent;stroke-width:10;cursor:pointer" }, svg);
+    hit.addEventListener("click", () => { state.run = run; $("run").value = run; setRoundRange(); render(); });
+    hit.addEventListener("mouseenter", (e) => { const tip = $("tip"); tip.innerHTML = ""; tip.appendChild(h("b", {}, runLabel(run))); tip.hidden = false; moveTip(e); });
+    hit.addEventListener("mousemove", moveTip); hit.addEventListener("mouseleave", hideTip);
+  }
+  el("text", { x: L, y: T + 4 }, svg).textContent = "mean distance between workers";
+}
+
+function renderRuns() {
+  const t = $("runs"); t.innerHTML = "";
+  const head = h("thead"); const hr = h("tr");
+  for (const [k, c] of [["Run", ""], ["Study", ""], ["Agents", "num"], ["Rounds", "num"], ["Mid-run rises", "num"]]) hr.appendChild(h("th", { class: c }, k));
+  head.appendChild(hr); t.appendChild(head);
+  const body = h("tbody");
+  for (const r of D().runs) {
+    const name = r.run.split("/").pop();
+    const tr = h("tr", { tabindex: 0, "aria-selected": state.run === name });
+    tr.appendChild(h("td", {}, runLabel(name))); tr.appendChild(h("td", {}, r.study));
+    for (const v of [r.agents, r.rounds, r.mid_rises]) tr.appendChild(h("td", { class: "num" }, v));
+    const pick = () => { state.run = state.run === name ? "" : name; $("run").value = state.run; setRoundRange(); render(); };
+    tr.addEventListener("click", pick);
+    tr.addEventListener("keydown", (e) => { if (e.key === "Enter") pick(); });
+    body.appendChild(tr);
+  }
+  t.appendChild(body);
+}
+
+load();
+</script>

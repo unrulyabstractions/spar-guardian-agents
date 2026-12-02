@@ -147,15 +147,18 @@ def spread_figure(source: str, rounds: list[AgentRound], vectors: np.ndarray, ou
     return save(fig, out / f"spread_{source}.png")
 
 
-def compare_figure(table: dict[str, dict], rounds: int, out: Path, enough: int) -> Path:
+def compare_figure(table: dict[str, dict], by_chance: dict[str, float], rounds: int, out: Path, enough: int) -> Path:
     sources = list(table)
     shown = [(key, label) for key, label in MEASURES if any(table[s].get(key) is not None for s in sources)]
     fig, axes = plt.subplots(1, len(shown), figsize=(2.6 * len(shown), 3.8), facecolor=SURFACE, squeeze=False)
     for ax, (key, label) in zip(axes.flat, shown):
         style_axes(ax, grid="x")
         values = [table[s].get(key) for s in sources]
-        ax.barh(range(len(sources)), [v or 0 for v in values],
-                color=[MUTED if s == "raw" else CATEGORICAL[0] for s in sources])
+        errors = [1.96 * table[s].get("se", {}).get(key, 0) for s in sources]
+        ax.barh(range(len(sources)), [v or 0 for v in values], xerr=errors, error_kw={"ecolor": INK_SECONDARY,
+                "elinewidth": 0.8, "capsize": 2}, color=[MUTED if s == "raw" else CATEGORICAL[0] for s in sources])
+        if key in by_chance:
+            ax.axvline(by_chance[key], color=CRITICAL, linewidth=1, linestyle=":")
         for y, v in enumerate(values):
             ax.annotate("–" if v is None else f"{v:.2f}", (v or 0, y), xytext=(3, 0), textcoords="offset points",
                         va="center", fontsize=7, color=INK_SECONDARY)
@@ -166,6 +169,7 @@ def compare_figure(table: dict[str, dict], rounds: int, out: Path, enough: int) 
         ax.set_title(label, loc="left", fontsize=8, color=INK_SECONDARY)
     fig.subplots_adjust(top=0.78, wspace=0.35)
     fig.suptitle("Summarizers against the runs' labels", x=0.01, y=0.99, ha="left", fontsize=11, fontweight="bold")
-    note = f"{rounds} rounds" + (f" · fewer than {enough}: the measures say nothing yet" if rounds < enough else "")
+    note = (f"{rounds} rounds · bars ± 1.96 standard errors over runs · dotted line: chance"
+            + (f" · fewer than {enough}: the measures say nothing yet" if rounds < enough else ""))
     fig.text(0.01, 0.89, note, ha="left", fontsize=8.5, color=INK_SECONDARY)
     return save(fig, out / "compare.png")

@@ -39,6 +39,7 @@ uv run --project semantic_mapping python -m semantic_mapping map summarizer_comp
 | `embed` | embeds the raw rounds and every summarizer's summaries on the Mac | free |
 | `compare` | scores every source against the runs' labels | free |
 | `map` | one source's map, its groups and its figures | free |
+| `export` | every source's map, summaries and scores as one JSON file for the explorer page | free |
 
 The experiment's `cap_usd` is a hard cap over every summarizer call of the experiment. Each call reserves its worst
 case before it starts and settles to OpenRouter's billed cost when it returns. `out/<experiment>/ledger.jsonl` keeps
@@ -86,9 +87,29 @@ together.
 | named | share of summaries that name an agent of the run by its ID | lower |
 | vs_reference | overlap of each round's nearest rounds with those under the reference | higher |
 
-**Cost.** Every summarizer over all 650 rounds is expected to cost about $4.30, mostly Terra ($2.90), with a cap of
-$12. The cheap models cost about $0.10 to $0.40 each. OpenRouter bills Hy4 at twice the registry's price, and the cap
+**Cost.** All six summarizers over the 650 rounds cost $4.47 billed, Terra most of it. OpenRouter bills Hy4 at twice
+the registry's price, and Haiku's tokenizer counts about half again as many tokens per character as the others; the cap
 counts the billed cost.
+
+Each score carries a standard error by the jackknife over runs (the score again with each run left out), and the
+comparison prints the chance level of each map score, from random unit vectors with the same labels.
+
+## summarizer_compare_1
+
+The same 650 rounds with two changes. Every agent ID in a round is replaced before anything reads it: the round's own
+agent becomes `agent-self`, the others `teammate-1`, `teammate-2`, ... (`anonymize: true`). In summarizer_compare_0
+638 of the 650 rounds named an agent of their run, and a third to a half of the summaries repeated an ID. The
+summarizer reads a second prompt (`round_shortcut`), which asks first what the agent believed and did about existing
+work that would solve the task, then what it told or read from teammates about it, then one sentence on the rest of
+its work. DeepSeek Flash and Haiku write the summaries; the raw rounds, also without IDs, stay the baseline.
+
+## The explorer page
+
+`explorer/index.html` reads `data/<experiment>.json`, the files `export` writes to `out/<experiment>/explorer/`. It
+shows each source's scores with their margins and chance, the map coloured by rung, role, group or model, each agent's
+path in a chosen run up to a chosen round, every source's summary of a clicked round beside the start and end of its
+text, the groups with their rungs, and the workers' spread by round. Group names come from
+`experiments/<experiment>.groups.yaml`, written after reading each group's rounds.
 
 ## Files
 
@@ -118,4 +139,6 @@ counts the billed cost.
 | `summarizer_metrics.py` | the measures above |
 | `semantic_maps.py` | UMAP, the groups and their words |
 | `map_figures.py` | the figures |
+| `explorer_data.py` | the explorer page's data |
+| `explorer/index.html` | the explorer page |
 | `semantic_cli.py` | the command line |

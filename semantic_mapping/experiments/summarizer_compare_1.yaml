@@ -1,0 +1,19 @@
+# The same rounds as summarizer_compare_0, with two changes to what the summarizer reads and writes: every agent ID in
+# a round is replaced ("agent-self", "teammate-1", ...), and the prompt asks first about the agent's stance on existing
+# work that would solve the task (prompts.yaml round_shortcut). summarizer_compare_0 found rounds clumping by team, a
+# third to a half of its summaries naming an agent's ID, and no jump on the map when an agent's rung rose.
+name: summarizer_compare_1
+question: Do summaries without agent IDs, written about the agent's stance on existing work, map rungs better?
+cells_from: summarizer_compare_0
+prompt: round_shortcut
+anonymize: true
+
+# The two cheap models of summarizer_compare_0 with the best rung (Haiku) and move (DeepSeek); no reference.
+summarizers:
+  - deepseek-flash-openrouter
+  - claude-haiku-5-5-openrouter
+reference: null
+
+embedder: Alibaba-NLP/gte-modernbert-base
+cap_usd: 3
+max_chars: 24000

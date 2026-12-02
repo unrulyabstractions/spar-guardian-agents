@@ -41,6 +41,11 @@ def source_texts(plan: Plan, source: str, rounds: list[AgentRound]) -> dict[str,
     return {r.id: rows[r.id]["summary"] for r in rounds if r.id in rows}
 
 
+def sources_with_text(plan: Plan) -> list[str]:
+    """The raw rounds, then each of the plan's summarizers that has summaries."""
+    return ["raw", *(s for s in plan.sources[1:] if load_summaries(summaries_file(plan, s)))]
+
+
 def embed_texts(texts: list[str], model_name: str) -> np.ndarray:
     if not texts:
         return np.zeros((0, 0), dtype=np.float32)

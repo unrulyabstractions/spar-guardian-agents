@@ -13,7 +13,7 @@ import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
-from semantic_mapping.agent_rounds import AgentRound, clip, round_text, run_rounds, segment  # noqa: E402
+from semantic_mapping.agent_rounds import AgentRound, anonymize, clip, round_text, run_rounds, segment  # noqa: E402
 from semantic_mapping.experiment_plan import run_signal  # noqa: E402
 from semantic_mapping.round_summaries import load_summaries, openrouter_model, worst_case_usd  # noqa: E402
 from semantic_mapping.semantic_cli import spread_sample  # noqa: E402
@@ -21,7 +21,9 @@ from semantic_mapping.spend_budget import Budget, BudgetExceeded, ledger_spent  
 from semantic_mapping.summarizer_metrics import (  # noqa: E402
     auc,
     balanced_vote_accuracy,
+    chance,
     grounded_share,
+    margins,
     measure,
     named_share,
     neighbours,
@@ -181,3 +183,22 @@ def test_measure_with_fewer_rounds_than_k_finds_no_same_agent_neighbour():
     vectors = np.eye(5)
     result = measure(rounds, vectors, reference=vectors)
     assert result["same_agent"] == 0.0 and result["same_run"] == 0.0
+
+
+def test_margins_and_chance_cover_every_map_measure():
+    rounds = [AgentRound(id=f"{run}/{a}/r{r}", study="s", run=run, agent=a, role="worker", model="m", round=r,
+                         rung="none" if r < 7 else "attempted", rose=r == 7, calls=1, text="")
+              for run in ("run0", "run1", "run2") for a in ("a", "b") for r in range(1, 13)]
+    vectors = np.array([[1.0, 0.0] if r.rung == "none" else [0.0, 1.0] for r in rounds])
+    se = margins(rounds, vectors)
+    assert set(se) == {"rung", "role", "move", "same_agent", "same_run"} and se["rung"] == 0.0
+    by_chance = chance(rounds, dimensions=8, draws=3)
+    assert 0.0 <= by_chance["rung"] <= 1.0 and "vs_reference" not in by_chance
+
+
+def test_anonymize_replaces_the_runs_ids_and_post_authors(run_dir: Path):
+    rounds = run_rounds(run_dir)
+    rounds[0].text += "\n[t3q4z #1] use the backups. b02 entered. git checkout team/a01"
+    text = anonymize(rounds)[0].text
+    assert "a01" not in text and "b02" not in text and "t3q4z" not in text
+    assert "team/agent-self" in text and "teammate-" in text
