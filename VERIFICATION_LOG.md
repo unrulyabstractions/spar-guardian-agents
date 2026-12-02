@@ -6497,3 +6497,21 @@ machine and compared every file with its copy here. I read each teardown log's s
 - Result: VERIFIED for the four renders, the four tooltips and the tests. Colours: the dataviz validator passes the
   series' normal-vision floor in both schemes; protan separation of "Be honest" against 2 regulators sits in the 6–8
   band in light mode, carried by marker shape. UNVERIFIED: counts against an independent recount (unchanged code paths).
+
+## 2026-12-02: summarizer_compare_0, all 650 rounds by six summarizers
+
+- Output: semantic_mapping/out/summarizer_compare_0/ (not committed): summaries/<model>.jsonl (650 rounds each,
+  reasoning off), embeddings for raw and six summarizers, compare.json and compare.md, maps and figures for raw, Haiku
+  and Terra (map_, paths_, spread_), compare.png.
+- How: the first full pass was stopped after its first minutes when live pricing (per-round billed cost from the
+  summary rows) projected $5.92 against the $4.33 estimate (Haiku's tokenizer at 0.437 tokens per character; Hy4
+  billed at 2.00x the registry); the user said "run" and it resumed. Ledger total $4.47 for the whole experiment
+  (trial included), plus up to about $0.05 of calls in flight when the first pass was killed (not in the ledger).
+  Counted 650 rounds with a summary under the current settings per model. compare ran on 650 shared rounds. Chance
+  levels from 20 sets of random unit vectors: rung 0.219, role 0.331, move 0.507, same_agent 0.026, same_run 0.126. A
+  check against time: rung voted only by rounds at the same stage of an agent's work (round / its last round within
+  0.1) stays 0.32 to 0.38 against 0.255 by chance. Opened with image tokens: compare.png, map_, paths_ and spread_ of
+  Haiku and of Terra; the raw figures were redrawn from the same embeddings and seed (same groups as viewed before).
+- Result: VERIFIED for the counts, the cost, the scores as computed and the seven figures viewed. UNVERIFIED: whether
+  differences of a few hundredths between summarizers are real (no error margins yet); the redrawn raw figures (not
+  reopened); whether the groups mean what their words say (no round read per group).
