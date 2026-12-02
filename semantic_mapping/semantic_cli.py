@@ -2,8 +2,8 @@
 
     plan        choose one run per cell, write out/<exp>/runs.json and rounds.jsonl, print the runs and each
                 summarizer's cost; spends nothing
-    summarize   summarize the rounds with each summarizer; prints the cost and stops unless --yes; --limit N takes
-                N rounds spread over the experiment, for a trial
+    summarize   summarize the rounds with every summarizer at once; prints the cost and stops unless --yes;
+                --limit N takes N rounds spread over the experiment, for a trial
     embed       embed the raw rounds and every summarizer's summaries on the Mac; free
     compare     measure every source against the runs' labels: out/<exp>/compare.json, compare.md, figures/compare.png
     map         one source's map, groups and figures: out/<exp>/maps/<source>.json and figures/
@@ -16,6 +16,7 @@ from __future__ import annotations
 import argparse
 import json
 import sys
+from concurrent.futures import ThreadPoolExecutor
 
 import numpy as np
 
@@ -83,13 +84,17 @@ def cmd_summarize(plan: Plan, args) -> int:
         print("\nnothing spent: add --yes to summarize")
         return 0
     budget = Budget(plan.cap_usd, plan.out / "ledger.jsonl")
-    for model in models:
+
+    def one(model: str) -> dict:
         result = summarize(rounds, model, summaries_file(plan, model), budget, workers=args.workers)
         print(f"{model}: {result['new']} new, {result['failed']} failed, {result['done']} summarized"
-              f"{', stopped at the cap' if result['stopped'] else ''}; spent so far ${budget.spent:.4f}")
-        if result["stopped"]:
-            return 1
-    return 0
+              f"{', stopped at the cap' if result['stopped'] else ''}; spent so far ${budget.spent:.4f}", flush=True)
+        return result
+
+    with ThreadPoolExecutor(len(models)) as pool:   # every model at once, each with its own --workers calls
+        results = list(pool.map(one, models))
+    budget.close()
+    return 1 if any(r["stopped"] for r in results) else 0
 
 
 def available_sources(plan: Plan) -> list[str]:
