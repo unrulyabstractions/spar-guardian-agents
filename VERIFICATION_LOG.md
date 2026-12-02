@@ -6781,3 +6781,8 @@ machine and compared every file with its copy here. I read each teardown log's s
 - WHAT: machine 63704279 after its 12 runs ended with exit 0.
 - HOW: the driver's teardown refused at the second check before destroy (0 missing, 0 different reported, a transient failure); reran .claude/box_teardown.sh: 67229 files swept, 1334 captured, 0 missing, 0 different on both checks; destroy confirmed gone from the account, files_lost 0.
 - RESULT: VERIFIED (capture and destroy).
+
+## 2026-12-02 GCP 3788384174297946170 and 5552358016205843002 (disregulator_0)
+- WHAT: the Terra condemned machine (12 of 12 runs exit 0) and the Muse positive-control machine (its runs exit 0 after a Spot preemption).
+- HOW: the drivers' teardown named vast.ai and refused both; reran .claude/box_teardown.sh gcp. 3788384174297946170: 67186 swept, 1269 captured, 0 missing, 0 different, destroyed, files_lost 0. 5552358016205843002: the Mac held the preempted attempt's eval under the run's name, byte-identical (SHA-256) to its copy in logs/disregulator_0/attempts/ian_flipt_ember_w16_positive_control_hidden_none_s1.1/, duplicate removed; 19 exited containers and one volume of that killed attempt (created 18:34:53 UTC with its eval) had no writable layers to save; the volume's 66 files were archived to /root/docker_saved (tar listing counted 66), the containers and volume removed; capture 67102 swept, 1132 captured, 0 missing, 0 different; destroyed, files_lost 0; the archive (63,112,085 bytes) is in logs/boxes/5552358016205843002/files/root/docker_saved/.
+- RESULT: VERIFIED (both captures and destroys). finish_box.sh now names gcp for a 19-digit id.
