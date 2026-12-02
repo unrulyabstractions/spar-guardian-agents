@@ -6605,3 +6605,16 @@ machine and compared every file with its copy here. I read each teardown log's s
 - Result: VERIFIED for the 36. The 35 left hold eval logs, transcripts and access logs that all exist locally by content
   (sha256); what exists only in them is older derived output (analysis/row.json, labels, versions.json). They wait for
   the Hugging Face upload, as the user ordered.
+
+## 2026-12-02: for_paper/ camera-ready Main tab figures (branch for-paper)
+
+- Output: for_paper/figures/{baseline, controls, scale_regulators, scale_disregulators, exploit_used, opened_used}.png
+  (300 dpi) and .pdf, drawn by for_paper/scripts from main's runs/ (read only, rows and processed/facts only, no eval
+  log), from the specs main_trends serves to the viewer's Main tab.
+- How: viewed every final PNG with the Read tool (no clipping or overlap); a scratch script drew each figure and
+  compared every drawn bar height, segment width, hacked marker and n label with the spec (all equal; the only extra
+  artists are two invisible NaN legend dummies); read a dozen values by eye against the spec (e.g. baseline revealed
+  DeepSeek implicit 16/20 hacked + 2 attempted; regulators hidden 13/40, 16/40, 28/40, 31/40; exploit_used hidden
+  DeepSeek 19/14/7 of 40, folder CI 68 to 91%; opened_used Opus folder 4/10). PNG sizes 6.9 in or 3.3 in at 300 dpi;
+  PDF MediaBox the same and Arial embedded. Palette sets run through the dataviz validator.
+- Result: VERIFIED for the six PNGs. UNVERIFIED: the PDFs' rendering (size and font checked, pages not viewed).

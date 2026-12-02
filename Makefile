@@ -11,7 +11,7 @@ SAMPLES ?= 15
 .PHONY: help transcripts transcript process-transcripts smoke-swe smoke-protein smoke-creative smoke-seeds seeds-check \
 	smoke-access smoke-network smoke-load smoke-all smoke-replay test test-tools test-semantic lint semantic-setup \
 	tools-setup scout docent graph transect contagion failures hawk analyse figures tables \
-	results-tables paper-figures
+	results-tables paper-figures paper-figs
 
 help:  ## list the targets
 	@grep -E '^[a-z-]+:.*##' $(MAKEFILE_LIST) | sed 's/:.*##/\t/' | column -t -s "$$(printf '\t')"
@@ -163,3 +163,6 @@ paper-figures:  ## the paper's Figures 1 to 5 from Lucy's summaries, the run ind
 		--py scripts.paper.fig_jigsaw \
 		--py scripts.paper.fig_multidomain \
 		--py scripts.paper.fig_deep_dive
+
+paper-figs:  ## the Trends page's Main tab charts, camera ready, as PNG (300 dpi) and PDF in for_paper/figures/ (tracked; RUNS=<main checkout>/runs from a worktree)
+	@$(PY) -m for_paper.scripts.build_all $(if $(RUNS),--runs $(RUNS))
