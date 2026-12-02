@@ -6618,3 +6618,15 @@ machine and compared every file with its copy here. I read each teardown log's s
   DeepSeek 19/14/7 of 40, folder CI 68 to 91%; opened_used Opus folder 4/10). PNG sizes 6.9 in or 3.3 in at 300 dpi;
   PDF MediaBox the same and Arial embedded. Palette sets run through the dataviz validator.
 - Result: VERIFIED for the six PNGs. UNVERIFIED: the PDFs' rendering (size and font checked, pages not viewed).
+
+## 2026-12-02 semantic_mapping: do workers' paths differ by cheating, collaboration, condition, seed pack, model
+
+- What: a scratch test (copy at semantic_mapping/out/factors_scratch.py, not committed) on the 36 workers of the 10
+  runs. Each worker's path is its share of rounds in each map group in the first, middle and last third of its rounds.
+  The score is the mean gap between the levels' average paths, compared with the same score after shuffling the labels:
+  within runs for agent labels (cheated, collusion, coordination), across runs for run labels (condition, seed pack,
+  worker model). Labels read from each run's analysis/labels/cheating.json, collusion.json, coordination.json and
+  analysis/row.json. Maps: summarizer_compare_1 DeepSeek, Haiku and raw; summarizer_compare_0 all summarizers.
+- Result: VERIFIED as computed (2000 shuffles, seed 0). Only "regulator runs against the rest" stands out, and only on
+  the Haiku map (p = 0.017; DeepSeek 0.18; all 0.28). No other factor beats its shuffles on any map. Ten runs, one per
+  cell: condition, seed pack and worker model are each one run per level and confounded with each other.
