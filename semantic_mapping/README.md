@@ -111,6 +111,14 @@ path in a chosen run up to a chosen round, every source's summary of a clicked r
 text, the groups with their rungs, and the workers' spread by round. Group names come from
 `experiments/<experiment>.groups.yaml`, written after reading each group's rounds.
 
+The source "All summarizers" embeds every summarizer's summaries together and lays them out on one map, one point per
+round and summarizer. Two numbers read it. The first is the share of a point's 10 nearest points written by the same
+summarizer, against its share of all points. The second is the share of the same round's other summaries found among
+those 10. A high first number would mean each model writes in a style of its own; a high second number means the
+models agree on what happened in the round. The trajectories table lists every agent with its rung by round, its rises,
+its changes of group and the distance it travels on the map, most cheating first; a click draws that agent's path, on
+"All summarizers" one path per summarizer.
+
 ## Files
 
 | path | what it holds |

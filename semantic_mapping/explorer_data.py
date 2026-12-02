@@ -7,18 +7,26 @@ summarizer) each round's place on that source's map, its group, its summary, the
 workers' spread per round of each run; the chosen runs; and the scores of compare.json when it exists. Group names
 come from experiments/<experiment>.groups.yaml ({source: {group: name}}), written after reading the groups' rounds;
 a group without one shows its words.
+
+The source "all" puts every summarizer's summaries on one map: one point per round and summarizer, embedded and laid
+out together. Its `mix` says what a point's 10 nearest points (by embedding) mostly are: the same summarizer's other
+summaries (`same_source`, against `chance_same_source`), which would mean each model writes in a style of its own; and
+how many of the same round's other summaries are among them (`own_round_found`, against `chance_own_round`), which
+would mean the models agree on what happened.
 """
 from __future__ import annotations
 
 import json
 from pathlib import Path
 
+import numpy as np
 import yaml
 
 from semantic_mapping.agent_rounds import clip
 from semantic_mapping.experiment_plan import EXPERIMENTS, Plan, choose_runs, plan_rounds
 from semantic_mapping.map_figures import team_spread
 from semantic_mapping.semantic_maps import build_map
+from semantic_mapping.summarizer_metrics import neighbours
 from semantic_mapping.summary_embeddings import embed_source, source_texts, sources_with_text
 
 RAW_CHARS = 1_800
@@ -28,6 +36,45 @@ def group_names(plan: Plan) -> dict[str, dict[int, str]]:
     path = EXPERIMENTS / f"{plan.name}.groups.yaml"
     names = yaml.safe_load(path.read_text()) if path.exists() else {}
     return {source: {int(g): n for g, n in groups.items()} for source, groups in (names or {}).items()}
+
+
+def joint_source(plan: Plan, rounds: list, seed: int = 0) -> dict | None:
+    """Every summarizer's summaries on one map, with the share of each point's neighbours by summarizer and by round."""
+    index = {r.id: n for n, r in enumerate(rounds)}
+    names = group_names(plan)
+    parts = []
+    for source in sources_with_text(plan)[1:]:
+        ids, vectors = embed_source(plan, source, rounds)
+        texts = source_texts(plan, source, [rounds[index[i]] for i in ids])
+        parts.append((source, ids, vectors, [texts[i] for i in ids]))
+    if len(parts) < 2:
+        return None
+    source_of = np.array([n for n, (_, ids, _, _) in enumerate(parts) for _ in ids])
+    round_of = np.array([index[i] for _, ids, _, _ in parts for i in ids])
+    vectors = np.vstack([v for _, _, v, _ in parts])
+    layout = build_map(vectors, [t for *_, texts in parts for t in texts], seed=seed)
+    near = neighbours(vectors, ~np.eye(len(vectors), dtype=bool))
+    same_source = (source_of[near] == source_of[:, None]).mean()
+    # A round has (summarizers - 1) other summaries; the share of them among its point's nearest.
+    same_round = (round_of[near] == round_of[:, None]).sum(axis=1).mean() / (len(parts) - 1)
+    layers, start = {}, 0
+    for source, ids, _, _ in parts:
+        at = {i: start + k for k, i in enumerate(ids)}
+        layers[source] = {key: [None if r.id not in at else (round(float(layout.xy[at[r.id], col]), 3) if key != "group"
+                                else int(layout.cluster[at[r.id]])) for r in rounds]
+                          for key, col in (("x", 0), ("y", 1), ("group", None))}
+        start += len(ids)
+    rung = np.array([rounds[i].rung for i in round_of])
+    return {
+        "layers": layers,
+        "groups": {str(g): {"words": words, "name": names.get("all", {}).get(g),
+                            "rounds": int((layout.cluster == g).sum()),
+                            "rungs": {k: int(((layout.cluster == g) & (rung == k)).sum()) for k in sorted(set(rung))}}
+                   for g, words in layout.terms.items()},
+        "mix": {"same_source": round(float(same_source), 3), "own_round_found": round(float(same_round), 3),
+                "chance_own_round": round(10 / (len(vectors) - 1), 4),
+                "chance_same_source": round(1 / len(parts), 3), "summarizers": len(parts), "points": len(vectors)},
+    }
 
 
 def write_explorer_data(plan: Plan, seed: int = 0) -> Path:
@@ -50,6 +97,9 @@ def write_explorer_data(plan: Plan, seed: int = 0) -> Path:
                                 "rounds": int((layout.cluster == g).sum())} for g, words in layout.terms.items()},
             "spread": {run: points for run, points in team_spread(mapped, vectors).items()},
         }
+    joint = joint_source(plan, rounds, seed=seed)
+    if joint:
+        sources["all"] = joint
     compare = plan.out / "compare.json"
     data = {
         "experiment": plan.name, "question": plan.question, "prompt": plan.prompt, "anonymize": plan.anonymize,

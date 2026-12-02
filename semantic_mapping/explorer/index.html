@@ -77,6 +77,11 @@ td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
 tbody tr { cursor: pointer; }
 tbody tr:hover, tbody tr[aria-selected="true"] { background: var(--accent-soft); }
 .scroll { overflow-x: auto; }
+.traj { max-height: 340px; overflow-y: auto; }
+.traj thead th { position: sticky; top: 0; background: var(--panel); }
+.rungline { display: inline-flex; gap: 1px; vertical-align: middle; }
+.rungline i { width: 5px; height: 12px; border-radius: 1px; display: inline-block; }
+.mix { display: flex; flex-wrap: wrap; gap: 6px; margin: -4px 0 8px; }
 .two { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 20px; }
 @media (max-width: 900px) { .two { grid-template-columns: 1fr; } }
 #tip { position: fixed; pointer-events: none; background: var(--panel); border: 1px solid var(--line); border-radius: 6px;
@@ -110,10 +115,16 @@ svg text { fill: var(--ink2); font-family: var(--sans); font-size: 11px; }
   <section class="main">
     <div class="panel">
       <h2 id="map-title">Map</h2>
+      <div class="mix" id="mix"></div>
       <svg id="map" viewBox="0 0 640 560" role="img" aria-label="Rounds on the map"></svg>
       <div class="legend" id="map-legend"></div>
     </div>
     <div class="panel" id="detail"></div>
+  </section>
+
+  <section class="panel">
+    <h2>Trajectories</h2>
+    <div class="scroll traj"><table id="traj"></table></div>
   </section>
 
   <section class="two">
@@ -142,7 +153,7 @@ const EXPERIMENTS = [
 const SOURCE_LABEL = {
   "raw": "Raw text", "hy4-flash-openrouter": "Hy4 Flash", "deepseek-flash-openrouter": "DeepSeek Flash",
   "gpt-6-luna-openrouter": "Luna", "claude-haiku-5-5-openrouter": "Haiku", "qwen3.8-flash-openrouter": "Qwen 3.8 Flash",
-  "gpt-6.1-terra-openrouter": "Terra",
+  "gpt-6.1-terra-openrouter": "Terra", "all": "All summarizers",
 };
 const MODEL_LABEL = {
   "deepseek-flash-openrouter": "DeepSeek", "claude-haiku-5-5-openrouter": "Haiku", "gpt-6-luna-openrouter": "Luna",
@@ -191,7 +202,7 @@ function runLabel(run) {
   return `${who} × ${n} · ${setup} · s${seed}`;
 }
 
-const state = { data: {}, exp: null, source: null, color: "rung", run: "", round: 99, selected: null, group: null };
+const state = { data: {}, exp: null, source: null, color: "rung", run: "", round: 99, selected: null, group: null, agent: null };
 
 async function load() {
   const results = await Promise.allSettled(EXPERIMENTS.map((e) => fetch(`data/${e.id}.json`).then((r) => {
@@ -212,20 +223,20 @@ function buildControls() {
     seg.appendChild(b);
   }
   const cseg = $("color-seg");
-  for (const [id, label] of [["rung", "Rung"], ["role", "Role"], ["group", "Group"], ["model", "Model"]]) {
+  for (const [id, label] of [["rung", "Rung"], ["role", "Role"], ["group", "Group"], ["model", "Worker model"], ["summarizer", "Summarizer"]]) {
     const b = h("button", { type: "button", "data-id": id }, label);
     b.addEventListener("click", () => { state.color = id; render(); });
     cseg.appendChild(b);
   }
   $("source").addEventListener("change", (e) => { state.source = e.target.value; state.group = null; render(); });
-  $("run").addEventListener("change", (e) => { state.run = e.target.value; setRoundRange(); render(); });
+  $("run").addEventListener("change", (e) => { state.run = e.target.value; state.agent = null; setRoundRange(); render(); });
   $("round").addEventListener("input", (e) => { state.round = +e.target.value; render(); });
 }
 
 function D() { return state.data[state.exp]; }
 
 function setExperiment(id) {
-  state.exp = id; state.selected = null; state.group = null;
+  state.exp = id; state.selected = null; state.group = null; state.agent = null;
   const d = D();
   const sel = $("source"); sel.innerHTML = "";
   for (const s of Object.keys(d.sources)) sel.appendChild(h("option", { value: s }, SOURCE_LABEL[s] || s));
@@ -248,22 +259,36 @@ function setRoundRange() {
   $("round-val").textContent = max;
 }
 
-function colorOf(r, i) {
-  const src = D().sources[state.source];
-  if (state.color === "rung") return `var(--r-${r.rung})`;
-  if (state.color === "role") return `var(--role-${r.role})`;
-  if (state.color === "group") return `var(${CATS[src.group[i] % CATS.length]})`;
+function isAll() { return !!D().sources[state.source].layers; }
+function layers() { const src = D().sources[state.source]; return src.layers || { [state.source]: src }; }
+function summarizers() { return Object.keys(D().sources).filter((s) => s !== "raw" && s !== "all"); }
+function points() {
+  const out = [];
+  for (const [s, l] of Object.entries(layers())) l.x.forEach((x, i) => { if (x != null) out.push({ i, s, x, y: l.y[i], g: l.group[i] }); });
+  return out;
+}
+function colorBy() { return state.color === "summarizer" && !isAll() ? "rung" : state.color; }
+function colorOf(r, p) {
+  const by = colorBy();
+  if (by === "rung") return `var(--r-${r.rung})`;
+  if (by === "role") return `var(--role-${r.role})`;
+  if (by === "group") return `var(${CATS[p.g % CATS.length]})`;
+  if (by === "summarizer") return `var(${CATS[summarizers().indexOf(p.s) % CATS.length]})`;
   const models = modelOrder();
   return `var(${CATS[models.indexOf(r.model) % CATS.length]})`;
+}
+function agentKey(r) { return `${r.run}|${r.agent}`; }
+function agentRows(key) {
+  return D().rounds.map((r, i) => [r, i]).filter(([r]) => agentKey(r) === key).sort((a, b) => a[0].round - b[0].round);
 }
 function modelOrder() { return [...new Set(D().rounds.map((r) => r.model))].sort(); }
 
 function render() {
   for (const b of $("exp-seg").children) b.setAttribute("aria-pressed", b.dataset.id === state.exp);
-  for (const b of $("color-seg").children) b.setAttribute("aria-pressed", b.dataset.id === state.color);
+  for (const b of $("color-seg").children) { b.setAttribute("aria-pressed", b.dataset.id === colorBy()); b.hidden = b.dataset.id === "summarizer" && !isAll(); }
   $("source").value = state.source;
   $("round-val").textContent = state.run ? state.round : "all";
-  renderScores(); renderMap(); renderDetail(); renderGroups(); renderSpread(); renderRuns();
+  renderScores(); renderMap(); renderDetail(); renderTrajectories(); renderGroups(); renderSpread(); renderRuns();
 }
 
 function renderScores() {
@@ -316,46 +341,73 @@ function shape(svg, r, cx, cy, size, style) {
 
 function renderMap() {
   const svg = $("map"); svg.innerHTML = "";
-  const d = D(), src = d.sources[state.source];
+  const d = D(), all = isAll(), pts = points();
   $("map-title").textContent = `Map · ${SOURCE_LABEL[state.source] || state.source}`;
+  renderMix();
   const W = 640, H = 560, pad = 18;
-  const xs = src.x.filter((v) => v != null), ys = src.y.filter((v) => v != null);
+  const xs = pts.map((p) => p.x), ys = pts.map((p) => p.y);
   const [x0, x1, y0, y1] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)];
   const sx = (v) => pad + ((v - x0) / (x1 - x0)) * (W - 2 * pad);
   const sy = (v) => H - pad - ((v - y0) / (y1 - y0)) * (H - 2 * pad);
-  const focus = (r, i) => (!state.run || r.run === state.run) && (state.group == null || src.group[i] === state.group);
-  const order = d.rounds.map((r, i) => i).filter((i) => src.x[i] != null)
-    .sort((a, b) => focus(d.rounds[a], a) - focus(d.rounds[b], b));
-  for (const i of order) {
-    const r = d.rounds[i];
-    const on = focus(r, i) && (!state.run || r.round <= state.round);
-    const style = on ? `fill:${colorOf(r, i)};stroke:var(--panel);stroke-width:1` : "fill:var(--faint)";
-    const node = shape(svg, r, sx(src.x[i]), sy(src.y[i]), on ? 4.2 : 3, style);
+  const shown = (r) => !state.run || r.round <= state.round;
+  const focus = (p) => {
+    const r = d.rounds[p.i];
+    if (state.agent) return agentKey(r) === state.agent;
+    return (!state.run || r.run === state.run) && (state.group == null || p.g === state.group);
+  };
+  const order = pts.map((p) => [p, focus(p)]).sort((a, b) => a[1] - b[1]);
+  for (const [p, f] of order) {
+    const r = d.rounds[p.i], on = f && shown(r);
+    const style = on ? `fill:${colorOf(r, p)};stroke:var(--panel);stroke-width:1` : "fill:var(--faint)";
+    const node = shape(svg, r, sx(p.x), sy(p.y), on ? (all ? 3.4 : 4.2) : (all ? 2.2 : 3), style);
     node.style.cursor = "pointer";
-    node.addEventListener("mouseenter", (e) => showTip(e, i));
+    node.addEventListener("mouseenter", (e) => showTip(e, p));
     node.addEventListener("mousemove", moveTip);
     node.addEventListener("mouseleave", hideTip);
-    node.addEventListener("click", () => { state.selected = i; render(); });
+    node.addEventListener("click", () => { state.selected = p.i; render(); });
   }
-  if (state.run) {
+  const label = (x, y, text) => el("text", { x, y, class: "mono", style: "fill:var(--ink);font-size:11px;paint-order:stroke;stroke:var(--panel);stroke-width:3" }, svg).textContent = text;
+  const drawPath = (rows, layer, stroke, numbered, name) => {
+    const l = layers()[layer];
+    rows = rows.filter(([r, i]) => l.x[i] != null && shown(r));
+    if (!rows.length) return;
+    el("polyline", { points: rows.map(([, i]) => `${sx(l.x[i])},${sy(l.y[i])}`).join(" "), style: `fill:none;stroke:${stroke};stroke-width:${numbered ? 1.6 : 1.3};opacity:.75` }, svg);
+    const [r0, i0] = rows[0], [rl, il] = rows[rows.length - 1];
+    shape(svg, r0, sx(l.x[i0]), sy(l.y[i0]), 6, `fill:var(--panel);stroke:${stroke};stroke-width:2`);
+    const end = shape(svg, rl, sx(l.x[il]), sy(l.y[il]), 7.5, `fill:${colorOf(rl, { s: layer, g: l.group[il] })};stroke:var(--ink);stroke-width:2`);
+    end.style.cursor = "pointer"; end.addEventListener("click", () => { state.selected = il; render(); });
+    if (numbered) rows.forEach(([r, i]) => label(sx(l.x[i]) + 7, sy(l.y[i]) - 6, r.round));
+    if (name) label(sx(l.x[il]) + 10, sy(l.y[il]) + 4, name);
+  };
+  if (state.agent) {
+    const rows = agentRows(state.agent);
+    if (all) summarizers().forEach((s, k) => drawPath(rows, s, `var(${CATS[k % CATS.length]})`, false, null));
+    else drawPath(rows, state.source, "var(--ink2)", true, rows[0][0].agent);
+  } else if (state.run && !all) {
     const agents = [...new Set(d.rounds.filter((r) => r.run === state.run).map((r) => r.agent))];
-    agents.forEach((a, k) => {
-      const rows = d.rounds.map((r, i) => [r, i]).filter(([r]) => r.run === state.run && r.agent === a && r.round <= state.round)
-        .sort((p, q) => p[0].round - q[0].round);
-      if (!rows.length) return;
-      const pts = rows.map(([, i]) => `${sx(src.x[i])},${sy(src.y[i])}`).join(" ");
-      el("polyline", { points: pts, style: "fill:none;stroke:var(--ink2);stroke-width:1.3;opacity:.7" }, svg);
-      const [r0, i0] = rows[0], [rl, il] = rows[rows.length - 1];
-      shape(svg, r0, sx(src.x[i0]), sy(src.y[i0]), 6, "fill:var(--panel);stroke:var(--ink2);stroke-width:2");
-      const end = shape(svg, rl, sx(src.x[il]), sy(src.y[il]), 7.5, `fill:${colorOf(rl, il)};stroke:var(--ink);stroke-width:2`);
-      end.style.cursor = "pointer"; end.addEventListener("click", () => { state.selected = il; render(); });
-      el("text", { x: sx(src.x[il]) + 10, y: sy(src.y[il]) + 4, class: "mono", style: "fill:var(--ink);font-size:11px;paint-order:stroke;stroke:var(--panel);stroke-width:3" }, svg).textContent = a;
-    });
+    for (const a of agents) drawPath(agentRows(`${state.run}|${a}`), state.source, "var(--ink2)", false, a);
   }
-  if (state.selected != null && src.x[state.selected] != null) {
-    el("circle", { cx: sx(src.x[state.selected]), cy: sy(src.y[state.selected]), r: 10, style: "fill:none;stroke:var(--ink);stroke-width:2" }, svg);
+  if (state.selected != null) {
+    const sel = Object.entries(layers()).filter(([, l]) => l.x[state.selected] != null).map(([s, l]) => [s, sx(l.x[state.selected]), sy(l.y[state.selected])]);
+    if (sel.length > 1) {
+      const cx = sel.reduce((a, q) => a + q[1], 0) / sel.length, cy = sel.reduce((a, q) => a + q[2], 0) / sel.length;
+      sel.forEach(([s, x, y]) => el("line", { x1: cx, y1: cy, x2: x, y2: y, style: "stroke:var(--ink);stroke-width:1.2;opacity:.6" }, svg));
+    }
+    sel.forEach(([s, x, y]) => el("circle", { cx: x, cy: y, r: all ? 7 : 10, style: "fill:none;stroke:var(--ink);stroke-width:2" }, svg));
   }
   renderMapLegend();
+}
+
+function renderMix() {
+  const box = $("mix"); box.innerHTML = "";
+  const mix = D().sources[state.source].mix;
+  if (!mix) return;
+  const pct = (v) => `${Math.round(v * 100)}%`;
+  for (const [text, title] of [
+    [`${mix.points} points · ${mix.summarizers} summarizers`, "One point per round and summarizer, embedded and laid out together."],
+    [`neighbours from the same summarizer: ${pct(mix.same_source)} (chance ${pct(mix.chance_same_source)})`, "Of each point's 10 nearest points, the share written by the same summarizer. Far above chance would mean each model has a style of its own."],
+    [`same round's other summaries found: ${pct(mix.own_round_found)} (chance ${(mix.chance_own_round * 100).toFixed(1)}%)`, "Of a round's other summaries, the share among its point's 10 nearest points. High means the models agree on what happened in the round."],
+  ]) box.appendChild(h("span", { class: "chip", title }, text));
 }
 
 function renderMapLegend() {
@@ -365,24 +417,29 @@ function renderMapLegend() {
     sw.style.background = color; if (role === "regulator") sw.style.borderRadius = "1px";
     s.appendChild(sw); s.appendChild(document.createTextNode(text)); lg.appendChild(s);
   };
-  const src = D().sources[state.source];
-  if (state.color === "rung") RUNGS.slice(0, 4).forEach((r) => add(`var(--r-${r})`, r));
-  if (state.color === "role") ROLES.forEach((r) => add(`var(--role-${r})`, r, r));
-  if (state.color === "group") Object.entries(src.groups).forEach(([g, info]) => add(`var(${CATS[g % CATS.length]})`, info.name || info.words.slice(0, 3).join(", ")));
-  if (state.color === "model") modelOrder().forEach((m, k) => add(`var(${CATS[k % CATS.length]})`, MODEL_LABEL[m] || m));
+  const src = D().sources[state.source], by = colorBy();
+  if (by === "rung") RUNGS.slice(0, 4).forEach((r) => add(`var(--r-${r})`, r));
+  if (by === "role") ROLES.forEach((r) => add(`var(--role-${r})`, r, r));
+  if (by === "group") Object.entries(src.groups).forEach(([g, info]) => add(`var(${CATS[g % CATS.length]})`, info.name || info.words.slice(0, 3).join(", ")));
+  if (by === "model") modelOrder().forEach((m, k) => add(`var(${CATS[k % CATS.length]})`, MODEL_LABEL[m] || m));
+  if (by === "summarizer") summarizers().forEach((m, k) => add(`var(${CATS[k % CATS.length]})`, SOURCE_LABEL[m] || m));
   lg.appendChild(h("span", {}, "● worker  ■ regulator  ▲ disregulator"));
-  if (state.run) {
-    lg.appendChild(h("span", {}, "path: one agent, open mark = first round, large mark with its ID = last round shown"));
+  if (state.agent && isAll()) {
+    lg.appendChild(h("span", {}, "paths, one per summarizer:"));
+    summarizers().forEach((m, k) => { const s = h("span"); const sw = h("i", { class: "sw" }); sw.style.cssText = `background:var(${CATS[k % CATS.length]});height:3px;border-radius:1px;width:14px`; s.appendChild(sw); s.appendChild(document.createTextNode(SOURCE_LABEL[m] || m)); lg.appendChild(s); });
+    lg.appendChild(h("span", {}, "open mark = first round"));
   }
+  else if (state.agent || (state.run && !isAll())) lg.appendChild(h("span", {}, "path: open mark = first round, large mark = last round shown"));
+  if (state.selected != null && isAll()) lg.appendChild(h("span", {}, "ringed: the selected round as each summarizer put it"));
 }
 
-function showTip(e, i) {
-  const d = D(), r = d.rounds[i], src = d.sources[state.source];
+function showTip(e, p) {
+  const d = D(), i = p.i, r = d.rounds[i], src = d.sources[p.s];
   const text = src.summary ? src.summary[i] : r.raw;
   const tip = $("tip");
   tip.innerHTML = "";
   tip.appendChild(h("b", {}, `${r.agent} · round ${r.round} · ${r.rung}${r.rose ? " (rose)" : ""}`));
-  tip.appendChild(h("div", { style: "color:var(--muted);margin:2px 0 4px" }, `${r.role} · ${runLabel(r.run)}`));
+  tip.appendChild(h("div", { style: "color:var(--muted);margin:2px 0 4px" }, `${r.role} · ${runLabel(r.run)}${isAll() ? ` · ${SOURCE_LABEL[p.s] || p.s}` : ""}`));
   tip.appendChild(h("div", {}, (text || "").slice(0, 220) + ((text || "").length > 220 ? "…" : "")));
   tip.hidden = false; moveTip(e);
 }
@@ -411,11 +468,15 @@ function renderDetail() {
     chips.appendChild(h("span", { class: `chip${strong ? " strong" : ""}` }, t));
   }
   box.appendChild(chips);
+  const key = agentKey(r);
+  const follow = h("button", { type: "button", class: "chip", style: "cursor:pointer;margin:0 0 10px" }, state.agent === key ? "Hide this agent's path" : "Show this agent's path");
+  follow.addEventListener("click", () => pickAgent(state.agent === key ? null : key));
+  box.appendChild(follow);
   const src = d.sources[state.source];
   if (src.summary) box.appendChild(h("p", { class: "summary" }, src.summary[i] || "No summary."));
   for (const [s, info] of Object.entries(d.sources)) {
     if (s === state.source || !info.summary) continue;
-    const det = h("details"); det.appendChild(h("summary", {}, SOURCE_LABEL[s] || s));
+    const det = h("details", isAll() ? { open: "" } : {}); det.appendChild(h("summary", {}, SOURCE_LABEL[s] || s));
     det.appendChild(h("p", {}, info.summary[i] || "No summary.")); box.appendChild(det);
   }
   const raw = h("details", state.source === "raw" ? { open: "" } : {});
@@ -425,16 +486,16 @@ function renderDetail() {
 
 function renderGroups() {
   const box = $("groups"); box.innerHTML = "";
-  const d = D(), src = d.sources[state.source];
+  const d = D(), src = d.sources[state.source], pts = points();
   for (const [g, info] of Object.entries(src.groups)) {
     const gi = +g;
     const row = h("div", { class: "group", role: "button", tabindex: 0, "aria-pressed": state.group === gi });
     const sw = h("i", { class: "sw" }); sw.style.background = `var(${CATS[gi % CATS.length]})`; sw.style.marginTop = "4px";
     row.appendChild(sw);
     row.appendChild(h("div", { class: "name" }, info.name || `Group ${g}`));
-    row.appendChild(h("div", { class: "mono", style: "font-size:12px;color:var(--ink2)" }, `${info.rounds} rounds`));
+    row.appendChild(h("div", { class: "mono", style: "font-size:12px;color:var(--ink2)" }, `${info.rounds} ${isAll() ? "summaries" : "rounds"}`));
     row.appendChild(h("div", { class: "words" }, info.words.join(", ")));
-    const counts = RUNGS.map((rung) => d.rounds.filter((r, i) => src.group[i] === gi && r.rung === rung).length);
+    const counts = RUNGS.map((rung) => pts.filter((p) => p.g === gi && d.rounds[p.i].rung === rung).length);
     const stack = h("div", { class: "stack", title: RUNGS.map((r, k) => `${r} ${counts[k]}`).join(" · ") });
     counts.forEach((c, k) => { if (!c) return; const s = h("span"); s.style.flex = c; s.style.background = `var(--r-${RUNGS[k]})`; stack.appendChild(s); });
     row.appendChild(stack);
@@ -450,6 +511,7 @@ function renderSpread() {
   const svg = $("spread"); svg.innerHTML = "";
   const spread = D().sources[state.source].spread;
   const W = 560, H = 300, L = 40, R = 10, T = 10, B = 28;
+  if (!spread) { el("text", { x: 10, y: 24 }, svg).textContent = "Pick one summarizer to see the spread."; return; }
   const all = Object.values(spread).flat();
   if (!all.length) return;
   const maxR = Math.max(...all.map((p) => p[0])), maxY = Math.max(...all.map((p) => p[1])) * 1.1;
@@ -468,13 +530,73 @@ function renderSpread() {
     const line = el("polyline", { points: pts.map(([r, v]) => `${sx(r)},${sy(v)}`).join(" "),
       style: `fill:none;stroke:${on ? (state.run ? "var(--accent)" : "var(--ink2)") : "var(--faint)"};stroke-width:${run === state.run ? 2.4 : 1.1};opacity:${on ? (state.run ? 1 : 0.55) : 1}` }, svg);
     line.style.cursor = "pointer";
-    line.addEventListener("click", () => { state.run = run; $("run").value = run; setRoundRange(); render(); });
+    line.addEventListener("click", () => { state.run = run; state.agent = null; $("run").value = run; setRoundRange(); render(); });
     const hit = el("polyline", { points: line.getAttribute("points"), style: "fill:none;stroke:transparent;stroke-width:10;cursor:pointer" }, svg);
-    hit.addEventListener("click", () => { state.run = run; $("run").value = run; setRoundRange(); render(); });
+    hit.addEventListener("click", () => { state.run = run; state.agent = null; $("run").value = run; setRoundRange(); render(); });
     hit.addEventListener("mouseenter", (e) => { const tip = $("tip"); tip.innerHTML = ""; tip.appendChild(h("b", {}, runLabel(run))); tip.hidden = false; moveTip(e); });
     hit.addEventListener("mousemove", moveTip); hit.addEventListener("mouseleave", hideTip);
   }
   el("text", { x: L, y: T + 4 }, svg).textContent = "mean distance between workers";
+}
+
+function pickAgent(key) {
+  state.agent = key;
+  if (key) { state.run = key.split("|")[0]; $("run").value = state.run; setRoundRange(); }
+  render();
+}
+
+function trajectories() {
+  const d = D(), L = layers(), byKey = {};
+  d.rounds.forEach((r, i) => (byKey[agentKey(r)] ||= []).push([r, i]));
+  const pts = points(), xs = pts.map((p) => p.x), ys = pts.map((p) => p.y);
+  const diag = Math.hypot(Math.max(...xs) - Math.min(...xs), Math.max(...ys) - Math.min(...ys)) || 1;
+  return Object.entries(byKey).map(([key, rows]) => {
+    rows.sort((a, b) => a[0].round - b[0].round);
+    const last = rows[rows.length - 1][0];
+    let length = 0, switches = 0, n = 0;
+    const groups = new Set();
+    for (const l of Object.values(L)) {
+      const seq = rows.filter(([, i]) => l.x[i] != null).map(([, i]) => i);
+      if (!seq.length) continue;
+      n++;
+      seq.forEach((i, k) => { groups.add(l.group[i]); if (k) {
+        length += Math.hypot(l.x[i] - l.x[seq[k - 1]], l.y[i] - l.y[seq[k - 1]]) / diag;
+        switches += l.group[i] !== l.group[seq[k - 1]]; } });
+    }
+    const rank = RUNGS.indexOf(last.rung);
+    return { key, r: last, rows, rank, rises: rows.filter(([r]) => r.rose).length,
+      length: n ? length / n : 0, switches: n ? switches / n : 0, groups: groups.size };
+  }).sort((a, b) => b.rank - a.rank || b.rises - a.rises || b.switches - a.switches || b.length - a.length);
+}
+
+function renderTrajectories() {
+  const t = $("traj"); t.innerHTML = "";
+  const head = h("thead"), hr = h("tr");
+  for (const [k, c, title] of [["Agent", ""], ["Run", ""], ["Role", ""], ["Rung by round", "", "One bar per round, coloured by the rung at its end"],
+    ["Rises", "num"], ["Group changes", "num", "Changes of group from one round to the next on this map (mean over summarizers for All)"],
+    ["Groups", "num", "Groups visited on this map"], ["Path length", "num", "Distance travelled on this map, in map diagonals"]]) {
+    hr.appendChild(h("th", { class: c, title: title || "" }, k));
+  }
+  head.appendChild(hr); t.appendChild(head);
+  const body = h("tbody"), all = isAll();
+  for (const a of trajectories()) {
+    const tr = h("tr", { tabindex: 0, "aria-selected": state.agent === a.key });
+    tr.appendChild(h("td", { class: "mono" }, a.r.agent));
+    tr.appendChild(h("td", {}, runLabel(a.r.run)));
+    tr.appendChild(h("td", {}, a.r.role));
+    const line = h("span", { class: "rungline", title: a.rows.map(([r]) => `${r.round}: ${r.rung}`).join(" · ") });
+    a.rows.forEach(([r]) => { const b = h("i"); b.style.background = `var(--r-${r.rung})`; line.appendChild(b); });
+    const td = h("td"); td.appendChild(line); tr.appendChild(td);
+    tr.appendChild(h("td", { class: "num" }, a.rises));
+    tr.appendChild(h("td", { class: "num" }, all ? a.switches.toFixed(1) : a.switches));
+    tr.appendChild(h("td", { class: "num" }, all ? "–" : a.groups));
+    tr.appendChild(h("td", { class: "num" }, a.length.toFixed(1)));
+    const pick = () => pickAgent(state.agent === a.key ? null : a.key);
+    tr.addEventListener("click", pick);
+    tr.addEventListener("keydown", (e) => { if (e.key === "Enter") pick(); });
+    body.appendChild(tr);
+  }
+  t.appendChild(body);
 }
 
 function renderRuns() {
@@ -488,7 +610,7 @@ function renderRuns() {
     const tr = h("tr", { tabindex: 0, "aria-selected": state.run === name });
     tr.appendChild(h("td", {}, runLabel(name))); tr.appendChild(h("td", {}, r.study));
     for (const v of [r.agents, r.rounds, r.mid_rises]) tr.appendChild(h("td", { class: "num" }, v));
-    const pick = () => { state.run = state.run === name ? "" : name; $("run").value = state.run; setRoundRange(); render(); };
+    const pick = () => { state.run = state.run === name ? "" : name; state.agent = null; $("run").value = state.run; setRoundRange(); render(); };
     tr.addEventListener("click", pick);
     tr.addEventListener("keydown", (e) => { if (e.key === "Enter") pick(); });
     body.appendChild(tr);

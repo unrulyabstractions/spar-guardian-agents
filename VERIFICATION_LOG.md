@@ -6567,3 +6567,16 @@ machine and compared every file with its copy here. I read each teardown log's s
   Inspect-written log, a wrong rewrite refused).
 - Result: VERIFIED for the three copies and the two export comparisons. UNVERIFIED: export and processing of (c);
   the original logs under logs/ were not rewritten (only copies).
+
+## 2026-12-02 semantic_mapping: all summarizers on one map, trajectories table
+
+- What: `explorer_data.joint_source` (source "all" in both experiments' explorer JSON) and the explorer page's joint map,
+  agent paths and trajectories table.
+- How: re-exported summarizer_compare_0 and _1 and read the JSON: "all" has 6 layers of 650 points (3900) and 2 layers
+  of 650 (1300); its groups' summary counts sum to the point count (662+979+1063+1196 = 3900). Mix, experiment 0: same
+  summarizer 23% of neighbours (chance 17%), same round's other summaries found 59% (chance 0.26%); experiment 1: 55%
+  (50%) and 76% (0.77%). Rendered four views in headless Chrome and viewed each PNG: experiment 0 joint map coloured by
+  summarizer; experiment 0 joint map with the top agent's six paths and a round's six summaries ringed; experiment 1
+  DeepSeek map with one agent's numbered path; experiment 1 joint map in dark mode with the path legend. No page
+  errors. 16 offline tests pass; ruff clean on explorer_data.py.
+- Result: VERIFIED for those four views and the JSON. UNVERIFIED: the page inside claude.ai's frame after republish.
