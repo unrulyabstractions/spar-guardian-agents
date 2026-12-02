@@ -31,6 +31,9 @@ body { background: var(--bg); color: var(--ink); font-family: var(--sans); font-
   padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
   padding-block: 20px 48px; }
 .wrap { max-width: 1320px; margin: 0 auto; display: grid; gap: 20px; }
+.wrap > *, .two > *, .main > * { min-width: 0; }
+.seg { max-width: 100%; }
+.chip { overflow-wrap: anywhere; }
 h1 { font-size: 22px; font-weight: 600; margin: 0; letter-spacing: -0.01em; }
 h2 { font-size: 13px; font-weight: 600; margin: 0 0 10px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--ink2); }
 .sub { color: var(--ink2); margin: 2px 0 0; font-size: 13px; }
