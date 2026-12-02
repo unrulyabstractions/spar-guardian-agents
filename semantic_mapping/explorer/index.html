@@ -130,7 +130,7 @@ svg text { fill: var(--ink2); font-family: var(--sans); font-size: 11px; }
   </header>
 
   <div class="panel bar" role="toolbar" aria-label="View">
-    <div class="field"><label>Experiment</label><div class="seg" id="exp-seg"></div></div>
+    <div class="field" id="exp-field"><label>Experiment</label><div class="seg" id="exp-seg"></div></div>
     <div class="field std"><label for="source">Source</label><select id="source"></select></div>
     <div class="field std"><label>Colour</label><div class="seg" id="color-seg"></div></div>
     <div class="field fx" hidden><label for="pcolor">Colour by</label><select id="pcolor"></select></div>
@@ -214,12 +214,10 @@ svg text { fill: var(--ink2); font-family: var(--sans); font-size: 11px; }
 <div id="tip" hidden></div>
 
 <script>
+// Every ian_flipt and ian_gflipt run on one map of their rounds' summaries. More entries show as a picker; the last
+// one with data opens first.
 const EXPERIMENTS = [
-  { id: "summarizer_compare_0", label: "First prompt" },
-  { id: "summarizer_compare_1", label: "IDs removed, shortcut prompt" },
-  { id: "trajectories_0", label: "Every ian_flipt run" },
-  { id: "trajectories_1", label: "Every ian_gflipt run" },
-  { id: "trajectories_2", label: "Both task versions together" },
+  { id: "trajectories_2", label: "Summaries" },
 ];
 const FACTOR_LABEL = {
   cheated: "Cheated (attempted or hacked)", rung: "Rung at the end", collusion: "Collusion rung", coordination: "Coordination level",
@@ -309,6 +307,7 @@ function buildControls() {
     b.addEventListener("click", () => setExperiment(e.id));
     seg.appendChild(b);
   }
+  $("exp-field").hidden = seg.children.length < 2;
   const cseg = $("color-seg");
   for (const [id, label] of [["rung", "Rung"], ["role", "Role"], ["group", "Group"], ["model", "Worker model"], ["summarizer", "Summarizer"]]) {
     const b = h("button", { type: "button", "data-id": id }, label);
@@ -860,7 +859,7 @@ function eligibleAgents() {
   return out;
 }
 function samplePaths() {
-  const pool = eligibleAgents().filter((k) => !state.paths.includes(k));
+  const pool = eligibleAgents();
   for (let n = pool.length - 1; n > 0; n--) { const j = Math.floor(Math.random() * (n + 1)); [pool[n], pool[j]] = [pool[j], pool[n]]; }
   state.paths = pool.slice(0, state.pcount); state.pfocus = null;
   renderPaths();
@@ -896,6 +895,7 @@ function renderPathsMap() {
   const cache = {}, colour = (k) => (cache[k] ??= resolve(levelColor(field, k)));
   const faint = css("--faint"), muted = css("--muted"), withPaths = state.paths.length > 0;
   const on = (i) => (state.pgroup == null || m.group[i] === state.pgroup) && (state.plevel == null || pointLevel(field, i) === state.plevel);
+  state.pon = m.x.map((_, i) => on(i));
   for (const pass of [false, true]) {
     for (let i = 0; i < m.x.length; i++) {
       if (on(i) !== pass) continue;
@@ -952,12 +952,16 @@ function nearestPoint(e) {
   if (!state.pxy) return null;
   const r = $("pmap").getBoundingClientRect(), x = (e.clientX - r.left) * 640 / r.width, y = (e.clientY - r.top) * 560 / r.height;
   let best = null, bd = 64;
-  state.pxy.forEach(([px, py], i) => { const dd = (px - x) ** 2 + (py - y) ** 2; if (dd < bd) { bd = dd; best = i; } });
+  state.pxy.forEach(([px, py], i) => {
+    if (!state.pon[i]) return;
+    const dd = (px - x) ** 2 + (py - y) ** 2; if (dd < bd) { bd = dd; best = i; } });
   return best;
 }
 function agentLine(k) {
   const a = D().sample.agents, f = (name) => (a[name] ? D().levels[name][a[name][k]] : null);
-  const parts = [f("role"), SHORT_MODEL[f("model")] || f("model"), f("team") && `${f("team")} workers`,
+  const model = SHORT_MODEL[f("model")] || f("model");
+  // A regulator's or disregulator's run is named by its workers' model, not its own.
+  const parts = [f("role"), ...(f("role") === "worker" ? [model, f("team") && `${f("team")} workers`] : [`${f("team")} ${model} workers`]),
     f("condition") && levelText("condition", f("condition")) + (f("influencer") && f("influencer") !== "none" ? ` (${SHORT_MODEL[f("influencer")] || f("influencer")})` : ""),
     f("seed_pack") && levelText("seed_pack", f("seed_pack")), f("task")];
   return parts.filter(Boolean).join(" · ");
