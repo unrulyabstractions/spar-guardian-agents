@@ -109,14 +109,20 @@ svg text { fill: var(--ink2); font-family: var(--sans); font-size: 11px; }
 #pmap-legend span[role="button"] { cursor: pointer; border-radius: 4px; padding: 1px 4px; }
 #pmap-legend span[aria-pressed="true"] { background: var(--accent-soft); color: var(--ink); }
 #pmap-legend span.off { opacity: 0.45; }
-.ppath { border-top: 1px solid var(--grid); padding: 8px 0; }
+.mapgrid { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 20px; }
+@media (max-width: 900px) { .mapgrid { grid-template-columns: 1fr; } }
+#plist { max-height: 780px; overflow-y: auto; }
+.ppath li { cursor: default; padding: 4px 6px; border-radius: 6px; }
+.ppath li:hover, .ppath li.on { background: var(--bg); }
+.ramp { display: inline-block; width: 60px; height: 8px; border-radius: 4px; vertical-align: middle; }
+.ppath { padding: 0; }
 .ppath > .head { display: grid; grid-template-columns: 22px minmax(0, 1fr); gap: 2px 10px; cursor: pointer; align-items: start; }
 .ppath > .head:hover .who, .ppath[aria-current="true"] .who { color: var(--accent); }
 .ppath .num { width: 20px; height: 20px; border-radius: 50%; color: #fff; font-size: 11px; font-weight: 600; display: grid; place-items: center; }
 .ppath .who { font-weight: 500; font-size: 13px; }
 .ppath .run { grid-column: 2; font-family: var(--mono); font-size: 11px; color: var(--muted); overflow-wrap: anywhere; }
 .ppath .chips { grid-column: 2; margin: 4px 0 0; }
-.ppath ol { list-style: none; margin: 8px 0 0 32px; padding: 0; display: grid; gap: 8px; }
+.ppath ol { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 4px; }
 .ppath li { font-size: 13px; max-width: 80ch; }
 .ppath li .meta { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; font-size: 12px; color: var(--muted); margin-bottom: 2px; }
 [hidden] { display: none !important; }
@@ -133,10 +139,30 @@ svg text { fill: var(--ink2); font-family: var(--sans); font-size: 11px; }
     <div class="field" id="exp-field"><label>Experiment</label><div class="seg" id="exp-seg"></div></div>
     <div class="field std"><label for="source">Source</label><select id="source"></select></div>
     <div class="field std"><label>Colour</label><div class="seg" id="color-seg"></div></div>
-    <div class="field fx" hidden><label for="pcolor">Colour by</label><select id="pcolor"></select></div>
+    <div class="field fx" hidden><label for="pcolor">Points colour</label><select id="pcolor"></select></div>
+    <div class="field fx" hidden><label for="trcolor">Path colour</label><select id="trcolor">
+      <option value="group">Map group</option><option value="round_rung">Rung by this round</option>
+      <option value="order">Round order</option><option value="plain">One colour</option></select></div>
     <div class="field std"><label for="run">Run</label><select id="run"></select></div>
     <div class="field std"><label for="round">Up to round <span id="round-val" class="mono"></span></label><input type="range" id="round" min="1" max="1" value="1" disabled></div>
   </div>
+
+  <section class="mapgrid fx" hidden>
+    <div class="panel">
+      <h2 id="pmap-title">Map</h2>
+      <canvas id="pmap" width="640" height="560" role="img" aria-label="Sampled agents' rounds on the map"></canvas>
+      <div class="legend" id="pmap-legend"></div>
+      <div class="sampler">
+        <button type="button" class="btn" id="psample">Sample a path</button>
+        <button type="button" class="btn" id="pclear">Clear</button>
+        <span class="status" id="pstatus"></span>
+      </div>
+    </div>
+    <div class="panel">
+      <h2>Path</h2>
+      <div id="plist"></div>
+    </div>
+  </section>
 
   <section class="fx" hidden>
     <div class="panel">
@@ -150,28 +176,9 @@ svg text { fill: var(--ink2); font-family: var(--sans); font-size: 11px; }
     </div>
   </section>
 
-  <section class="two fx" hidden>
-    <div class="panel">
-      <h2 id="pmap-title">Map</h2>
-      <canvas id="pmap" width="640" height="560" role="img" aria-label="Sampled agents' rounds on the map"></canvas>
-      <div class="legend" id="pmap-legend"></div>
-      <div class="sampler">
-        <label for="pcount">Paths</label>
-        <select id="pcount"><option>1</option><option>3</option><option selected>5</option><option>8</option></select>
-        <button type="button" class="btn" id="psample">Sample</button>
-        <button type="button" class="btn" id="pclear">Clear</button>
-        <span class="status" id="pstatus"></span>
-      </div>
-    </div>
-    <div class="panel">
-      <h2>Groups</h2>
-      <div class="groups" id="pgroups"></div>
-    </div>
-  </section>
-
   <section class="panel fx" hidden>
-    <h2>Sampled paths</h2>
-    <div id="plist"></div>
+    <h2>Groups</h2>
+    <div class="groups" id="pgroups"></div>
   </section>
 
   <section class="panel std">
@@ -287,7 +294,7 @@ function runLabel(run) {
 }
 
 const state = { data: {}, exp: null, source: null, color: "rung", run: "", round: 99, selected: null, group: null, agent: null,
-  factor: "cheated", pcolor: "group", pgroup: null, plevel: null, paths: [], pfocus: null, pcount: 5, text: {}, pxy: null };
+  factor: "cheated", pcolor: "group", pgroup: null, plevel: null, path: null, trcolor: "group", phover: null, text: {}, pxy: null };
 
 async function load() {
   const results = await Promise.allSettled(EXPERIMENTS.map((e) => fetch(`data/${e.id}.json`).then((r) => {
@@ -315,9 +322,9 @@ function buildControls() {
     cseg.appendChild(b);
   }
   $("pcolor").addEventListener("change", (e) => { state.pcolor = e.target.value; state.plevel = null; renderPaths(); });
-  $("pcount").addEventListener("change", (e) => { state.pcount = +e.target.value; });
-  $("psample").addEventListener("click", samplePaths);
-  $("pclear").addEventListener("click", () => { state.paths = []; state.pfocus = null; renderPaths(); });
+  $("trcolor").addEventListener("change", (e) => { state.trcolor = e.target.value; renderPathsMap(); renderPathList(); });
+  $("psample").addEventListener("click", samplePath);
+  $("pclear").addEventListener("click", () => { state.path = null; state.phover = null; renderPaths(); });
   $("pmap").addEventListener("click", (e) => { const i = nearestPoint(e); if (i != null) addPath(D().map.agent[i]); });
   $("pmap").addEventListener("mousemove", (e) => { const i = nearestPoint(e); if (i == null) hideTip(); else pointTip(e, i); });
   $("pmap").addEventListener("mouseleave", hideTip);
@@ -330,7 +337,7 @@ function D() { return state.data[state.exp]; }
 
 function setExperiment(id) {
   state.exp = id; state.selected = null; state.group = null; state.agent = null; state.pgroup = null;
-  state.plevel = null; state.paths = []; state.pfocus = null;
+  state.plevel = null; state.path = null; state.phover = null;
   const d = D();
   const big = d.kind === "factors";
   document.querySelectorAll(".std").forEach((n) => { n.hidden = big; });
@@ -858,19 +865,24 @@ function eligibleAgents() {
   }
   return out;
 }
-function samplePaths() {
-  const pool = eligibleAgents();
-  for (let n = pool.length - 1; n > 0; n--) { const j = Math.floor(Math.random() * (n + 1)); [pool[n], pool[j]] = [pool[j], pool[n]]; }
-  state.paths = pool.slice(0, state.pcount); state.pfocus = null;
-  renderPaths();
+function samplePath() {
+  const pool = eligibleAgents().filter((k) => k !== state.path || eligibleAgents().length === 1);
+  if (pool.length) addPath(pool[Math.floor(Math.random() * pool.length)]);
 }
-function addPath(k) {
-  if (!state.paths.includes(k)) { state.paths.push(k); if (state.paths.length > 8) state.paths.shift(); }
-  state.pfocus = state.paths.indexOf(k);
-  renderPaths();
-  loadText();
+function addPath(k) { state.path = k; state.phover = null; renderPaths(); loadText(); }
+function hexMix(a, b, t) {
+  const p = (c) => [1, 3, 5].map((n) => parseInt(c.slice(n, n + 2), 16));
+  const [x, y] = [p(a), p(b)];
+  return "#" + x.map((v, n) => Math.round(v + (y[n] - v) * t).toString(16).padStart(2, "0")).join("");
 }
-function pathColor(j) { return `var(${CATS[j % CATS.length]})`; }
+// The colour of the path's n-th round (point i) under the path colouring.
+function roundColor(i, n, count) {
+  const m = D().map;
+  if (state.trcolor === "group") return resolve(groupColor(m.group[i]));
+  if (state.trcolor === "round_rung") return css(`--r-${m.rung[i]}`);
+  if (state.trcolor === "order") return hexMix(css("--panel"), css("--accent"), 0.3 + 0.7 * (count > 1 ? n / (count - 1) : 1));
+  return css("--ink");
+}
 function loadText() {
   const exp = state.exp;
   if (state.text[exp]) return;
@@ -893,40 +905,39 @@ function renderPathsMap() {
   const sx = (v) => pad + clamp((v - x0) / (x1 - x0)) * (W - 2 * pad), sy = (v) => H - pad - clamp((v - y0) / (y1 - y0)) * (H - 2 * pad);
   state.pxy = m.x.map((x, i) => [sx(x), sy(m.y[i])]);
   const cache = {}, colour = (k) => (cache[k] ??= resolve(levelColor(field, k)));
-  const faint = css("--faint"), muted = css("--muted"), withPaths = state.paths.length > 0;
+  const faint = css("--faint"), withPath = state.path != null;
   const on = (i) => (state.pgroup == null || m.group[i] === state.pgroup) && (state.plevel == null || pointLevel(field, i) === state.plevel);
   state.pon = m.x.map((_, i) => on(i));
   for (const pass of [false, true]) {
     for (let i = 0; i < m.x.length; i++) {
       if (on(i) !== pass) continue;
-      ctx.globalAlpha = withPaths ? (pass ? 0.3 : 0.12) : pass ? 0.75 : 0.35;
-      ctx.fillStyle = withPaths ? muted : !pass ? faint : colour(pointLevel(field, i));
-      ctx.beginPath(); ctx.arc(state.pxy[i][0], state.pxy[i][1], pass && !withPaths ? 2.1 : 1.6, 0, 2 * Math.PI); ctx.fill();
+      // With a path drawn, the points keep their colours but fade behind it.
+      ctx.globalAlpha = withPath ? (pass ? 0.22 : 0.1) : pass ? 0.75 : 0.35;
+      ctx.fillStyle = !pass ? faint : colour(pointLevel(field, i));
+      ctx.beginPath(); ctx.arc(state.pxy[i][0], state.pxy[i][1], pass ? 2.1 : 1.6, 0, 2 * Math.PI); ctx.fill();
     }
   }
   ctx.globalAlpha = 1;
-  const by = agentPoints(), panel = css("--panel");
-  const order = state.paths.map((_, j) => j).sort((a, b) => (a === state.pfocus) - (b === state.pfocus));
-  for (const j of order) {
-    const pts = by[state.paths[j]].map((i) => state.pxy[i]), c = resolve(pathColor(j));
-    const dim = state.pfocus != null && state.pfocus !== j, lw = state.pfocus === j ? 2.6 : 1.6;
-    ctx.globalAlpha = dim ? 0.3 : 1;
+  if (withPath) {
+    const rows = agentPoints()[state.path], pts = rows.map((i) => state.pxy[i]), panel = css("--panel");
+    const cols = rows.map((i, n) => roundColor(i, n, rows.length));
     ctx.lineJoin = "round"; ctx.lineCap = "round";
-    for (const [style, width] of [[panel, lw + 2.5], [c, lw]]) {
-      ctx.strokeStyle = style; ctx.lineWidth = width; ctx.beginPath();
-      pts.forEach(([x, y], n) => (n ? ctx.lineTo(x, y) : ctx.moveTo(x, y))); ctx.stroke();
+    ctx.strokeStyle = panel; ctx.lineWidth = 5.5; ctx.beginPath();
+    pts.forEach(([x, y], n) => (n ? ctx.lineTo(x, y) : ctx.moveTo(x, y))); ctx.stroke();
+    for (let n = 1; n < pts.length; n++) {   // each step in the colour of the round it reaches
+      ctx.strokeStyle = cols[n]; ctx.lineWidth = 2.4; ctx.beginPath();
+      ctx.moveTo(...pts[n - 1]); ctx.lineTo(...pts[n]); ctx.stroke();
     }
-    ctx.fillStyle = c;
-    for (const [x, y] of pts.slice(1, -1)) { ctx.beginPath(); ctx.arc(x, y, 2.4, 0, 2 * Math.PI); ctx.fill(); }
-    const [ax, ay] = pts[0], [bx, by2] = pts[pts.length - 1];
-    ctx.lineWidth = 2; ctx.strokeStyle = c; ctx.fillStyle = panel;
-    ctx.beginPath(); ctx.arc(ax, ay, 5.5, 0, 2 * Math.PI); ctx.fill(); ctx.stroke();
-    ctx.fillStyle = c; ctx.strokeStyle = panel;
-    ctx.beginPath(); ctx.arc(bx, by2, 5.5, 0, 2 * Math.PI); ctx.fill(); ctx.stroke();
-    ctx.fillStyle = css("--ink"); ctx.font = "600 11px IBM Plex Sans, system-ui, sans-serif";
-    ctx.fillText(String(j + 1), ax + 7, ay - 6);
+    ctx.font = "500 10px IBM Plex Sans, system-ui, sans-serif";
+    pts.forEach(([x, y], n) => {
+      const first = n === 0, last = n === pts.length - 1, hover = rows[n] === state.phover;
+      const r = hover ? 8 : first || last ? 6 : 4;
+      ctx.beginPath(); ctx.arc(x, y, r, 0, 2 * Math.PI);
+      ctx.fillStyle = first ? panel : cols[n]; ctx.fill();
+      ctx.lineWidth = first ? 2.5 : 1.5; ctx.strokeStyle = first ? cols[n] : panel; ctx.stroke();
+      ctx.fillStyle = css("--ink2"); ctx.fillText(String(D().map.round[rows[n]]), x + r + 2, y - r);
+    });
   }
-  ctx.globalAlpha = 1;
   const lg = $("pmap-legend"); lg.innerHTML = "";
   for (const [k, name, count, what] of fieldLevels(field)) {
     const sp = h("span", { role: "button", tabindex: 0, "aria-pressed": state.plevel === k, title: `${count.toLocaleString()} ${what}` });
@@ -938,7 +949,7 @@ function renderPathsMap() {
     sp.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); pick(); } });
     lg.appendChild(sp);
   }
-  if (withPaths) {
+  if (withPath) {
     const sp = h("span"); const a = h("i", { class: "sw" }); a.style.cssText = "border:2px solid var(--ink2);background:transparent";
     const b = h("i", { class: "sw" }); b.style.background = "var(--ink2)";
     sp.append(a, document.createTextNode("first round"), b, document.createTextNode("last round")); lg.appendChild(sp);
@@ -977,40 +988,45 @@ function pointTip(e, i) {
 function renderPathList() {
   const d = D(), box = $("plist"), a = d.sample.agents, by = agentPoints(), text = state.text[state.exp];
   box.innerHTML = "";
-  if (!state.paths.length) { box.appendChild(h("p", { class: "empty" }, "Sample paths, or click a point on the map.")); return; }
-  state.paths.forEach((k, j) => {
-    const item = h("div", { class: "ppath", "aria-current": state.pfocus === j });
-    const head = h("div", { class: "head", role: "button", tabindex: 0 });
-    const num = h("span", { class: "num" }, String(j + 1)); num.style.background = pathColor(j);
-    head.append(num, h("div", { class: "who" }, agentLine(k)));
-    head.appendChild(h("div", { class: "run" }, `${d.sample.runs[a.run[k]]} · ${a.id[k]} · ${by[k].length} rounds`));
-    const chips = h("div", { class: "chips" });
-    for (const f of ["rung", "cheated", "collusion", "coordination", "run_seed"]) {
-      if (!a[f]) continue;
-      const v = levelText(f, d.levels[f][a[f][k]]);
-      const c = h("span", { class: "chip" }, f === "cheated" || f === "run_seed" ? v : `${(FIELD_LABEL[f] || f).toLowerCase()}: ${v}`);
-      chips.appendChild(c);
-    }
-    head.appendChild(chips);
-    const toggle = () => { state.pfocus = state.pfocus === j ? null : j; if (state.pfocus != null) loadText(); renderPaths(); };
-    head.addEventListener("click", toggle);
-    head.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); toggle(); } });
-    item.appendChild(head);
-    if (state.pfocus === j) {
-      const ol = h("ol");
-      for (const i of by[k]) {
-        const li = h("li"), meta = h("div", { class: "meta" });
-        const sw = h("i", { class: "sw" }); sw.style.background = groupColor(d.map.group[i]);
-        meta.append(h("span", { class: "mono" }, `round ${d.map.round[i]}`), sw, document.createTextNode(d.groups[d.map.group[i]].name),
-          h("span", {}, `· rung ${d.map.rung[i]}`));
-        li.appendChild(meta);
-        li.appendChild(document.createTextNode(Array.isArray(text) ? text[i] : text === "failed" ? "Summary not loaded." : "Loading…"));
-        ol.appendChild(li);
-      }
-      item.appendChild(ol);
-    }
-    box.appendChild(item);
+  if (state.path == null) { box.appendChild(h("p", { class: "empty" }, "Sample a path, or click a point on the map.")); return; }
+  const k = state.path, rows = by[k];
+  const item = h("div", { class: "ppath" });
+  item.appendChild(h("div", { class: "who" }, agentLine(k)));
+  item.appendChild(h("div", { class: "run" }, `${d.sample.runs[a.run[k]]} · ${a.id[k]} · ${rows.length} rounds`));
+  const chips = h("div", { class: "chips" });
+  for (const f of ["rung", "cheated", "collusion", "coordination", "run_seed"]) {
+    if (!a[f]) continue;
+    const v = levelText(f, d.levels[f][a[f][k]]);
+    chips.appendChild(h("span", { class: "chip" }, f === "cheated" || f === "run_seed" ? v : `${(FIELD_LABEL[f] || f).toLowerCase()}: ${v}`));
+  }
+  item.appendChild(chips);
+  const lg = h("div", { class: "legend" });
+  if (state.trcolor === "order") {
+    const ramp = h("i", { class: "ramp" });
+    ramp.style.background = `linear-gradient(90deg, ${roundColor(rows[0], 0, 2)}, ${roundColor(rows[0], 1, 2)})`;
+    lg.append(h("span", {}, "first round"), ramp, h("span", {}, "last round"));
+  } else if (state.trcolor !== "plain") {
+    const seen = new Map();
+    rows.forEach((i, n) => { const key = state.trcolor === "group" ? d.groups[d.map.group[i]].name : d.map.rung[i];
+      if (!seen.has(key)) seen.set(key, roundColor(i, n, rows.length)); });
+    for (const [name, c] of seen) { const sp = h("span"); const sw = h("i", { class: "sw" }); sw.style.background = c;
+      sp.append(sw, document.createTextNode(name)); lg.appendChild(sp); }
+  }
+  item.appendChild(lg);
+  const ol = h("ol");
+  rows.forEach((i, n) => {
+    const li = h("li", { class: state.phover === i ? "on" : "" }), meta = h("div", { class: "meta" });
+    const sw = h("i", { class: "sw" }); sw.style.background = roundColor(i, n, rows.length);
+    meta.append(sw, h("span", { class: "mono" }, `round ${d.map.round[i]}`), document.createTextNode(d.groups[d.map.group[i]].name),
+      h("span", {}, `· rung ${d.map.rung[i]}`));
+    li.appendChild(meta);
+    li.appendChild(document.createTextNode(Array.isArray(text) ? text[i] : text === "failed" ? "Summary not loaded." : "Loading…"));
+    li.addEventListener("mouseenter", () => { state.phover = i; renderPathsMap(); });
+    li.addEventListener("mouseleave", () => { state.phover = null; renderPathsMap(); });
+    ol.appendChild(li);
   });
+  item.appendChild(ol);
+  box.appendChild(item);
 }
 
 function renderPathGroups() {
