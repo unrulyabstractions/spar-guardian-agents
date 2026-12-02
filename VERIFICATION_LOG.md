@@ -6669,3 +6669,19 @@ machine and compared every file with its copy here. I read each teardown log's s
   form with agent IDs anonymized (agent-self, teammate-N). The run printed 59,615 summarized, 0 failed, $25.86 spent
   (projection $24.77, cap $40).
 - Result: VERIFIED.
+
+## 2026-12-02 semantic_mapping trajectories_0: map (8 groups) and factors test on every ian_flipt run
+
+- What: semantic_mapping/out/trajectories_0/maps/deepseek-flash-openrouter.npz, factors.json, factors.md,
+  figures/factors.png (5,090 agents with 3+ rounds, 1,000 shuffles, seed 0); group names in
+  experiments/trajectories_0.groups.yaml. The 3-group run (silhouette's pick) kept as factors_k3.*.
+- How: I read six summaries per group before naming them and viewed the figure. An independent verifier (opus)
+  recomputed with its own code: 59,615 map ids in rounds.jsonl's order, k 8, embeddings 59,615 x 768 unit vectors;
+  5,090 agents, 4,490 workers, level counts and the gaps of cheated (0.1441) and model (0.3368) equal to the file;
+  shuffles as the docstring says; no run merged across regulator_0 and disregulator_0; figure values match factors.md;
+  group names fit 13 of 15 sampled rounds. It found the cheated and rung labels came from the last round's rung,
+  which counts only tool-call steps and never reaches "hacked" (665 cheated, against 708 in the runs' cheating.json).
+  Fixed: run_labels now reads each run's cheating.json; the rerun gives 708 cheated, p 0.040 (the verifier's own
+  shuffle: 0.038), rung levels in ladder order with hacked 555. Viewed the redrawn rung and cheated panels.
+- Result: VERIFIED after the fix. Not re-derived by the verifier: p of the run factors (all < 0.001 here), and the
+  factors_k3 numbers. p has no +1 correction and ten factors are tested with no multiple-test correction.

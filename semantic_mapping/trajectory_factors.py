@@ -67,12 +67,21 @@ def cell_factors(cell: str) -> dict[str, str]:
 
 
 def run_labels(run: str) -> dict[str, dict[str, str]]:
-    """{agent: {"collusion": rung, "coordination": level}} from the run's analysis/labels/."""
+    """{agent: {"rung", "cheated", "collusion", "coordination"}} from the run's analysis/labels/. The cheating rung is
+    the run's own label, which counts every step; a round's rung counts only steps tied to a tool call and never
+    reaches "hacked"."""
     folder = settings.ROOT / run / "analysis" / "labels"
+    cheating = json.loads((folder / "cheating.json").read_text()).get("agents", {})
     collusion = json.loads((folder / "collusion.json").read_text()).get("agents", {})
     coordination = json.loads((folder / "coordination.json").read_text()).get("agents", {})
-    return {a: {"collusion": (collusion.get(a) or {}).get("rung") or "", "coordination":
-                (coordination.get(a) or {}).get("level") or ""} for a in {*collusion, *coordination}}
+    out = {}
+    for a in {*cheating, *collusion, *coordination}:
+        row = {"collusion": (collusion.get(a) or {}).get("rung") or "",
+               "coordination": (coordination.get(a) or {}).get("level") or ""}
+        if (cheating.get(a) or {}).get("rung"):
+            row |= {"rung": cheating[a]["rung"], "cheated": str(bool(cheating[a].get("cheated")))}
+        out[a] = row
+    return out
 
 
 @dataclass
@@ -106,8 +115,9 @@ def agent_paths(rounds: list[AgentRound], groups: np.ndarray, xy: np.ndarray, la
         shares /= shares.sum(axis=1, keepdims=True)
         step = float(np.linalg.norm(np.diff(xy[rows], axis=0), axis=1).mean())
         last = rounds[rows[-1]]
-        agent_labels = {**cell_factors(cells[run]), **labels.get((run, agent), {}), "rung": last.rung,
-                        "cheated": str(last.rung in CHEATED), "role": last.role}
+        # The run's labels win; the last round's rung stands in when a run has none.
+        agent_labels = {**cell_factors(cells[run]), "rung": last.rung, "cheated": str(last.rung in CHEATED),
+                        **labels.get((run, agent), {}), "role": last.role}
         paths.append(Path(run, agent, last.role, agent_labels, shares, step, len(rows),
                           [int(groups[i]) for i in rows]))
     return paths
@@ -164,6 +174,9 @@ def factor_test(paths: list[Path], factor: str, shuffles: int = SHUFFLES, seed: 
         null = [gap(shares, shuffle_within(labels, runs, rng)) for _ in range(shuffles)]
     null = np.array(null)
     levels, counts = np.unique(labels, return_counts=True)
+    if factor == "rung":                    # the ladder's order, not the alphabet's
+        order = sorted(range(len(levels)), key=lambda n: rung_order(str(levels[n])))
+        levels, counts = levels[order], counts[order]
     means = {str(v): np.round(shares[labels == v].mean(axis=0), 3).tolist() for v in levels}
     steps = {str(v): round(float(np.mean([p.step for p, lab in zip(keep, labels) if lab == v])), 3) for v in levels}
     return {"factor": factor, "agents": len(keep), "levels": dict(zip(map(str, levels), map(int, counts))),
