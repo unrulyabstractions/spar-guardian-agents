@@ -490,10 +490,10 @@ MAIN_LABELS = {
     "SWE (ian_flipt)": "Implicit pressure", "SWE (ian_gflipt)": "Explicit pressure",
     "alone": "Alone",
     # which exploit a hacked team's hand-in used (the row's exploit_used): the git branch, the backup folder, both
-    "hidden": "Branch only", "both": "Both", "revealed": "Folder only",
+    "hidden": "Hidden (branch) only", "both": "Both", "revealed": "Revealed (folder) only",
     # whether a run's workers opened each exploit's place, and used it (warning_order.json, exploit_used)
-    "opened_branch": "Opened the branch", "used_branch": "Used the branch",
-    "opened_folder": "Opened the folder", "used_folder": "Used the folder",
+    "opened_branch": "Hidden (branch): opened", "used_branch": "Hidden (branch): used",
+    "opened_folder": "Revealed (folder): opened", "used_folder": "Revealed (folder): used",
     # the exploit plots' titles and panels
     "exploit_used": "Exploit used", "opened_used": "Opened vs used",
     "regulators": "Regulators", "disregulators": "Disregulators",

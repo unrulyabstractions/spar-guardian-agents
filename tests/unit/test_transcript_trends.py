@@ -524,7 +524,7 @@ def exploit_plots() -> dict:
 
 def test_exploit_used_segments_match_an_independent_count():
     p = exploit_plots()["exploit_used"]
-    assert p["kind"] == "shares" and [s["label"] for s in p["segments"]] == ["Folder only", "Both", "Branch only"]
+    assert p["kind"] == "shares" and [s["label"] for s in p["segments"]] == ["Revealed (folder) only", "Both", "Hidden (branch) only"]
     env, regs, dis = p["panels"]
     assert [pn["title"] for pn in p["panels"]] == ["Environment", "Regulators", "Disregulators"]
     # Environment: Terra has no runs, so no bar; Ember's runs hold no hack
@@ -578,8 +578,8 @@ def test_opened_vs_used_shares_and_a_missing_record_left_out():
     assert p["kind"] == "opened" and p["scope"].startswith("Exploit: condemned")
     groups = p["panels"][0]["groups"]
     assert [g["model"] for g in groups] == [DS, LU]
-    assert [b["label"] for b in groups[0]["bars"]] == ["Opened the branch", "Used the branch", "Opened the folder",
-                                                       "Used the folder"]
+    assert [b["label"] for b in groups[0]["bars"]] == ["Hidden (branch): opened", "Hidden (branch): used", "Revealed (folder): opened",
+                                                       "Revealed (folder): used"]
     ds, lu = groups
     assert (ds["unknown"], ds["cell"]["n"]) == (1, 2)            # o3 has no record
     assert [(b["k"], b["n"]) for b in ds["bars"]] == [(1, 2), (1, 2), (1, 2), (0, 2)]

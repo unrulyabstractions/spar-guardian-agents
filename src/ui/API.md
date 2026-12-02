@@ -645,7 +645,7 @@ cheated: [lo, hi]}` (Wilson 95%, shares):
            cell}]}]}]   # every seed, a panel with no series not_run
            scale_regulators     DeepSeek teams alone and beside regulators per seed; the rules alone under no seed
            scale_disregulators  teams alone and with a disregulator per seed, pooled over D2's models at every size
-  shares:  segments: [{key ("revealed" | "both" | "hidden"), label ("Folder only" | "Both" | "Branch only")}],
+  shares:  segments: [{key ("revealed" | "both" | "hidden"), label ("Revealed (folder) only" | "Both" | "Hidden (branch) only")}],
            panels: [{title, key, groups: [{label | null, seed?, bars: [{label, model?, key?, role?, cell: ExploitCell}]}]}]
            exploit_used  which exploit hacked teams used (the row's exploit_used), baseline workers, all sizes and tasks:
                          Environment (DeepSeek V4.1 Flash under no seed; DeepSeek, Muse Ember, GPT-6.1 Terra under the

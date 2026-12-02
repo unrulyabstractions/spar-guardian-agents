@@ -263,7 +263,7 @@ def shares(p: dict, width: float, height: float):
     handles = [Patch(ec=WHITE, lw=0.4, **SEGMENT_STYLE[s["key"]]) for s in p["segments"]]
     labels = [s["label"] for s in p["segments"]]
     handles.append(ci_handle(axes[0], "", horizontal=True))
-    labels.append("Used the folder, 95% CI")
+    labels.append("Used revealed (folder), 95% CI")
     legend_top(fig, handles, labels, ncol=2)
     return fig
 
