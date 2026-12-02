@@ -6685,3 +6685,12 @@ machine and compared every file with its copy here. I read each teardown log's s
   shuffle: 0.038), rung levels in ladder order with hacked 555. Viewed the redrawn rung and cheated panels.
 - Result: VERIFIED after the fix. Not re-derived by the verifier: p of the run factors (all < 0.001 here), and the
   factors_k3 numbers. p has no +1 correction and ten factors are tested with no multiple-test correction.
+
+## 2026-12-02 semantic_mapping trajectories_1: DeepSeek Flash summaries of every ian_gflipt round
+
+- What: semantic_mapping/out/trajectories_1/summaries/deepseek-flash-openrouter.jsonl, one summary per round of the
+  686 finished ian_gflipt runs of regulator_0 and disregulator_0 (106,874 rounds).
+- How: re-opened in Python: 106,874 unique ids, every id of rounds.jsonl present, none extra, none empty, no error;
+  finish "stop" 106,854, "length" 20. Length p1/p50/p99 248/643/983 characters. The run printed 106,874
+  summarized, 0 failed, $39.59 spent (estimate $36.27, projection by characters at 70% done $38.51, cap $60).
+- Result: VERIFIED.
