@@ -12,7 +12,8 @@ printed.
 
 Reasoning is off (SETTINGS): a summary needs none, and a model that reasons by default (hy4-flash) otherwise spends
 the whole output allowance on it and returns no text. A call the API refuses is tried ATTEMPTS times; a call that
-returns no text is recorded with its finish reason and not repeated.
+returns no text is recorded with its finish reason and not repeated. A refusal with a status costs nothing; a timeout
+or a dropped connection may have been billed, so it counts its whole worst case.
 """
 from __future__ import annotations
 
@@ -25,7 +26,7 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 import yaml
-from openai import OpenAI
+from openai import APIStatusError, OpenAI
 
 from semantic_mapping.agent_rounds import AgentRound
 from semantic_mapping.spend_budget import Budget, BudgetExceeded
@@ -105,7 +106,10 @@ def summarize_one(client: OpenAI, entry: str, item: AgentRound, budget: Budget, 
                                 "reasoning": REASONING})
             except Exception as exc:  # the API's errors vary by host; each is recorded and retried
                 error = f"{type(exc).__name__}: {str(exc)[:300]}"
-                spend.settle(0.0, {"model": entry, "id": item.id, "error": error})
+                if isinstance(exc, APIStatusError):     # refused with a status (429, 400, 5xx): nothing billed
+                    spend.settle(0.0, {"model": entry, "id": item.id, "error": error})
+                else:                                   # a timeout or a dropped connection may have been billed
+                    spend.settle(spend.reserved, {"model": entry, "id": item.id, "error": error, "charged": "worst"})
                 time.sleep(2 ** (attempt + 1))
                 continue
             cost, tokens = call_cost(entry, response.usage)

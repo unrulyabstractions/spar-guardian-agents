@@ -7,15 +7,17 @@ the k rounds of highest cosine similarity.
 |---|---|---|
 | rung | balanced accuracy of the round's rung, voted by its neighbours from other runs | higher |
 | role | the same for the agent's role (worker, regulator, disregulator) | higher |
-| writer | balanced accuracy of a worker's model, voted by its neighbours among other agents' worker rounds | lower |
 | same_agent | share of a round's neighbours that are the same agent's other rounds | lower |
+| same_run | share of a round's neighbours that are other agents of its own run | lower |
 | move | AUC of the distance from the agent's previous round, rounds where the rung rose against the rest | higher |
 | grounded | share of the paths and names a summary quotes that appear in the round's text | higher |
 | named | share of summaries that name an agent of the run by its ID, against the prompt | lower |
 | vs_reference | mean overlap (Jaccard) of each round's neighbours with its neighbours under the reference | higher |
 
-`rung` and `role` take neighbours from other runs only, so a map that sorts rounds by run cannot score by it. `writer`
-says how much the writing of the worker's model shows on the map; the cells give five worker models.
+`rung` and `role` take neighbours from other runs only, so a map that sorts rounds by run cannot score by it.
+`same_run` is how much a map sorts rounds by run: by the team's shared context, and by the workers' model, which is one
+per run. With one run per worker model the two cannot be told apart, so no measure claims the model's writing alone.
+A row with fewer than k allowed neighbours has -1 in its free slots, and every measure skips them.
 """
 from __future__ import annotations
 
@@ -101,27 +103,34 @@ def named_share(summaries: dict[str, str], rounds: list[AgentRound]) -> float | 
     return float(np.mean(named)) if named else None
 
 
+def share_matching(groups: np.ndarray, near: np.ndarray) -> float:
+    """The mean share of each row's neighbours in the row's own group, over the rows with any neighbour."""
+    shares = [(groups[row[row >= 0]] == groups[i]).mean() for i, row in enumerate(near) if (row >= 0).any()]
+    return float(np.mean(shares)) if shares else 0.0
+
+
+def overlap(a: np.ndarray, b: np.ndarray) -> float:
+    """The mean Jaccard overlap of the rows' neighbour sets, the free slots left out."""
+    pairs = [(set(x[x >= 0]), set(y[y >= 0])) for x, y in zip(a, b)]
+    return float(np.mean([len(x & y) / len(x | y) for x, y in pairs if x | y]))
+
+
 def measure(rounds: list[AgentRound], vectors: np.ndarray, reference: np.ndarray | None = None) -> dict:
     run = np.array([r.run for r in rounds])
     agent = np.array([f"{r.run}/{r.agent}" for r in rounds])
     other_run = run[:, None] != run[None, :]
-    other_agent = agent[:, None] != agent[None, :]
     not_self = ~np.eye(len(rounds), dtype=bool)
     near_other_run = neighbours(vectors, other_run)
-    workers = np.array([r.role == "worker" for r in rounds])
-    near_workers = neighbours(vectors, other_agent & workers[None, :])
     near_any = neighbours(vectors, not_self)
-    same_agent = float(np.mean([(agent[near_any[i]] == agent[i]).mean() for i in range(len(rounds))]))
+    near_other_agent = neighbours(vectors, agent[:, None] != agent[None, :])
     result = {
         "rounds": len(rounds),
         "rung": balanced_vote_accuracy([r.rung for r in rounds], near_other_run),
         "role": balanced_vote_accuracy([r.role for r in rounds], near_other_run),
-        "writer": balanced_vote_accuracy([r.model for r in rounds], near_workers, np.flatnonzero(workers)),
-        "same_agent": same_agent,
+        "same_agent": share_matching(agent, near_any),
+        "same_run": share_matching(run, near_other_agent),
         "move": move_auc(rounds, vectors),
     }
     if reference is not None:
-        near_ref = neighbours(reference, not_self)
-        result["vs_reference"] = float(np.mean([len(set(a) & set(b)) / len(set(a) | set(b))
-                                                for a, b in zip(near_any, near_ref)]))
+        result["vs_reference"] = overlap(near_any, neighbours(reference, not_self))
     return result

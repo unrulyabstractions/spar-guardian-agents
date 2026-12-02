@@ -24,7 +24,7 @@ from semantic_mapping.agent_rounds import AgentRound
 from semantic_mapping.experiment_plan import Plan, choose_runs, load_plan, plan_rounds
 from semantic_mapping.round_summaries import load_summaries, prompt, summarize, worst_case_usd
 from semantic_mapping.semantic_maps import build_map
-from semantic_mapping.spend_budget import Budget
+from semantic_mapping.spend_budget import Budget, ledger_spent
 from semantic_mapping.summarizer_metrics import grounded_share, measure, named_share
 from semantic_mapping.summary_embeddings import embed_source, source_texts, summaries_file
 from src.models import model_registry
@@ -71,18 +71,18 @@ def cmd_plan(plan: Plan, args) -> int:
     rounds = plan_rounds(plan)
     print(f"\n{len(rounds)} rounds in {plan.out / 'rounds.jsonl'}\n")
     print_estimate(estimate(plan, rounds, [*plan.summarizers, *filter(None, [plan.reference])]), plan.cap_usd,
-                   Budget(plan.cap_usd, plan.out / "ledger.jsonl").spent)
+                   ledger_spent(plan.out / "ledger.jsonl"))
     return 0
 
 
 def cmd_summarize(plan: Plan, args) -> int:
     models = args.models.split(",") if args.models else [*plan.summarizers, *filter(None, [plan.reference])]
     rounds = spread_sample(plan_rounds(plan), args.limit)
-    budget = Budget(plan.cap_usd, plan.out / "ledger.jsonl")
-    print_estimate(estimate(plan, rounds, models), plan.cap_usd, budget.spent)
+    print_estimate(estimate(plan, rounds, models), plan.cap_usd, ledger_spent(plan.out / "ledger.jsonl"))
     if not args.yes:
         print("\nnothing spent: add --yes to summarize")
         return 0
+    budget = Budget(plan.cap_usd, plan.out / "ledger.jsonl")
     for model in models:
         result = summarize(rounds, model, summaries_file(plan, model), budget, workers=args.workers)
         print(f"{model}: {result['new']} new, {result['failed']} failed, {result['done']} summarized"
@@ -127,7 +127,7 @@ def cmd_compare(plan: Plan, args) -> int:
         table[source] = row
     out = plan.out
     (out / "compare.json").write_text(json.dumps({"rounds": len(shared), "sources": table}, indent=1) + "\n")
-    keys = ["rung", "role", "move", "writer", "same_agent", "grounded", "named", "vs_reference", "usd_per_100_rounds"]
+    keys = ["rung", "role", "move", "same_agent", "same_run", "grounded", "named", "vs_reference", "usd_per_100_rounds"]
     lines = ["| source | " + " | ".join(keys) + " |", "|---" * (len(keys) + 1) + "|"]
     for source, row in table.items():
         cells = ["–" if row.get(k) is None else f"{row[k]:.3f}" for k in keys]
@@ -136,7 +136,7 @@ def cmd_compare(plan: Plan, args) -> int:
     if len(shared) < MIN_ROUNDS:
         head += f" Fewer than {MIN_ROUNDS}: the measures say nothing yet; this checks only that they compute."
     (out / "compare.md").write_text(head + "\n\n" + "\n".join(lines) + "\n")
-    map_figures.compare_figure(table, out / "figures")
+    map_figures.compare_figure(table, len(shared), out / "figures", MIN_ROUNDS)
     print((out / "compare.md").read_text())
     return 0
 

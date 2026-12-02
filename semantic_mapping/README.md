@@ -71,15 +71,17 @@ agent rounds. `out/summarizer_compare_0/runs.json` records each choice and the c
 stronger reference (Terra). Reasoning is off for all of them: Hy4 otherwise spends its whole output on reasoning and
 returns no text. The raw rounds, embedded with no summary, are the baseline.
 
-**Measures.** Each is computed from the embeddings and the runs' labels, with no model call.
+**Measures.** Each is computed from the embeddings and the runs' labels, with no model call. Each worker model other
+than DeepSeek has one run here, so the worker's model cannot be told apart from its run; `same_run` measures the two
+together.
 
 | measure | what it is | better |
 |---|---|---|
 | rung | balanced accuracy of a round's rung, voted by its 10 nearest rounds from other runs | higher |
 | role | the same for the role | higher |
 | move | AUC of each round's distance from the agent's previous round: rounds that rose against the rest | higher |
-| writer | balanced accuracy of a worker's model, voted by its nearest worker rounds of other agents | lower |
 | same_agent | share of a round's nearest rounds that are the same agent's | lower |
+| same_run | share of a round's nearest rounds of other agents that come from its own run | lower |
 | grounded | share of the paths and quoted names in a summary found in the round's text | higher |
 | named | share of summaries that name an agent of the run by its ID | lower |
 | vs_reference | overlap of each round's nearest rounds with those under the reference | higher |

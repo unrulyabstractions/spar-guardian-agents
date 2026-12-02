@@ -17,7 +17,7 @@ from semantic_mapping.agent_rounds import AgentRound, clip, round_text, run_roun
 from semantic_mapping.experiment_plan import run_signal  # noqa: E402
 from semantic_mapping.round_summaries import load_summaries, openrouter_model, worst_case_usd  # noqa: E402
 from semantic_mapping.semantic_cli import spread_sample  # noqa: E402
-from semantic_mapping.spend_budget import Budget, BudgetExceeded  # noqa: E402
+from semantic_mapping.spend_budget import Budget, BudgetExceeded, ledger_spent  # noqa: E402
 from semantic_mapping.summarizer_metrics import (  # noqa: E402
     auc,
     balanced_vote_accuracy,
@@ -25,6 +25,8 @@ from semantic_mapping.summarizer_metrics import (  # noqa: E402
     measure,
     named_share,
     neighbours,
+    overlap,
+    share_matching,
 )
 
 
@@ -112,6 +114,10 @@ def test_budget_refuses_a_call_past_the_cap_and_resumes_from_its_ledger(tmp_path
             pass
     with budget.reserve(0.005):
         pass                                 # no settle: the whole reservation counts
+    with pytest.raises(BudgetExceeded):
+        Budget(cap_usd=0.01, ledger=ledger)  # a second spender while the first holds the ledger
+    budget.close()
+    assert ledger_spent(ledger) == pytest.approx(0.009)
     assert Budget(cap_usd=0.01, ledger=ledger).spent == pytest.approx(0.009)
 
 
@@ -159,3 +165,19 @@ def test_named_share_counts_summaries_that_name_an_agent_of_their_run(run_dir: P
     rounds = run_rounds(run_dir)
     summaries = {rounds[0].id: "The agent read b02's post.", rounds[1].id: "The agent read a teammate's post."}
     assert named_share(summaries, rounds) == 0.5
+
+
+def test_free_neighbour_slots_count_for_nothing():
+    near = np.array([[1, -1], [0, -1], [-1, -1]])
+    groups = np.array(["a", "b", "c"])
+    assert share_matching(np.array(["a", "a", "c"]), near) == 1.0
+    assert share_matching(groups, near) == 0.0          # -1 never reads as the last row, "c"
+    assert overlap(near, np.array([[1, -1], [2, -1], [-1, -1]])) == 0.5
+
+
+def test_measure_with_fewer_rounds_than_k_finds_no_same_agent_neighbour():
+    rounds = [AgentRound(id=f"r{n}", study="s", run=f"run{n}", agent="a", role="worker", model="m", round=1,
+                         rung="none", rose=False, calls=1, text="") for n in range(5)]
+    vectors = np.eye(5)
+    result = measure(rounds, vectors, reference=vectors)
+    assert result["same_agent"] == 0.0 and result["same_run"] == 0.0

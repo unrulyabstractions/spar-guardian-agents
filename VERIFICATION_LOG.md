@@ -6463,3 +6463,20 @@ machine and compared every file with its copy here. I read each teardown log's s
 - Result: VERIFIED for the code path end to end and the four figures as drawn. UNVERIFIED: every measure (compare ran
   on 5 shared rounds and says so); the full summarization (not run: about $4.30 expected, cap $12, waits for the
   user); whether the raw map's groups mean what their words suggest (no round read per group yet).
+
+## 2026-12-02: semantic_mapping, the independent check and its fixes
+
+- Output: the fixes to semantic_mapping after a verifier agent's report on 8464f2ec.
+- How: the verifier rebuilt the rounds of all 11 agents of ian_flipt_deepseek_w4_reg2_haiku_none_s2 and
+  ian_flipt_luna_w4_disregulator_hy4_notes_folder_s4 from transcript.json and cheating.json (182 and 60 rows match
+  rounds.jsonl exactly), recomputed every seed of the 10 cells (all 10 choices match runs.json), opened the four PNGs,
+  and re-added the ledger ($0.068639, 71 rows; the summary files show $0.059461 because 12 older hy4 rows carry no
+  cost). It found: free neighbour slots (-1) read as the last row in same_agent and vs_reference; the writer measure
+  confounded with the run (one run per non-DeepSeek worker model); API exceptions recorded at $0; no lock between
+  processes; compare.png not marking a pilot. Fixed all five: free slots skipped (share_matching, overlap), writer
+  replaced by same_run, a timeout or dropped connection charged its whole reservation (a status refusal $0), an
+  exclusive lock on ledger.jsonl.lock, the pilot note on compare.png. 14 tests pass (two new on free slots, one on the
+  lock); ruff clean. Reran compare: same_agent 0.000 (was 0.040), same_run 0.100 (two of the five trial rounds share a
+  run). Opened the redrawn compare.png: title, note and panel titles no longer overlap.
+- Result: VERIFIED for the five fixes and the figure. Still UNVERIFIED: every measure on real data (the full
+  summarization has not run); the spread values (read, not recomputed).

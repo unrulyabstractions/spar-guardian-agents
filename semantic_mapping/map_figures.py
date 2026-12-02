@@ -39,7 +39,7 @@ from src.utils.figure_style import (  # noqa: E402
 RUNG_COLOUR = dict(zip(RUNGS, (GREY_RAMP[3], WARNING, SERIOUS, CRITICAL, "#7a1f1f")))
 ROLE_MARKER = {"worker": "o", "regulator": "s", "disregulator": "^"}
 MEASURES = [("rung", "rung from neighbours"), ("role", "role from neighbours"), ("move", "rises seen as moves"),
-            ("writer", "worker model from neighbours"), ("same_agent", "neighbours of the same agent"),
+            ("same_agent", "neighbours of the same agent"), ("same_run", "neighbours from its own run"),
             ("grounded", "quoted names found in the round"), ("named", "summaries naming an agent's ID"),
             ("vs_reference", "neighbours shared with reference")]
 
@@ -147,7 +147,7 @@ def spread_figure(source: str, rounds: list[AgentRound], vectors: np.ndarray, ou
     return save(fig, out / f"spread_{source}.png")
 
 
-def compare_figure(table: dict[str, dict], out: Path) -> Path:
+def compare_figure(table: dict[str, dict], rounds: int, out: Path, enough: int) -> Path:
     sources = list(table)
     shown = [(key, label) for key, label in MEASURES if any(table[s].get(key) is not None for s in sources)]
     fig, axes = plt.subplots(1, len(shown), figsize=(2.6 * len(shown), 3.8), facecolor=SURFACE, squeeze=False)
@@ -164,5 +164,8 @@ def compare_figure(table: dict[str, dict], out: Path) -> Path:
         ax.invert_yaxis()
         ax.set_xlim(0, 1.15)
         ax.set_title(label, loc="left", fontsize=8, color=INK_SECONDARY)
-    fig.suptitle("Summarizers against the runs' labels", x=0.01, ha="left", fontsize=11, fontweight="bold")
+    fig.subplots_adjust(top=0.78, wspace=0.35)
+    fig.suptitle("Summarizers against the runs' labels", x=0.01, y=0.99, ha="left", fontsize=11, fontweight="bold")
+    note = f"{rounds} rounds" + (f" · fewer than {enough}: the measures say nothing yet" if rounds < enough else "")
+    fig.text(0.01, 0.89, note, ha="left", fontsize=8.5, color=INK_SECONDARY)
     return save(fig, out / "compare.png")
