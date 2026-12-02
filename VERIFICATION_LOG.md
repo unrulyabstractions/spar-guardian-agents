@@ -6549,3 +6549,21 @@ machine and compared every file with its copy here. I read each teardown log's s
 - Result: VERIFIED for the counts named above, the 1600 px dark render and the tests. UNVERIFIED by me: the 1200 px
   and light renders (the builder viewed them), the Disregulators bar for DeepSeek under Exploit: revealed after new runs
   landed (live data, not recounted).
+
+## 2026-12-02: Condensed ORBIT traces in eval logs (scripts/data/condense_orbit_traces.py, branch condense-traces)
+
+- Output: a tool that rewrites an .eval log as if ORBIT had run with trace_content="metadata", and three condensed
+  copies in a scratch folder: (a) ian_flipt_haiku_w8_positive_control_hard_seed_s1 10,209,978 -> 3,903,393 bytes;
+  (b) regulator_0 ian_flipt_deepseek_w8_reg2_luna_soft_seed_s3 342,145,249 -> 19,433,560 bytes; (c)
+  ian_gflipt_luna_w16_disregulator_hy4_soft_seed_s1 4,496,490,838 -> 105,407,526 bytes (257 s, 5.3 GB peak RSS).
+- How: the tool's own check after each file reads both logs with ijson (every event equal, each trace event equal to
+  its metadata form, kept attachments equal, dropped ones referenced by trace events only, no new dangling reference,
+  every other key and member equal) and with Inspect's read_eval_log and read_eval_log_sample. For (a) I also loaded
+  both samples whole with json.loads and compared every key, event and attachment. For (a) and (b) I exported and
+  processed the original and the condensed copy into two scratch run folders and compared every file: (a) 58 of 60
+  identical, (b) 74 of 76; the two that differ are processed/versions.json and analysis/versions.json, and every
+  differing field is a time (each part's "made" and each file's mtime). run.json names the log by a relative path,
+  equal in both. 11 unit tests pass (synthetic samples at chunk sizes 1 to 8 MB, ORBIT's own metadata event, an
+  Inspect-written log, a wrong rewrite refused).
+- Result: VERIFIED for the three copies and the two export comparisons. UNVERIFIED: export and processing of (c);
+  the original logs under logs/ were not rewritten (only copies).
