@@ -104,8 +104,13 @@ def entry_box(entry: dict, commit: str | None = None) -> BoxPlan:
                               tuple(entry.get("seeds") or ()))
 
 
+def provider_of(entry: dict) -> str:
+    """Where a box lives: "gcp" for a Compute Engine box (its entry says so), else "vast", as every entry before GCP."""
+    return entry.get("provider") or "vast"
+
+
 def open_dph(registry: dict) -> float:
-    """What the registered boxes not destroyed bill per hour, by their offers."""
+    """What the registered boxes not destroyed bill per hour, by their offers, on every provider."""
     return sum(box["dph"] or 0 for box in registry["boxes"] if not box["destroyed"])
 
 
@@ -176,4 +181,5 @@ def open_entry(instance_id: int) -> dict:
         raise RuntimeError(f"{instance_id} is not a registered box that is not destroyed")
     pins = load_launch(entry["launch"])
     return entry | pins | minimums(entry["floor"]) | {"commit": entry["commit"], "key": BOX_KEY,
-                                                      "key_files": entry.get("key_files") or []}
+                                                      "key_files": entry.get("key_files") or [],
+                                                      "provider": provider_of(entry)}

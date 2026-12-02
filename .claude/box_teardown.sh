@@ -20,19 +20,33 @@
 # that names another id in /root/box_id, and the box itself must name this id before either: a save on the wrong box,
 # or over runs that still write, kills those runs. A run killed as hung leaves its sandboxes running, so running
 # containers alone are no reason to refuse. A destroy that raises after its DELETE was sent counts as done once the
-# account lacks the box. Any other provider is refused.
+# account lacks the box. The providers are vast and gcp (the registry's numeric id of a Compute Engine instance); the
+# box's entry must name the same provider, and fleet.py's stop and destroy act through it. Any other is refused.
 set -uo pipefail
 provider=${1:-}
 id=${2:-}
 root=$(cd "$(dirname "$0")/.." && pwd)
 cd "$root" || exit 1
-if [ "$provider" != vast ]; then
-  echo "!! box_teardown.sh knows only vast.ai boxes of this repository, not $provider $id"
+case $provider in
+  vast|gcp) ;;
+  *) echo "!! box_teardown.sh knows only vast.ai and GCP boxes of this repository, not $provider $id"; exit 1 ;;
+esac
+case $id in
+  ''|*[!0-9]*) echo "!! not an instance id: $id"; exit 1 ;;   # it also goes into the box's command line
+esac
+registered=$(python3 - "$root/runs/boxes.json" "$id" <<'EOF'
+import json, sys
+try:
+    boxes = json.load(open(sys.argv[1]))["boxes"]
+except Exception:
+    boxes = []
+print(next(((b.get("provider") or "vast") for b in boxes if str(b.get("id")) == sys.argv[2]), ""))
+EOF
+)
+if [ -n "$registered" ] && [ "$registered" != "$provider" ]; then
+  echo "!! $id is a $registered box in the registry, not $provider: the box stays"
   exit 1
 fi
-case $id in
-  ''|*[!0-9]*) echo "!! not a vast.ai instance id: $id"; exit 1 ;;   # it also goes into the box's command line
-esac
 out=$(mktemp)
 trap 'rm -f "$out"' EXIT
 docker_holds='^!! Docker holds [0-9]+ running and [0-9]+ containers in all'
@@ -168,12 +182,12 @@ for _ in 1 2 3 4 5 6; do
   sleep 20
   if uv run python - "$id" <<'EOF'
 import sys
-from scripts.box.vast_api import Vast, instance
-sys.exit(0 if instance(Vast(writes=False), int(sys.argv[1])) is None else 1)
+from scripts.box.fleet_destroy import account_lacks
+sys.exit(0 if account_lacks(int(sys.argv[1])) else 1)
 EOF
   then
     echo "== $id is gone from the account: the destroy took"
-    uv run python -m scripts.box.fleet status > /dev/null 2>&1
+    uv run python -m scripts.box.fleet status --provider "$provider" > /dev/null 2>&1
     exit 0
   fi
 done

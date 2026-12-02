@@ -11,7 +11,7 @@ if [ $# -lt 3 ]; then
 fi
 config="$root/logs/boxes/$1/ssh_config"
 if [ ! -f "$config" ]; then
-  echo "no $config: run uv run python -m scripts.box.fleet status" >&2
+  echo "no $config: run uv run python -m scripts.box.fleet status (--provider gcp for a GCP box)" >&2
   exit 2
 fi
 shift

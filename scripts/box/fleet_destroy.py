@@ -1,12 +1,15 @@
 """fleet.py destroy: destroy one box once its capture holds.
 
-destroy refuses unless the id is in the registry, vast.ai labels it as the registry does (spar-screen-*),
+destroy refuses unless the id is in the registry, its provider labels it as the registry does (spar-screen-*),
 capture_check.sh passed for it within the last 10 minutes, and a capture check run again now passes. It prints what the
 capture leaves behind, makes a read-only snapshot of the captured files and reads it back against the manifest, records
 the destroy as sent, destroys, and marks the box destroyed only once the account no longer lists it. It appends the
 entry for VERIFICATION_LOG.md (id, files swept, captured and lost, the snapshot, cost) to logs/boxes/destroyed.jsonl.
 --accept-loss REASON is for a box that can never pass the capture: it keeps the registry and label gates, runs the check
 once to record what is lost when the box answers, and logs the reason with the destroy.
+
+The account is the box's provider, as its entry records it (Account): vast.ai's API, or gcloud for a GCP box, whose
+delete takes its boot disk with it.
 """
 from __future__ import annotations
 
@@ -15,10 +18,12 @@ import json
 import re
 import subprocess
 import time
+from collections.abc import Callable
+from dataclasses import dataclass
 
-from scripts.box import box_capture, fleet_registry
+from scripts.box import box_capture, fleet_registry, gcp_api, gcp_fleet
 from scripts.box.fleet_layout import is_fleet_label, now_iso
-from scripts.box.fleet_registry import load_registry, registered, update_box
+from scripts.box.fleet_registry import load_registry, provider_of, registered, update_box
 from scripts.box.vast_api import Call, Vast, credit, instance, list_instances
 
 CAPTURE_FRESH_S = 600
@@ -27,6 +32,44 @@ NOT_SWEPT = ("Docker's images, and its containers and volumes unless the capture
              "/var", "/home", "/opt", "/etc", "/usr", "/srv", "/mnt", "every other path outside /root/work, /root "
              "and /tmp")
 """What the capture never sweeps, printed before every destroy."""
+
+
+PROVIDER_NAMES = {"vast": "vast.ai", "gcp": "GCP"}
+
+
+@dataclass
+class Account:
+    """What a destroy asks of the box's provider: the instance as the account holds it now (None when it lacks it; a
+    record with its label, dph_total and start_date), the destroy, whether the account still holds it, the credit
+    (None where the account has none to read), and the destroy request as printed."""
+
+    provider: str
+    live: Callable[[], dict | None]
+    destroy: Callable[[], object]
+    holds: Callable[[], bool]
+    credit: Callable[[], float | None]
+    shown: str
+
+
+def account_for(instance_id: int, entry: dict | None, writes: bool) -> Account:
+    """The account of a registered box's provider; vast.ai for an id outside the registry."""
+    if entry is not None and provider_of(entry) == "gcp":
+        gc = gcp_api.Gcloud(writes=writes)
+        name, zone, project = gcp_fleet.where(entry)
+        command = gcp_api.delete_command(name, zone, project)
+        return Account("gcp", lambda: gcp_fleet.live(gc, entry), lambda: gc.run(command),
+                       lambda: gcp_fleet.live(gc, entry) is not None, lambda: None, command.show())
+    vast = Vast(writes=writes)
+    call = Call("DELETE", f"/api/v0/instances/{instance_id}/")
+    return Account("vast", lambda: instance(vast, instance_id), lambda: vast.send(call),
+                   lambda: any(row["id"] == instance_id for row in list_instances(vast)), lambda: credit(vast),
+                   call.show())
+
+
+def account_lacks(instance_id: int) -> bool:
+    """Whether the box's provider no longer holds it (box_teardown.sh asks after a destroy that raised)."""
+    entry = registered(load_registry(), instance_id)
+    return account_for(instance_id, entry, writes=False).live() is None
 
 
 def identity_refusals(instance_id: int, entry: dict | None, live: dict | None) -> list[str]:
@@ -38,8 +81,8 @@ def identity_refusals(instance_id: int, entry: dict | None, live: dict | None) -
     if live is None:
         return [f"the account lists no instance {instance_id}"]
     if not is_fleet_label(live.get("label")) or live.get("label") != entry["label"]:
-        return [f"vast.ai labels {instance_id} {live.get('label')!r}, the registry {entry['label']!r}: not a box of "
-                f"this fleet"]
+        return [f"{PROVIDER_NAMES[provider_of(entry)]} labels {instance_id} {live.get('label')!r}, the registry "
+                f"{entry['label']!r}: not a box of this fleet"]
     return []
 
 
@@ -61,11 +104,11 @@ def destroy_refusals(instance_id: int, entry: dict | None, live: dict | None, ma
     return refusals
 
 
-def wait_gone(vast: Vast, instance_id: int) -> bool:
+def wait_gone(account: Account) -> bool:
     """Whether the account stops listing the instance within DESTROY_WAIT_S."""
     deadline = time.time() + DESTROY_WAIT_S
     while True:
-        if all(row["id"] != instance_id for row in list_instances(vast)):
+        if not account.holds():
             return True
         if time.time() >= deadline:
             return False
@@ -105,9 +148,9 @@ def what_is_lost(instance_id: int) -> dict:
 
 
 def cmd_destroy(args: argparse.Namespace) -> int:
-    vast = Vast(writes=not args.dry_run)
     entry = registered(load_registry(), args.id)
-    live = instance(vast, args.id) if entry else None
+    account = account_for(args.id, entry, writes=not args.dry_run)
+    live = account.live() if entry else None
     marker, snap, lost = None, None, None
     if args.accept_loss is not None:
         if len(args.accept_loss.strip()) < 10:
@@ -149,15 +192,14 @@ def cmd_destroy(args: argparse.Namespace) -> int:
         if marker.get("docker_accepted"):
             print(f"== Docker's containers and volumes go with the box: {marker['docker_accepted']['reason']}")
     print("== never swept, gone with the box: " + "; ".join(NOT_SWEPT))
-    call = Call("DELETE", f"/api/v0/instances/{args.id}/")
     if args.dry_run:
-        print(f"== dry run: would send {call.show()}")
+        print(f"== dry run: would send {account.shown}")
         return 0
-    before = credit(vast)
+    before = account.credit()
     hours = (time.time() - live["start_date"]) / 3600 if live.get("start_date") else None
     update_box(args.id, destroy_sent=now_iso())
-    vast.send(call)
-    gone = wait_gone(vast, args.id)
+    account.destroy()
+    gone = wait_gone(account)
     if gone:
         update_box(args.id, destroyed=now_iso())
     sent = registered(load_registry(), args.id)["destroy_sent"]
@@ -169,12 +211,13 @@ def cmd_destroy(args: argparse.Namespace) -> int:
                  "docker_accepted": marker.get("docker_accepted") if marker else None, "snapshot": snap,
                  "dph": live.get("dph_total"), "hours": hours,
                  "cost_usd_estimate": round(live["dph_total"] * hours, 2) if hours and live.get("dph_total") else None,
-                 "credit_before": before, "credit_after": credit(vast)}
+                 "credit_before": before, "credit_after": account.credit(), "provider": account.provider}
     fleet_registry.BOXES.mkdir(parents=True, exist_ok=True)
     with open(fleet_registry.BOXES / "destroyed.jsonl", "a") as log:
         log.write(json.dumps(entry_log) + "\n")
     print(json.dumps(entry_log, indent=1))
     if not gone:
-        print(f"!! vast.ai took the destroy of {args.id} and still lists it after {DESTROY_WAIT_S} s: it stays in the "
-              f"registry as not destroyed, so status, ids and watch.sh keep showing it; destroy it again")
+        print(f"!! {PROVIDER_NAMES[account.provider]} took the destroy of {args.id} and still lists it after "
+              f"{DESTROY_WAIT_S} s: it stays in the registry as not destroyed, so status, ids and watch.sh keep "
+              f"showing it; destroy it again")
     return 0 if gone else 1

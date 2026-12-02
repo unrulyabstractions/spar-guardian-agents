@@ -19,6 +19,9 @@ However the launch ends, once a rent was sent an audit of the account runs. An i
 the registry lacks is registered then. Any other spar-screen instance outside the registry fails the launch and stays
 unregistered. --dry-run does the search and prints every request it would send, and sends none: its client refuses
 anything but a read, and it needs no guard daemon.
+
+--provider gcp rents Compute Engine Spot VMs instead (gcp_fleet.create), after the same checks of the plan, the runs and
+the guard, and only while the guard says it watches gcp (guard_watches).
 """
 from __future__ import annotations
 
@@ -29,7 +32,7 @@ import urllib.error
 from dataclasses import dataclass, replace
 from pathlib import Path
 
-from scripts.box import fleet_layout, fleet_plan, fleet_registry
+from scripts.box import fleet_layout, fleet_plan, fleet_registry, gcp_fleet
 from scripts.box.fleet_layout import LABEL_PREFIX, LIGHT_FLOOR, ROOT, box_label, from_root, is_fleet_label, label_base, new_launch
 from scripts.box.fleet_plan import Assignment, BoxPlan
 from scripts.box.fleet_registry import box_entry, load_registry, open_dph, register, write_launch
@@ -54,6 +57,19 @@ def guard_alive() -> bool:
     try:
         return subprocess.run([sys.executable, str(GUARD), "daemon-alive", "--project", str(ROOT)],
                               capture_output=True, timeout=30).returncode == 0
+    except (OSError, subprocess.TimeoutExpired):
+        return False
+
+
+def guard_watches(provider: str) -> bool:
+    """Whether the guard lists this provider's boxes for this repository and its adapters handle them:
+    `cloud_boxes_guard.py watches --provider <it> --project <root>` exits 0. A guard older than that command exits 2,
+    so a provider it never lists is refused."""
+    if not GUARD.is_file():
+        return False
+    try:
+        return subprocess.run([sys.executable, str(GUARD), "watches", "--provider", provider, "--project", str(ROOT)],
+                              capture_output=True, timeout=60).returncode == 0
     except (OSError, subprocess.TimeoutExpired):
         return False
 
@@ -250,6 +266,14 @@ def cmd_create(args: argparse.Namespace) -> int:
               f"  python3 ~/.claude/hooks/cloud_boxes_guard.py start-daemon --project {ROOT}\n"
               "then keep `/loop 30m /cloud-boxes` running while any box exists (2026-11-01: 19 idle boxes, $126).")
         return 1
+    if args.provider != "vast":
+        if not args.dry_run and not guard_watches(args.provider):
+            print(f"refused: the cloud box guard does not watch {args.provider}: its daemon would never see, stop or "
+                  f"tear down these boxes. Install a guard that lists {args.provider} (`cloud_boxes_guard.py watches "
+                  f"--provider {args.provider} --project {ROOT}` must exit 0), list {args.provider} in "
+                  f".claude/box_providers, and start the daemon for this checkout.")
+            return 1
+        return gcp_fleet.create(args, pin, assignment, boxes, refused)
     vast = Vast(writes=not args.dry_run)
     launch = new_launch()
     asked = {box_label(args.label_prefix, box.name, launch): box for box in boxes}

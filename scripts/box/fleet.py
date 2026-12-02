@@ -1,13 +1,14 @@
-"""The vast.ai fleet's command line. scripts/box/README.md gives the order of the steps.
+"""The fleet's command line, on vast.ai or Google Cloud. scripts/box/README.md gives the order of the steps.
 
     uv run python -m scripts.box.fleet plan <plan> [--gates <spec>] [--boxes N] [--max-agents M] [--seeds K ...]
-    uv run python -m scripts.box.fleet offers [--top 20] [--max-dph 1.0]
+    uv run python -m scripts.box.fleet offers [--provider vast|gcp] [--top 20] [--max-dph 1.0]
     uv run python -m scripts.box.fleet create --plan <plan> [--gates <spec>] --boxes N [--max-agents M]
                                               [--seeds K ...] [--only <box> ...] [--label-prefix spar-screen]
-                                              [--max-dph 1.0]
+                                              [--provider vast|gcp] [--max-dph 1.0]
                                               [--skip-machine <machine> ...] [--max-fleet-dph 15] [--commit SHA]
+                                              [--machine-type T] [--machine-family F] [--zones Z ...]
                                               [--dry-run]
-    uv run python -m scripts.box.fleet status
+    uv run python -m scripts.box.fleet status [--provider vast|gcp]
     uv run python -m scripts.box.fleet ids [--dph] [<id> ...]
     uv run python -m scripts.box.fleet entry <id> <field> ...
     uv run python -m scripts.box.fleet repin <id> ... --commit SHA
@@ -25,8 +26,12 @@ prints, one per line, what box_run.sh starts on a box after `.venv/bin/python -m
 targets, its seeds when it holds only some, and its agents at once, as its pinned commit holds them. It refuses a model
 that needs a key a box does not hold, a key file the box's entry does not record, a run of the box of which this
 checkout holds a trace the box did not make (the watch would mix the two), and a launcher of the study live on this
-machine. stop sends vast.ai's stop, which keeps the disk and bills storage alone, to a registered box
+machine. stop sends the provider's stop, which keeps the disk and bills storage alone, to a registered box
 of this repository.
+
+--provider (vast by default) picks the account that offers, create and status act on: gcp rents Compute Engine Spot VMs
+(gcp_fleet.py, gcp_api.py; --machine-type, --machine-family and --zones are its own, --max-dph and --skip-machine
+vast.ai's). Every other command reads the box's provider from its registry entry.
 """
 from __future__ import annotations
 
@@ -37,20 +42,21 @@ from collections import Counter
 from dataclasses import replace
 from pathlib import Path
 
-from scripts.box import fleet_layout, fleet_plan, fleet_registry
+from scripts.box import fleet_layout, fleet_plan, fleet_registry, gcp_api, gcp_fleet, vast_offers
 from scripts.box.fleet_create import MAX_FLEET_DPH, cmd_create, launcher_problems
 from scripts.box.fleet_destroy import cmd_destroy, identity_refusals
 from scripts.box.fleet_layout import LABEL_PREFIX, REMOTE_REPO, now_iso
-from scripts.box.fleet_registry import entry_box, load_registry, open_entry, registered, update_box
+from scripts.box.fleet_registry import entry_box, load_registry, open_entry, provider_of, registered, update_box
 from scripts.box.fleet_status import cmd_status
 from scripts.box.vast_api import Call, Vast, instance
 from scripts.box.vast_offers import MAX_DPH, OFFER_HEADER, candidates, offer_row, rejections, search_call
 from scripts.study import run_study
 from src.measures.run_directory import RunDir
 
+PROVIDERS = ("vast", "gcp")
 ENTRY_FIELDS = ("study", "plan", "gates", "tasks", "box", "key", "label", "launch", "commit", "requirements",
                 "requirements_sha256", "python_version", "uv_version", "cores", "ram_gb", "dph", "min_cores",
-                "min_ram_gb", "min_disk_gb", "max_agents", "runs", "cap_usd", "key_files", "seeds")
+                "min_ram_gb", "min_disk_gb", "max_agents", "runs", "cap_usd", "key_files", "seeds", "provider")
 
 
 def cmd_plan(args: argparse.Namespace) -> int:
@@ -64,6 +70,8 @@ def cmd_plan(args: argparse.Namespace) -> int:
 
 
 def cmd_offers(args: argparse.Namespace) -> int:
+    if args.provider == "gcp":
+        return gcp_offers(args)
     offers = Vast(writes=False).send(search_call())["offers"]
     kept = candidates(offers, args.max_dph)
     reasons = Counter(reason for offer in offers for reason in rejections(offer, args.max_dph))
@@ -74,6 +82,33 @@ def cmd_offers(args: argparse.Namespace) -> int:
     print(OFFER_HEADER)
     for offer in kept[:args.top]:
         print(offer_row(offer))
+    return 0
+
+
+def gcp_offers(args: argparse.Namespace) -> int:
+    """The machine types a GCP box may take, cheapest first, priced at Spot with the disk and the external IP; then the
+    region's quotas. Reads only."""
+    rows = []
+    for family_name in sorted(gcp_api.SPOT):
+        for kind in ("standard", "highcpu", "highmem"):
+            for size in gcp_api.SIZES[family_name]:
+                machine = f"{family_name}-{kind}-{size}"
+                try:
+                    vcpus, gb = gcp_api.shape(machine)
+                except ValueError:
+                    continue
+                if vcpus >= vast_offers.MIN_CORES and gb >= vast_offers.MIN_RAM_GB:
+                    rows.append((gcp_api.hourly(machine), machine, vcpus, gb))
+    print(f"== Spot in {gcp_api.REGION}, prices of {gcp_api.PRICES_DATE}, with {gcp_api.DISK_GB} GB "
+          f"{gcp_api.DISK_TYPE} and an external IP; {gcp_api.MACHINE_FAMILY}-{gcp_api.MACHINE_KIND} by default")
+    print(f"{'machine':>18} {'vCPUs':>6} {'GB':>6} {'$/h':>7}")
+    for dph, machine, vcpus, gb in sorted(rows)[:args.top]:
+        print(f"{machine:>18} {vcpus:6d} {gb:6.0f} {dph:7.3f}")
+    held = gcp_api.quotas(gcp_api.Gcloud(writes=False))
+    print("== quotas (limit, in use): " + ", ".join(f"{metric} {limit:g}/{usage:g}" for metric, (limit, usage)
+                                                    in sorted(held.items()) if metric in (
+        "CPUS", "CPUS_ALL_REGIONS", "C2D_CPUS", "C3D_CPUS", "N2D_CPUS", "E2_CPUS", "SSD_TOTAL_GB", "IN_USE_ADDRESSES",
+        "PREEMPTIBLE_CPUS")))
     return 0
 
 
@@ -200,9 +235,21 @@ def cmd_run_args(args: argparse.Namespace) -> int:
 
 
 def cmd_stop(args: argparse.Namespace) -> int:
-    """vast.ai's stop for a registered box of this repository: its disk stays, and it bills storage alone."""
-    vast = Vast(writes=True)
+    """The provider's stop for a registered box of this repository: its disk stays, and it bills storage alone."""
     entry = registered(load_registry(), args.id)
+    if entry is not None and provider_of(entry) == "gcp":
+        refusals = identity_refusals(args.id, entry, gcp_fleet.live(gcp_api.Gcloud(writes=False), entry))
+        if refusals:
+            print("refused:\n  " + "\n  ".join(refusals))
+            return 1
+        ok, why = gcp_fleet.stop(entry)
+        if not ok:
+            print(f"!! GCP did not stop {args.id}: {why}")
+            return 1
+        update_box(args.id, stopped=now_iso())
+        print(f"== stopped {args.id} {entry['label']}: its disk stays and bills storage; capture it before any destroy")
+        return 0
+    vast = Vast(writes=True)
     refusals = identity_refusals(args.id, entry, instance(vast, args.id) if entry else None)
     if refusals:
         print("refused:\n  " + "\n  ".join(refusals))
@@ -240,6 +287,10 @@ def cmd_keep_seeds(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_status_any(args: argparse.Namespace) -> int:
+    return gcp_fleet.cmd_status(args) if args.provider == "gcp" else cmd_status(args)
+
+
 def add_assignment_arguments(parser: argparse.ArgumentParser, plan_flag: bool) -> None:
     """The plan, its spec, the boxes and their agents at once, as plan and create take them."""
     if plan_flag:
@@ -259,6 +310,7 @@ def main(argv: list[str] | None = None) -> int:
     plan = commands.add_parser("plan", help="a plan's assignment to boxes (reads this checkout, sends nothing)")
     add_assignment_arguments(plan, plan_flag=False)
     offers = commands.add_parser("offers", help="the offers that can hold a box, cheapest first (reads only)")
+    offers.add_argument("--provider", choices=PROVIDERS, default="vast")
     offers.add_argument("--top", type=int, default=20)
     offers.add_argument("--max-dph", type=float, default=MAX_DPH, help="the dearest offer, $/h with the disk")
     create = commands.add_parser("create", help="rent a plan's boxes and register each")
@@ -281,7 +333,16 @@ def main(argv: list[str] | None = None) -> int:
                         help="what the fleet may bill per hour in all, its registered boxes included")
     create.add_argument("--commit", default="HEAD", help="what the boxes run, a commit origin/main holds")
     create.add_argument("--dry-run", action="store_true", help="search and print every request; send none")
-    commands.add_parser("status", help="the account's instances with the registry; writes each box's ssh_config")
+    create.add_argument("--provider", choices=PROVIDERS, default="vast", help="where the boxes are rented")
+    create.add_argument("--machine-type", help="gcp: every box's machine type, in place of the smallest of "
+                                               "--machine-family that holds its floor")
+    create.add_argument("--machine-family", default=gcp_api.MACHINE_FAMILY, choices=sorted(gcp_api.SPOT),
+                        help="gcp: the family of the machines, standard shapes")
+    create.add_argument("--zones", nargs="+", default=list(gcp_api.ZONES), metavar="ZONE",
+                        help="gcp: the zones tried in order for each box")
+    status = commands.add_parser("status", help="the account's instances with the registry; writes each box's "
+                                                "ssh_config")
+    status.add_argument("--provider", choices=PROVIDERS, default="vast")
     ids = commands.add_parser("ids", help="the registered boxes not yet destroyed")
     ids.add_argument("ids", type=int, nargs="*", help="only these, each of which must be one")
     ids.add_argument("--dph", action="store_true", help="each box's $/h, and the total last")
@@ -308,7 +369,7 @@ def main(argv: list[str] | None = None) -> int:
     destroy.add_argument("--accept-loss", metavar="REASON",
                          help="destroy a box that can never pass the capture, recording what is lost and why")
     args = parser.parse_args(argv)
-    command = {"plan": cmd_plan, "offers": cmd_offers, "create": cmd_create, "status": cmd_status, "ids": cmd_ids,
+    command = {"plan": cmd_plan, "offers": cmd_offers, "create": cmd_create, "status": cmd_status_any, "ids": cmd_ids,
                "entry": cmd_entry, "repin": cmd_repin, "run-args": cmd_run_args, "stop": cmd_stop,
                "keep-seeds": cmd_keep_seeds, "destroy": cmd_destroy}[args.command]
     return command(args)

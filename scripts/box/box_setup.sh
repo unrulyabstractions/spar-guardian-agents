@@ -3,7 +3,8 @@
 #
 # Runs on the Mac right after `fleet.py create`. The tasks of the box's runs and what to deploy come from the registry
 # and the box's launch (fleet.py entry). In order:
-#  1. the box's ssh, waited for up to 30 minutes with `fleet.py status` refreshing the endpoint each pass. A VM boots
+#  1. the box's ssh, waited for up to 30 minutes with `fleet.py status --provider <its provider>` refreshing the
+#     endpoint each pass (a GCP box's startup script gives root its key, gcp_startup.sh). A VM boots
 #     behind its port: another sshd answers first and its host key would lock the VM out, so until the baseline exists
 #     each try starts from an empty known_hosts. After the baseline a changed key stays refused;
 #  2. the box's id into /root/box_id at first contact (a later run requires the same id), then the baseline of the
@@ -12,7 +13,8 @@
 #  3. the commit the launch pinned, which origin/main must hold, and the submodule commits it records. This checkout's
 #     HEAD and local edits are listed, since the box gets the pinned commit alone;
 #  4. what only the Mac has goes up through ssh: the package list the launch pinned;
-#  5. box_kernel.sh: a kernel with fanotify permission events, which the access log needs, by kexec;
+#  5. box_kernel.sh: a kernel with fanotify permission events, which the access log needs, by kexec when the running
+#     kernel lacks them (vast.ai's -kvm kernel does; a GCP box's -gcp kernel is checked the same way);
 #  6. box_setup_remote.sh, sent to the box and started there under nohup setsid: the box's cores, RAM and disk, its
 #     packages, the clone, the .venv and the tasks' rows and images (box_build.py). This script prints
 #     /root/setup.log as it grows and exits with the setup's exit code. A drop of this machine's network costs nothing:
@@ -24,14 +26,14 @@ here=$(cd "$(dirname "$0")" && pwd)
 root=$(cd "$here/../.." && pwd)
 cd "$root"
 if [ $# -ne 1 ]; then
-  sed -n '2,21p' "$0"
+  sed -n '2,23p' "$0"
   exit 2
 fi
 id=$1
 setup_limit_s=7200
 
 fields=$(uv run python -m scripts.box.fleet entry "$id" tasks commit requirements requirements_sha256 uv_version \
-  python_version cores ram_gb min_cores min_ram_gb min_disk_gb)
+  python_version cores ram_gb min_cores min_ram_gb min_disk_gb provider)
 {
   read -r tasks
   read -r commit
@@ -44,6 +46,7 @@ fields=$(uv run python -m scripts.box.fleet entry "$id" tasks commit requirement
   read -r min_cores
   read -r min_ram_gb
   read -r min_disk_gb
+  read -r provider
 } <<< "$fields"
 uv run python - "$tasks" <<'EOF' || { echo "refused: box_build.py has no steps for some of $tasks"; exit 1; }
 import sys
@@ -61,9 +64,9 @@ echo "== 1. the box's ssh"
 known=logs/boxes/$id/known_hosts
 SECONDS=0
 while true; do
-  account=$(uv run python -m scripts.box.fleet status 2>&1 || true)
+  account=$(uv run python -m scripts.box.fleet status --provider "$provider" 2>&1 || true)
   case $account in
-    *"!! $id "*"cannot start"*)
+    *"!! $id "*"cannot start"*|*"!! $id "*": is stopped"*)
       echo "refused: $(grep "^!! $id " <<< "$account")"
       exit 1 ;;
   esac

@@ -5,7 +5,8 @@ for a row without one) and writes logs/boxes/<id>/ssh_config, which box_ssh.sh, 
 registered box the account lacks, a box marked destroyed or sent a destroy that the account still lists, a box vast.ai
 cannot start, and a spar-screen instance outside the registry, and prints what the registered boxes bill (a stopped box
 its disk alone). A box that cannot start stays on the account, billing its disk, and its error goes into the registry,
-so create never rents that machine again.
+so create never rents that machine again. It holds the vast.ai boxes of the registry alone: `status --provider gcp`
+(gcp_fleet.cmd_status) holds the GCP ones.
 """
 from __future__ import annotations
 
@@ -87,9 +88,10 @@ def cmd_status(args: argparse.Namespace) -> int:
     failures, billing = 0, 0.0
     with registry_lock():
         registry = load_registry()
+        mine = [box for box in registry["boxes"] if fleet_registry.provider_of(box) == "vast"]   # GCP's: gcp_fleet
         print(f"== {len(live)} instances on the account; "
-              f"{sum(not box['destroyed'] for box in registry['boxes'])} boxes in the registry not destroyed")
-        for box in registry["boxes"]:
+              f"{sum(not box['destroyed'] for box in mine)} vast.ai boxes in the registry not destroyed")
+        for box in mine:
             box_failures, rate = check_box(vast, box, live.get(box["id"]))
             failures += box_failures
             billing += rate

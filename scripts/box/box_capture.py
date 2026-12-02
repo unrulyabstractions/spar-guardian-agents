@@ -83,7 +83,8 @@ def read_marker(instance_id: int) -> dict | None:
 def ssh_config(instance_id: int) -> Path:
     config = box_dir(instance_id) / "ssh_config"
     if not config.exists():
-        raise FileNotFoundError(f"{config} is missing: run `uv run python -m scripts.box.fleet status` first")
+        raise FileNotFoundError(f"{config} is missing: run `uv run python -m scripts.box.fleet status` (with "
+                                f"--provider gcp for a GCP box) first")
     if any(c.isspace() for c in str(config)):
         raise ValueError(f"{config}: rsync's -e cannot take a path with whitespace")
     return config

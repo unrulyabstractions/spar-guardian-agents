@@ -100,6 +100,36 @@ plan copy it rewrote as gates opened into `logs/<study>/boxes/<id>/`, and every 
 minutes, runs it once more, snapshots the captured files and reads the snapshot back. Its record goes to
 `logs/boxes/destroyed.jsonl` for `VERIFICATION_LOG.md`.
 
+## Google Cloud
+
+`--provider gcp` rents Compute Engine Spot VMs in the project `subtle-creek-434901-b7` instead of vast.ai offers. Only
+`offers`, `create` and `status` take the flag; every other command and script reads the box's provider from its
+registry entry, and takes the instance's numeric id as its box id.
+
+```
+uv run python -m scripts.box.fleet offers --provider gcp                       # machine types at Spot prices, quotas
+uv run python -m scripts.box.fleet create --provider gcp --plan <plan> --boxes N --dry-run
+uv run python -m scripts.box.fleet create --provider gcp --plan <plan> --boxes N [--machine-type T] [--zones Z ...]
+uv run python -m scripts.box.fleet status --provider gcp                       # writes each box's ssh_config
+```
+
+A GCP box is the smallest c2d-standard machine that holds the box's floor (c2d-standard-32 for SWE: 32 vCPUs, 128 GB),
+a 200 GB pd-balanced boot disk and Ubuntu 24.04 LTS. It has no service account. Compute Engine stops it, and keeps its
+disk, when it preempts the VM or 48 hours after its start. Root logs in with this machine's `~/.ssh/id_ed25519`: the
+public key goes in the instance's metadata and `gcp_startup.sh` installs it at every boot. `create` tries the zones of
+us-central1 in turn and moves on from a zone without Spot capacity. It checks the region's quotas first. On 2026-12-02
+they held two SWE boxes in us-central1: 500 GB of SSD-backed disk, which pd-balanced draws on, is the tightest; 100 C2D
+vCPUs hold three.
+
+`gcp_api.py` prices a box from the Cloud Billing catalog's Spot rates of 2026-12-02: $0.725/h for c2d-standard-32 with
+its disk and IP, $0.027/h for the disk alone. A preempted box reads `!! <id> <label>: is stopped` in `status`. Start it
+by hand (a rental the guard gates), then capture it and destroy it as any box. `destroy` deletes the instance with its
+disks.
+
+`create --provider gcp` refuses until the guard watches GCP: `cloud_boxes_guard.py watches --provider gcp --project
+<checkout>` exits 0 once the installed guard lists GCP, `.claude/box_providers` lists gcp and `.claude/gcp_projects`
+names the project.
+
 ## The guard
 
 launchd keeps the guard's daemon alive (`local.cloud-boxes-guard`). Every 5 minutes it asks `.claude/box_progress.sh`,
@@ -130,6 +160,10 @@ answer, it stops the box (`fleet stop`). A box it cannot capture is stopped, not
 | `box <id> of <study> makes <runs> already` | two boxes of one study never make the same run: take other `--seeds` |
 | `the fleet would bill $X/h, past its cap` | `--max-fleet-dph` (15 $/h) holds the open boxes and this launch |
 | `the account holds these boxes already` | a box of this name is live: destroy it, or rent under another `--label-prefix` |
+| `the cloud box guard does not watch gcp` | install a guard that lists GCP and restart its daemon; the checkout lists gcp and its project |
+| `quota <metric>: ... these boxes need N more` (gcp) | fewer boxes, other `--zones` of another region, or a quota increase |
+| `no zone of ... has Spot capacity` (gcp) | try later, other `--zones`, or another `--machine-type` |
+| `is stopped (TERMINATED, preempted at ...)` (gcp status) | start the instance, capture it, destroy it |
 | `vast.ai cannot start it` (status) | destroy it with `--accept-loss`, then `create --plan <plan> [--gates <spec>] --boxes N --only <box> --label-prefix spar-screen-retry` |
 | `the box needs N cores` (setup) | the VM came up smaller than its offer: capture, destroy, rent with `--skip-machine <machine>` |
 | `<run> has traces here` (run-args) | a failed box run's pulled traces count too: set them aside |

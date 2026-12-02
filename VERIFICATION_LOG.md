@@ -6641,3 +6641,20 @@ machine and compared every file with its copy here. I read each teardown log's s
   The study plan was already `closed: true`. studies/README.md now points at OLD/runs/lucy_tiers_0.
 - Result: VERIFIED. Nothing of lucy_tiers_0 was summarized (its three semantic_mapping experiments were deleted
   before any call; no ledger existed).
+## 2026-12-02: Google Cloud Spot VMs as a fleet provider (branch gcp-boxes, nothing rented)
+
+- Output: scripts/box/gcp_api.py, gcp_fleet.py, gcp_startup.sh; `--provider gcp` on fleet offers, create and status;
+  stop, destroy and the adapters read the box's provider from its entry; tests/unit/test_box_gcp.py (24 cases, gcloud
+  stood in). Staged guard ~/.claude/hooks/staging/gcp/cloud_boxes_guard.py and shim, not installed.
+- How: `pytest tests/unit -k "box or fleet"`: 248 passed. The dry run of the GCP create for
+  regulator_0_half_regulators_hard_seed (1 box, --max-agents 44) printed one c2d-standard-32 Spot create at $0.725/h and
+  sent nothing; `gcloud compute instances list` showed 0 instances in the project after. Every create, stop and delete
+  flag checked against gcloud 594.0.1's --help. Prices read from the Cloud Billing catalog. Staged guard: selftest PASS
+  in a temporary state folder (its new GCP cases each fail under a mutation of the code they test), the 44 re-audit
+  cases of staging/tests.py pass; the live guard's sha256 is unchanged. An independent verifier read every diff (the
+  vast.ai path unchanged) and found holes, fixed after: a project variable override, a stale IP after a restart, and
+  rentals the PreToolUse patterns missed. Full unit suite: 85 failures, all outside scripts/box (Docker not running, and
+  two that fail on main too).
+- Result: VERIFIED for the code paths above with a stand-in gcloud. UNVERIFIED: everything on a real VM (the create
+  itself, root's key through gcp_startup.sh, Docker and the setup on Ubuntu 24.04, the kernel's fanotify option, ssh,
+  the capture, a preemption ending in TERMINATED), and gcloud under launchd's environment.
