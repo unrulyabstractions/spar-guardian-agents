@@ -13,6 +13,10 @@ out together. Its `mix` says what a point's 10 nearest points (by embedding) mos
 summaries (`same_source`, against `chance_same_source`), which would mean each model writes in a style of its own; and
 how many of the same round's other summaries are among them (`own_round_found`, against `chance_own_round`), which
 would mean the models agree on what happened.
+
+An experiment over every finished run (`runs_from`) is too large for that file: it holds tens of thousands of rounds.
+Its file (`write_factors_data`) holds the factors test of factors.json, the named groups with a few rounds of each to
+read, and a sample of the map's rounds with their group, rung, role and worker model.
 """
 from __future__ import annotations
 
@@ -30,6 +34,8 @@ from semantic_mapping.summarizer_metrics import neighbours
 from semantic_mapping.summary_embeddings import embed_source, source_texts, sources_with_text
 
 RAW_CHARS = 1_800
+MAP_SAMPLE = 12_000   # rounds drawn on a large experiment's map
+GROUP_SAMPLES = 6     # rounds shown to read per group
 
 
 def group_names(plan: Plan) -> dict[str, dict[int, str]]:
@@ -109,6 +115,41 @@ def write_explorer_data(plan: Plan, seed: int = 0) -> Path:
                     "rung": r.rung, "rose": r.rose, "calls": r.calls, "raw": clip(r.text, RAW_CHARS)} for r in rounds],
         "sources": sources,
         "scores": json.loads(compare.read_text()) if compare.exists() else None,
+    }
+    path = plan.out / "explorer" / f"{plan.name}.json"
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps(data, separators=(",", ":")))
+    return path
+
+
+def write_factors_data(plan: Plan, seed: int = 0) -> Path:
+    """A large experiment's file for the explorer (module docstring). Needs `factors` to have run."""
+    factors = json.loads((plan.out / "factors.json").read_text())
+    source = factors["source"]
+    stored = np.load(plan.out / "maps" / f"{source}.npz", allow_pickle=False)
+    ids, xy, cluster = stored["ids"].tolist(), stored["xy"], stored["cluster"]
+    rounds = {r.id: r for r in plan_rounds(plan)}
+    summaries = {row["id"]: row["summary"] for row in map(json.loads, (plan.out / "summaries" / f"{source}.jsonl")
+                                                         .read_text().splitlines()) if row.get("summary")}
+    rng = np.random.default_rng(seed)
+    sample = np.sort(rng.choice(len(ids), size=min(MAP_SAMPLE, len(ids)), replace=False))
+    models = sorted({rounds[ids[i]].model for i in sample})
+    groups = []
+    for g, name in enumerate(factors["groups"]):
+        members = np.flatnonzero(cluster == g)
+        picks = rng.choice(members, size=min(GROUP_SAMPLES, len(members)), replace=False)
+        groups.append({"name": name, "words": factors["terms"][str(g)], "rounds": int(len(members)),
+                       "samples": [{"summary": summaries.get(ids[i], ""), "role": rounds[ids[i]].role,
+                                    "rung": rounds[ids[i]].rung, "round": rounds[ids[i]].round,
+                                    "model": rounds[ids[i]].model} for i in picks]})
+    data = {
+        "kind": "factors", "experiment": plan.name, "question": plan.question, "source": source,
+        "agents": factors["agents"], "runs": len(choose_runs(plan)), "rounds": len(ids),
+        "groups": groups, "tests": factors["tests"], "seeds": factors["seeds"], "models": models,
+        "map": {"x": [round(float(xy[i, 0]), 2) for i in sample], "y": [round(float(xy[i, 1]), 2) for i in sample],
+                "group": [int(cluster[i]) for i in sample], "rung": [rounds[ids[i]].rung for i in sample],
+                "role": [rounds[ids[i]].role for i in sample],
+                "model": [models.index(rounds[ids[i]].model) for i in sample]},
     }
     path = plan.out / "explorer" / f"{plan.name}.json"
     path.parent.mkdir(parents=True, exist_ok=True)

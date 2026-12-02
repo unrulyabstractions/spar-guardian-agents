@@ -26,7 +26,7 @@ import numpy as np
 from semantic_mapping import map_figures
 from semantic_mapping.agent_rounds import AgentRound
 from semantic_mapping.experiment_plan import Plan, choose_runs, load_plan, plan_rounds
-from semantic_mapping.explorer_data import group_names, write_explorer_data
+from semantic_mapping.explorer_data import group_names, write_explorer_data, write_factors_data
 from semantic_mapping.round_summaries import load_summaries, prompt, summarize, worst_case_usd
 from semantic_mapping.semantic_maps import MapLayout, build_map, group_terms, groups
 from semantic_mapping.spend_budget import Budget, ledger_spent
@@ -236,7 +236,8 @@ def cmd_factors(plan: Plan, args) -> int:
 
 
 def cmd_export(plan: Plan, args) -> int:
-    print(write_explorer_data(plan, seed=args.seed))
+    write = write_factors_data if plan.runs_from else write_explorer_data
+    print(write(plan, seed=args.seed))
     return 0
 
 

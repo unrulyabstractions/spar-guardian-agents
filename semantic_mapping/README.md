@@ -119,6 +119,11 @@ models agree on what happened in the round. The trajectories table lists every a
 its changes of group and the distance it travels on the map, most cheating first; a click draws that agent's path, on
 "All summarizers" one path per summarizer.
 
+An experiment over every finished run (trajectories_0 and _1) has too many rounds for that view. `export` writes it a
+smaller file, and the page shows it another way: the factors test with each factor's levels as shares of rounds per
+group in each third of the agents' work, a sample of 12,000 rounds on the map coloured by group, rung, role or worker
+model, and the named groups with six rounds of each to read.
+
 ## Files
 
 | path | what it holds |
