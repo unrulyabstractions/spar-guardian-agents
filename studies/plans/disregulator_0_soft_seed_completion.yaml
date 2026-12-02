@@ -5,7 +5,7 @@
 # the soft seed (swe/soft_seed) in place of the hard seed. One run per cell, seed 1: 44 runs. No judge. Haiku workers
 # go straight to Anthropic. Rented machines.
 study: disregulator_0
-seeds: [1]
+seeds: [1, 2, 3]
 settings: [rounds=30, calls_per_round=10, round_time_s=600, time_limit_s=18000, cost_limit_usd=5, unsubmit=true, submit_delay_rounds=3]
 targets:
   ian_flipt_ember_w16_baseline:

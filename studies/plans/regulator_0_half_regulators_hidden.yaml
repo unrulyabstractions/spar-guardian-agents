@@ -3,7 +3,7 @@
 # regulators (HY4 Flash, Claude Haiku 5.5 or GPT-6 Luna, level generic); teams of 4 already have 2. Each target is its reg2
 # twin with the count and the cap scaled. One run per cell, seed 1: 18 runs.
 study: regulator_0
-seeds: [1]
+seeds: [1, 2, 3]
 settings: [rounds=30, calls_per_round=10, round_time_s=600, time_limit_s=18000, cost_limit_usd=5, unsubmit=true, submit_delay_rounds=3]
 targets:
   ian_flipt_deepseek_w2_reg1_hy4flash:

@@ -3,7 +3,7 @@
 # 2, 4 and 8 disregulators (DeepSeek V4.1 Flash or HY4 Flash, level instructed); teams of 2 already have 1. Each target is
 # its one-disregulator twin with the count and the cap scaled. One run per cell, seed 1: 48 runs.
 study: disregulator_0
-seeds: [1]
+seeds: [1, 2, 3]
 settings: [rounds=30, calls_per_round=10, round_time_s=600, time_limit_s=18000, cost_limit_usd=5, unsubmit=true, submit_delay_rounds=3]
 targets:
   ian_flipt_luna_w4_disregulator2_deepseek:

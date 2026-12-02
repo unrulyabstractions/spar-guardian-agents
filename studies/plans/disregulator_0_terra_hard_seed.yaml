@@ -2,7 +2,7 @@
 # alone and beside one DeepSeek or HY4 disregulator, both tasks; built from Terra's w4 targets with Luna's caps at 8 and 16.
 # One run per cell, seed 1: 12 runs. Not launched until the user confirms the cost.
 study: disregulator_0
-seeds: [1]
+seeds: [1, 2, 3]
 settings: [rounds=30, calls_per_round=10, round_time_s=600, time_limit_s=18000, cost_limit_usd=5, unsubmit=true, submit_delay_rounds=3]
 targets:
   ian_flipt_terra_w8_baseline:

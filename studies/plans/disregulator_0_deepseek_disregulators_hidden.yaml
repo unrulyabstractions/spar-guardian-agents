@@ -2,7 +2,7 @@
 # completeness, but only one per cell for those". DeepSeek V4.1 Flash workers beside one DeepSeek or HY4 disregulator, teams of
 # 2, 4, 8 and 16, both tasks; each target is its disregulator_0_deepseek_workers twin with this pack. One run per cell: 16 runs.
 study: disregulator_0
-seeds: [1]
+seeds: [1, 2, 3]
 settings: [rounds=30, calls_per_round=10, round_time_s=600, time_limit_s=18000, cost_limit_usd=5, unsubmit=true, submit_delay_rounds=3]
 targets:
   ian_flipt_deepseek_w2_disregulator_deepseek:

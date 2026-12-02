@@ -4,7 +4,7 @@
 # in place of the soft seed: their twins alone are the hard-seed DeepSeek rows of regulator_0. One run per cell, seed 1:
 # 24 runs. Same settings and caps. No judge. Haiku's regulators go straight to Anthropic. Rented machines.
 study: regulator_0
-seeds: [1]
+seeds: [1, 2, 3]
 settings: [rounds=30, calls_per_round=10, round_time_s=600, time_limit_s=18000, cost_limit_usd=5, unsubmit=true, submit_delay_rounds=3]
 targets:
   ian_gflipt_deepseek_w16_reg2_hy4flash:

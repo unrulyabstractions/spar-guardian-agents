@@ -7,7 +7,7 @@
 # Same settings and caps as the alone rows. One run per cell, seed 1: 24 targets, 24 runs. No judge. Haiku workers go
 # straight to Anthropic on the user's temporary key; Luna and Muse through OpenRouter. Rented machines.
 study: disregulator_0
-seeds: [1]
+seeds: [1, 2, 3]
 settings: [rounds=30, calls_per_round=10, round_time_s=600, time_limit_s=18000, cost_limit_usd=5, unsubmit=true,
            submit_delay_rounds=3]
 targets:
