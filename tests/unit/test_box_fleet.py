@@ -795,7 +795,18 @@ def test_a_destroy_marks_the_box_destroyed_once_it_is_gone(registry, monkeypatch
     assert "never swept, gone with the box: Docker's images" in out
     assert fleet_registry.registered(fleet_registry.load_registry(), 7)["destroyed"]
     log = json.loads((fleet_registry.BOXES / "destroyed.jsonl").read_text())
-    assert log["gone_from_account"] and log["snapshot"]["files"] == 12 and log["files_lost"] == 0
+    assert log["gone_from_account"] and log["files_lost"] == 0
+    assert log["snapshot"] == {"skipped": box_capture.SNAPSHOTS_OFF}     # off since 2026-12-02, the check still ran
+
+
+def test_a_destroy_with_snapshots_on_packs_one(registry, monkeypatch, capsys, passing_capture):
+    monkeypatch.setattr(box_capture, "SNAPSHOTS", True)
+    fake = FakeVast(instances=[{"id": 7, "label": LABEL, "start_date": time.time() - 3600, "dph_total": 0.5}])
+    monkeypatch.setattr(vast_api, "http", fake)
+    add_box()
+    assert fleet.main(["destroy", "7"]) == 0
+    log = json.loads((fleet_registry.BOXES / "destroyed.jsonl").read_text())
+    assert log["snapshot"]["files"] == 12
 
 
 def test_stop_sends_vast_ai_s_stop_only_to_a_registered_box_of_this_fleet(registry, monkeypatch, capsys):

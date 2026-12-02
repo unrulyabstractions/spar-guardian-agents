@@ -182,11 +182,14 @@ def cmd_destroy(args: argparse.Namespace) -> int:
         if drift:
             print(f"refused: {drift}; Docker changed after the capture that saved it")
             return 1
-        try:
-            snap = box_capture.snapshot(args.id)
-        except (RuntimeError, OSError) as error:
-            print(f"refused: the snapshot failed: {error}")
-            return 1
+        if not box_capture.SNAPSHOTS:
+            snap = {"skipped": box_capture.SNAPSHOTS_OFF}
+        else:
+            try:
+                snap = box_capture.snapshot(args.id)
+            except (RuntimeError, OSError) as error:
+                print(f"refused: the snapshot failed: {error}")
+                return 1
         print("== not captured, by design: " + "; ".join(f"{reason} ({n['files']} files)"
                                                          for reason, n in marker["excluded"].items()))
         if marker.get("docker_accepted"):

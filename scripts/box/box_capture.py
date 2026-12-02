@@ -481,6 +481,13 @@ def check(instance_id: int, pull: bool, accept_docker: str | None = None) -> dic
     return run_check(instance_id, pull, accept_docker)[1]
 
 
+SNAPSHOTS = False
+"""Whether a destroy first packs the box's captured files into logs/boxes/<id>/snapshot.tar.gz. Off since 2026-12-02,
+when the user ordered: "lets do not save more snapshots for now, and clear ones locally, we have enough already". The
+capture check before every destroy (every file local, matched by size and sha256) is unchanged."""
+SNAPSHOTS_OFF = "snapshots off since 2026-12-02 by the user's order; the capture check still ran"
+
+
 def snapshot(instance_id: int) -> dict:
     """A read-only gzipped tar of the local copies the manifest names, at their box paths, read back and held to the
     manifest file by file: what the box made, kept apart from the shared working tree's runs/ and logs/."""
