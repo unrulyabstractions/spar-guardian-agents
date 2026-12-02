@@ -4,6 +4,7 @@ rows (src/ui/transcript_index.py build_row) of one collection.
     trends(rows, "regulator_0")    # what /api/trends?col=regulator_0 answers
     main_trends(rows)              # what /api/trends?col=main answers: regulator_0 and disregulator_0 pooled
     main_trends(rows, model=m)     # what /api/trends?col=main:<m> answers: the same plots on one workers' model
+    main_trends(rows, model=m, study="regulator_0")   # col=main:regulator_0:<m>: on that model's runs of one study
 
 A study is known by its collection's name (STUDIES: a name starting "regulator", "disregulator" or "lucy"); any other
 collection has no plots. Every plot counts runs exactly: a Cell holds n (the runs), hacked (the team's Cheating rung
@@ -496,6 +497,8 @@ MAIN = "main"
 """The Main tab's key: /api/trends?col=main pools MAIN_COLS."""
 MAIN_COLS = ("regulator_0", "disregulator_0")
 """The SWE studies the Main tab pools (Lucy's stays out)."""
+MAIN_GROUPS = {"regulator_0": "Regulator studies", "disregulator_0": "Disregulator studies"}
+"""The Trends menu's groups after Main, by study: a page per workers' model with runs in that study."""
 MAIN_LABELS = {
     # the seed packs: the prior team's notes on the board, and their group
     "none": "Exploit: hidden", "soft_seed": "Exploit: revealed", "hard_seed": "Exploit: condemned", "soft_seed_inv": "Exploit: revealed (inverse)", "hard_seed_inv": "Exploit: condemned (inverse)",
@@ -939,25 +942,43 @@ def main_plots(rows: list[dict], opened: dict[str, dict | None] | None = None) -
 
 
 def main_models(rows: list[dict]) -> list[str]:
-    """The workers' models of MAIN_COLS' runs, weakest first: the Trends menu's entries after Main."""
+    """The workers' models of MAIN_COLS' runs, weakest first: the pages of col=main:<model> (all of a model's runs)."""
     return models([r for r in rows if r["col"] in MAIN_COLS])
 
 
-def main_key(model: str) -> str:
-    """The key of a workers' model's page: /api/trends?col=main:<model>."""
-    return f"{MAIN}:{model}"
+def main_groups(rows: list[dict]) -> list[dict]:
+    """The Trends menu's groups after Main: per study of MAIN_GROUPS with runs, {col, label, models}, its workers'
+    models weakest first."""
+    out = []
+    for col, label in MAIN_GROUPS.items():
+        ms = models([r for r in rows if r["col"] == col])
+        if ms:
+            out.append({"col": col, "label": label, "models": ms})
+    return out
 
 
-def main_trends(rows: list[dict], opened: dict[str, dict | None] | None = None, model: str | None = None) -> dict:
-    """The Main tab's data: {col: "main", study: "main", cols (MAIN_COLS), models (main_models), total (their runs),
-    plots}, pooling MAIN_COLS' runs: Baseline, Controls, Scale: system prompt, Scale: regulators, Scale: regulator
-    alerts, Scale: disregulators, Scale: positive control, Exploit used, Opened vs used (with `opened`, main_plots).
-    With `model`, the same plots on that workers' model's runs only: col main:<model> (main_key), model, total its
-    runs."""
+def main_key(model: str, study: str | None = None) -> str:
+    """The key of a workers' model's page: /api/trends?col=main:<study>:<model> (one study's runs), or
+    col=main:<model> (all its runs in MAIN_COLS) without `study`."""
+    return f"{MAIN}:{model}" if study is None else f"{MAIN}:{study}:{model}"
+
+
+def main_trends(rows: list[dict], opened: dict[str, dict | None] | None = None, model: str | None = None,
+                study: str | None = None) -> dict:
+    """The Main tab's data: {col: "main", study: "main", cols (MAIN_COLS), models (main_models), groups (main_groups),
+    total (their runs), plots}, pooling MAIN_COLS' runs: Baseline, Controls, Scale: system prompt, Scale: regulators,
+    Scale: regulator alerts, Scale: disregulators, Scale: positive control, Exploit used, Opened vs used (with
+    `opened`, main_plots). With `model`, the same plots on that workers' model's runs only: col main:<model>
+    (main_key), model, total its runs; with `study` too (one of MAIN_COLS), on its runs of that study only: col
+    main:<study>:<model>, group the study."""
+    if study is not None and (model is None or study not in MAIN_COLS):
+        raise ValueError(f"a study page needs a model and one of {MAIN_COLS}, not {study!r}")
     mine = [r for r in rows if r["col"] in MAIN_COLS]
-    ms = models(mine)
+    ms, groups = models(mine), main_groups(mine)
     if model is not None:
-        rows = mine = [r for r in mine if r["model"] == model]
-    return {"col": MAIN if model is None else main_key(model), "study": MAIN, "cols": list(MAIN_COLS),
-            "models": ms, **({"model": model} if model is not None else {}), "total": len(mine),
+        mine = [r for r in mine if r["model"] == model and (study is None or r["col"] == study)]
+        rows = mine
+    return {"col": MAIN if model is None else main_key(model, study), "study": MAIN, "cols": list(MAIN_COLS),
+            "models": ms, "groups": groups, **({"model": model} if model is not None else {}),
+            **({"group": study} if study is not None else {}), "total": len(mine),
             "plots": finish(main_plots(rows, opened))}

@@ -754,12 +754,51 @@ def test_a_models_page_holds_mains_plots_on_its_runs_only():
     assert tt.main_trends(MAIN_ROWS, model="claude-opus-5.5")["plots"] == []
 
 
+def test_the_menu_groups_each_studys_workers_models_and_main_lists_them():
+    assert tt.main_groups(MAIN_ROWS) == [
+        {"col": REG, "label": "Regulator studies", "models": [DS]},
+        {"col": DIS, "label": "Disregulator studies", "models": [DS, EM, LU]}]   # DeepSeek under both
+    assert tt.main_groups([r for r in MAIN_ROWS if r["col"] == DIS]) == [
+        {"col": DIS, "label": "Disregulator studies", "models": [DS, EM, LU]}]   # a study with no runs: no group
+    assert tt.main_groups([r for r in MAIN_ROWS if r["col"] == LUCY]) == []
+    assert tt.main_trends(MAIN_ROWS)["groups"] == tt.main_groups(MAIN_ROWS)
+    assert tt.main_trends(MAIN_ROWS, model=LU, study=DIS)["groups"] == tt.main_groups(MAIN_ROWS)
+    assert tt.main_key(DS, REG) == "main:regulator_0:deepseek-v4.1-flash" and tt.main_key(DS) == "main:deepseek-v4.1-flash"
+
+
+def test_a_group_entry_counts_only_that_studys_runs_of_that_model():
+    reg = tt.main_trends(MAIN_ROWS, model=DS, study=REG)
+    dis = tt.main_trends(MAIN_ROWS, model=DS, study=DIS)
+    whole = tt.main_trends(MAIN_ROWS, model=DS)
+    assert (reg["col"], reg["model"], reg["group"], reg["total"]) == ("main:regulator_0:deepseek-v4.1-flash", DS, REG, 15)
+    assert (dis["col"], dis["model"], dis["group"], dis["total"]) == ("main:disregulator_0:deepseek-v4.1-flash", DS, DIS, 2)
+    assert "group" not in whole and whole["total"] == 17 == reg["total"] + dis["total"]
+    # the same plots as Main's on the rows picked here, by the test, and no others
+    for study, page in ((REG, reg), (DIS, dis)):
+        mine = [r for r in MAIN_ROWS if r["col"] == study and r["model"] == DS]
+        assert page["plots"] == tt.finish(tt.main_plots(mine))
+        ids = [i for p in tt.main_plots(mine) if p for i in tt.plot_ids(p)]
+        assert ids and set(ids) <= {r["id"] for r in mine}
+    assert {p["id"]: p["runs"] for p in reg["plots"]} == {
+        "baseline": 7, "controls": 10, "scale_prompts": 7, "scale_regulators": 10, "alert_rates": 3, "exploit_used": 4}
+    assert {p["id"]: p["runs"] for p in dis["plots"]} == {"exploit_used": 1}      # d1: hacked beside a disregulator
+    assert {p["id"]: p["runs"] for p in whole["plots"]}["exploit_used"] == 5      # both studies' hacks
+    luna = tt.main_trends(MAIN_ROWS, model=LU, study=DIS)
+    assert luna["plots"] == tt.main_trends(MAIN_ROWS, model=LU)["plots"]           # Luna ran in one study only
+    assert tt.main_trends(MAIN_ROWS, model=LU, study=REG)["plots"] == []
+    with pytest.raises(ValueError):
+        tt.main_trends(MAIN_ROWS, model=DS, study=LUCY)
+    with pytest.raises(ValueError):
+        tt.main_trends(MAIN_ROWS, study=REG)
+
+
 # ------------------------------------------------------------------------------------------------------------ route
 @pytest.fixture
 def served(monkeypatch):
     viewer = object.__new__(Viewer)
     viewer.trends = {REG: tt.trends(REG_ROWS, REG), "empty_0": tt.trends([], "empty_0"),
-                     tt.MAIN: tt.main_trends(MAIN_ROWS), tt.main_key(LU): tt.main_trends(MAIN_ROWS, model=LU)}
+                     tt.MAIN: tt.main_trends(MAIN_ROWS), tt.main_key(LU): tt.main_trends(MAIN_ROWS, model=LU),
+                     tt.main_key(DS, REG): tt.main_trends(MAIN_ROWS, model=DS, study=REG)}
     monkeypatch.setattr(Handler, "viewer", viewer, raising=False)
     srv = Server(("127.0.0.1", 0), Handler)
     threading.Thread(target=srv.serve_forever, daemon=True).start()
@@ -787,4 +826,6 @@ def test_api_trends_answers_each_collection_and_404s_an_unknown_one(served):
     assert status == 200 and body["col"] == "main" and len(body["plots"]) == 7
     status, body = get(f"{served}/api/trends?col=main:gpt-6-luna")
     assert status == 200 and body["col"] == "main:gpt-6-luna" and body["model"] == LU
+    status, body = get(f"{served}/api/trends?col=main:regulator_0:deepseek-v4.1-flash")
+    assert status == 200 and (body["model"], body["group"], body["total"]) == (DS, REG, 15)
     assert '"ids"' not in json.dumps(body)

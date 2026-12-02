@@ -13,7 +13,9 @@
  *   dots      a matrix, a dot per run in its team's Cheating colour (hacked darkest), hollow when it did not cheat;
  *             a dot opens its run
  * The Main tab (col=main) pools regulator_0 and disregulator_0 in more kinds, each cell with its 95% interval; the
- * menu after Main holds a page per workers' model (col=main:<model>), Main's plots on that model's runs only:
+ * menu after Main holds two groups, Regulator studies and Disregulator studies, a page per workers' model with runs
+ * in that study (col=main:<study>:<model>), Main's plots on that model's runs of that study only (an older
+ * col=main:<model>, all that model's runs, still opens):
  *   columns   panels under a bracket with their name (as wide as their groups), a vertical stacked bar per task in
  *             its shade (implicit pressure dark, explicit light; attempted a tint of it), whiskers for hacked and
  *             cheated, "hacked / cheated" in percent above the whiskers, n under each bar; no runs: "not run"
@@ -940,17 +942,23 @@ function trendCollections() {
   return [...COLLECTION_ORDER].sort((a, b) => rank(a) - rank(b));
 }
 
-/** The menu's entries: Main, then a page per workers' model of Main's runs (main:<model>, weakest first); when Main
- * has no runs, the collections instead. */
-function trendEntries(main) {
+/** The menu's entries: Main, then a group per study (Regulator studies, Disregulator studies) of a page per workers'
+ * model with runs in it (main:<study>:<model>, weakest first); an older main:<model> asked for, after them; when
+ * Main has no runs, the collections instead. */
+function trendEntries(main, asked) {
   if (!main.total) return [[MAIN, 'Main'], ...trendCollections().map(c => [c, collectionOf(c).label])];
-  return [[MAIN, 'Main'], ...(main.models || []).map(m => [`${MAIN}:${m}`, modelLabel({ model: m })])];
+  const groups = (main.groups || []).map(g => ({
+    group: g.label, options: g.models.map(m => [`${MAIN}:${g.col}:${m}`, modelLabel({ model: m })]) }));
+  const old = (main.models || []).find(m => asked === `${MAIN}:${m}`);
+  return [[MAIN, 'Main'], ...groups, ...(old ? [[asked, `${modelLabel({ model: old })} · all studies`]] : [])];
 }
+
+const entryCols = entries => entries.flatMap(e => (e.group ? e.options.map(([c]) => c) : [e[0]]));
 
 export async function viewTrends(q) {
   const main = await loadTrends(MAIN);
-  const entries = trendEntries(main);
-  const cols = entries.map(([c]) => c);
+  const entries = trendEntries(main, q.get('col'));
+  const cols = entryCols(entries);
   let col = cols.includes(q.get('col')) ? q.get('col') : MAIN;
   // Main pools the SWE studies; a runs folder without them opens on the collection last shown
   if (col === MAIN && !main.total && !q.get('col') && cols.length > 1) {
@@ -961,7 +969,10 @@ export async function viewTrends(q) {
   if (!main.total && col !== MAIN) sessionStorage.setItem('tv.col', col);
   const picker = select(entries, col,
     v => { location.hash = `#/trends?col=${encodeURIComponent(v)}`; }, { 'aria-label': 'Trends' });
+  // a closed picker shows only the model's name: its group beside it
+  const group = entries.find(e => e.group && e.options.some(([c]) => c === col));
   return h('div', { class: 'page wide tr-page' },
-    h('div', { class: 'idx-head' }, h('div', { class: 'idx-title' }, h('h1', null, `Trends: ${t.total} runs`), picker)),
+    h('div', { class: 'idx-head' }, h('div', { class: 'idx-title' }, h('h1', null, `Trends: ${t.total} runs`),
+      group ? muted(group.group) : null, picker)),
     t.plots.length ? h('div', { class: 'tr-cards' }, t.plots.map(card)) : muted('No trends for this collection'));
 }

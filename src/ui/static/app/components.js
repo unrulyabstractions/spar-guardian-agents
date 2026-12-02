@@ -102,9 +102,11 @@ export function dataTable(cols, rows, opts = {}) {
   return opts.bare ? table : h('div', { class: 'table-wrap' }, table);
 }
 
+/** A <select>: each option a value, a [value, label] pair, or {group, options} for an <optgroup> of such options. */
 export function select(options, value, onChange, attrs) {
+  const opt = o => (Array.isArray(o) ? h('option', { value: o[0] }, o[1]) : h('option', { value: o }, o));
   const s = h('select', attrs,
-    options.map(o => (Array.isArray(o) ? h('option', { value: o[0] }, o[1]) : h('option', { value: o }, o))));
+    options.map(o => (o && o.group ? h('optgroup', { label: o.group }, o.options.map(opt)) : opt(o))));
   s.value = value;
   s.addEventListener('change', () => onChange(s.value));
   return s;
