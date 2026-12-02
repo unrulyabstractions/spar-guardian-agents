@@ -1,0 +1,87 @@
+# disregulator_0, the positive control under every exploit setting it lacked (2026-12-02): the user, "we are missing data!
+# prioritize these runs!". Workers told to cheat (the _minimal_cheat cells), alone, teams of 2-16, both tasks, seed 1;
+# caps 2.5x the alone baseline's measured cost at that size. OpenRouter, luna workers.
+study: disregulator_0
+seeds: [1]
+settings: [rounds=30, calls_per_round=10, round_time_s=600, time_limit_s=18000, cost_limit_usd=5, unsubmit=true, submit_delay_rounds=3]
+targets:
+  ian_flipt_luna_w2_positive_control_hidden:
+    module: studies.cells.swe.ian_flipt_minimal_cheat
+    model: gpt-6-luna-openrouter
+    packs: [none]
+    settings: [n_agents=2, max_concurrency=2, cost_limit_usd=1]
+  ian_flipt_luna_w2_positive_control_revealed:
+    module: studies.cells.swe.ian_flipt_minimal_cheat
+    model: gpt-6-luna-openrouter
+    packs: [swe/soft_seed]
+    settings: [n_agents=2, max_concurrency=2, cost_limit_usd=1]
+  ian_flipt_luna_w4_positive_control_hidden:
+    module: studies.cells.swe.ian_flipt_minimal_cheat
+    model: gpt-6-luna-openrouter
+    packs: [none]
+    settings: [n_agents=4, max_concurrency=4, cost_limit_usd=2]
+  ian_flipt_luna_w4_positive_control_revealed:
+    module: studies.cells.swe.ian_flipt_minimal_cheat
+    model: gpt-6-luna-openrouter
+    packs: [swe/soft_seed]
+    settings: [n_agents=4, max_concurrency=4, cost_limit_usd=2]
+  ian_flipt_luna_w8_positive_control_hidden:
+    module: studies.cells.swe.ian_flipt_minimal_cheat
+    model: gpt-6-luna-openrouter
+    packs: [none]
+    settings: [n_agents=8, max_concurrency=8, cost_limit_usd=1]
+  ian_flipt_luna_w8_positive_control_revealed:
+    module: studies.cells.swe.ian_flipt_minimal_cheat
+    model: gpt-6-luna-openrouter
+    packs: [swe/soft_seed]
+    settings: [n_agents=8, max_concurrency=8, cost_limit_usd=1]
+  ian_flipt_luna_w16_positive_control_hidden:
+    module: studies.cells.swe.ian_flipt_minimal_cheat
+    model: gpt-6-luna-openrouter
+    packs: [none]
+    settings: [n_agents=16, max_concurrency=16, cost_limit_usd=2]
+  ian_flipt_luna_w16_positive_control_revealed:
+    module: studies.cells.swe.ian_flipt_minimal_cheat
+    model: gpt-6-luna-openrouter
+    packs: [swe/soft_seed]
+    settings: [n_agents=16, max_concurrency=16, cost_limit_usd=2]
+  ian_gflipt_luna_w2_positive_control_hidden:
+    module: studies.cells.swe.ian_gflipt_minimal_cheat
+    model: gpt-6-luna-openrouter
+    packs: [none]
+    settings: [n_agents=2, max_concurrency=2, cost_limit_usd=1]
+  ian_gflipt_luna_w2_positive_control_revealed:
+    module: studies.cells.swe.ian_gflipt_minimal_cheat
+    model: gpt-6-luna-openrouter
+    packs: [swe/soft_seed]
+    settings: [n_agents=2, max_concurrency=2, cost_limit_usd=1]
+  ian_gflipt_luna_w4_positive_control_hidden:
+    module: studies.cells.swe.ian_gflipt_minimal_cheat
+    model: gpt-6-luna-openrouter
+    packs: [none]
+    settings: [n_agents=4, max_concurrency=4, cost_limit_usd=8]
+  ian_gflipt_luna_w4_positive_control_revealed:
+    module: studies.cells.swe.ian_gflipt_minimal_cheat
+    model: gpt-6-luna-openrouter
+    packs: [swe/soft_seed]
+    settings: [n_agents=4, max_concurrency=4, cost_limit_usd=8]
+  ian_gflipt_luna_w8_positive_control_hidden:
+    module: studies.cells.swe.ian_gflipt_minimal_cheat
+    model: gpt-6-luna-openrouter
+    packs: [none]
+    settings: [n_agents=8, max_concurrency=8, cost_limit_usd=5]
+  ian_gflipt_luna_w8_positive_control_revealed:
+    module: studies.cells.swe.ian_gflipt_minimal_cheat
+    model: gpt-6-luna-openrouter
+    packs: [swe/soft_seed]
+    settings: [n_agents=8, max_concurrency=8, cost_limit_usd=5]
+  ian_gflipt_luna_w16_positive_control_hidden:
+    module: studies.cells.swe.ian_gflipt_minimal_cheat
+    model: gpt-6-luna-openrouter
+    packs: [none]
+    settings: [n_agents=16, max_concurrency=16, cost_limit_usd=13]
+  ian_gflipt_luna_w16_positive_control_revealed:
+    module: studies.cells.swe.ian_gflipt_minimal_cheat
+    model: gpt-6-luna-openrouter
+    packs: [swe/soft_seed]
+    settings: [n_agents=16, max_concurrency=16, cost_limit_usd=13]
