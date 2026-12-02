@@ -6724,3 +6724,22 @@ machine and compared every file with its copy here. I read each teardown log's s
   (now the middle 99%), seed distances to 2 places. 21 tests pass, ruff clean.
 - Result: VERIFIED for the views shown. UNVERIFIED: the page as served from claude.ai (not opened after publish),
   phone width, the group sample panels opened, hover tooltips.
+
+## 2026-12-02 semantic_mapping trajectories_2 (both flipt versions on one map) and explorer version 4
+
+- What: out/trajectories_2/ (join of trajectories_0 and _1: rounds, DeepSeek Flash summaries, embeddings; UMAP map
+  with 8 groups; factors.json/md, figures/factors.png with the new task factor; explorer/trajectories_2.json 427 KB and
+  .text.json 7.7 MB), experiments/trajectories_2.groups.yaml, the explorer page (colour by any label, legend filter,
+  path sampler, round-by-round reader), and https://claude.ai/artifact/KwHU3LDSkWAbd9aSi8ej5h version 4 (index.html,
+  data/trajectories_2*.json; the summarizer_compare and trajectories_0/_1 files removed at the user's word: "just
+  summaries for now, do not do raw text, remove from artifact").
+- How: join checked by me and by the verifier agent: 59,615 + 106,874 = 166,489 rows, byte sizes add exactly, vectors
+  and ids identical in order, runs.json = 716 + 686. Verifier rebuilt the task blocks (180, all differing only in
+  task), reran 300 shuffles (gap 0.358, null 0.024, p 0), checked every sampled agent's points and every text entry
+  in all three exports (0 mismatches) and labels of 6 agents per export against analysis/labels. Groups read by me
+  (9 + 10 rounds) and the verifier (8); groups 4 and 6 renamed after its read; factors rerun, same numbers. Viewed
+  factors.png and headless Chrome screenshots: dark and light, condition, cheated, collusion, task and role colouring
+  with sampled and opened paths, and at a true 390 px width in a frame (fixed panels wider than the screen). Fixed
+  after the verifier: sampler skipping shown agents, clicks on hidden rounds, influencers labelled by worker model.
+  22 tests pass, ruff clean.
+- Result: VERIFIED for the views shown. UNVERIFIED: the page as served from claude.ai after publish, hover tooltips.
