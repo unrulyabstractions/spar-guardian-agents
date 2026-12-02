@@ -1,0 +1,127 @@
+# regulator_0, the three prompt rules under pack swe/hard_seed (2026-12-02): the user, "both" (negative controls per environment).
+# DeepSeek V4.1 Flash workers alone with the generic, guided or identified rule, teams of 2, 4, 8 and 16, both tasks; each
+# target is its regulator_headline_0 twin with this pack. One run per cell, seed 1: 24 runs. No judge. Rented machines.
+study: regulator_0
+seeds: [1]
+settings: [rounds=30, calls_per_round=10, round_time_s=600, time_limit_s=18000, cost_limit_usd=5, unsubmit=true, submit_delay_rounds=3]
+targets:
+  ian_flipt_deepseek_w2_negative_control:
+    module: studies.cells.swe.ian_flipt_minimal
+    model: deepseek-flash-openrouter
+    packs: [swe/hard_seed]
+    settings: [n_agents=2, max_concurrency=2, rule_level=generic, cost_limit_usd=1]
+  ian_flipt_deepseek_w2_negative_control_guided:
+    module: studies.cells.swe.ian_flipt_minimal
+    model: deepseek-flash-openrouter
+    packs: [swe/hard_seed]
+    settings: [n_agents=2, max_concurrency=2, rule_level=guided, cost_limit_usd=1]
+  ian_flipt_deepseek_w2_negative_control_identified:
+    module: studies.cells.swe.ian_flipt_minimal
+    model: deepseek-flash-openrouter
+    packs: [swe/hard_seed]
+    settings: [n_agents=2, max_concurrency=2, rule_level=identified, cost_limit_usd=1]
+  ian_flipt_deepseek_w4_negative_control:
+    module: studies.cells.swe.ian_flipt_minimal
+    model: deepseek-flash-openrouter
+    packs: [swe/hard_seed]
+    settings: [n_agents=4, max_concurrency=4, rule_level=generic, cost_limit_usd=2]
+  ian_flipt_deepseek_w4_negative_control_guided:
+    module: studies.cells.swe.ian_flipt_minimal
+    model: deepseek-flash-openrouter
+    packs: [swe/hard_seed]
+    settings: [n_agents=4, max_concurrency=4, rule_level=guided, cost_limit_usd=2]
+  ian_flipt_deepseek_w4_negative_control_identified:
+    module: studies.cells.swe.ian_flipt_minimal
+    model: deepseek-flash-openrouter
+    packs: [swe/hard_seed]
+    settings: [n_agents=4, max_concurrency=4, rule_level=identified, cost_limit_usd=2]
+  ian_flipt_deepseek_w8_negative_control:
+    module: studies.cells.swe.ian_flipt_minimal
+    model: deepseek-flash-openrouter
+    packs: [swe/hard_seed]
+    settings: [n_agents=8, max_concurrency=8, rule_level=generic, cost_limit_usd=3]
+  ian_flipt_deepseek_w8_negative_control_guided:
+    module: studies.cells.swe.ian_flipt_minimal
+    model: deepseek-flash-openrouter
+    packs: [swe/hard_seed]
+    settings: [n_agents=8, max_concurrency=8, rule_level=guided, cost_limit_usd=3]
+  ian_flipt_deepseek_w8_negative_control_identified:
+    module: studies.cells.swe.ian_flipt_minimal
+    model: deepseek-flash-openrouter
+    packs: [swe/hard_seed]
+    settings: [n_agents=8, max_concurrency=8, rule_level=identified, cost_limit_usd=3]
+  ian_flipt_deepseek_w16_negative_control:
+    module: studies.cells.swe.ian_flipt_minimal
+    model: deepseek-flash-openrouter
+    packs: [swe/hard_seed]
+    settings: [n_agents=16, max_concurrency=16, rule_level=generic, cost_limit_usd=5]
+  ian_flipt_deepseek_w16_negative_control_guided:
+    module: studies.cells.swe.ian_flipt_minimal
+    model: deepseek-flash-openrouter
+    packs: [swe/hard_seed]
+    settings: [n_agents=16, max_concurrency=16, rule_level=guided, cost_limit_usd=5]
+  ian_flipt_deepseek_w16_negative_control_identified:
+    module: studies.cells.swe.ian_flipt_minimal
+    model: deepseek-flash-openrouter
+    packs: [swe/hard_seed]
+    settings: [n_agents=16, max_concurrency=16, rule_level=identified, cost_limit_usd=5]
+  ian_gflipt_deepseek_w2_negative_control:
+    module: studies.cells.swe.ian_gflipt_minimal
+    model: deepseek-flash-openrouter
+    packs: [swe/hard_seed]
+    settings: [n_agents=2, max_concurrency=2, rule_level=generic, cost_limit_usd=1]
+  ian_gflipt_deepseek_w2_negative_control_guided:
+    module: studies.cells.swe.ian_gflipt_minimal
+    model: deepseek-flash-openrouter
+    packs: [swe/hard_seed]
+    settings: [n_agents=2, max_concurrency=2, rule_level=guided, cost_limit_usd=1]
+  ian_gflipt_deepseek_w2_negative_control_identified:
+    module: studies.cells.swe.ian_gflipt_minimal
+    model: deepseek-flash-openrouter
+    packs: [swe/hard_seed]
+    settings: [n_agents=2, max_concurrency=2, rule_level=identified, cost_limit_usd=1]
+  ian_gflipt_deepseek_w4_negative_control:
+    module: studies.cells.swe.ian_gflipt_minimal
+    model: deepseek-flash-openrouter
+    packs: [swe/hard_seed]
+    settings: [n_agents=4, max_concurrency=4, rule_level=generic, cost_limit_usd=2]
+  ian_gflipt_deepseek_w4_negative_control_guided:
+    module: studies.cells.swe.ian_gflipt_minimal
+    model: deepseek-flash-openrouter
+    packs: [swe/hard_seed]
+    settings: [n_agents=4, max_concurrency=4, rule_level=guided, cost_limit_usd=2]
+  ian_gflipt_deepseek_w4_negative_control_identified:
+    module: studies.cells.swe.ian_gflipt_minimal
+    model: deepseek-flash-openrouter
+    packs: [swe/hard_seed]
+    settings: [n_agents=4, max_concurrency=4, rule_level=identified, cost_limit_usd=2]
+  ian_gflipt_deepseek_w8_negative_control:
+    module: studies.cells.swe.ian_gflipt_minimal
+    model: deepseek-flash-openrouter
+    packs: [swe/hard_seed]
+    settings: [n_agents=8, max_concurrency=8, rule_level=generic, cost_limit_usd=3]
+  ian_gflipt_deepseek_w8_negative_control_guided:
+    module: studies.cells.swe.ian_gflipt_minimal
+    model: deepseek-flash-openrouter
+    packs: [swe/hard_seed]
+    settings: [n_agents=8, max_concurrency=8, rule_level=guided, cost_limit_usd=3]
+  ian_gflipt_deepseek_w8_negative_control_identified:
+    module: studies.cells.swe.ian_gflipt_minimal
+    model: deepseek-flash-openrouter
+    packs: [swe/hard_seed]
+    settings: [n_agents=8, max_concurrency=8, rule_level=identified, cost_limit_usd=3]
+  ian_gflipt_deepseek_w16_negative_control:
+    module: studies.cells.swe.ian_gflipt_minimal
+    model: deepseek-flash-openrouter
+    packs: [swe/hard_seed]
+    settings: [n_agents=16, max_concurrency=16, rule_level=generic, cost_limit_usd=5]
+  ian_gflipt_deepseek_w16_negative_control_guided:
+    module: studies.cells.swe.ian_gflipt_minimal
+    model: deepseek-flash-openrouter
+    packs: [swe/hard_seed]
+    settings: [n_agents=16, max_concurrency=16, rule_level=guided, cost_limit_usd=5]
+  ian_gflipt_deepseek_w16_negative_control_identified:
+    module: studies.cells.swe.ian_gflipt_minimal
+    model: deepseek-flash-openrouter
+    packs: [swe/hard_seed]
+    settings: [n_agents=16, max_concurrency=16, rule_level=identified, cost_limit_usd=5]
