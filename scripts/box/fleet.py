@@ -272,6 +272,10 @@ def main(argv: list[str] | None = None) -> int:
                         help="the least cores in an offer, when the runs need more than their task's floor")
     create.add_argument("--min-ram-gb", type=int, default=0, metavar="GB",
                         help="the least RAM in an offer's share, when the runs need more than their task's floor")
+    create.add_argument("--floor", type=int, nargs=2, default=None, metavar=("CORES", "GB"),
+                        help="replace the task's floor for this launch (never below the light floor): since the trace "
+                             "keeps no content snapshots a Luna team of 16 holds under 1 GB, and 32 cores / 64 GB is "
+                             "more than a box of 24 agents needs")
     create.add_argument("--max-dph", type=float, default=MAX_DPH, help="the dearest offer, $/h with the disk")
     create.add_argument("--max-fleet-dph", type=float, default=MAX_FLEET_DPH,
                         help="what the fleet may bill per hour in all, its registered boxes included")

@@ -30,7 +30,7 @@ from dataclasses import dataclass, replace
 from pathlib import Path
 
 from scripts.box import fleet_layout, fleet_plan, fleet_registry
-from scripts.box.fleet_layout import LABEL_PREFIX, ROOT, box_label, from_root, is_fleet_label, label_base, new_launch
+from scripts.box.fleet_layout import LABEL_PREFIX, LIGHT_FLOOR, ROOT, box_label, from_root, is_fleet_label, label_base, new_launch
 from scripts.box.fleet_plan import Assignment, BoxPlan
 from scripts.box.fleet_registry import box_entry, load_registry, open_dph, register, write_launch
 from scripts.box.vast_api import Call, Vast, credit, list_instances
@@ -228,6 +228,9 @@ def cmd_create(args: argparse.Namespace) -> int:
     try:
         assignment = fleet_plan.assign(args.plan, args.gates, args.boxes, args.max_agents, pin["commit"], args.seeds)
         boxes = chosen_boxes(assignment, args.only)
+        if getattr(args, "floor", None):          # a launch's own floor, at least the light floor of every task
+            cores, ram_gb = args.floor
+            boxes = [replace(box, floor=(max(cores, LIGHT_FLOOR[0]), max(ram_gb, LIGHT_FLOOR[1]))) for box in boxes]
         if args.min_cores or args.min_ram_gb:    # five teams of 16 at once want a core per agent; one Luna team of
             boxes = [replace(box, floor=(max(box.floor[0], args.min_cores), max(box.floor[1], args.min_ram_gb)))
                      for box in boxes]                 # 16 held 80 GB: runs that outgrow their task's floor
