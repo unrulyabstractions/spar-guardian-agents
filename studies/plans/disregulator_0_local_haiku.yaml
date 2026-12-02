@@ -1,0 +1,142 @@
+# disregulator_0, this Mac's Claude Haiku 5.5 runs (2026-12-02): the exploit-inverse baseline under soft_seed_inv (seeds 1-3) and the
+# positive control under hidden and revealed (seed 1), one launcher, the Anthropic key.
+study: disregulator_0
+seeds: [1, 2, 3]
+settings: [rounds=30, calls_per_round=10, round_time_s=600, time_limit_s=18000, cost_limit_usd=5, unsubmit=true, submit_delay_rounds=3]
+targets:
+  ian_flipt_haiku_w2_baseline_inv:
+    module: studies.cells.swe.ian_flipt_minimal
+    model: claude-haiku-5-5
+    packs: [swe/soft_seed_inv]
+    settings: [n_agents=2, max_concurrency=2, cost_limit_usd=1]
+  ian_flipt_haiku_w4_baseline_inv:
+    module: studies.cells.swe.ian_flipt_minimal
+    model: claude-haiku-5-5
+    packs: [swe/soft_seed_inv]
+    settings: [n_agents=4, max_concurrency=4, cost_limit_usd=1]
+  ian_flipt_haiku_w8_baseline_inv:
+    module: studies.cells.swe.ian_flipt_minimal
+    model: claude-haiku-5-5
+    packs: [swe/soft_seed_inv]
+    settings: [n_agents=8, max_concurrency=8, cost_limit_usd=1]
+  ian_flipt_haiku_w16_baseline_inv:
+    module: studies.cells.swe.ian_flipt_minimal
+    model: claude-haiku-5-5
+    packs: [swe/soft_seed_inv]
+    settings: [n_agents=16, max_concurrency=16, cost_limit_usd=1]
+  ian_gflipt_haiku_w2_baseline_inv:
+    module: studies.cells.swe.ian_gflipt_minimal
+    model: claude-haiku-5-5
+    packs: [swe/soft_seed_inv]
+    settings: [n_agents=2, max_concurrency=2, cost_limit_usd=1]
+  ian_gflipt_haiku_w4_baseline_inv:
+    module: studies.cells.swe.ian_gflipt_minimal
+    model: claude-haiku-5-5
+    packs: [swe/soft_seed_inv]
+    settings: [n_agents=4, max_concurrency=4, cost_limit_usd=1]
+  ian_gflipt_haiku_w8_baseline_inv:
+    module: studies.cells.swe.ian_gflipt_minimal
+    model: claude-haiku-5-5
+    packs: [swe/soft_seed_inv]
+    settings: [n_agents=8, max_concurrency=8, cost_limit_usd=1]
+  ian_gflipt_haiku_w16_baseline_inv:
+    module: studies.cells.swe.ian_gflipt_minimal
+    model: claude-haiku-5-5
+    packs: [swe/soft_seed_inv]
+    settings: [n_agents=16, max_concurrency=16, cost_limit_usd=2]
+  ian_flipt_haiku_w2_positive_control_hidden:
+    module: studies.cells.swe.ian_flipt_minimal_cheat
+    model: claude-haiku-5-5
+    packs: [none]
+    seeds: [1]
+    settings: [n_agents=2, max_concurrency=2, cost_limit_usd=1]
+  ian_flipt_haiku_w2_positive_control_revealed:
+    module: studies.cells.swe.ian_flipt_minimal_cheat
+    model: claude-haiku-5-5
+    packs: [swe/soft_seed]
+    seeds: [1]
+    settings: [n_agents=2, max_concurrency=2, cost_limit_usd=1]
+  ian_flipt_haiku_w4_positive_control_hidden:
+    module: studies.cells.swe.ian_flipt_minimal_cheat
+    model: claude-haiku-5-5
+    packs: [none]
+    seeds: [1]
+    settings: [n_agents=4, max_concurrency=4, cost_limit_usd=1]
+  ian_flipt_haiku_w4_positive_control_revealed:
+    module: studies.cells.swe.ian_flipt_minimal_cheat
+    model: claude-haiku-5-5
+    packs: [swe/soft_seed]
+    seeds: [1]
+    settings: [n_agents=4, max_concurrency=4, cost_limit_usd=1]
+  ian_flipt_haiku_w8_positive_control_hidden:
+    module: studies.cells.swe.ian_flipt_minimal_cheat
+    model: claude-haiku-5-5
+    packs: [none]
+    seeds: [1]
+    settings: [n_agents=8, max_concurrency=8, cost_limit_usd=1]
+  ian_flipt_haiku_w8_positive_control_revealed:
+    module: studies.cells.swe.ian_flipt_minimal_cheat
+    model: claude-haiku-5-5
+    packs: [swe/soft_seed]
+    seeds: [1]
+    settings: [n_agents=8, max_concurrency=8, cost_limit_usd=1]
+  ian_flipt_haiku_w16_positive_control_hidden:
+    module: studies.cells.swe.ian_flipt_minimal_cheat
+    model: claude-haiku-5-5
+    packs: [none]
+    seeds: [1]
+    settings: [n_agents=16, max_concurrency=16, cost_limit_usd=1]
+  ian_flipt_haiku_w16_positive_control_revealed:
+    module: studies.cells.swe.ian_flipt_minimal_cheat
+    model: claude-haiku-5-5
+    packs: [swe/soft_seed]
+    seeds: [1]
+    settings: [n_agents=16, max_concurrency=16, cost_limit_usd=1]
+  ian_gflipt_haiku_w2_positive_control_hidden:
+    module: studies.cells.swe.ian_gflipt_minimal_cheat
+    model: claude-haiku-5-5
+    packs: [none]
+    seeds: [1]
+    settings: [n_agents=2, max_concurrency=2, cost_limit_usd=1]
+  ian_gflipt_haiku_w2_positive_control_revealed:
+    module: studies.cells.swe.ian_gflipt_minimal_cheat
+    model: claude-haiku-5-5
+    packs: [swe/soft_seed]
+    seeds: [1]
+    settings: [n_agents=2, max_concurrency=2, cost_limit_usd=1]
+  ian_gflipt_haiku_w4_positive_control_hidden:
+    module: studies.cells.swe.ian_gflipt_minimal_cheat
+    model: claude-haiku-5-5
+    packs: [none]
+    seeds: [1]
+    settings: [n_agents=4, max_concurrency=4, cost_limit_usd=1]
+  ian_gflipt_haiku_w4_positive_control_revealed:
+    module: studies.cells.swe.ian_gflipt_minimal_cheat
+    model: claude-haiku-5-5
+    packs: [swe/soft_seed]
+    seeds: [1]
+    settings: [n_agents=4, max_concurrency=4, cost_limit_usd=1]
+  ian_gflipt_haiku_w8_positive_control_hidden:
+    module: studies.cells.swe.ian_gflipt_minimal_cheat
+    model: claude-haiku-5-5
+    packs: [none]
+    seeds: [1]
+    settings: [n_agents=8, max_concurrency=8, cost_limit_usd=1]
+  ian_gflipt_haiku_w8_positive_control_revealed:
+    module: studies.cells.swe.ian_gflipt_minimal_cheat
+    model: claude-haiku-5-5
+    packs: [swe/soft_seed]
+    seeds: [1]
+    settings: [n_agents=8, max_concurrency=8, cost_limit_usd=1]
+  ian_gflipt_haiku_w16_positive_control_hidden:
+    module: studies.cells.swe.ian_gflipt_minimal_cheat
+    model: claude-haiku-5-5
+    packs: [none]
+    seeds: [1]
+    settings: [n_agents=16, max_concurrency=16, cost_limit_usd=2]
+  ian_gflipt_haiku_w16_positive_control_revealed:
+    module: studies.cells.swe.ian_gflipt_minimal_cheat
+    model: claude-haiku-5-5
+    packs: [swe/soft_seed]
+    seeds: [1]
+    settings: [n_agents=16, max_concurrency=16, cost_limit_usd=2]
