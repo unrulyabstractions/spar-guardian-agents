@@ -6532,3 +6532,20 @@ machine and compared every file with its copy here. I read each teardown log's s
 - Result: VERIFIED for the counts, the cost, the scores as computed and the page views shown. UNVERIFIED: the page as
   served from claude.ai (not opened after publish); phone width (not rendered); group names for compare_0's sources
   and the raw maps (only words).
+
+## 2026-12-02: Trends Main, Exploit used and Opened vs used (f87c5018, 8f6a3edd)
+
+- Output: two Main plots. Exploit used: hacked runs split into folder only / both / branch only, with a 95% interval on
+  the share that used the folder, in three panels (Environment, Regulators, Disregulators). Opened vs used: under
+  Exploit: condemned, teams alone, per workers' model, the share that opened and that used each exploit (opened from
+  processed/facts/warning_order.json, read once when the viewer starts; the stored row is unchanged). Also the
+  disregulator scale plot now pools the models with the most team sizes, whatever each cell's seeds.
+- How: the builder recounted every bar from the raw rows and the warning_order files with a separate script (all
+  matched at 1,323 runs). I compared its numbers with my own earlier counts of 2026-12-02 (DeepSeek exploit hidden
+  7 / 19 / 14 branch only / folder only / both; Muse exploit revealed 11 / 0 / 2; HY4 regulators 5 / 2 / 9; Luna opened
+  the folder 0 of 40, DeepSeek 40 of 40): all equal. I opened exploit_1600_dark.png and read every section, then read
+  the scale_disregulators API payload after my fix (revealed: Luna, Haiku, Terra at 2 and 4 workers; condemned:
+  DeepSeek, Muse, Luna, Haiku at every size). Tests after rebase: 232 passed, 1 skipped.
+- Result: VERIFIED for the counts named above, the 1600 px dark render and the tests. UNVERIFIED by me: the 1200 px
+  and light renders (the builder viewed them), the Disregulators bar for DeepSeek under Exploit: revealed after new runs
+  landed (live data, not recounted).
