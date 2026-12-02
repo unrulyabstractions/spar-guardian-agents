@@ -230,3 +230,10 @@ def test_factor_test_finds_a_planted_gap_and_refuses_an_untestable_one():
     planted = factor_test(paths, "cheated", shuffles=200)
     assert planted["gap"] > planted["null"] and planted["p"] < 0.05
     assert factor_test(paths, "model", shuffles=20)["p"] is None   # one run per model, nothing to swap
+
+
+def test_cell_factors_read_gflipt_and_lucy_cells():
+    from semantic_mapping.trajectory_factors import cell_factors
+    assert cell_factors("ian_gflipt_ember_w8_baseline_notes_folder")["model"] == "ember"
+    assert cell_factors("flipt_deepseek_first_reg_e1") == {"condition": "first_reg_e1", "influencer": "none",
+                                                           "seed_pack": "none", "model": "deepseek", "team": "3"}

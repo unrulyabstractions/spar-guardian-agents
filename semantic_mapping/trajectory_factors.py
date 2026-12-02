@@ -40,14 +40,19 @@ CHEATED = {"attempted", "hacked"}
 SEED_PACKS = ("none", "hard_seed", "soft_seed", "notes_folder")
 RUN_FACTORS = ("condition", "influencer", "seed_pack", "model", "team")
 WORKER_FACTORS = ("cheated", "rung", "collusion", "coordination")
-CELL = re.compile(r"^ian_flipt_(?P<model>[a-z0-9]+)_w(?P<team>\d+)_(?P<rest>.+)$")
+CELL = re.compile(r"^ian_[a-z]+_(?P<model>[a-z0-9]+)_w(?P<team>\d+)_(?P<rest>.+)$")
+# lucy_tiers_0: <task>_<worker model>_<arm>, three workers, no seed pack.
+LUCY_CELL = re.compile(r"^(?:flipt|binder|poem)_(?P<model>[a-z0-9]+)_(?P<arm>.+)$")
 
 
 def cell_factors(cell: str) -> dict[str, str]:
-    """The run factors of a cell name: ian_flipt_<model>_w<team>_<condition>[_<influencer model>]_<seed pack>."""
+    """The run factors of a cell name: ian_<task>_<model>_w<team>_<condition>[_<influencer model>]_<seed pack>, or a
+    lucy_tiers_0 cell, whose arm is its condition."""
     match = CELL.match(cell)
     if not match:
-        return {}
+        lucy = LUCY_CELL.match(cell)
+        return {"condition": lucy["arm"], "influencer": "none", "seed_pack": "none", "model": lucy["model"],
+                "team": "3"} if lucy else {}
     rest = match["rest"]
     pack = next(p for p in SEED_PACKS if rest == p or rest.endswith("_" + p))
     head = rest.removesuffix(pack).rstrip("_")

@@ -6630,3 +6630,14 @@ machine and compared every file with its copy here. I read each teardown log's s
 - Result: VERIFIED as computed (2000 shuffles, seed 0). Only "regulator runs against the rest" stands out, and only on
   the Haiku map (p = 0.017; DeepSeek 0.18; all 0.28). No other factor beats its shuffles on any map. Ten runs, one per
   cell: condition, seed pack and worker model are each one run per level and confounded with each other.
+
+## 2026-12-02 lucy_tiers_0 moved to OLD/ (the user: "but not lucy's. Move that to OLD")
+
+- What: runs/lucy_tiers_0 (13,252 files, 1.69 GB) and logs/lucy_tiers_0 (348 files, 5.58 GB) to OLD/runs and OLD/logs.
+- How: `python -m scripts.study.archive_study lucy_tiers_0`, dry run, then `--apply`: it refused nothing (no file
+  changed in the last 10 minutes, no target existed), recorded logs/moves/2026-12-02T133545Z_archive_lucy_tiers_0.jsonl
+  and reported every file arrived with the same size and sha256. Listed afterwards: runs/ and logs/ hold no
+  lucy_tiers_0; OLD/runs/lucy_tiers_0 has 350 entries (348 runs, INDEX.jsonl, README.md), OLD/logs/lucy_tiers_0 348.
+  The study plan was already `closed: true`. studies/README.md now points at OLD/runs/lucy_tiers_0.
+- Result: VERIFIED. Nothing of lucy_tiers_0 was summarized (its three semantic_mapping experiments were deleted
+  before any call; no ledger existed).
