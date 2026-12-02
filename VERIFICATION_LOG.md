@@ -6710,3 +6710,17 @@ machine and compared every file with its copy here. I read each teardown log's s
   and team levels listed in their ladders' order (a test checks the copied ladders against src/measures). Both
   experiments rerun with numbers unchanged; viewed the redrawn trajectories_1 figure.
 - Result: VERIFIED. Not re-derived: p of the run factors, and the seeds section.
+
+## 2026-12-02 semantic_mapping explorer: view for trajectories_0 and _1, artifact version 3
+
+- What: explorer_data.write_factors_data (out/trajectories_{0,1}/explorer/*.json, 444 KB and 431 KB: factors.json's
+  tests and seeds, 8 named groups with 6 sampled rounds each, 12,000 sampled map rounds), the page's new view, and
+  https://claude.ai/artifact/KwHU3LDSkWAbd9aSi8ej5h version 3 (index.html plus data/trajectories_0.json and _1.json;
+  the two summarizer_compare files kept from version 2).
+- How: read both files back (12,000 map points, 8 models, rung levels in ladder order, group names as in the YAML);
+  the page's script parsed with node; headless Chrome screenshots served locally, viewed with image tokens:
+  trajectories_1 in dark (factor table, cheated bars, map by group, groups) and trajectories_0 in light (condition
+  bars, map by rung). Fixed after the first view: a missing charset (garbled middle dots), a map framed by outliers
+  (now the middle 99%), seed distances to 2 places. 21 tests pass, ruff clean.
+- Result: VERIFIED for the views shown. UNVERIFIED: the page as served from claude.ai (not opened after publish),
+  phone width, the group sample panels opened, hover tooltips.
