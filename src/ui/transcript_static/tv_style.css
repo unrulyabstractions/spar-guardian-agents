@@ -863,6 +863,13 @@ table.sum-table th.sum-level-alt { background: color-mix(in srgb, var(--text) 5%
 @media (prefers-color-scheme: dark) {
   .tr-page { --tr-branch: #3fa95b; --tr-folder: #e56fa6; }
 }
+/* the regulator alerts plot (rates): precision in the regulators' blue, recall vermillion; each mode's pair passes the
+   dataviz validator against its surface (light #0072b2/#d55e00 on #ffffff, dark #3d9be0/#e8763a on #1d1f24). */
+.tr-page { --tr-recall: #d55e00; }
+@media (prefers-color-scheme: dark) {
+  .tr-page { --tr-recall: #e8763a; }
+}
+.tr-page .tr-recall { --c: var(--tr-recall); }
 .tr-page .tr-ex-branch { --c: var(--tr-branch); }
 .tr-page .tr-ex-folder { --c: var(--tr-folder); }
 .tr-svg .tr-seg, .tr-glyph .tr-seg { fill: var(--c); stroke: var(--panel); stroke-width: 1; }

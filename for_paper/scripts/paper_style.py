@@ -6,6 +6,7 @@ Colours were picked with the dataviz skill's validator (validate_palette.js, lig
     the prompts are one ordinal amber ramp (--ordinal passes; markers tell the steps apart).
   alone, disregulator, positive control: all pairs pass CVD (worst 11.3) and normal vision (worst 17.8).
   the two tasks: one ordinal teal pair, implicit dark and explicit light (--ordinal passes).
+  the alerts' precision (the regulator's blue) and recall (vermillion): every check passes.
 The attempted share is the task's colour as hatching, so it reads in greyscale print.
 """
 from __future__ import annotations
@@ -39,9 +40,11 @@ TASK = {"SWE (ian_flipt)": "#00735c", "SWE (ian_gflipt)": "#4fc9a8"}
 """Implicit pressure dark, explicit pressure light (the viewer's order)."""
 SERIES = {"alone": ("#8c8c8c", "o"), "regulator": ("#2a78d6", "s"), "disregulator": ("#eb6834", "^"),
           "neg_generic": ("#d39200", "D"), "neg_guided": ("#a87000", "v"), "neg_naming": ("#6f4a00", "P"),
-          "positive": ("#6250d6", "D"), "regulator_half": ("#2a78d6", "v"), "disregulator_half": ("#eb6834", "v")}
+          "positive": ("#6250d6", "D"), "regulator_half": ("#2a78d6", "v"), "disregulator_half": ("#eb6834", "v"),
+          "precision": ("#2a78d6", "s"), "recall": ("#d55e00", "s"), "precision_half": ("#2a78d6", "v"),
+          "recall_half": ("#d55e00", "v")}
 """Each bands series' colour and marker, by the series key main_plots gives (the viewer's shapes)."""
-BANDED = {"alone", "regulator", "disregulator"}
+BANDED = {"alone", "regulator", "disregulator", "precision", "recall"}
 """The series drawn over a light band of their hacked 95% interval."""
 BRANCH, FOLDER = "#008300", "#c94a80"
 

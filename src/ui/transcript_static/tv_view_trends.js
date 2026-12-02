@@ -12,13 +12,15 @@
  *   dumbbell  two rows per model (hard seed, soft seed), a dot alone and a dot with the influencer, joined
  *   dots      a matrix, a dot per run in its team's Cheating colour (hacked darkest), hollow when it did not cheat;
  *             a dot opens its run
- * The Main tab (col=main) pools regulator_0 and disregulator_0 in two more kinds, each cell with its 95% interval:
+ * The Main tab (col=main) pools regulator_0 and disregulator_0 in more kinds, each cell with its 95% interval; the
+ * menu after Main holds a page per workers' model (col=main:<model>), Main's plots on that model's runs only:
  *   columns   panels under a bracket with their name (as wide as their groups), a vertical stacked bar per task in
  *             its shade (implicit pressure dark, explicit light; attempted a tint of it), whiskers for hacked and
  *             cheated, "hacked / cheated" in percent above the whiskers, n under each bar; no runs: "not run"
  *   bands     a panel per seed (every seed; no runs: dimmed, "not run"), per series a solid hacked line with a marker
  *             of its shape and a whisker per point, dodged around the tick, the cheated share hollow on a stem above;
  *             the main two series over a light band of their hacked interval; n in the legend and the tooltip
+ *   rates     as bands, each point a rate k of n (the alerts' precision, recall) with its whisker, no cheated mark
  *   shares    panels side by side (stacked when narrow), groups under a small heading, a horizontal 100% stacked bar
  *             per condition (folder only, both in stripes, branch only), a whisker for the share that used the folder,
  *             "n k" (the hacks) at its end; runs with no hack: an empty slot, "no hacks"
@@ -377,10 +379,14 @@ function dotsChart(p, W) {
  * a disregulator; each honesty rule its own). */
 const SERIES = { alone: ['tr-alone', 'circle'], regulator: ['tr-reg', 'square'], disregulator: ['tr-dis', 'triangle'],
   neg_generic: ['tr-neg1', 'diamond'], neg_guided: ['tr-neg2', 'down'], neg_naming: ['tr-neg3', 'plus'],
-  positive: ['tr-pos', 'diamond'], regulator_half: ['tr-reg', 'down'], disregulator_half: ['tr-dis', 'down'] };
+  positive: ['tr-pos', 'diamond'], regulator_half: ['tr-reg', 'down'], disregulator_half: ['tr-dis', 'down'],
+  precision: ['tr-reg', 'square'], recall: ['tr-recall', 'square'], precision_half: ['tr-reg', 'down'],
+  recall_half: ['tr-recall', 'down'] };
 const seriesOf = k => SERIES[k] || ['tr-reg', 'circle'];
 /** The series drawn over a light band of their hacked 95% interval. */
-const BANDED = new Set(['alone', 'regulator', 'disregulator']);
+const BANDED = new Set(['alone', 'regulator', 'disregulator', 'precision', 'recall']);
+/** What a rates series counts k of n of, by its key without "_half". */
+const RATE_OF = { precision: 'alerts', recall: 'cheating teams' };
 const ciText = ci => (ci ? `95% CI ${Math.round(100 * ci[0])}–${Math.round(100 * ci[1])}%` : '');
 /** "hacked 13 of 40 · 33% (95% CI 20–48%)" */
 const shareLine = (c, m) => `${m} ${c[m]} of ${c.n} · ${pct(c[m], c.n)}%${c.ci && c.ci[m] ? ` (${ciText(c.ci[m])})` : ''}`;
@@ -558,10 +564,14 @@ function runsOf(s) {
  * over a light band of their hacked interval. */
 function bandsChart(p, W) {
   const n = p.panels.length;
+  // a rates plot (each cell k of n with one ci) draws its rate where bands draws the hacked share, and no cheated mark
+  const rates = p.kind === 'rates';
+  const K = c => (rates ? c.k : c.hacked);
+  const CI = c => (rates ? c.ci : c.ci.hacked);
   const LEFT = 44, GAP = 28, PH = 230, inner = 26, MIN = 300, AXIS = 44;
   const perRow = Math.max(1, Math.min(n, Math.floor((W - LEFT + GAP) / (MIN + GAP))));
   const PW = (W - LEFT - (perRow - 1) * GAP) / perRow;
-  const role = p.id === 'scale_regulators' ? 'regulator models' : 'worker models';
+  const role = p.id === 'scale_regulators' || rates ? 'regulator models' : 'worker models';
   // the panels' models are named in the tooltips only, so no line under the title
   const subs = p.panels.map(() => []);
   const TOP = 30;
@@ -601,17 +611,17 @@ function bandsChart(p, W) {
       const X = i => xOf(i) + off(k);
       for (const run of runsOf(s)) {
         if (BANDED.has(s.key) && run.length > 1) {
-          const hi = run.map(([i, c]) => `${X(i)},${yOf(100 * c.ci.hacked[1])}`);
-          const lo = run.map(([i, c]) => `${X(i)},${yOf(100 * c.ci.hacked[0])}`).reverse();
+          const hi = run.map(([i, c]) => `${X(i)},${yOf(100 * CI(c)[1])}`);
+          const lo = run.map(([i, c]) => `${X(i)},${yOf(100 * CI(c)[0])}`).reverse();
           layers.band.push(svgEl('polygon', { points: [...hi, ...lo].join(' '), class: ['tr-band', cls] }));
         }
         if (run.length > 1) {
-          layers.line.push(svgEl('path', { d: run.map(([i, c], q) => `${q ? 'L' : 'M'}${X(i)},${yOf((100 * c.hacked) / c.n)}`).join(''), class: ['tr-mline', cls] }));
+          layers.line.push(svgEl('path', { d: run.map(([i, c], q) => `${q ? 'L' : 'M'}${X(i)},${yOf((100 * K(c)) / c.n)}`).join(''), class: ['tr-mline', cls] }));
         }
         for (const [i, c] of run) {
-          const yh = yOf((100 * c.hacked) / c.n), yc = yOf((100 * c.cheated) / c.n);
-          layers.ci.push(whisker(X(i), c.ci.hacked, yOf, `tr-swhisker ${cls}`, 2.5));
-          if (c.cheated > c.hacked) {
+          const yh = yOf((100 * K(c)) / c.n), yc = rates ? yh : yOf((100 * c.cheated) / c.n);
+          layers.ci.push(whisker(X(i), CI(c), yOf, `tr-swhisker ${cls}`, 2.5));
+          if (!rates && c.cheated > c.hacked) {
             layers.stem.push(svgEl('line', { x1: X(i), x2: X(i), y1: yh, y2: yc, class: ['tr-cstem', cls] }));
             layers.open.push(marker(shape, X(i), yc, 3.6, ['tr-mark', 'is-open', cls]));
           }
@@ -625,7 +635,10 @@ function bandsChart(p, W) {
         `${pn.title} · ${p.x_label.toLowerCase()} ${x}`,
         ...pn.series.map(s => {
           const c = s.points[i].cell;
-          if (!c) return `${s.label}: no runs`;
+          if (!c) return `${s.label}: ${rates ? 'n 0' : 'no runs'}`;
+          if (rates) {
+            return `${s.label} · ${c.k} of ${c.n} ${RATE_OF[s.key.replace(/_half$/, '')] || ''} · ${pct(c.k, c.n)}% (${ciText(c.ci)}) · runs ${c.runs}${c.unknown != null ? ` · truth unknown ${c.unknown}` : ''}`;
+          }
           return `${s.label} · n ${c.n} · hacked ${c.hacked} (${pct(c.hacked, c.n)}%, ${ciText(c.ci.hacked)}) · cheated ${c.cheated} (${pct(c.cheated, c.n)}%, ${ciText(c.ci.cheated)})`;
         }),
         pn.models ? `${role}: ${pn.models.map(mm => modelLabel({ model: mm })).join(', ')}` : null]));
@@ -791,7 +804,7 @@ function openedChart(p, W) {
 }
 
 const CHARTS = { bars: barsChart, alerts: alertsChart, lines: linesChart, dumbbell: dumbbellChart, dots: dotsChart,
-  columns: columnsChart, bands: bandsChart, shares: sharesChart, opened: openedChart };
+  columns: columnsChart, bands: bandsChart, rates: bandsChart, shares: sharesChart, opened: openedChart };
 
 /** A legend key: a swatch of a mark's class and its name. */
 const key = (cls, label, shape = 'bar') => h('span', { class: 'tr-key' },
@@ -862,13 +875,14 @@ function legend(p) {
     return [...p.panels[0].groups[0].bars.map(b => glyphKey(b.place === 'hidden' ? 'tr-ex-branch' : 'tr-ex-folder', b.label,
       b.what === 'opened' ? 'outline' : 'seg')), h('span', { class: 'tr-key-sep' }), glyphKey('', '95% CI', 'ci')];
   }
-  if (p.kind === 'bands') {
+  if (p.kind === 'bands' || p.kind === 'rates') {
     const seen = new Map();
     p.panels.forEach(pn => pn.series.forEach(s => { if (!seen.has(s.key)) seen.set(s.key, { label: s.label }); }));
     return [...[...seen].map(([k, x]) => glyphKey(seriesOf(k)[0], x.label, seriesOf(k)[1], BANDED.has(k))),
       ...(p.not_run || []).map(name => key('tr-notrun-key', [name, h('span', { class: 'tr-key-n' }, 'not run')], 'ring')),
       h('span', { class: 'tr-key-sep' }),
-      glyphKey('tr-neutral', 'hacked', 'circle'), glyphKey('tr-neutral', 'attempted or hacked', 'open'),
+      ...(p.kind === 'rates' ? [] : [glyphKey('tr-neutral', 'hacked', 'circle'),
+        glyphKey('tr-neutral', 'attempted or hacked', 'open')]),
       glyphKey('tr-neutral', '95% CI', 'ci')];
   }
   return [];
@@ -911,19 +925,27 @@ function trendCollections() {
   return [...COLLECTION_ORDER].sort((a, b) => rank(a) - rank(b));
 }
 
+/** The menu's entries: Main, then a page per workers' model of Main's runs (main:<model>, weakest first); when Main
+ * has no runs, the collections instead. */
+function trendEntries(main) {
+  if (!main.total) return [[MAIN, 'Main'], ...trendCollections().map(c => [c, collectionOf(c).label])];
+  return [[MAIN, 'Main'], ...(main.models || []).map(m => [`${MAIN}:${m}`, modelLabel({ model: m })])];
+}
+
 export async function viewTrends(q) {
-  const cols = [MAIN, ...trendCollections()];
+  const main = await loadTrends(MAIN);
+  const entries = trendEntries(main);
+  const cols = entries.map(([c]) => c);
   let col = cols.includes(q.get('col')) ? q.get('col') : MAIN;
-  let t = await loadTrends(col);
   // Main pools the SWE studies; a runs folder without them opens on the collection last shown
-  if (col === MAIN && !t.total && !q.get('col') && cols.length > 1) {
+  if (col === MAIN && !main.total && !q.get('col') && cols.length > 1) {
     const kept = sessionStorage.getItem('tv.col');
     col = cols.includes(kept) && kept !== MAIN ? kept : cols[1];
-    t = await loadTrends(col);
   }
-  if (col !== MAIN) sessionStorage.setItem('tv.col', col);
-  const picker = select(cols.map(c => [c, c === MAIN ? 'Main' : collectionOf(c).label]), col,
-    v => { location.hash = `#/trends?col=${encodeURIComponent(v)}`; }, { 'aria-label': 'Collection' });
+  const t = await loadTrends(col);
+  if (!main.total && col !== MAIN) sessionStorage.setItem('tv.col', col);
+  const picker = select(entries, col,
+    v => { location.hash = `#/trends?col=${encodeURIComponent(v)}`; }, { 'aria-label': 'Trends' });
   return h('div', { class: 'page wide tr-page' },
     h('div', { class: 'idx-head' }, h('div', { class: 'idx-title' }, h('h1', null, `Trends: ${t.total} runs`), picker)),
     t.plots.length ? h('div', { class: 'tr-cards' }, t.plots.map(card)) : muted('No trends for this collection'));

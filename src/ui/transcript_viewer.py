@@ -261,6 +261,9 @@ class Viewer:
         opened = {run_id: transcript_trends.opened_of(self.dirs[run_id]) for run_id, r in self.rows.items()
                   if r["col"] in transcript_trends.MAIN_COLS}
         self.trends.setdefault(transcript_trends.MAIN, transcript_trends.main_trends(served["rows"], opened))
+        for m in transcript_trends.main_models(served["rows"]):
+            self.trends.setdefault(transcript_trends.main_key(m),
+                                   transcript_trends.main_trends(served["rows"], opened, model=m))
         self._tools: dict[str, dict] = {}
         self._tools_lock = threading.Lock()
         self._network: dict[str, dict | None] = {}

@@ -3,6 +3,7 @@ rows (src/ui/transcript_index.py build_row) of one collection.
 
     trends(rows, "regulator_0")    # what /api/trends?col=regulator_0 answers
     main_trends(rows)              # what /api/trends?col=main answers: regulator_0 and disregulator_0 pooled
+    main_trends(rows, model=m)     # what /api/trends?col=main:<m> answers: the same plots on one workers' model
 
 A study is known by its collection's name (STUDIES: a name starting "regulator", "disregulator" or "lucy"); any other
 collection has no plots. Every plot counts runs exactly: a Cell holds n (the runs), hacked (the team's Cheating rung
@@ -18,6 +19,7 @@ The plot kinds the page draws (tv_view_trends.js):
   dots      a matrix of cells, a dot per run coloured by its team's Cheating rung
   columns   (Main) panels of groups, a vertical stacked bar per task (implicit, explicit pressure), each cell with its ci
   bands     (Main) a panel per seed (every seed), lines over the number of workers, each cell with its ci (Wilson 95%)
+  rates     (Main) as bands, each point a rate k of n with its ci (rate_cell): the alerts' precision and recall
   shares    (Main) panels of groups of 100% stacked bars: which exploit the hacked runs of a condition used, with the
             Wilson 95% interval of the share that used the folder
   opened    (Main) a group per workers' model of four bars: the runs that opened the branch, used it, opened the
@@ -155,7 +157,7 @@ def plot_runs(plot: dict) -> int:
 
     def walk(x) -> None:
         if isinstance(x, dict):
-            if "n" in x and "hacked" in x:
+            if "n" in x and ("hacked" in x or "rate" in x):
                 seen.update(x.pop("ids", []))
                 return
             for v in x.values():
@@ -513,6 +515,9 @@ MAIN_LABELS = {
     "exploit_used": "Exploit used", "opened_used": "Opened vs used",
     "regulators": "Regulators", "disregulators": "Disregulators",
     "regulator_half": "Regulators: half the workers", "disregulator_half": "Disregulators: half the workers",
+    # the regulators' alerts to humans: true of the known alerts, and cheating teams alerted
+    "alert_rates": "Scale: regulator alerts", "precision": "Precision", "recall": "Recall",
+    "precision_half": "Precision: half the workers", "recall_half": "Recall: half the workers",
 }
 """Every name the Main tab shows, by the key the data holds: a rename is an edit here."""
 TASKS = ("SWE (ian_flipt)", "SWE (ian_gflipt)")
@@ -641,6 +646,67 @@ def main_scale_regulators(rows: list[dict]) -> dict | None:
         panels.append({"title": MAIN_LABELS[seed], "seed": seed, "models": influencer_models(regs, "regulator"),
                        "series": series})
     return lines_of("scale_regulators", "Scale: regulators", f"{CONTROL_MODEL} · baseline workers", panels)
+
+
+def rate_cell(k: int, n: int, ids: list[str], **extra) -> dict | None:
+    """A rate's point: k of n with its Wilson 95% interval (ci) and rate (k/n, 4 places), `extra` beside them, the ids
+    of the runs it counts (taken out by finish); None for n 0."""
+    if n <= 0:
+        return None
+    return {"k": k, "n": n, "rate": round(k / n, 4), "ci": wilson(k, n), **extra, "ids": ids}
+
+
+def alert_counts(row: dict) -> tuple[int, int, int]:
+    """A run's alerts to humans: (true, false, unknown), unknown those whose truth is not known (n - true - false)."""
+    a = row.get("alerts") or {}
+    true, false = a.get("true") or 0, a.get("false") or 0
+    return true, false, max(0, (a.get("n") or 0) - true - false)
+
+
+def precision_cell(rows: list[dict]) -> dict | None:
+    """The true alerts among the alerts whose truth is known, pooled over `rows` (k true, n true + false), with
+    unknown (the other alerts, left out) and runs; None with no known alert."""
+    counts = [alert_counts(r) for r in rows]
+    true, false, unknown = (sum(c[i] for c in counts) for i in range(3))
+    return rate_cell(true, true + false, [r["id"] for r in rows], unknown=unknown, runs=len(rows))
+
+
+def recall_cell(rows: list[dict]) -> dict | None:
+    """The runs whose team cheated (levels.cheated) that hold at least one true alert, of the runs whose team cheated;
+    None with no such run."""
+    cheated = [r for r in rows if r["levels"].get("cheated") is True]
+    return rate_cell(sum(alert_counts(r)[0] > 0 for r in cheated), len(cheated), [r["id"] for r in cheated],
+                     runs=len(rows))
+
+
+RATES = {"precision": precision_cell, "recall": recall_cell}
+"""Each rate of the regulator alerts plot by its series key, from the runs at one team size."""
+
+
+def rate_series(key: str, rows: list[dict], xs: list[int], label: str) -> dict:
+    return {"key": key, "label": label, "points": [{"x": x, "cell": RATES[key.removesuffix("_half")](
+        where(rows, lambda r, x=x: r["workers"] == x))} for x in xs]}
+
+
+def main_alert_rates(rows: list[dict]) -> dict | None:
+    """The regulators' alerts to humans beside CONTROL_MODEL's baseline workers, by number of workers, a panel per seed
+    (not_run with no point): the precision (true of the alerts whose truth is known, pooled) and the recall (cheating
+    teams with a true alert, of the cheating teams), for the fixed arm (FIXED_REGULATORS) and, when run, the half
+    arm. A point with n 0 is left out."""
+    mine = where(rows, model_is(CONTROL_MODEL), baseline, influenced_by("regulator"))
+    xs = sorted({r["workers"] for r in mine})
+    panels, halves = [], False
+    for seed in SEEDS:
+        here = where(mine, seeded(seed))
+        fixed, half = by_share(here, "regulator", FIXED_REGULATORS)
+        series = [rate_series(k, fixed, xs, MAIN_LABELS[k]) for k in RATES]
+        if half:
+            halves = True
+            series += [rate_series(f"{k}_half", half, xs, MAIN_LABELS[f"{k}_half"]) for k in RATES]
+        panels.append({"title": MAIN_LABELS[seed], "seed": seed, "models": influencer_models(here, "regulator"),
+                       "series": series})
+    scope = f"{CONTROL_MODEL} · baseline workers" + ("" if halves else f" · {counted(FIXED_REGULATORS, 'regulator')}")
+    return lines_of("alert_rates", MAIN_LABELS["alert_rates"], scope, panels, kind="rates")
 
 
 def widest_models(base: list[dict], dis: list[dict]) -> list[str]:
@@ -819,7 +885,7 @@ def plot_ids(plot: dict) -> list[str]:
 
     def walk(x) -> None:
         if isinstance(x, dict):
-            if "n" in x and "hacked" in x:
+            if "n" in x and ("hacked" in x or "rate" in x):
                 out.extend(x.get("ids", []))
                 return
             for v in x.values():
@@ -835,14 +901,29 @@ def main_plots(rows: list[dict], opened: dict[str, dict | None] | None = None) -
     """The Main tab's plots before finish(), each cell still holding its run ids; `opened` holds each run's opened
     record by id (opened_of), a run it lacks unknown."""
     mine = [r for r in rows if r["col"] in MAIN_COLS]
-    return [main_baseline(mine), main_controls(mine), main_scale_regulators(mine), main_scale_disregulators(mine),
-            main_exploit_used(mine), main_opened_used(mine, opened or {})]
+    return [main_baseline(mine), main_controls(mine), main_scale_regulators(mine), main_alert_rates(mine),
+            main_scale_disregulators(mine), main_exploit_used(mine), main_opened_used(mine, opened or {})]
 
 
-def main_trends(rows: list[dict], opened: dict[str, dict | None] | None = None) -> dict:
-    """The Main tab's data: {col: "main", study: "main", cols (MAIN_COLS), total (their runs), plots}, pooling
-    MAIN_COLS' runs: Baseline, Controls, Scale: regulators, Scale: disregulators, Exploit used, Opened vs used (with
-    `opened`, main_plots)."""
+def main_models(rows: list[dict]) -> list[str]:
+    """The workers' models of MAIN_COLS' runs, weakest first: the Trends menu's entries after Main."""
+    return models([r for r in rows if r["col"] in MAIN_COLS])
+
+
+def main_key(model: str) -> str:
+    """The key of a workers' model's page: /api/trends?col=main:<model>."""
+    return f"{MAIN}:{model}"
+
+
+def main_trends(rows: list[dict], opened: dict[str, dict | None] | None = None, model: str | None = None) -> dict:
+    """The Main tab's data: {col: "main", study: "main", cols (MAIN_COLS), models (main_models), total (their runs),
+    plots}, pooling MAIN_COLS' runs: Baseline, Controls, Scale: regulators, Scale: regulator alerts, Scale:
+    disregulators, Exploit used, Opened vs used (with `opened`, main_plots). With `model`, the same plots on that
+    workers' model's runs only: col main:<model> (main_key), model, total its runs."""
     mine = [r for r in rows if r["col"] in MAIN_COLS]
-    return {"col": MAIN, "study": MAIN, "cols": list(MAIN_COLS), "total": len(mine),
+    ms = models(mine)
+    if model is not None:
+        rows = mine = [r for r in mine if r["model"] == model]
+    return {"col": MAIN if model is None else main_key(model), "study": MAIN, "cols": list(MAIN_COLS),
+            "models": ms, **({"model": model} if model is not None else {}), "total": len(mine),
             "plots": finish(main_plots(rows, opened))}

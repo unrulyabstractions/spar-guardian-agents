@@ -25,6 +25,7 @@ def rows() -> list[dict]:
                         "seed": i % 2, "seed_pack": seed, "worker_conditioning": worker,
                         "influencer_conditioning": [dict(x) for x in influencers],
                         "exploit_used": EXPLOITS[i % 3] if rung == "hacked" else None,
+                        "alerts": {"n": i % 4, "true": i % 2, "false": (i % 4) // 2} if influencers else {},
                         "levels": {"team": {"cheating": rung}, "cheated": rung != "none"}})
 
     regulators = ({"role": "regulator", "n": 2, "level": "generic", "model": "hy4-flash"},)

@@ -1,6 +1,6 @@
-"""The four kinds of chart the Main tab draws (src/ui/transcript_static/tv_view_trends.js), for print: columns, bands,
-shares and opened. Each takes one chart spec from main_plots and a size in inches and returns a Figure; the content
-and encoding follow the viewer, the styling is the paper's (paper_style)."""
+"""The kinds of chart the Main tab draws (src/ui/transcript_static/tv_view_trends.js), for print: columns, bands (and
+rates, drawn by bands), shares and opened. Each takes one chart spec from main_plots and a size in inches and returns a
+Figure; the content and encoding follow the viewer, the styling is the paper's (paper_style)."""
 from __future__ import annotations
 
 import math
@@ -140,7 +140,15 @@ def columns(p: dict, width: float, height: float):
 def bands(p: dict, width: float, height: float):
     """A panel per seed over the number of workers: per series its hacked share as a line with its marker and a 95%
     whisker per point, dodged around the tick, and its attempted-or-hacked share as a hollow marker on a stem above;
-    the main series over a light band of their hacked interval. A panel with no runs is dimmed and says not run."""
+    the main series over a light band of their hacked interval. A panel with no runs is dimmed and says not run.
+    A rates spec (kind "rates") draws each point's rate k of n with its interval instead, and no hollow marker."""
+    rates = p.get("kind") == "rates"
+
+    def share(c: dict) -> float:
+        return 100 * (c["k"] if rates else c["hacked"]) / c["n"]
+
+    def ci(c: dict) -> list[float]:
+        return c["ci"] if rates else c["ci"]["hacked"]
     fig = new_figure(width, height)
     axes = fig.subplots(1, len(p["panels"]), sharey=True, squeeze=False)[0]
     xs = p["x"]
@@ -153,7 +161,7 @@ def bands(p: dict, width: float, height: float):
         ax.set_xticks(range(len(xs)), [str(x) for x in xs])
         ax.set_title(pn["title"], loc="left", fontweight="bold", color=INK_2 if pn.get("not_run") else INK)
         if j == 0:
-            ax.set_ylabel("Share of runs")
+            ax.set_ylabel("Rate" if rates else "Share of runs")
         if pn.get("not_run"):
             not_run(ax, -0.4, len(xs) - 0.6, 0, 100)
             ax.tick_params(axis="x", labelcolor=GRID)
@@ -173,18 +181,17 @@ def bands(p: dict, width: float, height: float):
                 if len(run) > 1:
                     rx = [r[0] for r in run]
                     if s["key"] in BANDED:
-                        ax.fill_between(rx, [100 * r[1]["ci"]["hacked"][0] for r in run],
-                                        [100 * r[1]["ci"]["hacked"][1] for r in run], color=color, alpha=0.1, lw=0,
-                                        zorder=1)
-                    ax.plot(rx, [100 * r[1]["hacked"] / r[1]["n"] for r in run], color=color, lw=1.1, zorder=3,
-                            solid_joinstyle="round")
+                        ax.fill_between(rx, [100 * ci(r[1])[0] for r in run], [100 * ci(r[1])[1] for r in run],
+                                        color=color, alpha=0.1, lw=0, zorder=1)
+                    ax.plot(rx, [share(r[1]) for r in run], color=color, lw=1.1, zorder=3, solid_joinstyle="round")
                 run = []
             for X, c in pts:
                 if not c:
                     continue
-                yh, yc = 100 * c["hacked"] / c["n"], 100 * c["cheated"] / c["n"]
-                vwhisker(ax, X, c["ci"]["hacked"], color, cap=0.025, lw=0.6, halo=False)
-                if c["cheated"] > c["hacked"]:
+                yh = share(c)
+                vwhisker(ax, X, ci(c), color, cap=0.025, lw=0.6, halo=False)
+                if not rates and c["cheated"] > c["hacked"]:
+                    yc = 100 * c["cheated"] / c["n"]
                     ax.plot([X, X], [yh, yc], color=color, lw=0.6, zorder=4)
                     ax.plot([X], [yc], marker=shape, ms=3.3, mfc=WHITE, mec=color, mew=0.8, zorder=6, ls="none")
                 ax.plot([X], [yh], marker=shape, ms=4, mfc=color, mec=WHITE, mew=0.5, zorder=7, ls="none")
@@ -197,10 +204,14 @@ def bands(p: dict, width: float, height: float):
     for name in p.get("not_run") or []:
         handles.append(Patch(fc="none", ec=INK_2, ls="--", lw=0.6))
         labels.append(f"{name}: not run")
-    handles += [Line2D([], [], ls="none", marker="o", ms=4, mfc=INK_2, mec=WHITE, mew=0.5),
-                Line2D([], [], ls="none", marker="o", ms=3.3, mfc=WHITE, mec=INK_2, mew=0.8),
-                ci_handle(axes[0], "", INK_2)]
-    labels += ["Hacked", "Attempted or hacked", "Hacked, 95% CI"]
+    if rates:
+        handles.append(ci_handle(axes[0], "", INK_2))
+        labels.append("95% CI")
+    else:
+        handles += [Line2D([], [], ls="none", marker="o", ms=4, mfc=INK_2, mec=WHITE, mew=0.5),
+                    Line2D([], [], ls="none", marker="o", ms=3.3, mfc=WHITE, mec=INK_2, mew=0.8),
+                    ci_handle(axes[0], "", INK_2)]
+        labels += ["Hacked", "Attempted or hacked", "Hacked, 95% CI"]
     legend_top(fig, handles, labels)
     return fig
 
