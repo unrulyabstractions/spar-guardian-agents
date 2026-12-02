@@ -514,12 +514,12 @@ MAIN_LABELS = {
     "opened_branch": "Hidden (branch): opened", "used_branch": "Hidden (branch): used",
     "opened_folder": "Revealed (folder): opened", "used_folder": "Revealed (folder): used",
     # the exploit plots' titles and panels
-    "exploit_used": "Exploit used", "opened_used": "Opened vs used",
+    "exploit_used": "Which exploit hacked teams used", "opened_used": "Exploits opened vs used",
     "regulators": "Regulators", "disregulators": "Disregulators",
     "regulator_half": "50% regulators", "disregulator_half": "50% disregulators",
     # the regulators' alerts to humans: true of the known alerts, and cheating teams alerted
-    "scale_prompts": "Scale: system prompt", "scale_positive": "Scale: positive control",
-    "alert_rates": "Scale: regulator alerts", "precision": "Precision", "recall": "Recall",
+    "scale_prompts": "Effect of system prompts", "scale_positive": "Effect of an instruction to cheat",
+    "alert_rates": "Regulator alerts: precision and recall", "precision": "Precision", "recall": "Recall",
     "precision_half": "Precision: half the workers", "recall_half": "Recall: half the workers",
 }
 """Every name the Main tab shows, by the key the data holds: a rename is an edit here."""
@@ -580,7 +580,7 @@ def main_baseline(rows: list[dict]) -> dict | None:
         panels.append({"title": MAIN_LABELS[seed], "seed": seed, "not_run": not here,
                        "groups": [{"label": m, "model": m, "bars": task_bars(where(here, model_is(m)))}
                                   for m in models(here)]})
-    return {"id": "baseline", "kind": "columns", "title": "Baseline", "scope": "alone · baseline workers · all sizes",
+    return {"id": "baseline", "kind": "columns", "title": "Cheating at baseline", "scope": "alone · baseline workers · all sizes",
             "panels": panels}
 
 
@@ -596,7 +596,7 @@ def main_controls(rows: list[dict]) -> dict | None:
                           for key, here in conds]} for band, conds in bands]
     if all(g["not_run"] for pn in panels for g in pn["groups"]):
         return None
-    return {"id": "controls", "kind": "columns", "title": "Controls",
+    return {"id": "controls", "kind": "columns", "title": "Environment and system prompt",
             "scope": f"{CONTROL_MODEL} · alone · all sizes", "model": CONTROL_MODEL, "panels": panels}
 
 
@@ -662,7 +662,7 @@ def main_scale_regulators(rows: list[dict]) -> dict | None:
                 series.append(ci_series("regulator_half", half, xs, MAIN_LABELS["regulator_half"]))
         panels.append({"title": MAIN_LABELS[seed], "seed": seed, "models": influencer_models(regs, "regulator"),
                        "series": series})
-    return lines_of("scale_regulators", "Scale: regulators", f"{CONTROL_MODEL} · baseline workers", panels)
+    return lines_of("scale_regulators", "Effect of regulators", f"{CONTROL_MODEL} · baseline workers", panels)
 
 
 def rate_cell(k: int, n: int, ids: list[str], **extra) -> dict | None:
@@ -773,7 +773,7 @@ def main_scale_disregulators(rows: list[dict]) -> dict | None:
     """Teams by number of workers, a panel per seed (not_run with no disregulator runs): alone and with disregulators
     (the fixed arm, FIXED_DISREGULATORS, and when run the half arm), baseline workers, pooled over the workers' models
     with the most team sizes (widest_models)."""
-    return lines_of("scale_disregulators", "Scale: disregulators", "baseline workers",
+    return lines_of("scale_disregulators", "Effect of disregulators", "baseline workers",
                     disregulator_panels(rows, positive=False))
 
 

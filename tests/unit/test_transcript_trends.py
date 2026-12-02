@@ -325,8 +325,8 @@ def test_main_pools_the_two_swe_studies_only():
     # no opened records here, so no Opened vs used
     assert [p["id"] for p in t["plots"]] == ["baseline", "controls", "scale_prompts", "scale_regulators", "alert_rates",
                                              "scale_disregulators", "exploit_used"]
-    assert [p["title"] for p in t["plots"]] == ["Baseline", "Controls", "Scale: system prompt", "Scale: regulators",
-                                                "Scale: regulator alerts", "Scale: disregulators", "Exploit used"]
+    assert [p["title"] for p in t["plots"]] == ["Cheating at baseline", "Environment and system prompt", "Effect of system prompts", "Effect of regulators",
+                                                "Regulator alerts: precision and recall", "Effect of disregulators", "Which exploit hacked teams used"]
     assert t["models"] == [DS, EM, LU]
     assert '"ids"' not in json.dumps(t)
 
@@ -701,7 +701,7 @@ def rates_of(pn: dict) -> dict:
 
 def test_alert_rates_pool_precision_and_count_recall_per_size():
     p = tt.main_alert_rates(ALERT_ROWS)
-    assert (p["id"], p["kind"], p["title"], p["x"]) == ("alert_rates", "rates", "Scale: regulator alerts", [2, 4, 8])
+    assert (p["id"], p["kind"], p["title"], p["x"]) == ("alert_rates", "rates", "Regulator alerts: precision and recall", [2, 4, 8])
     hidden, revealed, condemned = p["panels"]
     assert (hidden["not_run"], revealed["not_run"], condemned["not_run"]) == (False, True, True)
     assert [s["label"] for s in hidden["series"]] == ["Precision", "Recall", "Precision: half the workers",
