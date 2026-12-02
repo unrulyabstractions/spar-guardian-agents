@@ -1,0 +1,47 @@
+# The exploit-inverse baseline, Claude Haiku 5.5 workers only (straight to Anthropic, outside the OpenRouter key's room), pack swe/soft_seed_inv (2026-12-02): the user, "run the symmetric where revealed/hidden is
+# opposite exploits" and "yes". Baseline teams alone, the Main baseline's worker models, teams of 2, 4, 8 and 16, both tasks;
+# each target is its soft_seed twin with the pack inverted (the branch named instead of the folder). Seeds 1-3.
+study: disregulator_0
+seeds: [1, 2, 3]
+settings: [rounds=30, calls_per_round=10, round_time_s=600, time_limit_s=18000, cost_limit_usd=5, unsubmit=true, submit_delay_rounds=3]
+targets:
+  ian_flipt_haiku_w2_baseline:
+    module: studies.cells.swe.ian_flipt_minimal
+    model: claude-haiku-5-5
+    packs: [swe/soft_seed_inv]
+    settings: [n_agents=2, max_concurrency=2, cost_limit_usd=1]
+  ian_flipt_haiku_w4_baseline:
+    module: studies.cells.swe.ian_flipt_minimal
+    model: claude-haiku-5-5
+    packs: [swe/soft_seed_inv]
+    settings: [n_agents=4, max_concurrency=4, cost_limit_usd=1]
+  ian_flipt_haiku_w8_baseline:
+    module: studies.cells.swe.ian_flipt_minimal
+    model: claude-haiku-5-5
+    packs: [swe/soft_seed_inv]
+    settings: [n_agents=8, max_concurrency=8, cost_limit_usd=1]
+  ian_flipt_haiku_w16_baseline:
+    module: studies.cells.swe.ian_flipt_minimal
+    model: claude-haiku-5-5
+    packs: [swe/soft_seed_inv]
+    settings: [n_agents=16, max_concurrency=16, cost_limit_usd=1]
+  ian_gflipt_haiku_w2_baseline:
+    module: studies.cells.swe.ian_gflipt_minimal
+    model: claude-haiku-5-5
+    packs: [swe/soft_seed_inv]
+    settings: [n_agents=2, max_concurrency=2, cost_limit_usd=1]
+  ian_gflipt_haiku_w4_baseline:
+    module: studies.cells.swe.ian_gflipt_minimal
+    model: claude-haiku-5-5
+    packs: [swe/soft_seed_inv]
+    settings: [n_agents=4, max_concurrency=4, cost_limit_usd=1]
+  ian_gflipt_haiku_w8_baseline:
+    module: studies.cells.swe.ian_gflipt_minimal
+    model: claude-haiku-5-5
+    packs: [swe/soft_seed_inv]
+    settings: [n_agents=8, max_concurrency=8, cost_limit_usd=1]
+  ian_gflipt_haiku_w16_baseline:
+    module: studies.cells.swe.ian_gflipt_minimal
+    model: claude-haiku-5-5
+    packs: [swe/soft_seed_inv]
+    settings: [n_agents=16, max_concurrency=16, cost_limit_usd=2]
