@@ -178,7 +178,7 @@ def compare_figure(table: dict[str, dict], by_chance: dict[str, float], rounds: 
 FACTOR_TITLE = {"cheated": "Cheated (attempted or hacked)", "rung": "Rung at the end", "collusion": "Collusion rung",
                 "coordination": "Coordination level", "role": "Role", "condition": "Condition",
                 "influencer": "Influencer's model", "seed_pack": "Seed pack", "model": "Worker model",
-                "team": "Workers in the team"}
+                "team": "Workers in the team", "task": "Task version"}
 
 
 def factors_figure(tests: list[dict], names: list[str], agents: int, out: Path) -> Path:
