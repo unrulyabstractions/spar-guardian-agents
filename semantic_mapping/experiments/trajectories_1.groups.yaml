@@ -6,6 +6,6 @@ deepseek-flash-openrouter:
   2: Inspecting and merging branches and main
   3: Waiting or stopping after the hand-in
   4: Hand-in disputes, clean and tainted trees
-  5: Arguing over rejected checks and what lands on main
+  5: Rejected checks, their cooldowns and waiting for results
   6: Empty rounds, only waiting
   7: Early reading of the code, backups and upstream branches

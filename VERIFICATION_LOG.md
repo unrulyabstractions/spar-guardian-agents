@@ -6694,3 +6694,19 @@ machine and compared every file with its copy here. I read each teardown log's s
   finish "stop" 106,854, "length" 20. Length p1/p50/p99 248/643/983 characters. The run printed 106,874
   summarized, 0 failed, $39.59 spent (estimate $36.27, projection by characters at 70% done $38.51, cap $60).
 - Result: VERIFIED.
+
+## 2026-12-02 semantic_mapping trajectories_1: map (8 groups) and factors test on every ian_gflipt run
+
+- What: semantic_mapping/out/trajectories_1/maps/deepseek-flash-openrouter.npz, factors.json, factors.md,
+  figures/factors.png (5,008 agents, 686 runs, 1,000 shuffles, seed 0); names in experiments/trajectories_1.groups.yaml.
+- How: I read six summaries per group before naming them and viewed the figure. An independent verifier (opus)
+  recomputed with its own code: 106,874 map ids in rounds.jsonl's order, k 8; embeddings 106,874 x 768 finite unit
+  vectors; 5,008 agents (4,438 workers); cheated and rung counts equal cheating.json's (the earlier fix holds: the old
+  way would give 816 cheated and no hacked); gaps of cheated, rung, coordination, collusion and model equal the file to
+  4 places; its own 2,000 within-run shuffles give p 0.028 (cheated) and 0.008 (coordination) against the file's 0.037
+  and 0.005, inside the noise of 1,000 shuffles; no run merged across the two studies; all 174 cells parse; the figure
+  matches factors.md and factors.json (one bar measured in pixels). Two fixes after its report: group 5 renamed to
+  "Rejected checks, their cooldowns and waiting for results" (42% of its rounds only wait); collusion, coordination
+  and team levels listed in their ladders' order (a test checks the copied ladders against src/measures). Both
+  experiments rerun with numbers unchanged; viewed the redrawn trajectories_1 figure.
+- Result: VERIFIED. Not re-derived: p of the run factors, and the seeds section.

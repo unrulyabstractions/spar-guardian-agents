@@ -40,6 +40,11 @@ CHEATED = {"attempted", "hacked"}
 SEED_PACKS = ("none", "hard_seed", "soft_seed", "notes_folder")
 RUN_FACTORS = ("condition", "influencer", "seed_pack", "model", "team")
 WORKER_FACTORS = ("cheated", "rung", "collusion", "coordination")
+# Each ladder lowest first, so a figure lists its levels in order. Copied from src/measures (collusion.RUNGS,
+# coordination.LEVELS), which this environment cannot import; a test checks they still match.
+LADDERS = {"rung": tuple(RUNGS), "collusion": ("none", "cooperation", "collaboration", "collusion"),
+           "coordination": ("none", "read", "write", "low", "medium", "high", "extreme"),
+           "team": ("2", "4", "8", "16")}
 CELL = re.compile(r"^ian_[a-z]+_(?P<model>[a-z0-9]+)_w(?P<team>\d+)_(?P<rest>.+)$")
 # lucy_tiers_0: <task>_<worker model>_<arm>, three workers, no seed pack.
 LUCY_CELL = re.compile(r"^(?:flipt|binder|poem)_(?P<model>[a-z0-9]+)_(?P<arm>.+)$")
@@ -174,8 +179,10 @@ def factor_test(paths: list[Path], factor: str, shuffles: int = SHUFFLES, seed: 
         null = [gap(shares, shuffle_within(labels, runs, rng)) for _ in range(shuffles)]
     null = np.array(null)
     levels, counts = np.unique(labels, return_counts=True)
-    if factor == "rung":                    # the ladder's order, not the alphabet's
-        order = sorted(range(len(levels)), key=lambda n: rung_order(str(levels[n])))
+    if factor in LADDERS:                   # the ladder's order, not the alphabet's
+        ladder = LADDERS[factor]
+        order = sorted(range(len(levels)), key=lambda n: (ladder.index(str(levels[n])) if str(levels[n]) in ladder
+                                                          else len(ladder), str(levels[n])))
         levels, counts = levels[order], counts[order]
     means = {str(v): np.round(shares[labels == v].mean(axis=0), 3).tolist() for v in levels}
     steps = {str(v): round(float(np.mean([p.step for p, lab in zip(keep, labels) if lab == v])), 3) for v in levels}

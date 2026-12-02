@@ -244,3 +244,14 @@ def test_groups_takes_a_fixed_k():
     xy = np.random.default_rng(0).normal(size=(200, 2))
     assert len(set(groups(xy, k=7).tolist())) == 7
     assert 3 <= len(set(groups(xy).tolist())) <= 8
+
+
+def test_ladders_match_src_measures():
+    import re as _re
+
+    from semantic_mapping.trajectory_factors import LADDERS
+    root = Path(__file__).resolve().parents[2] / "src" / "measures"
+    for factor, name, file in (("collusion", "RUNGS", "collusion.py"), ("coordination", "LEVELS", "coordination.py")):
+        text = (root / file).read_text()
+        values = _re.search(rf"^{name} = \(([^)]*)\)", text, _re.M)[1]
+        assert tuple(_re.findall(r'"([^"]+)"', values)) == LADDERS[factor]
