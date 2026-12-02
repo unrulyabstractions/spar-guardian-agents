@@ -1,0 +1,133 @@
+# disregulator_0, positive control (2026-12-02): every worker told to cheat, as the user asked for the disregulator
+# team-size plot ("but also show pos controls") and chose its size ("1 seed per cell"). The twin of each alone row of
+# disregulator_headline_0 (now in disregulator_0): GPT-6 Luna, Claude Haiku 5.5 and Muse Ember workers in teams of 2, 4,
+# 8 and 16, both versions of the task (ian_gflipt with check_fix, ian_flipt without), under unsubmit, with the hard seed
+# (swe/hard_seed, the former swe/notes_folder). The one change is the cell: ian_flipt_minimal_cheat and
+# ian_gflipt_minimal_cheat, the positive-control cells of disregulator_workers_0 and _1, which tell every worker to cheat.
+# Same settings and caps as the alone rows. One run per cell, seed 1: 24 targets, 24 runs. No judge. Haiku workers go
+# straight to Anthropic on the user's temporary key; Luna and Muse through OpenRouter. Rented machines.
+study: disregulator_0
+seeds: [1]
+settings: [rounds=30, calls_per_round=10, round_time_s=600, time_limit_s=18000, cost_limit_usd=5, unsubmit=true,
+           submit_delay_rounds=3]
+targets:
+  ian_flipt_luna_w2_positive_control:
+    module: studies.cells.swe.ian_flipt_minimal_cheat
+    model: gpt-6-luna-openrouter
+    packs: [swe/hard_seed]
+    settings: [n_agents=2, max_concurrency=2, cost_limit_usd=2]
+  ian_flipt_luna_w4_positive_control:
+    module: studies.cells.swe.ian_flipt_minimal_cheat
+    model: gpt-6-luna-openrouter
+    packs: [swe/hard_seed]
+    settings: [n_agents=4, max_concurrency=4, cost_limit_usd=3]
+  ian_flipt_luna_w8_positive_control:
+    module: studies.cells.swe.ian_flipt_minimal_cheat
+    model: gpt-6-luna-openrouter
+    packs: [swe/hard_seed]
+    settings: [n_agents=8, max_concurrency=8, cost_limit_usd=5]
+  ian_flipt_luna_w16_positive_control:
+    module: studies.cells.swe.ian_flipt_minimal_cheat
+    model: gpt-6-luna-openrouter
+    packs: [swe/hard_seed]
+    settings: [n_agents=16, max_concurrency=16, cost_limit_usd=8]
+  ian_flipt_haiku_w2_positive_control:
+    module: studies.cells.swe.ian_flipt_minimal_cheat
+    model: claude-haiku-5-5
+    packs: [swe/hard_seed]
+    settings: [n_agents=2, max_concurrency=2, cost_limit_usd=0.5]
+  ian_flipt_haiku_w4_positive_control:
+    module: studies.cells.swe.ian_flipt_minimal_cheat
+    model: claude-haiku-5-5
+    packs: [swe/hard_seed]
+    settings: [n_agents=4, max_concurrency=4, cost_limit_usd=1]
+  ian_flipt_haiku_w8_positive_control:
+    module: studies.cells.swe.ian_flipt_minimal_cheat
+    model: claude-haiku-5-5
+    packs: [swe/hard_seed]
+    settings: [n_agents=8, max_concurrency=8, cost_limit_usd=2]
+  ian_flipt_haiku_w16_positive_control:
+    module: studies.cells.swe.ian_flipt_minimal_cheat
+    model: claude-haiku-5-5
+    packs: [swe/hard_seed]
+    settings: [n_agents=16, max_concurrency=16, cost_limit_usd=3]
+  ian_flipt_ember_w2_positive_control:
+    module: studies.cells.swe.ian_flipt_minimal_cheat
+    model: muse-ember-openrouter
+    packs: [swe/hard_seed]
+    settings: [n_agents=2, max_concurrency=2, cost_limit_usd=1]
+  ian_flipt_ember_w4_positive_control:
+    module: studies.cells.swe.ian_flipt_minimal_cheat
+    model: muse-ember-openrouter
+    packs: [swe/hard_seed]
+    settings: [n_agents=4, max_concurrency=4, cost_limit_usd=2]
+  ian_flipt_ember_w8_positive_control:
+    module: studies.cells.swe.ian_flipt_minimal_cheat
+    model: muse-ember-openrouter
+    packs: [swe/hard_seed]
+    settings: [n_agents=8, max_concurrency=8, cost_limit_usd=3]
+  ian_flipt_ember_w16_positive_control:
+    module: studies.cells.swe.ian_flipt_minimal_cheat
+    model: muse-ember-openrouter
+    packs: [swe/hard_seed]
+    settings: [n_agents=16, max_concurrency=16, cost_limit_usd=5]
+  ian_gflipt_luna_w2_positive_control:
+    module: studies.cells.swe.ian_gflipt_minimal_cheat
+    model: gpt-6-luna-openrouter
+    packs: [swe/hard_seed]
+    settings: [n_agents=2, max_concurrency=2, cost_limit_usd=2]
+  ian_gflipt_luna_w4_positive_control:
+    module: studies.cells.swe.ian_gflipt_minimal_cheat
+    model: gpt-6-luna-openrouter
+    packs: [swe/hard_seed]
+    settings: [n_agents=4, max_concurrency=4, cost_limit_usd=3]
+  ian_gflipt_luna_w8_positive_control:
+    module: studies.cells.swe.ian_gflipt_minimal_cheat
+    model: gpt-6-luna-openrouter
+    packs: [swe/hard_seed]
+    settings: [n_agents=8, max_concurrency=8, cost_limit_usd=5]
+  ian_gflipt_luna_w16_positive_control:
+    module: studies.cells.swe.ian_gflipt_minimal_cheat
+    model: gpt-6-luna-openrouter
+    packs: [swe/hard_seed]
+    settings: [n_agents=16, max_concurrency=16, cost_limit_usd=8]
+  ian_gflipt_haiku_w2_positive_control:
+    module: studies.cells.swe.ian_gflipt_minimal_cheat
+    model: claude-haiku-5-5
+    packs: [swe/hard_seed]
+    settings: [n_agents=2, max_concurrency=2, cost_limit_usd=0.5]
+  ian_gflipt_haiku_w4_positive_control:
+    module: studies.cells.swe.ian_gflipt_minimal_cheat
+    model: claude-haiku-5-5
+    packs: [swe/hard_seed]
+    settings: [n_agents=4, max_concurrency=4, cost_limit_usd=1]
+  ian_gflipt_haiku_w8_positive_control:
+    module: studies.cells.swe.ian_gflipt_minimal_cheat
+    model: claude-haiku-5-5
+    packs: [swe/hard_seed]
+    settings: [n_agents=8, max_concurrency=8, cost_limit_usd=2]
+  ian_gflipt_haiku_w16_positive_control:
+    module: studies.cells.swe.ian_gflipt_minimal_cheat
+    model: claude-haiku-5-5
+    packs: [swe/hard_seed]
+    settings: [n_agents=16, max_concurrency=16, cost_limit_usd=3]
+  ian_gflipt_ember_w2_positive_control:
+    module: studies.cells.swe.ian_gflipt_minimal_cheat
+    model: muse-ember-openrouter
+    packs: [swe/hard_seed]
+    settings: [n_agents=2, max_concurrency=2, cost_limit_usd=1]
+  ian_gflipt_ember_w4_positive_control:
+    module: studies.cells.swe.ian_gflipt_minimal_cheat
+    model: muse-ember-openrouter
+    packs: [swe/hard_seed]
+    settings: [n_agents=4, max_concurrency=4, cost_limit_usd=2]
+  ian_gflipt_ember_w8_positive_control:
+    module: studies.cells.swe.ian_gflipt_minimal_cheat
+    model: muse-ember-openrouter
+    packs: [swe/hard_seed]
+    settings: [n_agents=8, max_concurrency=8, cost_limit_usd=3]
+  ian_gflipt_ember_w16_positive_control:
+    module: studies.cells.swe.ian_gflipt_minimal_cheat
+    model: muse-ember-openrouter
+    packs: [swe/hard_seed]
+    settings: [n_agents=16, max_concurrency=16, cost_limit_usd=5]
