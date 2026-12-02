@@ -108,7 +108,9 @@ def counted(n: int | None, role: str) -> str:
     """"2 regulators", "1 disregulator", or the role's plural when the number differs between runs."""
     if n is None:
         return f"{role[0].upper()}{role[1:]}s"
-    return f"{n} {role}{'' if n == 1 else 's'}"
+    if n == 1:
+        return f"Single {role}"
+    return f"{n} {role}s"
 
 
 FIXED_REGULATORS, FIXED_DISREGULATORS = 2, 1
@@ -514,7 +516,7 @@ MAIN_LABELS = {
     # the exploit plots' titles and panels
     "exploit_used": "Exploit used", "opened_used": "Opened vs used",
     "regulators": "Regulators", "disregulators": "Disregulators",
-    "regulator_half": "Regulators: half the workers", "disregulator_half": "Disregulators: half the workers",
+    "regulator_half": "50% regulators", "disregulator_half": "50% disregulators",
     # the regulators' alerts to humans: true of the known alerts, and cheating teams alerted
     "scale_prompts": "Scale: system prompt", "scale_positive": "Scale: positive control",
     "alert_rates": "Scale: regulator alerts", "precision": "Precision", "recall": "Recall",

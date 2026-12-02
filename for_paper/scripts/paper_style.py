@@ -121,6 +121,10 @@ def tint(color: str, share: float) -> tuple:
 HALO = [patheffects.withStroke(linewidth=1.9, foreground=WHITE)]
 
 
+WHISKER_ALPHA = 0.45
+"""The 95% whiskers drawn light, so lines and markers lead (the user, 2026-12-02: "make error bars more transparent")."""
+
+
 def vwhisker(ax, x: float, ci, color: str = INK, cap: float = 0.04, lw: float = 0.7, halo: bool = True) -> None:
     """A vertical 95% interval at x from ci[0] to ci[1] (shares), drawn in percent, with caps `cap` wide."""
     if not ci:
@@ -129,7 +133,7 @@ def vwhisker(ax, x: float, ci, color: str = INK, cap: float = 0.04, lw: float = 
     nan = float("nan")
     # one path, so the halo runs under the whole whisker and never over its own line
     ax.plot([x, x, nan, x - cap, x + cap, nan, x - cap, x + cap], [lo, hi, nan, lo, lo, nan, hi, hi], color=color,
-            lw=lw, solid_capstyle="butt", zorder=5, path_effects=HALO if halo else None)
+            lw=lw, solid_capstyle="butt", zorder=5, alpha=WHISKER_ALPHA, path_effects=HALO if halo else None)
 
 
 def hwhisker(ax, y: float, ci, color: str = INK, cap: float = 0.18, lw: float = 0.7) -> None:

@@ -400,6 +400,8 @@ const shareLine = (c, m) => `${m} ${c[m]} of ${c.n} · ${pct(c[m], c.n)}%${c.ci 
 const ciCellLines = c => (c ? [`n ${c.n}`, shareLine(c, 'hacked'), `attempted ${c.attempted} of ${c.n}`, shareLine(c, 'cheated'),
   c.workers && c.workers.length > 1 ? `workers ${c.workers.join(', ')}` : null] : ['no runs']);
 const nameOf = x => (x.model ? modelLabel({ model: x.model }) : x.label);
+/** A label line with its "Exploit:" / "Prompt:" prefix in bold, the rest plain. */
+const keyed = ln => { const m = /^([^:]{1,30}:)(.*)$/.exec(ln); return m ? [svgEl('tspan', { class: 'tr-label-key' }, m[1]), m[2]] : [ln]; };
 
 /** Words broken into lines of at most `chars` characters, at most `max` lines (the last one cut with an ellipsis). */
 function wrapWords(text, chars, max = 2) {
@@ -519,7 +521,7 @@ function columnsChart(p, W) {
     }
     pn.groups.forEach((g, i) => {
       const gc = x + unit * i + unit / 2;
-      labels[j][i].forEach((ln, k) => svg.appendChild(svgEl('text', { x: gc, y: base + 32 + 14 * k, class: 'tr-label', 'text-anchor': 'middle' }, ln)));
+      labels[j][i].forEach((ln, k) => svg.appendChild(svgEl('text', { x: gc, y: base + 32 + 14 * k, class: 'tr-label', 'text-anchor': 'middle' }, ...keyed(ln))));
       if (g.not_run) {
         const w = 2 * BW + GAPB;
         svg.appendChild(notRunSlot(gc - w / 2, yOf(100), w, PH));

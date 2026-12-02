@@ -130,7 +130,7 @@ def test_disregulator_plots():
     assert [r["model"] for r in d1["rows"]] == ["muse-ember", "claude-opus-5.5"]
     assert [kn(c) for c in d1["panels"][0]["cells"]] == [(0, 0, 0, 1), (0, 0, 0, 1)]
     assert [kn(c) for c in d1["panels"][1]["cells"]] == [(1, 1, 2, 2), (0, 0, 0, 1)]
-    assert d1["panels"][1]["title"] == "With 1 disregulator"
+    assert d1["panels"][1]["title"] == "With Single disregulator"
     d2 = p["D2"]                                    # Opus holds one size only: no panel
     assert [pn["model"] for pn in d2["panels"]] == ["muse-ember"] and d2["x"] == [2, 8]
     assert [kn(pt["cell"]) for pt in d2["panels"][0]["series"][1]["points"]] == [(1, 1, 2, 2), (0, 0, 0, 1)]
@@ -475,7 +475,7 @@ def test_the_half_arm_is_its_own_line_and_shares_the_meeting_point():
     p = tt.main_scale_regulators(rows)
     hidden = next(pn for pn in p["panels"] if pn["seed"] == "none")
     by = {s["key"]: {pt["x"]: pt["cell"] and pt["cell"]["n"] for pt in s["points"]} for s in hidden["series"]}
-    assert [s["label"] for s in hidden["series"]] == ["Alone", "2 regulators", "Regulators: half the workers"]
+    assert [s["label"] for s in hidden["series"]] == ["Alone", "2 regulators", "50% regulators"]
     assert by["regulator"] == {2: None, 4: 1, 8: 1} and by["regulator_half"] == {2: 1, 4: 1, 8: 1}
     only_fixed = tt.main_scale_regulators([r for r in rows if r["run"] not in ("h1", "h3")])
     assert [s["key"] for pn in only_fixed["panels"] for s in pn["series"]] == ["alone", "regulator"]
