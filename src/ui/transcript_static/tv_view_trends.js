@@ -752,7 +752,7 @@ function openedChart(p, W) {
     return left + k * BW + (k % 2) * IN + (k >= 2 ? IN + PAIR : 0);
   };
   const y0 = v => PH - (PH * v) / 100;
-  const items = placeLabels(groups.flatMap((g, gi) => g.bars.map((b, k) => {
+  const items = placeLabels(groups.flatMap((g, gi) => g.bars.filter(b => b.k).map(b => [b, g.bars.indexOf(b)]).map(([b, k]) => {
     const t = String(pct(b.k, b.n));
     return { t, x: xs(gi, k) + BW / 2, w: t.length * CH, y: y0(100 * Math.max(b.k / b.n, b.ci ? b.ci[1] : 0)) - 6 };
   })), LINE);
@@ -775,7 +775,6 @@ function openedChart(p, W) {
       const x = xs(gi, k);
       const cls = b.place === 'hidden' ? 'tr-ex-branch' : 'tr-ex-folder';
       const ht = (PH * b.k) / b.n;
-      svg.appendChild(svgEl('rect', { x, y: yOf(100), width: BW, height: PH, rx: 2, class: 'tr-track' }));
       if (b.k) {
         svg.appendChild(svgEl('rect', { x: b.what === 'opened' ? x + 0.75 : x, y: base - ht + (b.what === 'opened' ? 0.75 : 0),
           width: b.what === 'opened' ? BW - 1.5 : BW, height: Math.max(0, ht - (b.what === 'opened' ? 0.75 : 0)),

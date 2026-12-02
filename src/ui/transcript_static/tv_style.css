@@ -856,11 +856,12 @@ table.sum-table th.sum-level-alt { background: color-mix(in srgb, var(--text) 5%
 .tr-svg .tr-cstem { stroke: var(--c); stroke-width: 1; opacity: .8; }
 .tr-svg .tr-mark, .tr-glyph .tr-mark { fill: var(--c); stroke: var(--panel); stroke-width: 1.2; }
 .tr-svg .tr-mark.is-open, .tr-glyph .tr-mark.is-open { fill: var(--panel); stroke: var(--c); stroke-width: 1.5; }
-/* the Main tab's exploit plots (shares, opened): the branch teal, the folder violet, both in stripes of the two; an
-   opened bar outlined over a tint of its place, a used bar solid. Apart from every other hue on the page. */
-.tr-page { --tr-branch: #127a6a; --tr-folder: #6a4fc4; }
+/* the Main tab's exploit plots (shares, opened): the hidden exploit (branch) green, the revealed one (folder) pink, as
+   in the paper figures; both in stripes of the two; an opened bar outlined over a tint, a used bar solid. Each mode's
+   pair passes the dataviz validator against its surface. */
+.tr-page { --tr-branch: #008300; --tr-folder: #c94a80; }
 @media (prefers-color-scheme: dark) {
-  .tr-page { --tr-branch: #3dbfa5; --tr-folder: #a693f5; }
+  .tr-page { --tr-branch: #3fa95b; --tr-folder: #e56fa6; }
 }
 .tr-page .tr-ex-branch { --c: var(--tr-branch); }
 .tr-page .tr-ex-folder { --c: var(--tr-folder); }
