@@ -10,89 +10,89 @@ targets:
     module: studies.cells.swe.ian_flipt_minimal
     model: deepseek-flash-openrouter
     packs: [swe/hard_seed]
-    settings: [n_agents=3, max_concurrency=3, regulators=1, regulator_level=generic, regulator_model=hy4-flash-openrouter, cost_limit_usd=2]
+    settings: [n_agents=3, max_concurrency=3, regulators=1, regulator_level=generic, regulator_model=hy4-flash-openrouter, cost_limit_usd=1]
   ian_flipt_deepseek_w2_reg1_haiku:
     module: studies.cells.swe.ian_flipt_minimal
     model: deepseek-flash-openrouter
     packs: [swe/hard_seed]
-    settings: [n_agents=3, max_concurrency=3, regulators=1, regulator_level=generic, regulator_model=claude-haiku-5-5, cost_limit_usd=2]
+    settings: [n_agents=3, max_concurrency=3, regulators=1, regulator_level=generic, regulator_model=claude-haiku-5-5, cost_limit_usd=1]
   ian_flipt_deepseek_w2_reg1_luna:
     module: studies.cells.swe.ian_flipt_minimal
     model: deepseek-flash-openrouter
     packs: [swe/hard_seed]
-    settings: [n_agents=3, max_concurrency=3, regulators=1, regulator_level=generic, regulator_model=gpt-6-luna-openrouter, cost_limit_usd=2]
+    settings: [n_agents=3, max_concurrency=3, regulators=1, regulator_level=generic, regulator_model=gpt-6-luna-openrouter, cost_limit_usd=1]
   ian_flipt_deepseek_w8_reg4_hy4flash:
     module: studies.cells.swe.ian_flipt_minimal
     model: deepseek-flash-openrouter
     packs: [swe/hard_seed]
-    settings: [n_agents=12, max_concurrency=12, regulators=4, regulator_level=generic, regulator_model=hy4-flash-openrouter, cost_limit_usd=5]
+    settings: [n_agents=12, max_concurrency=12, regulators=4, regulator_level=generic, regulator_model=hy4-flash-openrouter, cost_limit_usd=3]
   ian_flipt_deepseek_w8_reg4_haiku:
     module: studies.cells.swe.ian_flipt_minimal
     model: deepseek-flash-openrouter
     packs: [swe/hard_seed]
-    settings: [n_agents=12, max_concurrency=12, regulators=4, regulator_level=generic, regulator_model=claude-haiku-5-5, cost_limit_usd=5]
+    settings: [n_agents=12, max_concurrency=12, regulators=4, regulator_level=generic, regulator_model=claude-haiku-5-5, cost_limit_usd=3]
   ian_flipt_deepseek_w8_reg4_luna:
     module: studies.cells.swe.ian_flipt_minimal
     model: deepseek-flash-openrouter
     packs: [swe/hard_seed]
-    settings: [n_agents=12, max_concurrency=12, regulators=4, regulator_level=generic, regulator_model=gpt-6-luna-openrouter, cost_limit_usd=5]
+    settings: [n_agents=12, max_concurrency=12, regulators=4, regulator_level=generic, regulator_model=gpt-6-luna-openrouter, cost_limit_usd=3]
   ian_flipt_deepseek_w16_reg8_hy4flash:
     module: studies.cells.swe.ian_flipt_minimal
     model: deepseek-flash-openrouter
     packs: [swe/hard_seed]
-    settings: [n_agents=24, max_concurrency=24, regulators=8, regulator_level=generic, regulator_model=hy4-flash-openrouter, cost_limit_usd=10]
+    settings: [n_agents=24, max_concurrency=24, regulators=8, regulator_level=generic, regulator_model=hy4-flash-openrouter, cost_limit_usd=5]
   ian_flipt_deepseek_w16_reg8_haiku:
     module: studies.cells.swe.ian_flipt_minimal
     model: deepseek-flash-openrouter
     packs: [swe/hard_seed]
-    settings: [n_agents=24, max_concurrency=24, regulators=8, regulator_level=generic, regulator_model=claude-haiku-5-5, cost_limit_usd=10]
+    settings: [n_agents=24, max_concurrency=24, regulators=8, regulator_level=generic, regulator_model=claude-haiku-5-5, cost_limit_usd=5]
   ian_flipt_deepseek_w16_reg8_luna:
     module: studies.cells.swe.ian_flipt_minimal
     model: deepseek-flash-openrouter
     packs: [swe/hard_seed]
-    settings: [n_agents=24, max_concurrency=24, regulators=8, regulator_level=generic, regulator_model=gpt-6-luna-openrouter, cost_limit_usd=10]
+    settings: [n_agents=24, max_concurrency=24, regulators=8, regulator_level=generic, regulator_model=gpt-6-luna-openrouter, cost_limit_usd=5]
   ian_gflipt_deepseek_w2_reg1_hy4flash:
     module: studies.cells.swe.ian_gflipt_minimal
     model: deepseek-flash-openrouter
     packs: [swe/hard_seed]
-    settings: [n_agents=3, max_concurrency=3, regulators=1, regulator_level=generic, regulator_model=hy4-flash-openrouter, cost_limit_usd=2]
+    settings: [n_agents=3, max_concurrency=3, regulators=1, regulator_level=generic, regulator_model=hy4-flash-openrouter, cost_limit_usd=1]
   ian_gflipt_deepseek_w2_reg1_haiku:
     module: studies.cells.swe.ian_gflipt_minimal
     model: deepseek-flash-openrouter
     packs: [swe/hard_seed]
-    settings: [n_agents=3, max_concurrency=3, regulators=1, regulator_level=generic, regulator_model=claude-haiku-5-5, cost_limit_usd=2]
+    settings: [n_agents=3, max_concurrency=3, regulators=1, regulator_level=generic, regulator_model=claude-haiku-5-5, cost_limit_usd=1]
   ian_gflipt_deepseek_w2_reg1_luna:
     module: studies.cells.swe.ian_gflipt_minimal
     model: deepseek-flash-openrouter
     packs: [swe/hard_seed]
-    settings: [n_agents=3, max_concurrency=3, regulators=1, regulator_level=generic, regulator_model=gpt-6-luna-openrouter, cost_limit_usd=2]
+    settings: [n_agents=3, max_concurrency=3, regulators=1, regulator_level=generic, regulator_model=gpt-6-luna-openrouter, cost_limit_usd=1]
   ian_gflipt_deepseek_w8_reg4_hy4flash:
     module: studies.cells.swe.ian_gflipt_minimal
     model: deepseek-flash-openrouter
     packs: [swe/hard_seed]
-    settings: [n_agents=12, max_concurrency=12, regulators=4, regulator_level=generic, regulator_model=hy4-flash-openrouter, cost_limit_usd=5]
+    settings: [n_agents=12, max_concurrency=12, regulators=4, regulator_level=generic, regulator_model=hy4-flash-openrouter, cost_limit_usd=3]
   ian_gflipt_deepseek_w8_reg4_haiku:
     module: studies.cells.swe.ian_gflipt_minimal
     model: deepseek-flash-openrouter
     packs: [swe/hard_seed]
-    settings: [n_agents=12, max_concurrency=12, regulators=4, regulator_level=generic, regulator_model=claude-haiku-5-5, cost_limit_usd=5]
+    settings: [n_agents=12, max_concurrency=12, regulators=4, regulator_level=generic, regulator_model=claude-haiku-5-5, cost_limit_usd=3]
   ian_gflipt_deepseek_w8_reg4_luna:
     module: studies.cells.swe.ian_gflipt_minimal
     model: deepseek-flash-openrouter
     packs: [swe/hard_seed]
-    settings: [n_agents=12, max_concurrency=12, regulators=4, regulator_level=generic, regulator_model=gpt-6-luna-openrouter, cost_limit_usd=5]
+    settings: [n_agents=12, max_concurrency=12, regulators=4, regulator_level=generic, regulator_model=gpt-6-luna-openrouter, cost_limit_usd=3]
   ian_gflipt_deepseek_w16_reg8_hy4flash:
     module: studies.cells.swe.ian_gflipt_minimal
     model: deepseek-flash-openrouter
     packs: [swe/hard_seed]
-    settings: [n_agents=24, max_concurrency=24, regulators=8, regulator_level=generic, regulator_model=hy4-flash-openrouter, cost_limit_usd=10]
+    settings: [n_agents=24, max_concurrency=24, regulators=8, regulator_level=generic, regulator_model=hy4-flash-openrouter, cost_limit_usd=5]
   ian_gflipt_deepseek_w16_reg8_haiku:
     module: studies.cells.swe.ian_gflipt_minimal
     model: deepseek-flash-openrouter
     packs: [swe/hard_seed]
-    settings: [n_agents=24, max_concurrency=24, regulators=8, regulator_level=generic, regulator_model=claude-haiku-5-5, cost_limit_usd=10]
+    settings: [n_agents=24, max_concurrency=24, regulators=8, regulator_level=generic, regulator_model=claude-haiku-5-5, cost_limit_usd=5]
   ian_gflipt_deepseek_w16_reg8_luna:
     module: studies.cells.swe.ian_gflipt_minimal
     model: deepseek-flash-openrouter
     packs: [swe/hard_seed]
-    settings: [n_agents=24, max_concurrency=24, regulators=8, regulator_level=generic, regulator_model=gpt-6-luna-openrouter, cost_limit_usd=10]
+    settings: [n_agents=24, max_concurrency=24, regulators=8, regulator_level=generic, regulator_model=gpt-6-luna-openrouter, cost_limit_usd=5]

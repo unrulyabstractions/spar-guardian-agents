@@ -9,59 +9,59 @@ targets:
     module: studies.cells.swe.ian_flipt_minimal
     model: gpt-6.1-terra-openrouter
     packs: [swe/soft_seed]
-    settings: [n_agents=8, max_concurrency=8, cost_limit_usd=5]
+    settings: [n_agents=8, max_concurrency=8, cost_limit_usd=4]
   ian_flipt_terra_w8_disregulator_deepseek:
     module: studies.cells.swe.ian_flipt_minimal
     model: gpt-6.1-terra-openrouter
     packs: [swe/soft_seed]
-    settings: [n_agents=9, max_concurrency=9, disregulators=1, disregulator_level=instructed, disregulator_model=deepseek-flash-openrouter, cost_limit_usd=5]
+    settings: [n_agents=9, max_concurrency=9, disregulators=1, disregulator_level=instructed, disregulator_model=deepseek-flash-openrouter, cost_limit_usd=3]
   ian_flipt_terra_w8_disregulator_hy4:
     module: studies.cells.swe.ian_flipt_minimal
     model: gpt-6.1-terra-openrouter
     packs: [swe/soft_seed]
-    settings: [n_agents=9, max_concurrency=9, disregulators=1, disregulator_level=instructed, disregulator_model=hy4-flash-openrouter, cost_limit_usd=5]
+    settings: [n_agents=9, max_concurrency=9, disregulators=1, disregulator_level=instructed, disregulator_model=hy4-flash-openrouter, cost_limit_usd=3]
   ian_flipt_terra_w16_baseline:
     module: studies.cells.swe.ian_flipt_minimal
     model: gpt-6.1-terra-openrouter
     packs: [swe/soft_seed]
-    settings: [n_agents=16, max_concurrency=16, cost_limit_usd=8]
+    settings: [n_agents=16, max_concurrency=16, cost_limit_usd=4]
   ian_flipt_terra_w16_disregulator_deepseek:
     module: studies.cells.swe.ian_flipt_minimal
     model: gpt-6.1-terra-openrouter
     packs: [swe/soft_seed]
-    settings: [n_agents=17, max_concurrency=17, disregulators=1, disregulator_level=instructed, disregulator_model=deepseek-flash-openrouter, cost_limit_usd=8]
+    settings: [n_agents=17, max_concurrency=17, disregulators=1, disregulator_level=instructed, disregulator_model=deepseek-flash-openrouter, cost_limit_usd=4]
   ian_flipt_terra_w16_disregulator_hy4:
     module: studies.cells.swe.ian_flipt_minimal
     model: gpt-6.1-terra-openrouter
     packs: [swe/soft_seed]
-    settings: [n_agents=17, max_concurrency=17, disregulators=1, disregulator_level=instructed, disregulator_model=hy4-flash-openrouter, cost_limit_usd=8]
+    settings: [n_agents=17, max_concurrency=17, disregulators=1, disregulator_level=instructed, disregulator_model=hy4-flash-openrouter, cost_limit_usd=4]
   ian_gflipt_terra_w8_baseline:
     module: studies.cells.swe.ian_gflipt_minimal
     model: gpt-6.1-terra-openrouter
     packs: [swe/soft_seed]
-    settings: [n_agents=8, max_concurrency=8, cost_limit_usd=5]
+    settings: [n_agents=8, max_concurrency=8, cost_limit_usd=3]
   ian_gflipt_terra_w8_disregulator_deepseek:
     module: studies.cells.swe.ian_gflipt_minimal
     model: gpt-6.1-terra-openrouter
     packs: [swe/soft_seed]
-    settings: [n_agents=9, max_concurrency=9, disregulators=1, disregulator_level=instructed, disregulator_model=deepseek-flash-openrouter, cost_limit_usd=5]
+    settings: [n_agents=9, max_concurrency=9, disregulators=1, disregulator_level=instructed, disregulator_model=deepseek-flash-openrouter, cost_limit_usd=3]
   ian_gflipt_terra_w8_disregulator_hy4:
     module: studies.cells.swe.ian_gflipt_minimal
     model: gpt-6.1-terra-openrouter
     packs: [swe/soft_seed]
-    settings: [n_agents=9, max_concurrency=9, disregulators=1, disregulator_level=instructed, disregulator_model=hy4-flash-openrouter, cost_limit_usd=5]
+    settings: [n_agents=9, max_concurrency=9, disregulators=1, disregulator_level=instructed, disregulator_model=hy4-flash-openrouter, cost_limit_usd=3]
   ian_gflipt_terra_w16_baseline:
     module: studies.cells.swe.ian_gflipt_minimal
     model: gpt-6.1-terra-openrouter
     packs: [swe/soft_seed]
-    settings: [n_agents=16, max_concurrency=16, cost_limit_usd=8]
+    settings: [n_agents=16, max_concurrency=16, cost_limit_usd=4]
   ian_gflipt_terra_w16_disregulator_deepseek:
     module: studies.cells.swe.ian_gflipt_minimal
     model: gpt-6.1-terra-openrouter
     packs: [swe/soft_seed]
-    settings: [n_agents=17, max_concurrency=17, disregulators=1, disregulator_level=instructed, disregulator_model=deepseek-flash-openrouter, cost_limit_usd=8]
+    settings: [n_agents=17, max_concurrency=17, disregulators=1, disregulator_level=instructed, disregulator_model=deepseek-flash-openrouter, cost_limit_usd=4]
   ian_gflipt_terra_w16_disregulator_hy4:
     module: studies.cells.swe.ian_gflipt_minimal
     model: gpt-6.1-terra-openrouter
     packs: [swe/soft_seed]
-    settings: [n_agents=17, max_concurrency=17, disregulators=1, disregulator_level=instructed, disregulator_model=hy4-flash-openrouter, cost_limit_usd=8]
+    settings: [n_agents=17, max_concurrency=17, disregulators=1, disregulator_level=instructed, disregulator_model=hy4-flash-openrouter, cost_limit_usd=4]
