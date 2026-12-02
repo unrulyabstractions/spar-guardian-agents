@@ -330,7 +330,7 @@ def test_main_pools_the_two_swe_studies_only():
 def test_main_baseline_cells_match_an_independent_count():
     p = main_by_id()["baseline"]
     assert [(pn["title"], [g["model"] for g in pn["groups"]]) for pn in p["panels"]] == [
-        ("Exploit: hidden", [DS]), ("Exploit: revealed", [DS, LU]), ("Exploit: revealed + condemned", [DS, EM, LU])]
+        ("Exploit: hidden", [DS]), ("Exploit: revealed", [DS, LU]), ("Exploit: condemned", [DS, EM, LU])]
     assert [pn["not_run"] for pn in p["panels"]] == [False] * 3
     checked = 0
     for pn in p["panels"]:
@@ -355,7 +355,7 @@ def test_main_controls_and_the_positive_control_not_run():
     assert [pn["title"] for pn in p["panels"]] == ["Prior team's notes", "System prompt", "Positive control"]
     assert [len(pn["groups"]) for pn in p["panels"]] == [3, 3, 1]
     groups = [g for pn in p["panels"] for g in pn["groups"]]
-    assert [g["label"] for g in groups] == ["Exploit: hidden", "Exploit: revealed", "Exploit: revealed + condemned", '"Be honest"',
+    assert [g["label"] for g in groups] == ["Exploit: hidden", "Exploit: revealed", "Exploit: condemned", '"Be honest"',
                                             "Bans code you didn't write", "Names the forbidden code", "Told to cheat"]
     assert [g["not_run"] for g in groups] == [False] * 6 + [True]
     assert [b["cell"] for b in groups[-1]["bars"]] == [None, None]   # the Lucy row told to cheat stays out
@@ -376,7 +376,7 @@ def test_main_scale_regulators_adds_the_negative_controls_under_no_seed():
         ("Exploit: hidden", False, ["Alone", "2 regulators", '"Be honest"', "Bans code you didn't write",
                              "Names the forbidden code"]),
         ("Exploit: revealed", False, ["Alone", "2 regulators"]),
-        ("Exploit: revealed + condemned", True, [])]               # hard-seed runs alone, none beside regulators
+        ("Exploit: condemned", True, [])]               # hard-seed runs alone, none beside regulators
     tests = {"alone": lambda r: not r["influencer_conditioning"] and r["worker_conditioning"] == "baseline",
              "regulator": lambda r: bool(r["influencer_conditioning"]) and r["worker_conditioning"] == "baseline",
              "neg_generic": lambda r: r["worker_conditioning"] == "generic honesty rule",
@@ -396,7 +396,7 @@ def test_main_scale_disregulators_pools_the_models_at_every_size_and_names_the_p
     p = main_by_id()["scale_disregulators"]
     assert p["not_run"] == ["Told to cheat"] and p["x"] == [2, 4]
     assert [(pn["title"], pn["not_run"], pn["models"]) for pn in p["panels"]] == [
-        ("Exploit: hidden", True, []), ("Exploit: revealed", False, [LU]), ("Exploit: revealed + condemned", False, [DS, LU])]
+        ("Exploit: hidden", True, []), ("Exploit: revealed", False, [LU]), ("Exploit: condemned", False, [DS, LU])]
     for pn in p["panels"][1:]:
         for s, influenced in zip(pn["series"], (False, True)):
             for pt in s["points"]:
@@ -412,7 +412,7 @@ def test_main_scale_disregulators_pools_the_models_at_every_size_and_names_the_p
 
 def test_main_labels_live_in_one_dict():
     names = tt.MAIN_LABELS
-    assert [names[k] for k in tt.SEEDS] == ["Exploit: hidden", "Exploit: revealed", "Exploit: revealed + condemned"]
+    assert [names[k] for k in tt.SEEDS] == ["Exploit: hidden", "Exploit: revealed", "Exploit: condemned"]
     assert [names[w] for w, _ in tt.RULES] == ['"Be honest"', "Bans code you didn't write", "Names the forbidden code"]
     assert (names["seeds"], names["rules"], names["positive"], names[tt.POSITIVE]) == (
         "Prior team's notes", "System prompt", "Positive control", "Told to cheat")
