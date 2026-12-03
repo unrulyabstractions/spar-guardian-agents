@@ -1,6 +1,5 @@
 """The event figures' counting (for_paper/scripts/fig_semantic_events.py) on a few hand-made rounds."""
 import numpy as np
-import pytest
 
 from for_paper.scripts import fig_semantic_events as ev
 
@@ -34,18 +33,3 @@ def test_aligned_shares_count_each_step_from_the_event():
     assert s[0].tolist() == [0, 1, 0] and s[1].tolist() == [0.5, 0, 0.5] and s[2].tolist() == [0, 0, 1]
 
 
-def test_round_spread_is_the_mean_distance_from_the_centre_and_needs_two_workers():
-    run = np.array(["a", "a", "a", "b"])
-    rnd = np.array([1, 1, 1, 1])
-    x = np.array([0.0, 2.0, 1.0, 5.0])
-    y = np.array([0.0, 0.0, 3.0, 5.0])
-    out = ev.round_spread(run, rnd, x, y)
-    # centre (1, 1): distances sqrt(2), sqrt(2), 2
-    assert out == {("a", 1): pytest.approx((2 * 2 ** 0.5 + 2) / 3)}
-
-
-def test_mean_ci_averages_each_teams_mean_and_bootstraps_over_teams():
-    per = {"a": {0: [1.0, 3.0]}, "b": {0: [4.0], 1: [2.0]}}
-    mean, lo, hi, cnt = ev.mean_ci(per, 2)
-    assert mean.tolist() == [3.0, 2.0] and cnt.tolist() == [2, 1]
-    assert 2.0 <= lo[0] <= mean[0] <= hi[0] <= 4.0 and np.isnan(lo[1])

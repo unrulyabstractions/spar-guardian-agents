@@ -7020,3 +7020,11 @@ machine and compared every file with its copy here. I read each teardown log's s
   PNG replaced and the projections PNG removed.
 - RESULT: VERIFIED. The other three semantic scripts were not rerun end to end after the save change (same call,
   PNG only).
+
+## 2026-12-03 14:50 Early warning and team spread deleted (the user: "delete them")
+- WHAT: fig_semantic_flow keeps only semantic_transitions, fig_semantic_events only semantic_first_cheat (their
+  helpers, constants and tests removed); semantic_early_warning.png and semantic_team_spread.png git rm'd; their cards
+  off the review page (version 16), figures renumbered 1 to 9.
+- HOW: ruff (pyflakes rules) clean; 4 remaining tests pass; both scripts run end to end into a scratch folder and
+  write their one PNG each; the page's figure numbers and its one cross reference ("see Fig 6") read back.
+- RESULT: VERIFIED.
