@@ -7213,3 +7213,12 @@ machine and compared every file with its copy here. I read each teardown log's s
   each line's computed stroke and dash.
 - RESULT: VERIFIED for these outputs. UNVERIFIED: widths other than 1600; Main and the disregulator page judged by JSON
   equality to the base code, their screenshots taken but not inspected.
+
+## 2026-12-03 17:55 Influence explorer: flipped pairs only, from every setting (version 11)
+- WHAT: the pairs section draws only flipped pairs (regulators: without them hacked, with them honest; disregulators:
+  without one honest, with one hacked); its own Workers (All by default), Exploit (All, hidden, revealed, condemned,
+  hidden with the explicit prohibition) and Pressure filters replace the page's; the outcome control and the any-outcome
+  fallback are gone; a row with none says why.
+- HOW: page script parsed; served locally and screenshotted (dark): 1,202 flipped regulator pairs and 245 flipped
+  disregulator pairs by default, each row drawing one.
+- RESULT: VERIFIED by screenshot; clicks not exercised headless.
