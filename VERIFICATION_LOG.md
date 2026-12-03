@@ -6973,3 +6973,16 @@ machine and compared every file with its copy here. I read each teardown log's s
   version 2 republished and its top screenshotted. Captions of Figs 7, 11 and 12 rewritten and Fig 9's k=3 value
   printed as 0.52 (0.515); review page version 13. RESULT: VERIFIED for the fixes I read back; the rewritten
   captions were not re-checked by a second reader.
+
+## 2026-12-03 13:35 Influence explorer version 5: any two teams of a setting, influencers drawn clearly
+- WHAT: influence_data writes teams.json (24 settings, 1,005 teams: every setting holding a flipped pair, all 198
+  flips, any size, plus the 10 best other settings per study) and 180 shards of agents' rounds with summaries
+  (95 MB); the page's pair view picks any two teams of the setting, draws influencers thick in their role colour
+  (a second one dashed), with role markers, a ring on rounds they posted and round numbers, and isolates an agent
+  on a click of its name.
+- HOW: counted pairs (975, 198 flipped, all 198 with a setting file), teams and shard sizes (largest 1.6 MB);
+  page script parsed; served locally and screenshotted (dark), viewed: pickers, thick numbered regulator paths,
+  strips; the published file listing read back: index.html, influence.json, pairs.json, teams.json and shards 0 to
+  179 present.
+- RESULT: VERIFIED in dark mode at desktop width; the dashed second influencer and the isolate click were not
+  screenshotted. The old data/pairs/ files of version 2 stay on the artifact, unused.

@@ -12,14 +12,17 @@ influence.json: the map (box, density, region grid in the order of the work, reg
 exploit, arm, task, workers): agents, teams, team outcomes, each step of the summed worker paths (resampled at
 MEAN_STEPS points, for the mean and its spread), worker rounds per region by tenth of the run, rounds, rounds with a
 board post, first-cheat rounds, and up to SAMPLES worker paths. pairs.json: every influenced team matched to a team
-alone of the same workers' model, task, seed pack, team size and run seed, ranked (pair_score); pairs/<id>.json holds
-every agent's rounds and summaries of the detailed pairs (`detail`): every pair whose outcome flips the way the
-influence pushes with up to DETAIL_MAX_WORKERS workers, and the DETAILED best others of each study.
+alone of the same workers' model, task, seed pack, team size and run seed, ranked (pair_score); teams.json lists, by
+setting (setting_key: workers' model, task, seed pack, size, prompt), every team of every setting holding a pair whose
+outcome flips the way the influence pushes, and of the settings of the DETAILED best other pairs of each study (up to
+DETAIL_MAX_WORKERS workers); shards/<k>.json holds those teams' agents, every round with its summary, by run (a
+team's `shard`). A pair's `setting` names its setting; `group` is set when its setting is listed.
 """
 from __future__ import annotations
 
 import argparse
 import json
+import zlib
 from collections import defaultdict
 from pathlib import Path
 
@@ -35,6 +38,8 @@ SUMMARIES = ROOT / "semantic_mapping" / "out" / "trajectories_2" / "summaries" /
 OUT = ROOT / "semantic_mapping" / "out" / "trajectories_2" / "influence"
 TENTHS, SAMPLES, DETAILED, DETAIL_MAX_WORKERS, DENSITY_BINS = 10, 24, 10, 8, 160
 MEAN_STEPS = 8
+SHARDS = 180
+"""The teams' rounds are packed into SHARDS files by a hash of the run name: an artifact holds at most 511 files."""
 """As explorer_data.MEAN_STEPS (not imported: that module needs scikit-learn, which the root venv lacks)."""
 ARM_LABELS = {"regulators": {"alone": "No regulators", "fixed": "2 regulators", "half": "50% regulators"},
               "disregulators": {"alone": "No disregulators", "fixed": "Single disregulator",
@@ -207,31 +212,47 @@ def build(out: Path) -> Path:
         p["_teams"] = (a, t)
         pairs.append(p)
     pairs.sort(key=lambda p: -p["score"])
-    detail_ids: set[str] = set()
-    small = [p for p in pairs if p["workers"] <= DETAIL_MAX_WORKERS]
-    chosen_pairs = [p for p in small if p["flip"]]
-    for study in ARM_LABELS:
-        chosen_pairs += [p for p in small if p["study"] == study and not p["flip"]][:DETAILED]
+    # groups: every team of one setting (workers' model, task, seed pack, size, workers' prompt), so the page can
+    # put any two side by side; written for every setting holding a flipped pair, and the DETAILED best others
     for n, p in enumerate(pairs):
         p["id"] = n
-    for p in chosen_pairs:
-            p["detail"] = True
-            for side, t in zip(("alone", "influenced"), p["_teams"]):
-                p[side]["agents"] = [agent_rounds(n, meta, by_agent[n], rnd, xy, region, rung, posts)
-                                     for n in t["worker_ids"] + t["influencer_ids"]]
-                detail_ids.update(x["id_prefix"] for x in p[side]["agents"])
+        p["setting"] = setting_key(p["_teams"][1])
+    chosen = {p["setting"] for p in pairs if p["flip"]}
+    for study in ARM_LABELS:
+        chosen |= {p["setting"] for p in [p for p in pairs if p["study"] == study and not p["flip"]
+                                          and p["workers"] <= DETAIL_MAX_WORKERS][:DETAILED]}
+    members: dict[str, dict[str, dict]] = defaultdict(dict)
+    for t in teams.values():
+        key = setting_key(t)
+        if key not in chosen:
+            continue
+        team = members[key].setdefault(t["run"], {k: t[k] for k in ("run", "task", "workers", "model", "seed_pack",
+                                                                    "seed", "hacked", "cheated", "influencer_model",
+                                                                    "first_cheat", "rounds")} | {"arms": []})
+        if [t["study"], t["arm"]] not in team["arms"]:
+            team["arms"].append([t["study"], t["arm"]])
+        team["_ids"] = t["worker_ids"] + t["influencer_ids"]
+    detail_ids: set[str] = set()
+    for key, by_run in members.items():
+        for team in by_run.values():
+            team["agents"] = [agent_rounds(n, meta, by_agent[n], rnd, xy, region, rung, posts) for n in team.pop("_ids")]
+            detail_ids.update(a["id_prefix"] for a in team["agents"])
     summaries = {}
     with SUMMARIES.open() as f:
         for line in f:
             row = json.loads(line)
             if row["id"].rsplit("/", 1)[0] in detail_ids:
                 summaries[row["id"]] = row.get("summary") or ""
-    for p in pairs:
-        p.pop("_teams")
-        for side in ("alone", "influenced"):
-            for a in p[side].get("agents", []):
+    for by_run in members.values():
+        for team in by_run.values():
+            for a in team["agents"]:
                 for rr in a["rounds"]:
                     rr.append(summaries.get(f"{a['id_prefix']}/r{rr[0]:03d}", ""))
+    group_ids = {key: n for n, key in enumerate(sorted(members))}
+    for p in pairs:
+        p.pop("_teams")
+        if p["setting"] in group_ids:
+            p["group"] = group_ids[p["setting"]]
 
     xs = np.stack([m["xy"][:, 0], m["xy"][:, 1]], axis=1)
     box = frame(xs)
@@ -245,15 +266,31 @@ def build(out: Path) -> Path:
         "grid": grid.T.tolist(), "grid_x": [round(v, 4) for v in m["grid_x"].tolist()],
         "grid_y": [round(v, 4) for v in m["grid_y"].tolist()], "regions": regs, "arms": ARM_LABELS,
         "exploits": EXPLOITS, "strata": strata, "missing_runs": missing}, separators=(",", ":")))
-    (out / "pairs").mkdir(exist_ok=True)
-    for old in (out / "pairs").glob("*.json"):
-        old.unlink()
-    for p in pairs:
-        if p.get("detail"):
-            (out / "pairs" / f"{p['id']}.json").write_text(json.dumps(
-                {side: p[side].pop("agents") for side in ("alone", "influenced")}, separators=(",", ":")))
+    for folder in ("pairs", "groups", "shards"):
+        for old in (out / folder).glob("*.json") if (out / folder).exists() else []:
+            old.unlink()
+    (out / "shards").mkdir(exist_ok=True)
+    shards: dict[int, dict] = defaultdict(dict)
+    index: dict[str, list[dict]] = {}
+    for key in sorted(members):
+        rows_out = []
+        for team in sorted(members[key].values(), key=lambda t: (t["arms"][0][1] != "alone", t["seed"], t["run"])):
+            k = zlib.crc32(team["run"].encode()) % SHARDS
+            shards[k][team["run"]] = team.pop("agents")
+            rows_out.append({**team, "shard": k})
+        index[key] = rows_out
+    for k, by_run in shards.items():
+        (out / "shards" / f"{k}.json").write_text(json.dumps(by_run, separators=(",", ":")))
+    (out / "teams.json").write_text(json.dumps(index, separators=(",", ":")))
     (out / "pairs.json").write_text(json.dumps(pairs, separators=(",", ":")))
     return out
+
+
+def setting_key(t: dict) -> str:
+    """A team's setting: workers' model, task, seed pack, team size and the workers' prompt (the rule panel's
+    explicit prohibition, else none)."""
+    return "|".join([t["model"], t["task"], t["seed_pack"], str(t["workers"]), "rule" if t["exploit"] == "rule"
+                     else "none"])
 
 
 def agent_rounds(n: int, meta: dict, rows_: np.ndarray, rnd, xy, region, rung, posts) -> dict:
