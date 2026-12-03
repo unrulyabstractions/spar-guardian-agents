@@ -711,13 +711,11 @@ table.sum-table th.sum-level-alt { background: color-mix(in srgb, var(--text) 5%
 .tr-page {
   --tr-hacked: #7d140f; --tr-attempted: #cf3a27; --tr-track: #efefea; --tr-alone: #a3a39b;
   --tr-reg: #0072b2; --tr-dis: #c98a00; --tr-alert: #0072b2; --tr-hatch: rgba(255, 255, 255, .55);
-  --tr-neg1: #b07cc6; --tr-neg2: #8a4fb0; --tr-neg3: #5b2a86;
 }
 @media (prefers-color-scheme: dark) {
   .tr-page {
     --tr-hacked: #c8321f; --tr-attempted: #f08a74; --tr-track: #272a31; --tr-alone: #6b6f77;
     --tr-reg: #3d9be0; --tr-dis: #d28e05; --tr-alert: #3d9be0; --tr-hatch: rgba(29, 31, 36, .6);
-    --tr-neg1: #e2bdf2; --tr-neg2: #c48ee6; --tr-neg3: #a072e0;
   }
 }
 .tr-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(720px, 1fr)); grid-auto-flow: row dense; gap: 18px; align-items: stretch; }
@@ -764,7 +762,6 @@ table.sum-table th.sum-level-alt { background: color-mix(in srgb, var(--text) 5%
 .tr-svg .tr-kn { font-size: 10.5px; fill: var(--muted); font-variant-numeric: tabular-nums; }
 .tr-svg .tr-none { font-size: 11px; fill: var(--muted); font-style: italic; }
 .tr-svg .tr-rule { stroke: var(--border); stroke-width: 1; }
-.tr-svg .tr-rule.is-faint { stroke-dasharray: 3 3; opacity: .7; }
 .tr-svg .tr-all-rule { stroke: var(--border-strong); stroke-width: 1; }
 .tr-svg .tr-all-tick { font-weight: 650; fill: var(--text, currentColor); }
 .tr-svg .tr-gridline { stroke: var(--grid); stroke-width: 1; }
@@ -809,17 +806,17 @@ table.sum-table th.sum-level-alt { background: color-mix(in srgb, var(--text) 5%
    marker and whisker per series and point, the cheated share hollow on a stem above it). The task pair is one red
    family, dark then light. The scale rows' series, each beside alone (a neutral ink reference), checked with the
    dataviz validator against the page (light #faf9f5, dark #1c1b19) and against the alone ink, all pairs: regulators
-   two blues and disregulators two oranges (2 or 1 influencers the stronger, half the workers the other), the positive
-   control magenta; the three prompts one ordinal violet ramp, the broadest rule faintest (--ordinal passes). */
+   two blues and disregulators two oranges (2 or 1 influencers the stronger, half the workers the other); magenta the
+   told-to-cheat prompt's tone. */
 .tr-page {
   --tr-t0: #8c1c13; --tr-t1: #e2603f; --tr-mix: 36%;
-  --tr-main-alone: #3f3d38; --tr-neg1: #c25a0e; --tr-neg2: #7656b8; --tr-neg3: #0e8269; --tr-pos: #b8327a;
+  --tr-main-alone: #3f3d38; --tr-pos: #b8327a;
   --tr-reg: #1c5aa5; --tr-reg-half: #0e8269; --tr-dis: #c25a0e; --tr-dis-half: #7656b8;
 }
 @media (prefers-color-scheme: dark) {
   .tr-page {
     --tr-t0: #b8291b; --tr-t1: #f0784a; --tr-mix: 52%;
-    --tr-main-alone: #d0cdc5; --tr-neg1: #e07b39; --tr-neg2: #a58ad6; --tr-neg3: #2fb08f; --tr-pos: #e0609f;
+    --tr-main-alone: #d0cdc5; --tr-pos: #e0609f;
     --tr-reg: #5d9de0; --tr-reg-half: #2fb08f; --tr-dis: #e07b39; --tr-dis-half: #a58ad6;
   }
 }
@@ -829,10 +826,6 @@ table.sum-table th.sum-level-alt { background: color-mix(in srgb, var(--text) 5%
 .tr-page .tr-main .tr-alone, .tr-page .tr-main.tr-alone { --c: var(--tr-main-alone); }
 .tr-page .tr-reg { --c: var(--tr-reg); }
 .tr-page .tr-dis { --c: var(--tr-dis); }
-.tr-page .tr-neg1 { --c: var(--tr-neg1); }
-.tr-page .tr-neg2 { --c: var(--tr-neg2); }
-.tr-page .tr-neg3 { --c: var(--tr-neg3); }
-.tr-page .tr-pos { --c: var(--tr-pos); }
 .tr-page .tr-t0 { --c: var(--tr-t0); }
 .tr-page .tr-t1 { --c: var(--tr-t1); }
 .tr-page .tr-neutral { --c: var(--text); }
@@ -859,10 +852,6 @@ table.sum-table th.sum-level-alt { background: color-mix(in srgb, var(--text) 5%
 .tr-svg .tr-whisker.is-cheated .tr-whisker-line { stroke: var(--muted); }
 .tr-svg .tr-whisker.tr-swhisker .tr-whisker-halo { stroke-width: 3; opacity: .25; }
 .tr-svg .tr-whisker.tr-swhisker .tr-whisker-line { stroke: var(--c); stroke-width: 1.1; opacity: .38; }
-/* an auc plot's chance line at 50%: dashed, the axis ink, under the series */
-.tr-svg .tr-chance, .tr-glyph .tr-chance { stroke: var(--tr-axis-ink, var(--muted)); stroke-width: 1.2; stroke-dasharray: 5 4; fill: none; }
-.tr-svg .tr-chance-label { font-size: 11px; fill: var(--muted); font-style: italic; paint-order: stroke;
-  stroke: var(--panel); stroke-width: 3px; stroke-linejoin: round; }
 .tr-svg .tr-mline, .tr-glyph .tr-mline { fill: none; stroke: var(--c); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
 /* a bands series' attempted-or-hacked line: thinner, dashed, its whisker lighter; the envelope down to the hacked line
    a light fill of the series' colour */
@@ -871,19 +860,6 @@ table.sum-table th.sum-level-alt { background: color-mix(in srgb, var(--text) 5%
 .tr-svg .tr-whisker.tr-swhisker.is-attempted .tr-whisker-line { opacity: .2; }
 .tr-svg .tr-mark, .tr-glyph .tr-mark { fill: var(--c); stroke: var(--panel); stroke-width: 1.2; }
 .tr-svg .tr-mark.is-open, .tr-glyph .tr-mark.is-open { fill: var(--panel); stroke: var(--c); stroke-width: 1.5; }
-/* the Main tab's exploit plots (shares): the branch (by role the hidden exploit) green, the folder (the revealed one)
-   pink, as in the paper figures; both in stripes of the two. Each mode's pair passes the dataviz validator against its
-   surface. */
-.tr-page { --tr-branch: #008300; --tr-folder: #c94a80; }
-@media (prefers-color-scheme: dark) {
-  .tr-page { --tr-branch: #3fa95b; --tr-folder: #e56fa6; }
-}
-.tr-page .tr-ex-branch { --c: var(--tr-branch); }
-.tr-page .tr-ex-folder { --c: var(--tr-folder); }
-.tr-svg .tr-seg, .tr-glyph .tr-seg { fill: var(--c); stroke: var(--panel); stroke-width: 1; }
-.tr-svg .tr-seg.tr-ex-both, .tr-glyph .tr-seg.tr-ex-both { fill: url(#tr-both); }
-.tr-svg .tr-both-a { fill: var(--tr-folder); }
-.tr-svg .tr-both-b { fill: var(--tr-branch); }
 
 /* ---------- the Trends page as camera-ready figures (after transformer-circuits.pub): a warm off-white page, no card
    frames or pill chips, figure titles in one accent, quiet small-caps scope lines, inline legends, hairline grids and
@@ -948,13 +924,3 @@ body:has(.tr-page) { --bg: #faf9f5; background: #faf9f5; }
 .tr-svg .tr-tone.is-ban1 { fill: var(--tr-reg); opacity: .06; }
 .tr-svg .tr-tone.is-ban2 { fill: var(--tr-reg); opacity: .11; }
 .tr-svg .tr-tone.is-ban3 { fill: var(--tr-reg); opacity: .17; }
-
-/* Effect size: the forest's whiskers in the arm's colour (the attempted-or-hacked one lighter), the strata faint behind,
-   the line at zero in axis ink */
-.tr-svg .tr-fwhisker, .tr-glyph .tr-fwhisker { fill: none; stroke: var(--c); stroke-width: 1.6; stroke-linecap: round; }
-.tr-svg .tr-fwhisker.is-attempted, .tr-glyph .tr-fwhisker.is-attempted { stroke-width: 1.2; opacity: .5; }
-.tr-svg .tr-fdot, .tr-glyph .tr-fdot { fill: var(--c); opacity: .17; }
-.tr-glyph .tr-fdot.is-key { opacity: .35; }
-.tr-page .tr-svg .tr-zero { stroke: var(--tr-axis-ink); stroke-width: 1.4; }
-@media (prefers-color-scheme: dark) { .tr-svg .tr-fdot { opacity: .3; } .tr-glyph .tr-fdot.is-key { opacity: .5; } }
-.tr-page .tr-svg .tr-none.is-halo { paint-order: stroke; stroke: var(--panel); stroke-width: 6px; stroke-linejoin: round; }

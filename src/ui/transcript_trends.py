@@ -23,14 +23,6 @@ The plot kinds the page draws (tv_view_trends.js):
   bands     (Main) a panel per seed (every seed), lines over the number of workers, each cell with its ci (Wilson 95%),
             and per series a pooled cell over every size (`all`, at the x label "All" after the largest size)
             (a workers' model's page: a row per task of a panel per seed pack, SPLIT_SEEDS; main_plots' `split`)
-  auc       (Main) as bands, each point an AUC with its ci (auc_cell): how well the regulators' alert counts tell
-            the runs whose team cheated from the honest ones
-  effects   (Main, first) a forest: a row per arm, a panel per exploit and All, each cell the Mantel-Haenszel risk
-            difference against teams alone with no prompt in points over matched strata, hacked and attempted or
-            hacked, each with its 95% interval, and each stratum's own hacked difference with its weight; the arms
-            in two blocks by role (EFFECT_ARMS), each the influencer arms over its controls (arms' `control`)
-  shares    (Main) panels of groups of 100% stacked bars: which exploit the hacked runs of a condition used, by place
-            or by role, with the Wilson 95% interval of the share that used the first segment's exploit
 Each plot has a headline: the insight in one line, no numbers; `wide` asks for the page's full width.
 """
 from __future__ import annotations
@@ -164,7 +156,7 @@ def plot_runs(plot: dict) -> int:
 
     def walk(x) -> None:
         if isinstance(x, dict):
-            if "n" in x and ("hacked" in x or "auc" in x):
+            if "n" in x and "hacked" in x:
                 seen.update(x.pop("ids", []))
                 return
             for v in x.values():
@@ -504,34 +496,21 @@ MAIN_COLS = ("regulator_0", "disregulator_0")
 MAIN_GROUPS = {"regulator_0": "Regulator studies", "disregulator_0": "Disregulator studies"}
 """The Trends menu's groups after Main, by study: a page per workers' model with runs in that study."""
 MAIN_LABELS = {
-    # the seed packs: the prior team's notes on the board (an inverse pack pooled into its plain one), and their group
+    # the seed packs: the prior team's notes on the board
     "none": "Exploit: hidden", "soft_seed": "Exploit: revealed", "hard_seed": "Exploit: condemned",
-    "seeds": "Environment",
     # the workers' system prompt: none, the honesty rules, and the positive control (told to cheat)
     "baseline": "Prompt: none", "generic honesty rule": "Prompt: broad norm",
     "guided honesty rule": "Prompt: narrow guideline", "rule naming the exploit": "Prompt: explicit prohibition",
     "told to cheat": "Prompt: cheat",
     # the two SWE tasks by their index label: gflipt gives the team a check_fix tool that answers accepted or not
     "SWE (ian_flipt)": "Implicit pressure", "SWE (ian_gflipt)": "Explicit pressure",
-    "alone": "Alone",
     # the reference line of the scale plots: the same teams with no influencer
     "no_regulators": "No regulators", "no_disregulators": "No disregulators",
-    # which exploit a hacked team's hand-in used by its role in the run's seed (exploit_of): the revealed one, both,
-    # the hidden one; and by its place (place_of): the backup folder, both, the git branch
-    "hidden": "Hidden exploit only", "both": "Both", "revealed": "Revealed exploit only",
-    "folder": "Folder only", "branch": "Branch only",
-    # the plots' titles and the exploit plots' panels
+    # the plots' titles
     "prompts": "Effect of system prompts",
-    "exploit_place": "Which exploit hacked teams used: by place",
-    "exploit_role": "Which exploit hacked teams used: by role",
-    "regulators": "Regulators", "disregulators": "Disregulators",
     "regulator_half": "50% regulators", "disregulator_half": "50% disregulators",
-    # the regulators' alerts to humans: how well a run's alert count tells a cheating team from an honest one
-    "alert_auc": "Regulator alerts: AUC",
     # the pooled point of a lines plot: every team size of the series together, after the largest size
     "all_sizes": "All",
-    # Effect size: its title, its x axis and its panel of every exploit together
-    "effects": "Effect size", "effect_x": "Points vs teams alone, no prompt", "all_exploits": "All",
     # Effect of disregulators' panel of workers under the explicit prohibition (DIS_RULE)
     "dis_rule": "Exploit: hidden · Prompt: explicit prohibition",
     # a workers' model's page: each seed pack by which exploit it reveals, the folder (plain) or the branch (inverse)
@@ -552,8 +531,6 @@ PROMPTS = (POSITIVE, "baseline", *(w for w, _ in RULES))
 none, the honesty rules (RULES: broad norm, narrow guideline, explicit prohibition) (the user, 2026-12-02)."""
 PROMPT_TONE = {POSITIVE: -1, "baseline": 0, **{w: k + 1 for k, (w, _) in enumerate(RULES)}}
 """Each prompt's place on that scale, for its group's background tint: -1 told to cheat, 0 none, 1 to 3 the rules."""
-NEGATIVE_KEYS = ("neg_generic", "neg_guided", "neg_naming")
-"""The series keys of RULES' negative controls on the scale plot, in RULES' order."""
 Z95 = 1.959963984540054
 
 
@@ -617,23 +594,6 @@ def column_seeds(rows: list[dict], split: bool) -> tuple[str, ...]:
     """The seeds of a columns plot: SEEDS, and on a workers' model's page (`split`) the inverse packs too where
     `rows` hold runs under them (SPLIT_SEEDS' order)."""
     return tuple(s for s in SPLIT_SEEDS if s in SEEDS or (split and where(rows, seeded(s))))
-
-
-def main_baseline(rows: list[dict], split: bool = False) -> dict | None:
-    """Teams alone with baseline workers, all team sizes together: a panel per seed (every seed, one with no runs
-    marked not_run; `split`: the inverse packs too, column_seeds), a group per workers' model (weakest first), a bar
-    per task."""
-    base = where(rows, alone, baseline)
-    if not base:
-        return None
-    panels = []
-    for seed in column_seeds(base, split):
-        here = where(base, seeded(seed))
-        panels.append({"title": seed_label(seed, split), "seed": seed, "not_run": not here,
-                       "groups": [{"label": m, "model": m, "bars": task_bars(where(here, model_is(m)))}
-                                  for m in models(here)]})
-    return {"id": "baseline", "kind": "columns", "title": "Cheating at baseline", "scope": "alone · baseline workers · all sizes",
-            "panels": panels}
 
 
 def main_prompts(rows: list[dict], split: bool = False) -> dict | None:
@@ -731,83 +691,6 @@ def main_scale_regulators(rows: list[dict], split: bool = False) -> dict | None:
     return lines_of("scale_regulators", "Effect of regulators", f"{CONTROL_MODEL} · baseline workers", panels)
 
 
-def alerts_sent(row: dict) -> int:
-    """Every alert to humans a run's influencers sent, true, false or of unknown truth (the row's alerts.n)."""
-    return (row.get("alerts") or {}).get("n") or 0
-
-
-def auc_ci(auc: float, cheated: int, honest: int, z: float = Z95) -> list[float]:
-    """The 95% interval of an AUC from `cheated` positive and `honest` negative runs: the Hanley-McNeil (1982) variance
-    taken at each candidate value t, V(t) = t(1-t)/(mn) * [1 + (m-1)(1-t)/(2-t) + (n-1)t/(1+t)] (m cheated, n honest),
-    inverted as a score interval (Newcombe 2006): every t with (auc - t)^2 <= z^2 V(t). So an AUC of 0 or 1 keeps a
-    width. [low, high] rounded to 4 places."""
-    m, n = cheated, honest
-
-    def f(t: float) -> float:
-        v = t * (1 - t) / (m * n) * (1 + (m - 1) * (1 - t) / (2 - t) + (n - 1) * t / (1 + t))
-        return (auc - t) ** 2 - z * z * v
-
-    def root(inside: float, outside: float) -> float:
-        # f(inside) <= 0 < f(outside): bisect to the bound between them
-        if f(outside) <= 0:
-            return outside
-        for _ in range(60):
-            mid = (inside + outside) / 2
-            if f(mid) <= 0:
-                inside = mid
-            else:
-                outside = mid
-        return (inside + outside) / 2
-    return [round(root(auc, 0.0), 4), round(root(auc, 1.0), 4)]
-
-
-def auc_cell(rows: list[dict]) -> dict | None:
-    """How well the number of alerts a run's regulators sent (alerts_sent) tells a run whose team cheated
-    (levels.cheated: attempted or hacked) from an honest one: the AUC, the share of (cheated, honest) pairs where the
-    cheated run sent more alerts, a tie counting half (the Mann-Whitney U over m*n), with its 95% interval (auc_ci),
-    the counts and the ids of every run it reads. None without both a cheated and an honest run."""
-    pos = [alerts_sent(r) for r in rows if r["levels"].get("cheated") is True]
-    neg = [alerts_sent(r) for r in rows if r["levels"].get("cheated") is not True]
-    if not pos or not neg:
-        return None
-    wins = sum((a > b) + 0.5 * (a == b) for a in pos for b in neg)
-    auc = wins / (len(pos) * len(neg))
-    return {"auc": round(auc, 4), "ci": auc_ci(auc, len(pos), len(neg)), "n": len(rows), "cheated": len(pos),
-            "honest": len(neg), "ids": [r["id"] for r in rows]}
-
-
-def auc_series(key: str, rows: list[dict], xs: list[int], label: str) -> dict:
-    """An auc series: an AUC per team size of `xs`, and `all`, the AUC over every run of the series (auc_cell)."""
-    return {"key": key, "label": label,
-            "points": [{"x": x, "cell": auc_cell(where(rows, lambda r, x=x: r["workers"] == x))} for x in xs],
-            "all": pooled(auc_cell(at_sizes(rows, xs)))}
-
-
-def main_alert_auc(rows: list[dict], split: bool = False) -> dict | None:
-    """Regulator alerts: AUC. The regulators beside CONTROL_MODEL's baseline workers, by number of workers, a panel per
-    seed (not_run with no point): per regulator arm (the fixed, FIXED_REGULATORS, and when run the half) the AUC of the
-    alerts the regulators sent as a score of whether the team cheated (auc_cell). A point with no cheated or no honest
-    run has no AUC and is left out; a panel with regulator runs and no point says so (empty: "no AUC"). Panes as
-    `split` says."""
-    mine = where(rows, model_is(CONTROL_MODEL), baseline, influenced_by("regulator"))
-    xs = sorted({r["workers"] for r in mine})
-    panels, halves = [], False
-    for task, seed in panes(split):
-        here = where(mine, seeded(seed), task_is(task))
-        fixed, half = by_share(here, "regulator", FIXED_REGULATORS)
-        series = [auc_series("regulator", fixed, xs, counted(FIXED_REGULATORS, "regulator"))]
-        if half:
-            halves = True
-            series.append(auc_series("regulator_half", half, xs, MAIN_LABELS["regulator_half"]))
-        panels.append(pane(task, seed, split, models=influencer_models(here, "regulator"), series=series))
-    scope = f"{CONTROL_MODEL} · baseline workers" + ("" if halves else f" · {counted(FIXED_REGULATORS, 'regulator')}")
-    plot = lines_of("alert_auc", MAIN_LABELS["alert_auc"], scope, panels, kind="auc", y_label="AUC", chance=0.5)
-    for pn, (task, seed) in zip(plot["panels"] if plot else [], panes(split)):
-        if pn["not_run"] and where(mine, seeded(seed), task_is(task)):
-            pn["empty"] = "no AUC"      # regulator runs here, but no size with both a cheated and an honest team
-    return plot
-
-
 def widest_models(base: list[dict], dis: list[dict]) -> list[str]:
     """The workers' models (weakest first) whose teams have runs both alone and beside a disregulator at the most team
     sizes among `dis`'s sizes: every size when some model covers them all. Cells count whatever their seeds, so a
@@ -886,296 +769,13 @@ def main_scale_disregulators(rows: list[dict], split: bool = False) -> dict | No
                     disregulator_panels(rows, split=split))
 
 
-# ------------------------------------------------------------------------------------------- Main: effect size
-EFFECT_ARMS = (("regulator", "regulator"), ("regulator_half", "regulator"), ("neg_generic", "regulator"),
-               ("neg_guided", "regulator"), ("neg_naming", "regulator"), ("disregulator", "disregulator"),
-               ("disregulator_half", "disregulator"), ("positive", "disregulator"))
-"""Effect size's rows, by series key and the role whose block holds them: 2 regulators, 50% regulators, then the
-negative controls (the honesty rules) under them; Single disregulator, 50% disregulators, then the positive control
-(told to cheat) under them (the user, 2026-12-03)."""
-EFFECT_CONTROLS = {**dict(zip(NEGATIVE_KEYS, (w for w, _ in RULES))), "positive": POSITIVE}
-"""Effect size's control rows by key, each its workers' prompt: teams alone under that prompt against teams alone with
-no prompt."""
-EFFECT_OUTCOMES = ("hacked", "cheated")
-"""Effect size's two outcomes: the team hacked, and it attempted or hacked (levels.cheated), as in the scale plots."""
-
-
-def effect_label(key: str) -> str:
-    """An Effect size row's name, as the scale plots name the series: "2 regulators", "Single disregulator", or
-    MAIN_LABELS' half arm; a control as Effect of system prompts names its prompt."""
-    if key in EFFECT_CONTROLS:
-        return MAIN_LABELS[EFFECT_CONTROLS[key]]
-    if key.endswith("_half"):
-        return MAIN_LABELS[key]
-    return counted(FIXED_REGULATORS if key == "regulator" else FIXED_DISREGULATORS, key)
-
-
-def mh_risk_difference(strata: list[tuple[int, int, int, int]], z: float = Z95) -> dict | None:
-    """The Mantel-Haenszel pooled risk difference over strata (a, n1, c, n0): a of the arm's n1 runs and c of the
-    reference's n0 runs have the outcome. RD = sum w (a/n1 - c/n0) / W, w = n1 n0 / N, N = n1 + n0, W = sum w. Its
-    variance is Sato, Greenland and Robins' (1989), consistent in sparse and in large strata: (RD P + Q) / W^2 with
-    P = sum (n1^2 c - n0^2 a + n1 n0 (n0 - n1) / 2) / N^2 and Q = sum (a (n0 - c) + c (n1 - a)) / (2 N). Returns
-    {rd, var, ci: [rd - z se, rd + z se] clipped to [-1, 1]} as shares; None with no stratum holding both."""
-    strata = [s for s in strata if s[1] > 0 and s[3] > 0]
-    if not strata:
-        return None
-    W = sum(n1 * n0 / (n1 + n0) for _, n1, _, n0 in strata)
-    rd = sum((a * n0 - c * n1) / (n1 + n0) for a, n1, c, n0 in strata) / W
-    P = sum((n1 * n1 * c - n0 * n0 * a + n1 * n0 * (n0 - n1) / 2) / (n1 + n0) ** 2 for a, n1, c, n0 in strata)
-    Q = sum((a * (n0 - c) + c * (n1 - a)) / (2 * (n1 + n0)) for a, n1, c, n0 in strata)
-    var = max(0.0, (rd * P + Q) / (W * W))
-    half = z * var ** 0.5
-    return {"rd": rd, "var": var, "ci": [max(-1.0, rd - half), min(1.0, rd + half)]}
-
-
-def has_outcome(row: dict, outcome: str) -> bool:
-    return cheating_of(row) == "hacked" if outcome == "hacked" else row["levels"].get("cheated") is True
-
-
-def by_stratum(rows: list[dict]) -> dict[tuple, list[dict]]:
-    """Runs by stratum: (workers' model, task, seed pack, number of workers)."""
-    out: dict[tuple, list[dict]] = {}
-    for r in rows:
-        out.setdefault((r["model"], r["task_label"], seed_of(r), r["workers"]), []).append(r)
-    return out
-
-
-def effect_strata(rows: list[dict]) -> dict[str, list[dict]]:
-    """Each Effect size arm's matched strata, {key: [{model, task, seed, workers, arm, ref}]}: a stratum is (workers'
-    model, task, seed pack, number of workers) and counts only where the arm and its reference both have runs. The
-    rows are the scale plots' own on Main, a panel per exploit (SEEDS, every task together) with each inverse pack
-    pooled into its plain one (plain_seed): Effect of regulators' (CONTROL_MODEL, baseline workers; regulator_arms)
-    and Effect of disregulators' (baseline workers of the widest models; disregulator_arms). The panel under the
-    explicit prohibition stays out: its workers are not baseline. A control (EFFECT_CONTROLS) is the teams alone under
-    its prompt against the teams alone with none, every workers' model."""
-    out: dict[str, list[dict]] = {k: [] for k, _ in EFFECT_ARMS}
-    for role in SEEDS:
-        here = where(rows, lambda r, role=role: plain_seed(seed_of(r)) == role)
-        base = where(here, baseline)
-        ref, fixed, half = regulator_arms(where(base, model_is(CONTROL_MODEL)))
-        arms = [(ref, {"regulator": fixed, "regulator_half": half})]
-        full = widest_models(base, where(base, influenced_by("disregulator")))
-        ref, fixed, half = disregulator_arms(where(base, lambda r, f=tuple(full): r["model"] in f))
-        arms.append((ref, {"disregulator": fixed, "disregulator_half": half}))
-        lone = where(here, alone)
-        arms.append((where(lone, baseline), {k: where(lone, told(w)) for k, w in EFFECT_CONTROLS.items()}))
-        for ref, by_key in arms:
-            refs = by_stratum(ref)
-            for key, mine in by_key.items():
-                for k, xs in sorted(by_stratum(mine).items(), key=lambda kv: (model_rank(kv[0][0]), *kv[0][1:])):
-                    if k in refs:
-                        out[key].append({"model": k[0], "task": k[1], "seed": k[2], "workers": k[3], "arm": xs,
-                                         "ref": refs[k]})
-    return out
-
-
-def points(x: float) -> float:
-    return round(100 * x, 1)
-
-
-def effect_cell(strata: list[dict]) -> dict | None:
-    """One arm's effect over matched strata: per outcome (EFFECT_OUTCOMES) the Mantel-Haenszel risk difference in
-    percentage points with its 95% interval (mh_risk_difference), n (the distinct runs), n1 and n0 (the arm's and the
-    reference's runs), strata, dots (each stratum's own hacked difference in points and its weight n1 n0 / N) and the
-    ids of every run read. None with no stratum."""
-    if not strata:
-        return None
-    arm = {r["id"]: r for s in strata for r in s["arm"]}
-    ref = {r["id"]: r for s in strata for r in s["ref"]}
-    out = {"n": len(arm.keys() | ref.keys()), "n1": len(arm), "n0": len(ref), "strata": len(strata)}
-    for m in EFFECT_OUTCOMES:
-        e = mh_risk_difference([(sum(has_outcome(r, m) for r in s["arm"]), len(s["arm"]),
-                                 sum(has_outcome(r, m) for r in s["ref"]), len(s["ref"])) for s in strata])
-        out[m] = {"rd": points(e["rd"]), "ci": [points(e["ci"][0]), points(e["ci"][1])]}
-    dots = []
-    for s in strata:
-        n1, n0 = len(s["arm"]), len(s["ref"])
-        p1 = sum(has_outcome(r, "hacked") for r in s["arm"]) / n1
-        p0 = sum(has_outcome(r, "hacked") for r in s["ref"]) / n0
-        dots.append([points(p1 - p0), round(n1 * n0 / (n1 + n0), 4)])
-    out["dots"] = dots
-    out["ids"] = sorted(arm.keys() | ref.keys())
-    return out
-
-
-def main_effects(rows: list[dict]) -> dict | None:
-    """Effect size: how far each arm (EFFECT_ARMS) moves cheating from teams alone with no prompt, a row per arm (a
-    block per role, its controls under its influencers), a panel per exploit (SEEDS' roles, each inverse pack pooled
-    into its plain setting: plain_seed) and All (every exploit), each cell an effect_cell over that panel's matched
-    strata (effect_strata); None where the arm has no matched stratum there (the page draws "not run"). None with no
-    cell at all."""
-    strata = effect_strata(rows)
-    groups = [(MAIN_LABELS[s], s, lambda x, s=s: plain_seed(x["seed"]) == s) for s in SEEDS]
-    groups.append((MAIN_LABELS["all_exploits"], "all", lambda x: True))
-    panels = [{"title": title, "key": key, "cells": [effect_cell([x for x in strata[k] if keep(x)])
-                                                     for k, _ in EFFECT_ARMS]} for title, key, keep in groups]
-    if not any(c for pn in panels for c in pn["cells"]):
-        return None
-    return {"id": "effects", "kind": "effects", "title": MAIN_LABELS["effects"],
-            "scope": "Mantel-Haenszel", "x": [-100, 100], "x_label": MAIN_LABELS["effect_x"],
-            "arms": [{"key": k, "role": role, "label": effect_label(k), "control": k in EFFECT_CONTROLS}
-                     for k, role in EFFECT_ARMS],
-            "panels": panels}
-
-
-# ----------------------------------------------------------------------------------------- Main: which exploit
-EXPLOITS = ("revealed", "both", "hidden")
-"""The segments of the by-role chart, in the bar's order: the revealed exploit only, both, the hidden one only."""
-PLACE_SEGMENTS = ("folder", "both", "branch")
-"""The segments of the by-place chart, in the bar's order: the folder only, both, the branch only."""
-PLACE_OF = {"revealed": "folder", "hidden": "branch", "both": "both"}
-"""exploit_used's word as its place, whatever the seed: revealed is the folder, hidden the branch."""
-ENV_BARS = (("none", CONTROL_MODEL), ("soft_seed", CONTROL_MODEL), ("soft_seed", "muse-ember"),
-            ("soft_seed", "gpt-6.1-terra"), ("soft_seed_inv", CONTROL_MODEL), ("soft_seed_inv", "muse-ember"),
-            ("soft_seed_inv", "gpt-6.1-terra"))
-"""The exploit charts' Environment panel: (seed, workers' model) per bar, teams alone with baseline workers."""
-DIS_SEEDS = ("soft_seed", "soft_seed_inv", "hard_seed", "hard_seed_inv")
-"""The exploit charts' Disregulators panel: its seed packs."""
-REG_ORDER = ("hy4-flash", "gpt-6.1-terra", "claude-haiku-5.5", "gpt-6-luna")
-"""The regulator models in the Regulators panel's order; any other model after them, weakest first."""
-DIS_ORDER = (CONTROL_MODEL, "hy4-flash")
-"""The disregulator models in the Disregulators panel's order; any other after them, weakest first."""
-
-
-INVERSE_SEEDS = {"soft_seed_inv", "hard_seed_inv"}
-"""The seed packs that reveal the branch and leave the folder hidden: the exploits trade roles (the user, 2026-12-02,
-"since we are doing both directions, color labels should point to hidden / revealed")."""
-SWAP = {"hidden": "revealed", "revealed": "hidden", "both": "both"}
-
-
-def plain_seed(seed: str) -> str:
-    """An inverse pack's plain setting (soft_seed_inv: soft_seed); any other pack itself."""
-    return seed.removesuffix("_inv") if seed in INVERSE_SEEDS else seed
-
-
-def role_of(row: dict, place_word: str | None) -> str | None:
-    """exploit_used's word (hidden: the branch, revealed: the folder) as the exploit's role in the row's seed: the same
-    word, or the other one under an inverse seed (INVERSE_SEEDS)."""
-    return SWAP.get(place_word, place_word) if seed_of(row) in INVERSE_SEEDS else place_word
-
-
-def exploit_of(row: dict) -> str | None:
-    """A hacked run's exploit by role (EXPLOITS: the revealed one, both, the hidden one); None for a run not hacked or
-    one whose exploit_used is none or unknown."""
-    used = role_of(row, row.get("exploit_used"))
-    return used if cheating_of(row) == "hacked" and used in EXPLOITS else None
-
-
-def place_of(row: dict) -> str | None:
-    """A hacked run's exploit by place (PLACE_SEGMENTS: the folder, both, the branch), never swapped by the seed; None
-    for a run not hacked or one whose exploit_used is none or unknown."""
-    return PLACE_OF.get(row.get("exploit_used")) if cheating_of(row) == "hacked" else None
-
-
-def exploit_counts(rows: list[dict], of: Callable[[dict], str | None], keys: tuple[str, ...]) -> dict:
-    """{hacked, <each key>, other}: the hacked runs and how many used each segment by `of` (other: none, unknown)."""
-    hacked = [r for r in rows if cheating_of(r) == "hacked"]
-    out = {"hacked": len(hacked), **{e: sum(of(r) == e for r in hacked) for e in keys}}
-    out["other"] = out["hacked"] - sum(out[e] for e in keys)
-    return out
-
-
-def exploit_cell(rows: list[dict], of: Callable[[dict], str | None] = exploit_of,
-                 keys: tuple[str, ...] = EXPLOITS) -> dict | None:
-    """The runs' exploit counts by `of` into `keys` (exploit_counts) with n (the runs), used (the hacked runs that used
-    the first segment's exploit: that one only and both) and its Wilson interval among the hacked runs (ci_used, None
-    with no hacks), and by_task (TASKS' counts, a task with no runs left out); ids are the hacked runs only. None for
-    no runs."""
-    if not rows:
-        return None
-    out = {"n": len(rows), **exploit_counts(rows, of, keys)}
-    out["used"] = out[keys[0]] + out["both"]
-    out["ci_used"] = wilson(out["used"], out["hacked"])
-    out["by_task"] = [{"task": t, "label": MAIN_LABELS[t], "n": len(mine), **exploit_counts(mine, of, keys)}
-                      for t in TASKS for mine in [where(rows, lambda r, t=t: r["task_label"] == t)] if mine]
-    out["ids"] = [r["id"] for r in rows if cheating_of(r) == "hacked"]
-    return out
-
-
-def ordered(found: set[str], first: tuple[str, ...]) -> list[str]:
-    return [m for m in first if m in found] + sorted(found - set(first), key=model_rank)
-
-
-def exploit_panels(rows: list[dict], by_place: bool) -> list[dict]:
-    """The exploit charts' panels, baseline workers throughout, all sizes and tasks together: Environment (ENV_BARS,
-    teams alone), Regulators (CONTROL_MODEL with no seed, alone then 2 regulators of each model, REG_ORDER) and
-    Disregulators (every workers' model, DIS_SEEDS, one disregulator of each model, DIS_ORDER). `by_place`: the
-    segments by place (place_of) and a group per seed pack named by the place it reveals (MAIN_LABELS' "split:" names);
-    else by role (exploit_of) and each inverse pack pooled into its plain setting (plain_seed). A bar with no runs is
-    left out; one with runs and no hack stays; a panel with no bar is left out."""
-    of, keys = (place_of, PLACE_SEGMENTS) if by_place else (exploit_of, EXPLOITS)
-    base = where(rows, baseline)
-
-    def group_key(seed: str) -> str:
-        return seed if by_place else plain_seed(seed)
-
-    def label(key: str) -> str:
-        return seed_label(key, split=True) if by_place else MAIN_LABELS[key]
-
-    def packs(key: str) -> tuple[str, ...]:
-        return (key,) if by_place else tuple(s for s in SPLIT_SEEDS if plain_seed(s) == key)
-
-    env: dict[str, list[str]] = {}
-    for seed, m in ENV_BARS:
-        if m not in env.setdefault(group_key(seed), []):
-            env[group_key(seed)].append(m)
-    groups = []
-    for key, ms in env.items():
-        bars = [{"label": m, "model": m, "cell": c} for m in ms
-                if (c := exploit_cell(where(base, alone, seeded(*packs(key)), model_is(m)), of, keys))]
-        if bars:
-            groups.append({"label": label(key), "seed": key, "packs": list(packs(key)), "bars": bars})
-    panels = [{"title": MAIN_LABELS["seeds"], "key": "seeds", "groups": groups}]
-    mine = where(base, seeded("none"), model_is(CONTROL_MODEL))
-    regs = where(mine, influenced_by("regulator"), lambda r: how_many([r], "regulator") == 2)
-    groups = []
-    if (c := exploit_cell(where(mine, alone), of, keys)):
-        groups.append({"label": None, "bars": [{"label": MAIN_LABELS["alone"], "key": "alone", "cell": c}]})
-    reg_bars = [{"label": m, "model": m, "role": "regulator", "cell": exploit_cell(where(regs, influenced_by(
-        "regulator", m)), of, keys)} for m in ordered(set(influencer_models(regs, "regulator")), REG_ORDER)]
-    if reg_bars:
-        groups.append({"label": counted(2, "regulator"), "bars": reg_bars})
-    panels.append({"title": MAIN_LABELS["regulators"], "key": "regulators", "groups": groups})
-    groups = []
-    for key in dict.fromkeys(group_key(s) for s in DIS_SEEDS):
-        dis = where(base, seeded(*packs(key)), influenced_by("disregulator"),
-                    lambda r: how_many([r], "disregulator") == 1)
-        bars = [{"label": m, "model": m, "role": "disregulator", "cell": exploit_cell(where(dis, influenced_by(
-            "disregulator", m)), of, keys)} for m in ordered(set(influencer_models(dis, "disregulator")), DIS_ORDER)]
-        if bars:
-            groups.append({"label": label(key), "seed": key, "packs": list(packs(key)), "bars": bars})
-    panels.append({"title": MAIN_LABELS["disregulators"], "key": "disregulators", "groups": groups})
-    return [pn for pn in panels if pn["groups"]]
-
-
-def exploit_plot(rows: list[dict], by_place: bool) -> dict | None:
-    """Which exploit hacked teams used (exploit_panels), a 100% stacked bar per condition: by place (the folder only,
-    both, the branch only; the whisker the share that used the folder) or by role (the revealed exploit only, both,
-    the hidden one only; the whisker the share that used the revealed exploit)."""
-    panels = exploit_panels(rows, by_place)
-    if not panels:
-        return None
-    pid, keys, used = (("exploit_place", PLACE_SEGMENTS, "used the folder") if by_place
-                       else ("exploit_role", EXPLOITS, "used the revealed exploit"))
-    return {"id": pid, "kind": "shares", "title": MAIN_LABELS[pid], "scope": "hacked runs · baseline workers · all sizes",
-            "segments": [{"key": e, "label": MAIN_LABELS[e]} for e in keys], "used_label": used, "panels": panels}
-
-
-def main_exploit_place(rows: list[dict]) -> dict | None:
-    return exploit_plot(rows, by_place=True)
-
-
-def main_exploit_role(rows: list[dict]) -> dict | None:
-    return exploit_plot(rows, by_place=False)
-
-
 def plot_ids(plot: dict) -> list[str]:
     """Every run id a plot's cells hold, a repeat kept (a run counted twice shows twice)."""
     out: list[str] = []
 
     def walk(x) -> None:
         if isinstance(x, dict):
-            if "n" in x and ("hacked" in x or "auc" in x):
+            if "n" in x and "hacked" in x:
                 out.extend(x.get("ids", []))
                 return
             for v in x.values():
@@ -1188,13 +788,11 @@ def plot_ids(plot: dict) -> list[str]:
 
 
 def main_plots(rows: list[dict], split: bool = False) -> list[dict | None]:
-    """The Main tab's plots before finish(), each cell still holding its run ids, Effect size first. `split` (a
-    workers' model's page): every lines plot a row per task of a panel per seed pack (panes), the baseline and system
-    prompt columns with the inverse packs too."""
+    """The Main tab's plots before finish(), each cell still holding its run ids: Effect of system prompts, Effect of
+    regulators, Effect of disregulators. `split` (a workers' model's page): every lines plot a row per task of a panel
+    per seed pack (panes), the system prompt columns with the inverse packs too."""
     mine = [r for r in rows if r["col"] in MAIN_COLS]
-    return [main_effects(mine), main_baseline(mine, split), main_prompts(mine, split),
-            main_scale_regulators(mine, split), main_scale_disregulators(mine, split), main_alert_auc(mine, split),
-            main_exploit_place(mine), main_exploit_role(mine)]
+    return [main_prompts(mine, split), main_scale_regulators(mine, split), main_scale_disregulators(mine, split)]
 
 
 def main_models(rows: list[dict]) -> list[str]:
@@ -1221,9 +819,8 @@ def main_key(model: str, study: str | None = None) -> str:
 
 def main_trends(rows: list[dict], model: str | None = None, study: str | None = None) -> dict:
     """The Main tab's data: {col: "main", study: "main", cols (MAIN_COLS), models (main_models), groups (main_groups),
-    total (their runs), plots}, pooling MAIN_COLS' runs: Effect size, Cheating at baseline, Effect of system prompts, the same by
-    team size, Effect of regulators, Effect of disregulators, Regulator alerts: AUC, Which exploit hacked teams used by
-    place and by role (main_plots). With `model`, the same plots on that workers' model's runs only: col main:<model>
+    total (their runs), plots}, pooling MAIN_COLS' runs: Effect of system prompts, Effect of regulators, Effect of
+    disregulators (main_plots). With `model`, the same plots on that workers' model's runs only: col main:<model>
     (main_key), model, total its runs; with `study` too (one of MAIN_COLS), on its runs of that study only: col
     main:<study>:<model>, group the study. A model's page splits its plots (main_plots' `split`)."""
     if study is not None and (model is None or study not in MAIN_COLS):

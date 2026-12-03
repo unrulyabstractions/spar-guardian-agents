@@ -1,4 +1,4 @@
-"""Every chart of the viewer's Trends page, Main tab, as a camera-ready PNG (300 dpi) and PDF under for_paper/figures/,
+"""Every chart of the viewer's Trends page, Main tab, as a camera-ready PNG (300 dpi) under for_paper/figures/,
 from the stored rows the viewer reads. Reads only; opens no eval log.
 
     uv run python -m for_paper.scripts.build_all [--runs <runs folder>] [--out <folder>]
@@ -8,26 +8,16 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from for_paper.scripts import (
-    fig_alert_auc,
-    fig_baseline,
-    fig_effects,
-    fig_exploit_place,
-    fig_exploit_role,
-    fig_prompts,
-    fig_scale_disregulators,
-    fig_scale_regulators,
-)
+from for_paper.scripts import fig_prompts, fig_scale_disregulators, fig_scale_regulators
 from for_paper.scripts.cli import args, draw_one
 from for_paper.scripts.paper_style import load_main, main_specs
 
-FIGURES = (fig_effects, fig_baseline, fig_prompts, fig_scale_regulators, fig_scale_disregulators,
-           fig_alert_auc, fig_exploit_place, fig_exploit_role)
+FIGURES = (fig_prompts, fig_scale_regulators, fig_scale_disregulators)
 """In the Main tab's order."""
 
 
 def build(specs: dict[str, dict], out: Path) -> list[Path]:
-    """Every figure whose chart has runs, as PNG and PDF under `out`."""
+    """Every figure whose chart has runs, as PNG under `out`."""
     return [p for module in FIGURES for p in draw_one(module, specs, out)]
 
 

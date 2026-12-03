@@ -9,7 +9,7 @@ from for_paper.scripts.paper_style import FIGURES, RUNS, load_main, main_specs, 
 
 
 def draw_one(module: ModuleType, specs: dict[str, dict], out: Path) -> list[Path]:
-    """The module's chart from `specs` as PNG and PDF under `out`; [] when the chart has no runs."""
+    """The module's chart from `specs` as PNG under `out`; [] when the chart has no runs."""
     spec = specs.get(module.PLOT_ID)
     if spec is None:
         return []

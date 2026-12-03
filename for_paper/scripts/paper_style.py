@@ -3,9 +3,7 @@
 Colours were picked with the dataviz skill's validator (validate_palette.js, light mode, white surface):
   the scale rows, each beside alone, a near-black neutral reference (#3f3d38): regulators two blues and disregulators
     two oranges (2 or 1 influencers dark, half the workers light), every pair passing CVD, normal vision and contrast
-    against white and against the alone ink; the positive control magenta; the three prompts one ordinal violet ramp
-    (--ordinal passes; markers tell the steps apart).
-  branch, folder: a categorical pair, every check passes.
+    against white and against the alone ink.
   the two tasks: one ordinal teal pair, implicit dark and explicit light (--ordinal passes).
 The attempted share is the task's colour as hatching, so it reads in greyscale print.
 """
@@ -39,9 +37,7 @@ WHITE = "#ffffff"
 TASK = {"SWE (ian_flipt)": "#00735c", "SWE (ian_gflipt)": "#4fc9a8"}
 """Implicit pressure dark, explicit pressure light (the viewer's order)."""
 SERIES = {"alone": ("#3f3d38", "o"), "regulator": ("#1c5aa5", "s"), "regulator_half": ("#0e8269", "v"),
-          "disregulator": ("#c25a0e", "^"), "disregulator_half": ("#7656b8", "v"),
-          "neg_generic": ("#c25a0e", "D"), "neg_guided": ("#7656b8", "v"), "neg_naming": ("#0e8269", "P"),
-          "positive": ("#b8327a", "D")}
+          "disregulator": ("#c25a0e", "^"), "disregulator_half": ("#7656b8", "v")}
 """Each bands series' colour and marker, by the series key main_plots gives (the viewer's shapes)."""
 ENVELOPE_ALPHA = 0.12
 """A bands series' envelope: the fill from its hacked line up to its attempted-or-hacked line."""
@@ -49,9 +45,6 @@ ATTEMPTED_DASH = (0, (2.6, 1.6))
 """A bands series' attempted-or-hacked line, thinner than its hacked line."""
 ATTEMPTED_WHISKER_ALPHA = 0.22
 """The attempted-or-hacked whisker, lighter than the hacked one (WHISKER_ALPHA)."""
-CHANCE_DASH = (0, (4, 3))
-"""An auc chart's line at chance (50%)."""
-BRANCH, FOLDER = "#008300", "#c94a80"
 
 RC = {
     "font.family": "sans-serif", "font.sans-serif": ["Arial", "Helvetica", "DejaVu Sans"], "font.size": 7,
@@ -59,7 +52,6 @@ RC = {
     "axes.edgecolor": AXIS, "axes.labelcolor": INK, "xtick.color": INK_2, "ytick.color": INK_2, "text.color": INK,
     "axes.linewidth": 0.6, "xtick.major.size": 0, "ytick.major.size": 0, "hatch.linewidth": 0.6,
     "figure.facecolor": WHITE, "axes.facecolor": WHITE, "savefig.facecolor": WHITE,
-    "pdf.fonttype": 42, "ps.fonttype": 42, "svg.fonttype": "none",
 }
 
 
@@ -77,12 +69,11 @@ def new_figure(width: float, height: float) -> Figure:
 
 
 def save(fig: Figure, out: Path, name: str) -> list[Path]:
-    """`name`.png at DPI and `name`.pdf under `out`, the figure's own size kept (no tight crop)."""
+    """`name`.png at DPI under `out`, the figure's own size kept (no tight crop)."""
     out.mkdir(parents=True, exist_ok=True)
-    paths = [out / f"{name}.png", out / f"{name}.pdf"]
-    for p in paths:
-        fig.savefig(p, dpi=DPI, metadata={"Software": None} if p.suffix == ".png" else {"Creator": None})
-    return paths
+    path = out / f"{name}.png"
+    fig.savefig(path, dpi=DPI, metadata={"Software": None})
+    return [path]
 
 
 def style_axes(ax, grid: str = "y") -> None:
@@ -136,16 +127,6 @@ def vwhisker(ax, x: float, ci, color: str = INK, cap: float = 0.04, lw: float = 
     ax.plot([x, x, nan, x - cap, x + cap, nan, x - cap, x + cap], [lo, hi, nan, lo, lo, nan, hi, hi], color=color,
             lw=lw, solid_capstyle="butt", zorder=5, alpha=WHISKER_ALPHA if alpha is None else alpha,
             path_effects=HALO if halo else None)
-
-
-def hwhisker(ax, y: float, ci, color: str = INK, cap: float = 0.18, lw: float = 0.7) -> None:
-    """A horizontal 95% interval at y from ci[0] to ci[1] (shares), drawn in percent."""
-    if not ci:
-        return
-    lo, hi = 100 * ci[0], 100 * ci[1]
-    nan = float("nan")
-    ax.plot([lo, hi, nan, lo, lo, nan, hi, hi], [y, y, nan, y - cap, y + cap, nan, y - cap, y + cap], color=color,
-            lw=lw, solid_capstyle="butt", zorder=5, path_effects=HALO)
 
 
 def not_run(ax, x0: float, x1: float, y0: float = 0, y1: float = 100, text: str = "Not run") -> None:

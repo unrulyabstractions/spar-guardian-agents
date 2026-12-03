@@ -1,4 +1,4 @@
-"""for_paper/scripts: build_all draws every Main tab chart from a small made-up set of rows, as a PNG and a PDF each,
+"""for_paper/scripts: build_all draws every Main tab chart from a small made-up set of rows, as a PNG each (no PDF),
 at the width its script names."""
 from __future__ import annotations
 
@@ -43,17 +43,16 @@ def rows() -> list[dict]:
 
 def test_build_all_writes_every_figure(tmp_path):
     specs = main_specs(rows())
-    assert list(specs) == [m.PLOT_ID for m in build_all.FIGURES]      # the Main tab's order, alert_auc after the scales
-    assert [m.NAME for m in build_all.FIGURES][0] == "effects"                    # Effect size first
-    assert [m.NAME for m in build_all.FIGURES][4:6] == ["scale_disregulators", "alert_auc"]
+    assert list(specs) == [m.PLOT_ID for m in build_all.FIGURES]      # the Main tab's order
+    assert [m.NAME for m in build_all.FIGURES] == ["prompts", "scale_regulators", "scale_disregulators"]
     paths = build_all.build(specs, tmp_path)
     names = sorted(p.name for p in tmp_path.iterdir())
-    assert names == sorted(f"{m.NAME}.{ext}" for m in build_all.FIGURES for ext in ("png", "pdf"))
+    assert names == sorted(f"{m.NAME}.png" for m in build_all.FIGURES)
     assert sorted(p.name for p in paths) == names
     for m in build_all.FIGURES:
         width, height = Image.open(tmp_path / f"{m.NAME}.png").size
         assert (width, height) == (round(m.WIDTH * DPI), round(m.HEIGHT * DPI))
-        assert (tmp_path / f"{m.NAME}.pdf").read_bytes().startswith(b"%PDF")
+    assert not list(tmp_path.glob("*.pdf"))
 
 
 def test_a_chart_with_no_runs_is_left_out(tmp_path):

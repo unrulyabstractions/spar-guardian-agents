@@ -164,5 +164,5 @@ paper-figures:  ## the paper's Figures 1 to 5 from Lucy's summaries, the run ind
 		--py scripts.paper.fig_multidomain \
 		--py scripts.paper.fig_deep_dive
 
-paper-figs:  ## the Trends page's Main tab charts, camera ready, as PNG (300 dpi) and PDF in for_paper/figures/ (tracked; RUNS=<main checkout>/runs from a worktree)
+paper-figs:  ## the Trends page's Main tab charts, camera ready, as PNG (300 dpi) in for_paper/figures/ (tracked; RUNS=<main checkout>/runs from a worktree)
 	@$(PY) -m for_paper.scripts.build_all $(if $(RUNS),--runs $(RUNS))

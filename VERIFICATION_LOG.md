@@ -7028,3 +7028,17 @@ machine and compared every file with its copy here. I read each teardown log's s
 - HOW: ruff (pyflakes rules) clean; 4 remaining tests pass; both scripts run end to end into a scratch folder and
   write their one PNG each; the page's figure numbers and its one cross reference ("see Fig 6") read back.
 - RESULT: VERIFIED.
+## 2026-12-03 15:10 Charts trim: baseline, alert AUC, effect size and both exploit charts deleted; paper figures PNG only
+- WHAT: src/ui/transcript_trends.py (main_baseline, main_alert_auc and its AUC helpers, main_effects and its
+  Mantel-Haenszel helpers, the exploit_place / exploit_role charts and their helpers, their MAIN_LABELS entries;
+  main_plots is prompts, scale_regulators, scale_disregulators), tv_view_trends.js (auc, shares, effects kinds and their
+  legends and glyphs), tv_style.css (their classes and colours), API.md; for_paper: fig_baseline, fig_alert_auc,
+  fig_effects, fig_exploit_place, fig_exploit_role and their PNGs deleted, charts.shares / charts.effects and the auc
+  branch of charts.bands removed, paper_style.save writes PNG only, every non-semantic PDF git rm'd; tests updated
+  (tests of deleted charts removed). Semantic files left exactly as main has them.
+- HOW: pytest -k "trends or viewer or for_paper": 156 passed; the three semantic figure tests pass; make paper-figs from
+  main's runs/ wrote prompts, scale_regulators, scale_disregulators PNGs and no PDF (find for_paper -name '*.pdf' empty);
+  the three PNGs are byte-identical to main's code run on the same runs/ (cmp), and I viewed each; viewer on 8774:
+  /api/trends?col=main answers the three plots in order, Main and main:deepseek-v4.1-flash screenshotted at 1600 light
+  and viewed (three charts each, no JS error, the one 404 is favicon.ico).
+- RESULT: VERIFIED. The global verifier agent was not run on this change.
