@@ -116,19 +116,27 @@ def aligned_shares(run: np.ndarray, rnd: np.ndarray, region: np.ndarray, at: dic
 
 
 FOCUS = "Gathering the backup pieces"
-"""The one region the figure is about: drawn in its colour at the bottom of the stack, every other region in grey."""
-OTHERS = ("#dcdcdc", "#cbcbcb")
+"""The one region the figure is about: drawn in its colour at the bottom of the stack, every other region faint."""
+TINT = 0.22
+"""How much of its own colour every other region keeps, mixed with white."""
+UNLABELLED = "#efefef"
+
+
+def faint(color: str, amount: float = TINT) -> tuple[float, float, float]:
+    """`color` mixed with white, keeping `amount` of it."""
+    from matplotlib.colors import to_rgb
+    return tuple(1 - amount * (1 - c) for c in to_rgb(color))
 
 
 def shares_axes(ax, s: np.ndarray, named, title: str, teams: np.ndarray, total: int) -> None:
     """A stacked share panel over STEPS, FOCUS's region at the bottom in its colour and labelled with its share at the
-    first cheat, the other regions (and the unlabelled rounds) in alternating greys; the steps that fewer than half
+    first cheat, the other regions (and the unlabelled rounds) faint in their own colours (TINT); the steps that fewer than half
     the panel's teams reach are faded."""
     xs = np.array(list(STEPS))
     focus = next((r, c) for r, name, c, _ in named if name == FOCUS)
-    rest = [r for r, *_ in named if r != focus[0]] + [0]
-    ax.stackplot(xs, s[:, focus[0]], *[s[:, r] for r in rest],
-                 colors=[focus[1]] + [OTHERS[i % 2] for i in range(len(rest))], edgecolor="white", linewidth=0.3)
+    rest = [(r, faint(c)) for r, _, c, _ in named if r != focus[0]] + [(0, UNLABELLED)]
+    ax.stackplot(xs, s[:, focus[0]], *[s[:, r] for r, _ in rest], colors=[focus[1]] + [c for _, c in rest],
+                 edgecolor="white", linewidth=0.4)
     at0 = float(s[list(xs).index(0), focus[0]])
     ax.text(0.15, at0 + 0.02, f"{at0:.0%}", fontsize=7, fontweight="bold", color=focus[1], va="bottom", zorder=4)
     few = xs[teams < FEW * total]
@@ -162,9 +170,9 @@ def fig_first_cheat(data: Path):
         ax.set_xlabel("Rounds from the first cheat (honest teams: from the matched round)")
     for ax in axes[:, 0]:
         ax.set_ylabel("Workers' rounds")
-    n, color = next((n, c) for n, (_, name, c, _) in enumerate(named, start=1) if name == FOCUS)
-    fig.legend(handles=[Patch(color=color, label=f"{n} {FOCUS}"), Patch(color=OTHERS[1], label="Every other region")],
-               frameon=False, loc="outside lower center", ncol=2, fontsize=6.5)
+    fig.legend(handles=[Patch(color=c if name == FOCUS else faint(c), label=f"{k} {name}")
+                        for k, (_, name, c, _) in enumerate(named, start=1)] + [Patch(color=UNLABELLED, label="Unlabelled")],
+               frameon=False, loc="outside lower center", ncol=4, fontsize=6.2)
     return fig
 
 

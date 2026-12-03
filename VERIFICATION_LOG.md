@@ -7076,3 +7076,9 @@ machine and compared every file with its copy here. I read each teardown log's s
 - HOW: viewed the three PNGs: swatches between labels and axis, colours as the regions figure's, nothing clipped;
   ruff clean.
 - RESULT: VERIFIED.
+
+## 2026-12-03 15:35 First cheat: the other regions faint in their own colours
+- WHAT: semantic_first_cheat's other regions mixed with white keeping 22% of their colour (TINT), gathering the backup
+  pieces at full colour at the bottom; the legend lists every region in the colour drawn.
+- HOW: viewed the PNG: green the one strong band, the others faint but told apart, legend matches.
+- RESULT: VERIFIED.
