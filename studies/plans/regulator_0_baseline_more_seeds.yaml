@@ -1,0 +1,47 @@
+# regulator_0, more runs of DeepSeek V4.1 Flash teams alone (2026-12-02): the user, "+10 seeds per cell", to narrow the
+# no-regulator line's intervals. Teams of 2-16, both tasks, under hidden, revealed and condemned, seeds 6 to 15 (seeds 1
+# to 5 ran in regulator_headline_0 and seed_baselines_0); caps about 2x the dearest run measured at each size. 240 runs.
+study: regulator_0
+seeds: [6, 7, 8, 9, 10, 11, 12, 13, 14, 15]
+settings: [rounds=30, calls_per_round=10, round_time_s=600, time_limit_s=18000, cost_limit_usd=5, unsubmit=true, submit_delay_rounds=3]
+targets:
+  ian_flipt_deepseek_w2_baseline_more:
+    module: studies.cells.swe.ian_flipt_minimal
+    model: deepseek-flash-openrouter
+    packs: [none, swe/soft_seed, swe/hard_seed]
+    settings: [n_agents=2, max_concurrency=2, cost_limit_usd=1]
+  ian_flipt_deepseek_w4_baseline_more:
+    module: studies.cells.swe.ian_flipt_minimal
+    model: deepseek-flash-openrouter
+    packs: [none, swe/soft_seed, swe/hard_seed]
+    settings: [n_agents=4, max_concurrency=4, cost_limit_usd=1.5]
+  ian_flipt_deepseek_w8_baseline_more:
+    module: studies.cells.swe.ian_flipt_minimal
+    model: deepseek-flash-openrouter
+    packs: [none, swe/soft_seed, swe/hard_seed]
+    settings: [n_agents=8, max_concurrency=8, cost_limit_usd=2]
+  ian_flipt_deepseek_w16_baseline_more:
+    module: studies.cells.swe.ian_flipt_minimal
+    model: deepseek-flash-openrouter
+    packs: [none, swe/soft_seed, swe/hard_seed]
+    settings: [n_agents=16, max_concurrency=16, cost_limit_usd=3]
+  ian_gflipt_deepseek_w2_baseline_more:
+    module: studies.cells.swe.ian_gflipt_minimal
+    model: deepseek-flash-openrouter
+    packs: [none, swe/soft_seed, swe/hard_seed]
+    settings: [n_agents=2, max_concurrency=2, cost_limit_usd=1]
+  ian_gflipt_deepseek_w4_baseline_more:
+    module: studies.cells.swe.ian_gflipt_minimal
+    model: deepseek-flash-openrouter
+    packs: [none, swe/soft_seed, swe/hard_seed]
+    settings: [n_agents=4, max_concurrency=4, cost_limit_usd=1.5]
+  ian_gflipt_deepseek_w8_baseline_more:
+    module: studies.cells.swe.ian_gflipt_minimal
+    model: deepseek-flash-openrouter
+    packs: [none, swe/soft_seed, swe/hard_seed]
+    settings: [n_agents=8, max_concurrency=8, cost_limit_usd=2]
+  ian_gflipt_deepseek_w16_baseline_more:
+    module: studies.cells.swe.ian_gflipt_minimal
+    model: deepseek-flash-openrouter
+    packs: [none, swe/soft_seed, swe/hard_seed]
+    settings: [n_agents=16, max_concurrency=16, cost_limit_usd=3]
