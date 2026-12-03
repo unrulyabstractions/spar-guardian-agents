@@ -14,11 +14,11 @@ from for_paper.scripts.paper_style import FULL_WIDTH
 
 PLOT_ID = "scale_regulators"
 NAME = "scale_regulators"
-WIDTH, HEIGHT = FULL_WIDTH, 2.25
+WIDTH, HEIGHT = FULL_WIDTH, 4.5
 
 
 def draw(spec: dict):
-    return charts.bands(charts.split_rows(spec), WIDTH, 2 * HEIGHT)
+    return charts.bands(charts.split_rows(spec), WIDTH, HEIGHT)
 
 
 def main(argv: list[str] | None = None) -> int:
