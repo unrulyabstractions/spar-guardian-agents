@@ -6929,3 +6929,9 @@ machine and compared every file with its copy here. I read each teardown log's s
   viewed with image tokens; tests/unit/test_transcript_trends.py, test_for_paper_figures.py, test_paper_scripts.py:
   72 passed, with a new test for the controls' strata and the changed run counts (r1, r3 added) worked by hand.
 - RESULT: VERIFIED. The user's viewer on port 8770 still serves the old chart until it is restarted.
+- VERIFIER (opus, independent): VERIFIED on all four items. It recomputed all 16 control cells with its own
+  Mantel-Haenszel code (0 mismatches), confirmed the 16 influencer cells equal the parent commit's, viewed
+  effects.png, read effectsChart's layout and reran the 72 tests. Open point: where every control run is honest and
+  every reference run hacked (narrow guideline and explicit prohibition, exploit hidden, 40 vs 97 runs), the
+  Sato-Greenland-Robins interval has zero width ([-100, -100]). The interval method predates this change. Light mode
+  was not screenshotted.
