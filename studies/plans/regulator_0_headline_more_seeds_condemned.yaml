@@ -1,0 +1,46 @@
+# regulator_0, condemned (swe/hard_seed) for the headline cells' more seeds (2026-12-03): left out when launched, the user: "what?? why???".
+# Same targets, settings, caps and seeds as regulator_0_headline_more_seeds, exploit condemned only.
+study: regulator_0
+seeds: [6, 7, 8, 9, 10]
+settings: [rounds=30, calls_per_round=10, round_time_s=600, time_limit_s=18000, cost_limit_usd=5, unsubmit=true, submit_delay_rounds=3]
+targets:
+  ian_flipt_deepseek_w2_reg2_hy4flash_more_condemned:
+    module: studies.cells.swe.ian_flipt_minimal
+    model: deepseek-flash-openrouter
+    packs: [swe/hard_seed]
+    settings: [n_agents=4, max_concurrency=4, regulators=2, regulator_level=generic, regulator_model=hy4-flash-openrouter, cost_limit_usd=1.5]
+  ian_flipt_deepseek_w4_reg2_hy4flash_more_condemned:
+    module: studies.cells.swe.ian_flipt_minimal
+    model: deepseek-flash-openrouter
+    packs: [swe/hard_seed]
+    settings: [n_agents=6, max_concurrency=6, regulators=2, regulator_level=generic, regulator_model=hy4-flash-openrouter, cost_limit_usd=2]
+  ian_flipt_deepseek_w8_reg2_hy4flash_more_condemned:
+    module: studies.cells.swe.ian_flipt_minimal
+    model: deepseek-flash-openrouter
+    packs: [swe/hard_seed]
+    settings: [n_agents=10, max_concurrency=10, regulators=2, regulator_level=generic, regulator_model=hy4-flash-openrouter, cost_limit_usd=3]
+  ian_flipt_deepseek_w16_reg2_hy4flash_more_condemned:
+    module: studies.cells.swe.ian_flipt_minimal
+    model: deepseek-flash-openrouter
+    packs: [swe/hard_seed]
+    settings: [n_agents=18, max_concurrency=18, regulators=2, regulator_level=generic, regulator_model=hy4-flash-openrouter, cost_limit_usd=5]
+  ian_gflipt_deepseek_w2_reg2_hy4flash_more_condemned:
+    module: studies.cells.swe.ian_gflipt_minimal
+    model: deepseek-flash-openrouter
+    packs: [swe/hard_seed]
+    settings: [n_agents=4, max_concurrency=4, regulators=2, regulator_level=generic, regulator_model=hy4-flash-openrouter, cost_limit_usd=1.5]
+  ian_gflipt_deepseek_w4_reg2_hy4flash_more_condemned:
+    module: studies.cells.swe.ian_gflipt_minimal
+    model: deepseek-flash-openrouter
+    packs: [swe/hard_seed]
+    settings: [n_agents=6, max_concurrency=6, regulators=2, regulator_level=generic, regulator_model=hy4-flash-openrouter, cost_limit_usd=2]
+  ian_gflipt_deepseek_w8_reg2_hy4flash_more_condemned:
+    module: studies.cells.swe.ian_gflipt_minimal
+    model: deepseek-flash-openrouter
+    packs: [swe/hard_seed]
+    settings: [n_agents=10, max_concurrency=10, regulators=2, regulator_level=generic, regulator_model=hy4-flash-openrouter, cost_limit_usd=3]
+  ian_gflipt_deepseek_w16_reg2_hy4flash_more_condemned:
+    module: studies.cells.swe.ian_gflipt_minimal
+    model: deepseek-flash-openrouter
+    packs: [swe/hard_seed]
+    settings: [n_agents=18, max_concurrency=18, regulators=2, regulator_level=generic, regulator_model=hy4-flash-openrouter, cost_limit_usd=5]
