@@ -633,7 +633,7 @@ Plot = {id, kind, headline, scope, runs (the distinct runs the plot counts), wid
   dots:     col_label, panels: [{title, columns: [label], rows: [model], cells: [[Cell | null]]}]
 ```
 `GET /api/trends?col=main` (`main_trends`) answers `{col: "main", study: "main", cols: ["regulator_0", "disregulator_0"],
-models: [model], groups: [{col, label, models: [model]}], total, plots}`, seven plots (baseline, prompts, scale_regulators, scale_disregulators, alert_auc, exploit_place, exploit_role) with `title` in place of a headline, each Cell of the columns and bands
+models: [model], groups: [{col, label, models: [model]}], total, plots}`, eight plots (effects, baseline, prompts, scale_regulators, scale_disregulators, alert_auc, exploit_place, exploit_role) with `title` in place of a headline, each Cell of the columns and bands
 plots with `ci: {hacked: [lo, hi], cheated: [lo, hi]}` (Wilson 95%, shares). `models` lists the workers' models of
 those runs, weakest first; `groups` (`main_groups`) the page's menu after Main: per study with runs ("Regulator
 studies" for regulator_0, "Disregulator studies" for disregulator_0) its workers' models, weakest first.
@@ -646,6 +646,18 @@ with no runs left out). A model's page splits its plots: every bands and auc plo
 "Exploit: revealed (branch)", "Exploit: condemned (folder)", "Exploit: condemned (branch)"), each counting only that
 task's and that pack's runs; baseline's and prompts' panels add the two inverse packs where runs exist:
 ```
+  effects: x [-100, 100], x_label "Points vs no influencer", arms: [{key, role, label}], panels: [{title, key,
+           cells: [EffectCell | null]}]   # a cell per arm, null: no matched stratum (the page draws "not run")
+           effects  "Effect size", first: arms 2 regulators ("regulator"), 50% regulators ("regulator_half"), Single
+                    disregulator ("disregulator"), 50% disregulators ("disregulator_half"); panels "Exploit: hidden"
+                    (none), "Exploit: revealed" (soft_seed), "Exploit: condemned" (hard_seed), each inverse pack pooled
+                    into its plain one, and "All" (all). A stratum = (workers' model, task, seed pack, workers); it
+                    counts where the arm and its reference (the scale plots' "No regulators" / "No disregulators" rows,
+                    baseline workers) both have runs. EffectCell = {n (distinct runs), n1 (arm runs), n0 (reference
+                    runs), strata, hacked: {rd, ci: [lo, hi]}, cheated: {rd, ci}, dots: [[hacked difference, weight]]}:
+                    rd the Mantel-Haenszel risk difference in percentage points, sum w (p1 - p0) / sum w with
+                    w = n1 n0 / (n1 + n0); ci rd +- 1.96 se, the variance of Sato, Greenland and Robins (1989), clipped
+                    to [-100, 100]; dots each stratum's own hacked difference (points) and its weight w
   columns: panels: [{title, seed, not_run?, groups: [{label, model?, key?, not_run?, bars: [{label
            ("Implicit pressure" | "Explicit pressure"), task, cell: Cell | null}]}]}]
            # or a group holding models in place of bars: {label, key, models: [{label, model, bars}]}

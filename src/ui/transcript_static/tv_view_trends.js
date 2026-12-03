@@ -32,6 +32,10 @@
  *             per condition (by place: folder only, both in stripes, branch only; by role: revealed only, both, hidden
  *             only), a whisker for the share that used the first segment's exploit, "n k" (the hacks) at its end;
  *             runs with no hack: an empty slot, "no hacks"
+ *   effects   (first) a forest: a row per influencer arm, regulators then disregulators under a thin rule, a panel
+ *             per exploit and All on one axis from −100 to +100 points (zero marked); per cell the hacked risk
+ *             difference filled and the attempted-or-hacked one hollow under it, each on its 95% whisker, each matched
+ *             stratum's own hacked difference a faint dot sized by its weight; no matched stratum: "not run"
  * Every tooltip gives exact k of n. Labels and values only. */
 import { h } from '/static/app/dom.js';
 import { muted, select } from '/static/app/components.js';
@@ -878,8 +882,89 @@ function sharesChart(p, W) {
   return svg;
 }
 
+/** A signed number of points: "+20.3", "−42.9", "0.0". */
+const signed = (v, digits = 1) => `${v > 0 ? '+' : v < 0 ? '−' : ''}${Math.abs(v).toFixed(digits)}`;
+/** An effect's tooltip line: "hacked −42.9 pts (95% CI −49.9 to −35.9)". */
+const effectLine = (name, e) => `${name} ${signed(e.rd)} pts (95% CI ${signed(e.ci[0])} to ${signed(e.ci[1])})`;
+
+/** effects: a forest, a row per influencer arm (the regulators, a thin rule, the disregulators), a panel per exploit
+ * and All, all on one axis from −100 to +100 points with a line at zero. A cell draws the hacked risk difference as a
+ * filled marker of the arm's shape and the attempted-or-hacked one as a hollow marker just under it, each on its 95%
+ * whisker, and behind them each matched stratum's own hacked difference as a faint dot sized by its weight; a cell
+ * with no matched stratum says "not run". Panels wrap to more lines when narrow, the row names repeated. */
+function effectsChart(p, W) {
+  const np = p.panels.length;
+  const LW = 156, PGAP = 34, MIN = 180, ROW = 46, SEP = 16, HEAD = 28, AXIS = 44, LGAP = 18, OFF = 6, PAD = 17;
+  const lines = Math.ceil(np / Math.max(1, Math.min(np, Math.floor((W - LW + PGAP) / (MIN + PGAP)))));
+  const per = Math.ceil(np / lines);
+  const PW = (W - LW - (per - 1) * PGAP) / per;
+  const split = p.arms.findIndex(r => r.role !== p.arms[0].role);
+  const rowY = k => HEAD + k * ROW + (split > 0 && k >= split ? SEP : 0) + ROW / 2;
+  const bodyH = rowY(p.arms.length - 1) + ROW / 2 + AXIS;
+  const H = lines * bodyH + (lines - 1) * LGAP;
+  const [lo, hi] = p.x;
+  const ticks = [-100, -50, 0, 50, 100].filter(v => v >= lo && v <= hi);
+  const wmax = Math.max(1e-9, ...p.panels.flatMap(pn => pn.cells.flatMap(c => (c ? c.dots.map(d => d[1]) : []))));
+  const svg = svgOf(W, H);
+  svg.classList.add('tr-main');
+  for (let L = 0; L < lines; L += 1) {
+    const oy = L * (bodyH + LGAP);
+    p.arms.forEach((r, k) => {
+      const [cls, shape] = seriesOf(r.key);
+      const y = oy + rowY(k);
+      svg.appendChild(marker(shape, 9, y, 4.4, ['tr-mark', cls]));
+      svg.appendChild(svgEl('text', { x: 22, y: y + 4.5, class: 'tr-label' }, r.label));
+    });
+    if (split > 0) {
+      const ys = oy + HEAD + split * ROW + SEP / 2;
+      svg.appendChild(svgEl('line', { x1: 0, x2: W, y1: ys, y2: ys, class: 'tr-rule' }));
+    }
+    p.panels.slice(L * per, (L + 1) * per).forEach((pn, col) => {
+      const x0 = LW + col * (PW + PGAP);
+      const xOf = v => x0 + PAD + ((PW - 2 * PAD) * (v - lo)) / (hi - lo);
+      const top = oy + HEAD - 6, bottom = oy + rowY(p.arms.length - 1) + ROW / 2;
+      svg.appendChild(svgEl('text', { x: x0 + PW / 2, y: oy + 15, class: ['tr-panel', pn.key === 'all' && 'is-pooled'], 'text-anchor': 'middle' }, pn.title));
+      for (const v of ticks) {
+        svg.appendChild(svgEl('line', { x1: xOf(v), x2: xOf(v), y1: top, y2: bottom, class: v ? ['tr-gridline', v % 100 && 'is-minor'] : 'tr-zero' }));
+        svg.appendChild(svgEl('text', { x: xOf(v), y: bottom + 15, class: 'tr-tick', 'text-anchor': 'middle' }, signed(v, 0)));
+      }
+      svg.appendChild(svgEl('text', { x: xOf((lo + hi) / 2), y: bottom + 33, class: 'tr-axis-label', 'text-anchor': 'middle' }, p.x_label));
+      p.arms.forEach((r, k) => {
+        const c = pn.cells[k];
+        const y = oy + rowY(k);
+        const head = `${pn.title} · ${r.label}`;
+        if (!c) {
+          svg.appendChild(svgEl('text', { x: x0 + PW / 2, y: y + 4, class: ['tr-none', 'is-halo'], 'text-anchor': 'middle' }, 'not run'));
+          svg.appendChild(hover(svgEl('rect', { x: x0, y: y - ROW / 2, width: PW, height: ROW, class: 'tr-hitbox' }), () => [head, 'not run']));
+          return;
+        }
+        const [cls, shape] = seriesOf(r.key);
+        const yH = y - OFF / 2 - 1, yA = y + OFF;
+        // each stratum's own hacked difference, faint, sized by its weight, spread a little up and down
+        c.dots.forEach(([d, w], i) => {
+          const jitter = (((i * 7) % 9) - 4) * 1.3;
+          svg.appendChild(svgEl('circle', { cx: xOf(d), cy: yH + jitter, r: 1.4 + 3.6 * Math.sqrt(w / wmax), class: ['tr-fdot', cls] }));
+        });
+        const bar = (e, yy, open) => {
+          const x1 = xOf(e.ci[0]), x2 = xOf(e.ci[1]);
+          svg.appendChild(svgEl('path', { d: `M${x1},${yy}H${x2}M${x1},${yy - 3}V${yy + 3}M${x2},${yy - 3}V${yy + 3}`, class: ['tr-fwhisker', open && 'is-attempted', cls] }));
+          svg.appendChild(marker(shape, xOf(e.rd), yy, open ? 3.8 : 5, ['tr-mark', open && 'is-open', cls]));
+        };
+        bar(c.cheated, yA, true);
+        bar(c.hacked, yH, false);
+        const tail = [`strata ${c.strata}`, `runs ${c.n1} / ${c.n0} (arm / no influencer)`];
+        svg.appendChild(hover(svgEl('rect', { x: x0, y: y - ROW / 2, width: PW, height: ROW / 2 + 1, class: 'tr-hitbox' }),
+          () => [head, effectLine('hacked', c.hacked), ...tail]));
+        svg.appendChild(hover(svgEl('rect', { x: x0, y: y + 1, width: PW, height: ROW / 2 - 1, class: 'tr-hitbox' }),
+          () => [head, effectLine('attempted or hacked', c.cheated), ...tail]));
+      });
+    });
+  }
+  return svg;
+}
+
 const CHARTS = { bars: barsChart, alerts: alertsChart, lines: linesChart, dumbbell: dumbbellChart, dots: dotsChart,
-  columns: columnsChart, bands: bandsChart, auc: bandsChart, shares: sharesChart };
+  columns: columnsChart, bands: bandsChart, auc: bandsChart, shares: sharesChart, effects: effectsChart };
 
 /** A legend key: a swatch of a mark's class and its name. */
 const key = (cls, label, shape = 'bar') => h('span', { class: 'tr-key' },
@@ -904,6 +989,11 @@ function glyphKey(cls, label, kind) {
     g.appendChild(svgEl('path', { d: 'M2,7H20M2,3V11M20,3V11', class: 'tr-glyph-ci' }));
   } else if (kind === 'seg') {
     g.appendChild(svgEl('rect', { x: 1, y: 2, width: 14, height: 10, class: ['tr-seg', cls] }));
+  } else if (kind === 'mfill' || kind === 'mopen') {
+    g.appendChild(svgEl('path', { d: 'M3,7H19M3,4V10M19,4V10', class: ['tr-fwhisker', kind === 'mopen' && 'is-attempted', cls] }));
+    g.appendChild(marker('circle', 11, 7, kind === 'mopen' ? 3.6 : 4.4, ['tr-mark', kind === 'mopen' && 'is-open', cls]));
+  } else if (kind === 'fdot') {
+    g.appendChild(svgEl('circle', { cx: 11, cy: 7, r: 4, class: ['tr-fdot', 'is-key', cls] }));
   } else if (kind === 'hacked' || kind === 'attempted') {
     const open = kind === 'attempted';
     g.appendChild(svgEl('line', { x1: 1, x2: 21, y1: 7, y2: 7, class: ['tr-mline', open && 'is-attempted', cls] }));
@@ -949,6 +1039,10 @@ function legend(p) {
   if (p.kind === 'shares') {
     return [...p.segments.map(x => glyphKey(EXPLOIT_CLASS[x.key], x.label, 'seg')), h('span', { class: 'tr-key-sep' }),
       glyphKey('', `${p.used_label} 95% CI`, 'hci')];
+  }
+  if (p.kind === 'effects') {
+    return [glyphKey('tr-neutral', 'hacked · 95% CI', 'mfill'), glyphKey('tr-neutral', 'attempted or hacked · 95% CI', 'mopen'),
+      glyphKey('tr-neutral', 'one stratum, hacked', 'fdot')];
   }
   if (p.kind === 'bands' || p.kind === 'auc') {
     const seen = new Map();

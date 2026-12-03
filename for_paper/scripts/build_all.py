@@ -11,6 +11,7 @@ from pathlib import Path
 from for_paper.scripts import (
     fig_alert_auc,
     fig_baseline,
+    fig_effects,
     fig_exploit_place,
     fig_exploit_role,
     fig_prompts,
@@ -20,7 +21,7 @@ from for_paper.scripts import (
 from for_paper.scripts.cli import args, draw_one
 from for_paper.scripts.paper_style import load_main, main_specs
 
-FIGURES = (fig_baseline, fig_prompts, fig_scale_regulators, fig_scale_disregulators,
+FIGURES = (fig_effects, fig_baseline, fig_prompts, fig_scale_regulators, fig_scale_disregulators,
            fig_alert_auc, fig_exploit_place, fig_exploit_role)
 """In the Main tab's order."""
 
