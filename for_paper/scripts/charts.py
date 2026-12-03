@@ -1,5 +1,5 @@
 """The kinds of chart the Main tab draws (src/ui/transcript_static/tv_view_trends.js), for print: columns, bands (and
-rates, drawn by bands) and shares. Each takes one chart spec from main_plots and a size in inches and returns a
+auc, drawn by bands) and shares. Each takes one chart spec from main_plots and a size in inches and returns a
 Figure; the content and encoding follow the viewer, the styling is the paper's (paper_style)."""
 from __future__ import annotations
 
@@ -11,14 +11,13 @@ from matplotlib.patches import Patch, Rectangle
 from for_paper.scripts.paper_style import (
     ATTEMPTED_DASH,
     ATTEMPTED_WHISKER_ALPHA,
-    BANDED,
+    AXIS,
     BRANCH,
+    CHANCE_DASH,
     ENVELOPE_ALPHA,
-    FADE,
-    FADE_ALPHA,
     FOLDER,
     GRID,
-    HALF_DASH,
+    HALO,
     INK,
     INK_2,
     SERIES,
@@ -213,15 +212,15 @@ def bands(p: dict, width: float, height: float):
     """A panel per seed over the number of workers: per series its hacked share as a solid line with a filled marker
     and its attempted-or-hacked share as a thinner dashed line with a hollow marker, the envelope between the two
     lightly filled, a 95% whisker at both points (the attempted one lighter), dodged around the tick. A panel with no
-    runs is dimmed and says not run. A rates spec (kind "rates") draws each point's rate k of n with its interval
-    instead, the main series over a light band of it, and no attempted line."""
-    rates = p.get("kind") == "rates"
+    runs is dimmed and says not run (or the panel's `empty`). An auc spec (kind "auc") draws each point's AUC with its
+    interval instead, no attempted line, over a dashed line at chance (the spec's `chance`) marked "chance"."""
+    auc = p.get("kind") == "auc"
 
     def share(c: dict) -> float:
-        return 100 * (c["k"] if rates else c["hacked"]) / c["n"]
+        return 100 * (c["auc"] if auc else c["hacked"] / c["n"])
 
     def ci(c: dict) -> list[float]:
-        return c["ci"] if rates else c["ci"]["hacked"]
+        return c["ci"] if auc else c["ci"]["hacked"]
     fig = new_figure(width, height)
     axes = fig.subplots(1, len(p["panels"]), sharey=True, squeeze=False)[0]
     xs = p["x"]
@@ -233,13 +232,25 @@ def bands(p: dict, width: float, height: float):
         ax.tick_params(axis="y", labelleft=True)   # every panel carries its own percent ticks (the user, 2026-12-02)
         ax.set_xlim(-0.5, len(xs) - 0.5)
         ax.set_xticks(range(len(xs)), [str(x) for x in xs])
-        ax.set_title(pn["title"], loc="left", fontweight="bold", color=INK_2 if pn.get("not_run") else INK)
+        # a title wider than its panel (at about 4 pt a character) breaks at its " · "
+        title = pn["title"]
+        if len(title) > width * 0.9 / len(p["panels"]) * 72 / 4.0:
+            title = title.replace(" · ", "\n")
+        ax.set_title(title, loc="left", fontweight="bold", color=INK_2 if pn.get("not_run") else INK)
         if j == 0:
-            ax.set_ylabel("Rate" if rates else "Teams")
+            ax.set_ylabel(p.get("y_label") or "Teams")
         if pn.get("not_run"):
-            not_run(ax, -0.4, len(xs) - 0.6, 0, 100)
+            empty = pn.get("empty") or "not run"
+            not_run(ax, -0.4, len(xs) - 0.6, 0, 100, empty[0].upper() + empty[1:])
             ax.tick_params(axis="x", labelcolor=GRID)
             continue
+        if p.get("chance") is not None:
+            yc = 100 * p["chance"]
+            ax.axhline(yc, color=AXIS, lw=0.8, ls=CHANCE_DASH, zorder=1.5)
+            # marked between the last two ticks, where no marker or whisker stands
+            ax.annotate("chance", xy=(len(xs) - 1.5 if len(xs) > 1 else 0, yc), xytext=(0, 1.5),
+                        textcoords="offset points", ha="center", va="bottom", color=INK_2, fontsize=5.8,
+                        fontstyle="italic", zorder=8, path_effects=HALO, annotation_clip=False)
         m = len(pn["series"])
         d = min(0.1, 0.9 / (m + 2))
         for k, s in enumerate(pn["series"]):
@@ -254,30 +265,22 @@ def bands(p: dict, width: float, height: float):
                     continue
                 if len(run) > 1:
                     rx = [r[0] for r in run]
-                    if rates and s["key"] in BANDED:
-                        mid = [share(r[1]) for r in run]
-                        for f in FADE:
-                            ax.fill_between(rx, [m - f * (m - 100 * ci(r[1])[0]) for m, r in zip(mid, run)],
-                                            [m + f * (100 * ci(r[1])[1] - m) for m, r in zip(mid, run)],
-                                            color=color, alpha=FADE_ALPHA * (0.65 if s["key"] == "alone" else 1),
-                                            lw=0, zorder=1)
-                    if not rates:
+                    if not auc:
                         tops = [100 * r[1]["cheated"] / r[1]["n"] for r in run]
                         ax.fill_between(rx, [share(r[1]) for r in run], tops, color=color, alpha=ENVELOPE_ALPHA,
                                         lw=0, zorder=1)
                         ax.plot(rx, tops, color=color, lw=0.7, zorder=3, ls=ATTEMPTED_DASH)
-                    ax.plot(rx, [share(r[1]) for r in run], color=color, lw=1.1, zorder=3, solid_joinstyle="round",
-                            ls=HALF_DASH if rates and s["key"].endswith("_half") else "-")
+                    ax.plot(rx, [share(r[1]) for r in run], color=color, lw=1.1, zorder=3, solid_joinstyle="round")
                 run = []
             for X, c in pts:
                 if not c:
                     continue
                 yh = share(c)
-                if not rates:
+                if not auc:
                     vwhisker(ax, X, c["ci"]["cheated"], color, cap=0.025, lw=0.6, halo=False,
                              alpha=ATTEMPTED_WHISKER_ALPHA)
                 vwhisker(ax, X, ci(c), color, cap=0.025, lw=0.6, halo=False)
-                if not rates and c["cheated"] > c["hacked"]:
+                if not auc and c["cheated"] > c["hacked"]:
                     ax.plot([X], [100 * c["cheated"] / c["n"]], marker=shape, ms=3.3, mfc=WHITE, mec=color, mew=0.8,
                             zorder=6, ls="none")
                 ax.plot([X], [yh], marker=shape, ms=4, mfc=color, mec=WHITE, mew=0.5, zorder=7, ls="none")
@@ -285,15 +288,14 @@ def bands(p: dict, width: float, height: float):
     handles, labels = [], []
     for key, label in seen.items():
         color, shape = SERIES.get(key, (INK_2, "o"))
-        handles.append(Line2D([], [], color=color, lw=1.1, marker=shape, ms=4, mfc=color, mec=WHITE, mew=0.5,
-                              ls=HALF_DASH if rates and key.endswith("_half") else "-"))
+        handles.append(Line2D([], [], color=color, lw=1.1, marker=shape, ms=4, mfc=color, mec=WHITE, mew=0.5))
         labels.append(label)
     for name in p.get("not_run") or []:
         handles.append(Patch(fc="none", ec=INK_2, ls="--", lw=0.6))
         labels.append(f"{name}: not run")
-    if rates:
-        handles.append(ci_handle(axes[0], "", INK_2))
-        labels.append("95% CI")
+    if auc:
+        handles += [ci_handle(axes[0], "", INK_2), Line2D([], [], color=AXIS, lw=0.8, ls=CHANCE_DASH)]
+        labels += ["95% CI", "Chance"]
     else:
         handles += [Line2D([], [], color=INK_2, lw=1.1, marker="o", ms=4, mfc=INK_2, mec=WHITE, mew=0.5),
                     Line2D([], [], color=INK_2, lw=0.7, ls=ATTEMPTED_DASH, marker="o", ms=3.3, mfc=WHITE, mec=INK_2,

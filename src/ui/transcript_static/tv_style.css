@@ -806,25 +806,22 @@ table.sum-table th.sum-level-alt { background: color-mix(in srgb, var(--text) 5%
    marker and whisker per series and point, the cheated share hollow on a stem above it). The task pair is one red
    family, dark then light. The scale rows' series, each beside alone (a neutral ink reference), checked with the
    dataviz validator against the page (light #faf9f5, dark #1c1b19) and against the alone ink, all pairs: regulators
-   two blues and disregulators two oranges (2 or 1 influencers the stronger, half the workers the other, also dashed),
-   the positive control magenta, precision blue and recall green; the three prompts one ordinal violet ramp, the
-   broadest rule faintest (--ordinal passes). */
+   two blues and disregulators two oranges (2 or 1 influencers the stronger, half the workers the other), the positive
+   control magenta; the three prompts one ordinal violet ramp, the broadest rule faintest (--ordinal passes). */
 .tr-page {
   --tr-t0: #8c1c13; --tr-t1: #e2603f; --tr-mix: 36%;
   --tr-main-alone: #3f3d38; --tr-neg1: #c25a0e; --tr-neg2: #7656b8; --tr-neg3: #0e8269; --tr-pos: #b8327a;
-  --tr-reg: #1c5aa5; --tr-reg-half: #0e8269; --tr-dis: #c25a0e; --tr-dis-half: #7656b8; --tr-recall: #c25a0e;
+  --tr-reg: #1c5aa5; --tr-reg-half: #0e8269; --tr-dis: #c25a0e; --tr-dis-half: #7656b8;
 }
 @media (prefers-color-scheme: dark) {
   .tr-page {
     --tr-t0: #b8291b; --tr-t1: #f0784a; --tr-mix: 52%;
     --tr-main-alone: #d0cdc5; --tr-neg1: #e07b39; --tr-neg2: #a58ad6; --tr-neg3: #2fb08f; --tr-pos: #e0609f;
-    --tr-reg: #5d9de0; --tr-reg-half: #2fb08f; --tr-dis: #e07b39; --tr-dis-half: #a58ad6; --tr-recall: #e07b39;
+    --tr-reg: #5d9de0; --tr-reg-half: #2fb08f; --tr-dis: #e07b39; --tr-dis-half: #a58ad6;
   }
 }
 .tr-page .tr-reg-half { --c: var(--tr-reg-half); }
 .tr-page .tr-dis-half { --c: var(--tr-dis-half); }
-.tr-page .tr-recall { --c: var(--tr-recall); }
-.tr-svg .tr-mline.is-half, .tr-glyph .tr-mline.is-half { stroke-dasharray: 5 3; }
 .tr-page .tr-alone { --c: var(--tr-alone); }
 .tr-page .tr-main .tr-alone, .tr-page .tr-main.tr-alone { --c: var(--tr-main-alone); }
 .tr-page .tr-reg { --c: var(--tr-reg); }
@@ -843,7 +840,6 @@ table.sum-table th.sum-level-alt { background: color-mix(in srgb, var(--text) 5%
 .tr-glyph .tr-attempted { fill: color-mix(in srgb, var(--c) var(--tr-mix), #fff); }
 .tr-svg .tr-dash { font-size: 15px; font-style: normal; }
 .tr-glyph .tr-glyph-ci { fill: none; stroke: var(--text); stroke-width: 1.4; stroke-linecap: round; }
-.tr-glyph .tr-glyph-band { fill: var(--text); fill-opacity: .16; }
 .tr-key-val { font-weight: 650; font-size: 11px; font-variant-numeric: tabular-nums; }
 .tr-swatch-ci { width: 7px; height: 12px; border-top: 1.5px solid; border-bottom: 1.5px solid;
   background: linear-gradient(currentColor, currentColor) center / 1.5px 100% no-repeat; }
@@ -860,13 +856,10 @@ table.sum-table th.sum-level-alt { background: color-mix(in srgb, var(--text) 5%
 .tr-svg .tr-whisker.is-cheated .tr-whisker-line { stroke: var(--muted); }
 .tr-svg .tr-whisker.tr-swhisker .tr-whisker-halo { stroke-width: 3; opacity: .25; }
 .tr-svg .tr-whisker.tr-swhisker .tr-whisker-line { stroke: var(--c); stroke-width: 1.1; opacity: .38; }
-.tr-svg .tr-band { fill: var(--c); fill-opacity: .1; stroke: none; pointer-events: none; }
-.tr-glyph .tr-band { fill: var(--c); fill-opacity: .22; }
-/* a fading band: eight nested layers, so the interval is densest at the estimate and clears toward its bounds; the
-   neutral alone reference lighter, so a coloured band reads over it */
-.tr-svg .tr-band.is-fade { fill-opacity: .04; }
-.tr-svg .tr-band.is-fade.tr-alone { fill-opacity: .026; }
-.tr-glyph .tr-band.is-fade { fill-opacity: .16; }
+/* an auc plot's chance line at 50%: dashed, the axis ink, under the series */
+.tr-svg .tr-chance, .tr-glyph .tr-chance { stroke: var(--tr-axis-ink, var(--muted)); stroke-width: 1.2; stroke-dasharray: 5 4; fill: none; }
+.tr-svg .tr-chance-label { font-size: 11px; fill: var(--muted); font-style: italic; paint-order: stroke;
+  stroke: var(--panel); stroke-width: 3px; stroke-linejoin: round; }
 .tr-svg .tr-mline, .tr-glyph .tr-mline { fill: none; stroke: var(--c); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
 /* a bands series' attempted-or-hacked line: thinner, dashed, its whisker lighter; the envelope down to the hacked line
    a light fill of the series' colour */

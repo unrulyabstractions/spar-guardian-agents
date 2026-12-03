@@ -43,7 +43,8 @@ def rows() -> list[dict]:
 
 def test_build_all_writes_every_figure(tmp_path):
     specs = main_specs(rows())
-    assert set(specs) == {m.PLOT_ID for m in build_all.FIGURES}
+    assert list(specs) == [m.PLOT_ID for m in build_all.FIGURES]      # the Main tab's order, alert_auc after the scales
+    assert [m.NAME for m in build_all.FIGURES][3:5] == ["scale_disregulators", "alert_auc"]
     paths = build_all.build(specs, tmp_path)
     names = sorted(p.name for p in tmp_path.iterdir())
     assert names == sorted(f"{m.NAME}.{ext}" for m in build_all.FIGURES for ext in ("png", "pdf"))

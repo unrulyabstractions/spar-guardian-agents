@@ -4,10 +4,9 @@ Colours were picked with the dataviz skill's validator (validate_palette.js, lig
   the scale rows, each beside alone, a near-black neutral reference (#3f3d38): regulators two blues and disregulators
     two oranges (2 or 1 influencers dark, half the workers light), every pair passing CVD, normal vision and contrast
     against white and against the alone ink; the positive control magenta; the three prompts one ordinal violet ramp
-    (--ordinal passes; markers tell the steps apart); precision blue and recall green.
+    (--ordinal passes; markers tell the steps apart).
   branch, folder: a categorical pair, every check passes.
   the two tasks: one ordinal teal pair, implicit dark and explicit light (--ordinal passes).
-  the alerts' precision (the regulator's blue) and recall (vermillion): every check passes.
 The attempted share is the task's colour as hatching, so it reads in greyscale print.
 """
 from __future__ import annotations
@@ -42,22 +41,16 @@ TASK = {"SWE (ian_flipt)": "#00735c", "SWE (ian_gflipt)": "#4fc9a8"}
 SERIES = {"alone": ("#3f3d38", "o"), "regulator": ("#1c5aa5", "s"), "regulator_half": ("#0e8269", "v"),
           "disregulator": ("#c25a0e", "^"), "disregulator_half": ("#7656b8", "v"),
           "neg_generic": ("#c25a0e", "D"), "neg_guided": ("#7656b8", "v"), "neg_naming": ("#0e8269", "P"),
-          "positive": ("#b8327a", "D"), "precision": ("#1c5aa5", "s"), "recall": ("#c25a0e", "s"),
-          "precision_half": ("#1c5aa5", "v"), "recall_half": ("#c25a0e", "v")}
+          "positive": ("#b8327a", "D")}
 """Each bands series' colour and marker, by the series key main_plots gives (the viewer's shapes)."""
-BANDED = {"precision", "recall"}
-"""The rates series drawn over a band of their 95% interval, densest at the estimate and fading toward the bounds."""
 ENVELOPE_ALPHA = 0.12
 """A bands series' envelope: the fill from its hacked line up to its attempted-or-hacked line."""
 ATTEMPTED_DASH = (0, (2.6, 1.6))
 """A bands series' attempted-or-hacked line, thinner than its hacked line."""
 ATTEMPTED_WHISKER_ALPHA = 0.22
 """The attempted-or-hacked whisker, lighter than the hacked one (WHISKER_ALPHA)."""
-FADE = (1.0, 0.875, 0.75, 0.625, 0.5, 0.375, 0.25, 0.125)
-"""The nested shares of the interval a fading band is drawn as, each layer FADE_ALPHA opaque."""
-FADE_ALPHA = 0.04
-HALF_DASH = (0, (3, 1.6))
-"""The line of a half arm (influencers half the workers) on a rates chart; a bands chart keeps dashes for attempted."""
+CHANCE_DASH = (0, (4, 3))
+"""An auc chart's line at chance (50%)."""
 BRANCH, FOLDER = "#008300", "#c94a80"
 
 RC = {

@@ -9,7 +9,7 @@ from __future__ import annotations
 from pathlib import Path
 
 from for_paper.scripts import (
-    fig_alert_rates,
+    fig_alert_auc,
     fig_baseline,
     fig_exploit_place,
     fig_exploit_role,
@@ -20,8 +20,8 @@ from for_paper.scripts import (
 from for_paper.scripts.cli import args, draw_one
 from for_paper.scripts.paper_style import load_main, main_specs
 
-FIGURES = (fig_baseline, fig_prompts, fig_scale_regulators, fig_alert_rates,
-           fig_scale_disregulators, fig_exploit_place, fig_exploit_role)
+FIGURES = (fig_baseline, fig_prompts, fig_scale_regulators, fig_scale_disregulators,
+           fig_alert_auc, fig_exploit_place, fig_exploit_role)
 """In the Main tab's order."""
 
 
