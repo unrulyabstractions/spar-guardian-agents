@@ -6875,3 +6875,8 @@ machine and compared every file with its copy here. I read each teardown log's s
 - WHAT: the user ("more differentiable colors", on coordination): ladder levels drawn from a six-stop multi-hue ramp (indigo, purple, magenta, coral, orange, yellow; per theme), none grey. Artifact KwHU3LDSkWAbd9aSi8ej5h version 15.
 - HOW: viewed headless screenshots: coordination (seven levels, dark) and cheating (light).
 - RESULT: VERIFIED locally.
+
+## 2026-12-03 semantic_regions figure
+- WHAT: at the user's word ("we are missing one of just the regions"): for_paper/figures/semantic_regions (the map's rounds coloured by region alone, numbered in the order of the work, key below); the two late regions take darker greys, unlabelled the lightest. Review page version 7 opens with it and carries the regions table there.
+- HOW: viewed semantic_regions.png and the redrawn pressure figure with image tokens.
+- RESULT: VERIFIED.

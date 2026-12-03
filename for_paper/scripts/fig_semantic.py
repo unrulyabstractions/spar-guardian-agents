@@ -2,6 +2,7 @@
 out on one map (semantic_mapping, experiment trajectories_2), drawn from `python -m semantic_mapping paper
 trajectories_2` (semantic_mapping/out/trajectories_2/paper/). Writes for_paper/figures/semantic_*.png and .pdf:
 
+    semantic_regions      the map's rounds coloured by region, numbered in the order of the work
     semantic_map          the map by time in the agent's run and by task, with its regions outlined and named
     semantic_projections  one sample of rounds laid out by five methods, by time in the run
     semantic_pressure     implicit vs explicit pressure: mean paths with spread, and the regions' shares over the run
@@ -36,8 +37,8 @@ from for_paper.scripts.paper_style import (
 from src.configuration.settings import ROOT
 
 DATA = ROOT / "semantic_mapping" / "out" / "trajectories_2" / "paper"
-REGION_HUES = ["#257de0", "#6a4ce2", "#008a17", "#00b894", "#f2a600", "#f47230", "#ee7fac", "#ec4647", "#8f8f8f",
-               "#c4c4c4"]
+REGION_HUES = ["#257de0", "#6a4ce2", "#008a17", "#00b894", "#f2a600", "#f47230", "#ee7fac", "#ec4647", "#9a9a9a",
+               "#555555"]
 """The validated categorical slots (dataviz palette), given to the regions in the order of the work; regions past the
 eighth (the last, where the work is handed in) take two greys, and the unlabelled rounds a lighter one."""
 OTHER = "#b5b5b5"
@@ -103,6 +104,25 @@ def region_key(fig_or_ax, data: Path, **kw) -> None:
     handles = [Line2D([], [], linestyle="none", marker=f"${n}$", markersize=5, color=INK, label=name)
                for n, (_, name, _, _) in enumerate(regions(data), start=1)]
     fig_or_ax.legend(handles=handles, frameon=False, handletextpad=0.3, columnspacing=1.0, fontsize=6.3, **kw)
+
+
+def fig_regions(data: Path):
+    """The map's rounds coloured by region alone, numbered in the order of the work, the unlabelled rounds grey."""
+    m = np.load(data / "map.npz")
+    xy, region = m["xy"], m["region"]
+    box = frame(xy)
+    fig = new_figure(FULL_WIDTH * 0.62, 4.3)
+    ax = fig.subplots()
+    colour = {r: c for r, _, c, _ in regions(data)}
+    order = np.random.default_rng(0).permutation(len(xy))
+    ax.scatter(xy[order, 0], xy[order, 1], c=[colour.get(int(r), "#e6e6e6") for r in region[order]], alpha=0.6,
+               **POINT)
+    region_borders(ax, m, data)
+    map_axes(ax, box)
+    fig.legend(handles=[Patch(color=c, label=f"{k} {n}") for k, (_, n, c, _) in enumerate(regions(data), start=1)]
+               + [Patch(color="#e6e6e6", label="Unlabelled")], frameon=False, loc="outside lower center", ncol=2,
+               fontsize=6.3, handlelength=1)
+    return fig
 
 
 def fig_map(data: Path):
@@ -289,9 +309,8 @@ def fig_examples(data: Path):
     return fig
 
 
-FIGS = {"semantic_map": fig_map, "semantic_projections": fig_projections, "semantic_pressure": fig_pressure,
-        "semantic_examples": fig_examples,
-        "semantic_prompts": fig_prompts}
+FIGS = {"semantic_regions": fig_regions, "semantic_map": fig_map, "semantic_projections": fig_projections,
+        "semantic_pressure": fig_pressure, "semantic_examples": fig_examples, "semantic_prompts": fig_prompts}
 
 
 def main(argv: list[str] | None = None) -> int:
