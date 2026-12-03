@@ -7082,3 +7082,13 @@ machine and compared every file with its copy here. I read each teardown log's s
   pieces at full colour at the bottom; the legend lists every region in the colour drawn.
 - HOW: viewed the PNG: green the one strong band, the others faint but told apart, legend matches.
 - RESULT: VERIFIED.
+
+## 2026-12-03 15:55 Transitions back on the map; prompts figure deleted (the user: "delete this one")
+- WHAT: semantic_transitions is one map with every region faintly in its colour, grey arrows for moves both groups
+  make, thick arrows in the colour of the group that makes a move at least DIFF_MIN (10 points) more often, bent at
+  least BULGE map units and labelled on the side away from the region numbers, beside the "next from region 1" bars;
+  fig_prompts, PROMPT, TEAMS and region_shares removed and semantic_prompts.png git rm'd; review page version 20
+  (figures renumbered 1 to 9).
+- HOW: viewed the PNG after each of two redraws (the first had "+27" on region 1's number); ruff clean; the flow and
+  events tests pass.
+- RESULT: VERIFIED.

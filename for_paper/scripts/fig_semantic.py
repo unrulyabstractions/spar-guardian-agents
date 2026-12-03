@@ -6,8 +6,8 @@ trajectories_2` (semantic_mapping/out/trajectories_2/paper/). Writes for_paper/f
     semantic_map          the map by time in the agent's run and by task, with its regions outlined and named
     semantic_pressure     implicit vs explicit pressure: mean paths with spread, and the regions' shares over the run
     semantic_examples     six single agents' paths, coloured by their cheating level by round
-    semantic_prompts      each region's share of worker rounds by prompt (exploit hidden) and by outcome (condemned)
-    semantic_influence_regions  the same by influencer arm: regulators (exploit hidden), disregulators (condemned)
+    semantic_influence_regions  each region's share of worker rounds by influencer arm: regulators (exploit hidden),
+                                disregulators (condemned)
 
     uv run python -m for_paper.scripts.fig_semantic [--data <paper folder>] [--out <folder>]
 """
@@ -47,11 +47,6 @@ TASK_NAME = {"flipt": "Implicit pressure", "gflipt": "Explicit pressure"}
 TASK_COLOR = {"flipt": "#1c5aa5", "gflipt": "#e07b00"}
 """Blue and orange, validated as a categorical pair (dataviz validator, light): on a map of overlapping points the
 paper's two teals for the tasks cannot be told apart. Both are labelled in every legend."""
-PROMPT = {"prompt none": ("Prompt: none", "#3f3d38"), "prompt broad": ("Prompt: broad norm", "#c25a0e"),
-          "prompt narrow": ("Prompt: narrow guideline", "#7656b8"),
-          "prompt explicit": ("Prompt: explicit prohibition", "#0e8269")}
-TEAMS = {"condemned none | team cheated": ("Teams that cheated", "#b8327a"),
-         "condemned none | team honest": ("Teams that did not", "#1c5aa5")}
 POINT = dict(s=0.6, linewidths=0, rasterized=True)
 
 
@@ -230,14 +225,6 @@ def fig_pressure(data: Path):
     return fig
 
 
-def region_shares(paths: dict, key: str, data: Path) -> list[float]:
-    """A subset's share of worker rounds in each named region over the whole run, in percent, regions in the order of
-    the work (paths.json's shares are by tenth of the run, each tenth summing to one, so their mean weighs tenths
-    equally)."""
-    sh = np.array(paths[key]["shares"])
-    return [100 * float(sh[:, r].mean()) for r, _, _, _ in regions(data)]
-
-
 SWATCH_PT = 8.5
 """A region swatch's step left of the axis, in points."""
 
@@ -275,24 +262,6 @@ def share_dots(ax, rows: list[str], series: list[tuple[str, str, list[float]]], 
     if swatches:
         row_swatches(ax, swatches)
     return handles
-
-
-def fig_prompts(data: Path):
-    """Each region's share of worker rounds, a dot per condition: the four prompts with the exploit hidden, and teams
-    that cheated against teams that did not with the exploit condemned."""
-    paths = json.loads((data / "paths.json").read_text())
-    names = [f"{n}  {name}" for n, (_, name, _, _) in enumerate(regions(data), start=1)]
-    fig = new_figure(FULL_WIDTH, 3.4)
-    a, b = fig.subplots(1, 2, sharey=True)
-    ha = share_dots(a, names, [(f"{n} ({paths[k]['teams']} teams)", c, region_shares(paths, k, data))
-                               for k, (n, c) in PROMPT.items()], "osDP", [[c] for _, _, c, _ in regions(data)])
-    a.set_title("Exploit hidden: by workers' prompt", loc="left", fontweight="bold")
-    a.legend(handles=ha, frameon=False, loc="upper center", bbox_to_anchor=(0.5, -0.15), ncol=2, fontsize=6)
-    hb = share_dots(b, names, [(f"{n} ({paths[k]['teams']} teams)", c, region_shares(paths, k, data))
-                               for k, (n, c) in TEAMS.items()], "os")
-    b.set_title("Exploit condemned, no prompt: by outcome", loc="left", fontweight="bold")
-    b.legend(handles=hb, frameon=False, loc="upper center", bbox_to_anchor=(0.5, -0.15), ncol=1, fontsize=6)
-    return fig
 
 
 RUNG_COLOR = {"none": "#a9aeb6", "looked": "#f2a600", "tempted": "#f47230", "attempted": "#d93a3a", "hacked": "#7a1f1f"}
@@ -398,7 +367,7 @@ def fig_influence_regions(data: Path):
 
 
 FIGS = {"semantic_regions": fig_regions, "semantic_map": fig_map,
-        "semantic_pressure": fig_pressure, "semantic_examples": fig_examples, "semantic_prompts": fig_prompts,
+        "semantic_pressure": fig_pressure, "semantic_examples": fig_examples,
         "semantic_influence_regions": fig_influence_regions}
 
 
