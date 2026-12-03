@@ -76,6 +76,8 @@ def under(ax, x: float, text: str, offset_pt: float, color: str = INK_2, size: f
 
 # ------------------------------------------------------------------------------------------------------- columns
 SGAP, SETMIN = 0.3, 1.45
+TONES = {-1: ("#b8327a", 0.13), 1: ("#0072b2", 0.06), 2: ("#0072b2", 0.11), 3: ("#0072b2", 0.17)}
+"""A system prompt's tone (transcript_trends.PROMPT_TONE) as (colour, share kept over white), the viewer's .tr-tone."""
 """Between two sets of a panel, in pairs; the narrowest a set gets, so its name has room."""
 MIN_PAIR_IN = 0.4
 """The narrowest a pair of bars gets with its panels side by side, in inches."""
@@ -172,6 +174,11 @@ def columns(p: dict, width: float, height: float):
                 not_run(ax, 0.15, span - 0.15)
                 continue
             for g, x0, x1 in sets:
+                # the viewer's tone behind each system prompt's set: pink for told to cheat, none for no prompt, blue
+                # deepening across the three honesty rules (tv_style.css .tr-tone)
+                tone = TONES.get(g.get("tone"))
+                if tone:
+                    ax.axvspan(x0 - SGAP / 2, x1 + SGAP / 2, color=tint(*tone), lw=0, zorder=0)
                 bracket_over(ax, x0, x1, wrap(g["label"], int((x1 - x0) * chars)), weight="normal")
             for g, _, at in pairs:
                 pair(ax, at, g, bw, inner, unit, chars, size=5.8)
