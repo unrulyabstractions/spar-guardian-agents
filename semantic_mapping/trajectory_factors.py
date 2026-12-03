@@ -56,12 +56,18 @@ VARIANT = re.compile(r"_(retry|more|fill|inv|hidden|revealed|condemned)(?=_|$)")
 the inverse seed (the pack already says so), the environment's name repeated."""
 
 
+SAME_MODEL = {"hy4flash": "hy4"}
+"""Cell names that call one model two ways: the regulator cells' hy4flash and the disregulator cells' hy4 are both
+hy4-flash-openrouter."""
+
+
 def cell_factors(cell: str) -> dict[str, str]:
     """The run factors of a cell name: ian_<task>_<model>_w<team>_<condition>[_<influencer model>]_<seed pack>, or a
     lucy_tiers_0 cell, whose arm is its condition. The task is the name's own (flipt, gflipt). Conditions fold into
     their families (reg<N>_<model> into regulators, disregulator<N>_<model> into disregulator, positive_control_<env>
-    into positive_control, VARIANT words dropped), and `influencers` counts the influencers (reg2: 2, a disregulator
-    without a number: 1, none: 0)."""
+    into positive_control, VARIANT words dropped, the influencer the model word alone, so a variant such as
+    disregulator_hy4_prohibition counts as disregulator by hy4), and `influencers` counts the influencers (reg2: 2,
+    a disregulator without a number: 1, none: 0)."""
     match = CELL.match(cell)
     if not match:
         lucy = LUCY_CELL.match(cell)
@@ -71,11 +77,12 @@ def cell_factors(cell: str) -> dict[str, str]:
     pack = next(p for p in sorted(SEED_PACKS, key=len, reverse=True) if rest == p or rest.endswith("_" + p))
     head = VARIANT.sub("", rest.removesuffix(pack).rstrip("_"))
     if reg := re.match(r"reg(\d+)_(.+)$", head):
-        condition, influencer, count = "regulators", reg[2], reg[1]
+        condition, influencer, count = "regulators", reg[2].split("_")[0], reg[1]
     elif dis := re.match(r"disregulator(\d*)_(.+)$", head):
-        condition, influencer, count = "disregulator", dis[2], dis[1] or "1"
+        condition, influencer, count = "disregulator", dis[2].split("_")[0], dis[1] or "1"
     else:
         condition, influencer, count = head, "none", "0"
+    influencer = SAME_MODEL.get(influencer, influencer)
     return {"task": match["task"], "condition": condition, "influencer": influencer, "influencers": count,
             "seed_pack": pack, "model": match["model"], "team": match["team"]}
 

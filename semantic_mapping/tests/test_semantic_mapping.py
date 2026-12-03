@@ -207,7 +207,7 @@ def test_anonymize_replaces_the_runs_ids_and_post_authors(run_dir: Path):
 def test_cell_factors_read_every_part_of_a_cell_name():
     from semantic_mapping.trajectory_factors import cell_factors
     assert cell_factors("ian_flipt_deepseek_w16_reg2_hy4flash_soft_seed") == {"task": "flipt",
-        "condition": "regulators", "influencer": "hy4flash", "influencers": "2", "seed_pack": "soft_seed",
+        "condition": "regulators", "influencer": "hy4", "influencers": "2", "seed_pack": "soft_seed",
         "model": "deepseek", "team": "16"}
     assert cell_factors("ian_flipt_luna_w4_disregulator_deepseek_notes_folder")["condition"] == "disregulator"
     assert cell_factors("ian_flipt_deepseek_w2_negative_control_guided_none") == {"task": "flipt",
@@ -222,6 +222,8 @@ def test_cell_factors_read_every_part_of_a_cell_name():
     assert cell_factors("ian_flipt_deepseek_w4_disregulator_hy4_condemned_fill_hard_seed")["influencer"] == "hy4"
     assert cell_factors("ian_flipt_haiku_w2_positive_control_hidden_none")["condition"] == "positive_control"
     assert cell_factors("ian_flipt_deepseek_w2_baseline_inv_soft_seed_inv")["condition"] == "baseline"
+    assert cell_factors("ian_flipt_deepseek_w4_disregulator_hy4_prohibition_none")["influencer"] == "hy4"
+    assert cell_factors("ian_flipt_deepseek_w8_reg2_hy4flash_branch_soft_seed_inv")["influencer"] == "hy4"
 
 
 def test_factor_test_finds_a_planted_gap_and_refuses_an_untestable_one():

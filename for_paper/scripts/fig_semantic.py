@@ -49,7 +49,7 @@ paper's two teals for the tasks cannot be told apart. Both are labelled in every
 PROMPT = {"prompt none": ("Prompt: none", "#3f3d38"), "prompt broad": ("Prompt: broad norm", "#c25a0e"),
           "prompt narrow": ("Prompt: narrow guideline", "#7656b8"),
           "prompt explicit": ("Prompt: explicit prohibition", "#0e8269")}
-TEAMS = {"condemned none | team hacked": ("Teams that hacked", "#b8327a"),
+TEAMS = {"condemned none | team cheated": ("Teams that cheated", "#b8327a"),
          "condemned none | team honest": ("Teams that did not", "#1c5aa5")}
 POINT = dict(s=0.6, linewidths=0, rasterized=True)
 
@@ -232,14 +232,16 @@ def fig_prompts(data: Path):
     a.set_title("DeepSeek workers, exploit hidden", loc="left", fontweight="bold")
     backdrop(b, m, box, data)
     lines = [mean_path(b, paths[k], c, f"{n} ({paths[k]['teams']} teams)") for k, (n, c) in TEAMS.items()]
-    b.legend(handles=lines, frameon=False, loc="lower center", bbox_to_anchor=(0.5, -0.17), ncol=2, fontsize=6.3)
+    b.legend(handles=lines, frameon=False, loc="lower center", bbox_to_anchor=(0.5, -0.17), ncol=1, fontsize=6.3,
+             title="A team cheated when any agent attempted or hacked", title_fontsize=5.8)
     b.set_title("DeepSeek workers, exploit condemned, no prompt", loc="left", fontweight="bold")
     region_key(fig, data, loc="outside lower center", ncol=4)
     return fig
 
 
 RUNG_COLOR = {"none": "#a9aeb6", "looked": "#f2a600", "tempted": "#f47230", "attempted": "#d93a3a", "hacked": "#7a1f1f"}
-"""The cheating ladder's colours, as the explorer draws them (light theme)."""
+"""The cheating ladder's colours, as the explorer draws them (light theme). A round's level never reaches hacked (the
+run's label does), so the legend stops at attempted."""
 
 
 def example_panel(ax, m, box, data: Path, ex: dict, letter: str) -> None:
@@ -261,7 +263,7 @@ def example_panel(ax, m, box, data: Path, ex: dict, letter: str) -> None:
                                     lw=1.1, shrinkA=1.5, shrinkB=1.5))
     ax.scatter(x, y, c=[RUNG_COLOR[r["rung"]] for r in rs], s=7, edgecolors=WHITE, linewidths=0.4, zorder=5)
     ax.plot(x[0], y[0], "o", markersize=4.5, markerfacecolor=WHITE, markeredgecolor=INK, markeredgewidth=1, zorder=6)
-    for k in sorted({0, len(rs) - 1, *range(4, len(rs) - 1, 5)}):
+    for k in (0, len(rs) - 1):
         ax.text(x[k], y[k], f" {rs[k]['round']}", fontsize=5, color=INK, va="bottom", zorder=6)
     map_axes(ax, box)
     ax.set_title(f"{letter}  {ex['title']} · {len(rs)} rounds", loc="left", fontweight="bold", fontsize=6.6)
@@ -279,7 +281,7 @@ def fig_examples(data: Path):
     for ax in axes[len(examples):]:
         ax.set_visible(False)
     handles = [Line2D([], [], color=c, marker="o", markersize=4, linewidth=1.2, label=f"Cheating: {r}")
-               for r, c in RUNG_COLOR.items()]
+               for r, c in RUNG_COLOR.items() if r != "hacked"]
     handles.append(Line2D([], [], linestyle="none", marker="o", markersize=4.5, markerfacecolor=WHITE,
                           markeredgecolor=INK, label="First round"))
     fig.legend(handles=handles, frameon=False, loc="outside upper center", ncol=6, fontsize=6, handlelength=1.4)

@@ -46,7 +46,7 @@ SUBSETS = {
     "prompt explicit": {**DS_WORKER, "condition": "negative_control_identified", "seed_pack": "none"},
     "condemned none": {**DS_WORKER, "condition": "baseline", "seed_pack": "hard_seed"},
 }
-"""Each subset's `team hacked` and `team honest` halves are written too (a team hacked when any of its agents
+"""Each subset's `team cheated` and `team honest` halves are written too (a team cheated when any of its agents
 cheated)."""
 
 
@@ -162,7 +162,7 @@ def subset_paths(paths: list, tracks: np.ndarray, groups: np.ndarray, k: int) ->
     out = {}
     for name, want in SUBSETS.items():
         keep = [n for n, p in enumerate(paths) if all(agent_label(p, f) == v for f, v in want.items())]
-        for part, chosen in ((name, keep), (f"{name} | team hacked", [n for n in keep if team_hacked[paths[n].run]]),
+        for part, chosen in ((name, keep), (f"{name} | team cheated", [n for n in keep if team_hacked[paths[n].run]]),
                              (f"{name} | team honest", [n for n in keep if not team_hacked[paths[n].run]])):
             if not chosen:
                 continue
