@@ -7100,3 +7100,12 @@ machine and compared every file with its copy here. I read each teardown log's s
 - HOW: ruff clean; the 2 remaining tests pass; the script runs end to end into a scratch folder and writes
   semantic_models.png only.
 - RESULT: VERIFIED.
+
+## 2026-12-03 16:30 Map panels regrouped; transitions deleted (the user: "should be grouped", "delete")
+- WHAT: semantic_map split: its time panel (fig_semantic.time_map) now leads semantic_models (a large map top left,
+  the seven model panels beside and under it, sharing the time colours); its task panel (task_map) leads
+  semantic_pressure (task map and mean paths on top, the two tasks' region shares below). semantic_map.png,
+  semantic_transitions.png, fig_semantic_flow.py and its test git rm'd. Review page version 22: figures 1 to 6.
+- HOW: viewed both new PNGs (the pressure figure three times: a legend stretched the layout, then sat on region 3);
+  ruff clean on the remaining scripts; events and influence tests pass; for_paper/figures holds 6 semantic PNGs.
+- RESULT: VERIFIED.

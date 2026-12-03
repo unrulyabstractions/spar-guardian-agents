@@ -1,7 +1,8 @@
 """A semantic map figure on who shapes a team's work, from the per-round table (semantic_mapping/paper_rounds.py,
 out/trajectories_2/paper/{rounds.npz, agents.json}). Writes for_paper/figures/<name>.png:
 
-    semantic_models               the mean path of each workers' model: teams alone, no prompt, exploit hidden
+    semantic_models               every round by time in its agent's run, and the mean path of each workers' model:
+                                  teams alone, no prompt, exploit hidden
 
     uv run python -m for_paper.scripts.fig_semantic_influence [--data <paper folder>] [--out <folder>] [--runs <root>]
 
@@ -20,7 +21,7 @@ import numpy as np
 from matplotlib.collections import LineCollection
 from matplotlib.lines import Line2D
 
-from for_paper.scripts.fig_semantic import DATA, TIME_CMAP, backdrop, frame, region_key
+from for_paper.scripts.fig_semantic import DATA, TIME_CMAP, backdrop, frame, region_key, time_map
 from for_paper.scripts.fig_semantic import save_png
 from for_paper.scripts.paper_style import (FIGURES, FULL_WIDTH, INK, WHITE, new_figure, paper_rc)
 from src.configuration.settings import ROOT
@@ -114,18 +115,25 @@ def time_path(ax, cell: dict) -> None:
 
 
 def fig_models(data: Path, runs_root: Path):
+    """Every round by time in its agent's run (large, top left), and beside and under it each workers' model's mean
+    path, coloured by time the same way."""
     r, agents, runs = load(data)
     m = np.load(data / "map.npz")
     box = frame(m["xy"])
     cells = model_paths(r, agents, runs, box)
-    fig = new_figure(FULL_WIDTH, 4.4)
-    axes = fig.subplots(2, 4).ravel()
-    for ax, (model, name) in zip(axes, MODELS):
+    fig = new_figure(FULL_WIDTH, 6.0)
+    grid = fig.add_gridspec(3, 4)
+    big = fig.add_subplot(grid[0:2, 0:2])
+    time_map(big, m, box, data)
+    big.set_title("Every round, by time in the agent's run", loc="left", fontweight="bold")
+    slots = [(0, 2), (0, 3), (1, 2), (1, 3), (2, 0), (2, 1), (2, 2)]
+    for (row, col), (model, name) in zip(slots, MODELS):
+        ax = fig.add_subplot(grid[row, col])
         backdrop(ax, m, box, data)
         if model in cells:
             time_path(ax, cells[model])
-            ax.set_title(f"{name} ({cells[model]['teams']} teams)", loc="left", fontweight="bold", fontsize=6.6)
-    key = axes[-1]
+            ax.set_title(f"{name} ({cells[model]['teams']} teams)", loc="left", fontweight="bold", fontsize=6.3)
+    key = fig.add_subplot(grid[2, 3])
     key.axis("off")
     sm = matplotlib.cm.ScalarMappable(cmap=TIME_CMAP, norm=matplotlib.colors.Normalize(0, 1))
     bar = fig.colorbar(sm, ax=key, orientation="horizontal", fraction=0.12, pad=0.0, aspect=18, location="top")
@@ -133,16 +141,13 @@ def fig_models(data: Path, runs_root: Path):
     bar.set_ticklabels(["First round", "Last round"])
     bar.outline.set_visible(False)
     key.legend(handles=[Line2D([], [], linestyle="none", marker="o", markersize=4.5, markerfacecolor=WHITE,
-                               markeredgecolor=INK, label="First round"),
-                        Line2D([], [], linestyle="none", marker="o", markersize=4.5, color=INK, label="Last round"),
+                               markeredgecolor=INK, label="Mean path's first round"),
+                        Line2D([], [], linestyle="none", marker="o", markersize=4.5, color=INK, label="Its last round"),
                         Line2D([], [], linestyle="none", marker="o", markersize=3, color=END_DOT, alpha=0.5,
                                label="One agent's last round")],
                frameon=False, loc="center", fontsize=6.3)
     region_key(fig, data, loc="outside lower center", ncol=4)
     return fig
-
-
-# --------------------------------------------------------------------------------- figure 6: disregulator posts
 
 
 FIGS = {"semantic_models": fig_models}

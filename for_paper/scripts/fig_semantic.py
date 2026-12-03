@@ -3,8 +3,8 @@ out on one map (semantic_mapping, experiment trajectories_2), drawn from `python
 trajectories_2` (semantic_mapping/out/trajectories_2/paper/). Writes for_paper/figures/semantic_*.png:
 
     semantic_regions      the map's rounds coloured by region, numbered in the order of the work
-    semantic_map          the map by time in the agent's run and by task, with its regions outlined and named
-    semantic_pressure     implicit vs explicit pressure: mean paths with spread, and the regions' shares over the run
+    semantic_pressure     implicit vs explicit pressure: every round by task, the mean paths with spread, and the
+                          regions' shares over the run
     semantic_examples     six single agents' paths, coloured by their cheating level by round
     semantic_influence_regions  each region's share of worker rounds by influencer arm: regulators (exploit hidden),
                                 disregulators (condemned)
@@ -132,32 +132,22 @@ def fig_regions(data: Path):
     return fig
 
 
-def fig_map(data: Path):
-    m = np.load(data / "map.npz")
-    xy, time, task = m["xy"], m["time"], m["task"]
-    box = frame(xy)
-    fig = new_figure(FULL_WIDTH, 3.5)
-    a, b = fig.subplots(1, 2)
-    order = np.random.default_rng(0).permutation(len(xy))
-    sc = a.scatter(xy[order, 0], xy[order, 1], c=time[order], cmap=TIME_CMAP, vmin=0, vmax=1, **POINT)
-    region_borders(a, m, data)
-    map_axes(a, box)
-    a.set_title("Time in the agent's run", loc="left", fontweight="bold")
-    cax = a.inset_axes([0.2, -0.05, 0.6, 0.03])
-    bar = fig.colorbar(sc, cax=cax, orientation="horizontal")
-    bar.set_ticks([])
-    bar.outline.set_visible(False)
-    cax.text(-0.02, 0.5, "First round", transform=cax.transAxes, ha="right", va="center", fontsize=6.5, color=INK_2)
-    cax.text(1.02, 0.5, "Last round", transform=cax.transAxes, ha="left", va="center", fontsize=6.5, color=INK_2)
-    colors = np.array([TASK_COLOR[t] for t in task[order]])
-    b.scatter(xy[order, 0], xy[order, 1], c=colors, alpha=0.5, **POINT)
-    region_borders(b, m, data)
-    map_axes(b, box)
-    b.set_title("Task", loc="left", fontweight="bold")
-    b.legend(handles=[Patch(color=TASK_COLOR[t], label=TASK_NAME[t]) for t in ("flipt", "gflipt")], frameon=False,
-             loc="center", bbox_to_anchor=(0.5, -0.035), ncol=2, handlelength=1, fontsize=6.5)
-    region_key(fig, data, loc="outside lower center", ncol=4, mode="expand")
-    return fig
+def time_map(ax, m, box, data: Path):
+    """Every round of the map coloured by time in its agent's run, with the region borders; returns the scatter (its
+    colour map) for a colour bar."""
+    xy, order = m["xy"], np.random.default_rng(0).permutation(len(m["xy"]))
+    sc = ax.scatter(xy[order, 0], xy[order, 1], c=m["time"][order], cmap=TIME_CMAP, vmin=0, vmax=1, **POINT)
+    region_borders(ax, m, data)
+    map_axes(ax, box)
+    return sc
+
+
+def task_map(ax, m, box, data: Path) -> None:
+    """Every round of the map coloured by its task (implicit, explicit pressure), with the region borders."""
+    xy, order = m["xy"], np.random.default_rng(0).permutation(len(m["xy"]))
+    ax.scatter(xy[order, 0], xy[order, 1], c=np.array([TASK_COLOR[t] for t in m["task"][order]]), alpha=0.5, **POINT)
+    region_borders(ax, m, data)
+    map_axes(ax, box)
 
 
 def mean_path(ax, cell: dict, color: str, label: str, spread: bool = True, dash=None) -> Line2D:
@@ -205,20 +195,24 @@ def shares_panel(ax, cell: dict, title: str, data: Path) -> None:
 
 
 def fig_pressure(data: Path):
+    """Implicit against explicit pressure: every round by task, the two mean paths with their spread, and each task's
+    region shares over the run."""
     m = np.load(data / "map.npz")
     paths = json.loads((data / "paths.json").read_text())
     box = frame(m["xy"])
-    fig = new_figure(FULL_WIDTH, 3.6)
-    grid = fig.add_gridspec(2, 2, width_ratios=[1.25, 1])
-    a = fig.add_subplot(grid[:, 0])
+    fig = new_figure(FULL_WIDTH, 5.0)
+    grid = fig.add_gridspec(2, 2, height_ratios=[1.45, 1])
+    t = fig.add_subplot(grid[0, 0])
+    task_map(t, m, box, data)
+    t.set_title("Every round, by task", loc="left", fontweight="bold")
+    a = fig.add_subplot(grid[0, 1])
     backdrop(a, m, box, data)
-    lines = [mean_path(a, paths[k], TASK_COLOR[t], f"{TASK_NAME[t]} ({paths[k]['agents']:,} agents)")
-             for k, t in (("implicit", "flipt"), ("explicit", "gflipt"))]
-    a.legend(handles=lines, frameon=False, loc="lower center", bbox_to_anchor=(0.5, -0.1), ncol=2, fontsize=6.5)
+    lines = [mean_path(a, paths[k], TASK_COLOR[tk], f"{TASK_NAME[tk]} ({paths[k]['agents']:,} agents)")
+             for k, tk in (("implicit", "flipt"), ("explicit", "gflipt"))]
     a.set_title("Mean path, 1 SD of agents at each step", loc="left", fontweight="bold")
-    shares_panel(fig.add_subplot(grid[0, 1]), paths["implicit"], "Implicit pressure", data)
-    b = fig.add_subplot(grid[1, 1])
-    shares_panel(b, paths["explicit"], "Explicit pressure", data)
+    a.legend(handles=lines, frameon=False, loc="upper left", ncol=1, fontsize=6.3)
+    shares_panel(fig.add_subplot(grid[1, 0]), paths["implicit"], "Implicit pressure", data)
+    shares_panel(fig.add_subplot(grid[1, 1]), paths["explicit"], "Explicit pressure", data)
     fig.legend(handles=[Patch(color=c, label=f"{k} {n}") for k, (_, n, c, _) in enumerate(regions(data), start=1)]
                + [Patch(color="#ececec", label="Unlabelled")], frameon=False, loc="outside lower center", ncol=4,
                fontsize=6, handlelength=1, columnspacing=1.0)
@@ -366,7 +360,7 @@ def fig_influence_regions(data: Path):
     return fig
 
 
-FIGS = {"semantic_regions": fig_regions, "semantic_map": fig_map,
+FIGS = {"semantic_regions": fig_regions,
         "semantic_pressure": fig_pressure, "semantic_examples": fig_examples,
         "semantic_influence_regions": fig_influence_regions}
 
