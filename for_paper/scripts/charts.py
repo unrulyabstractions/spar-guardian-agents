@@ -8,6 +8,7 @@ from matplotlib.lines import Line2D
 from matplotlib.patches import Patch, Rectangle
 
 from for_paper.scripts.paper_style import (
+    GAP_ALPHA,
     ATTEMPTED_SHADE,
     ATTEMPTED_DASH,
     ATTEMPTED_WHISKER_ALPHA,
@@ -286,12 +287,27 @@ def bands(p: dict, width: float, height: float):
             if agents is not None:
                 ax.plot([X], [agents], marker=shape, ms=3.3, mfc=WHITE, mec=color, mew=0.8, zorder=6, ls="none")
             ax.plot([X], [share(c)], marker=shape, ms=4, mfc=color, mec=WHITE, mew=0.5, zorder=7, ls="none")
+        # a panel with a metric shades the gap between the teams alone and each influenced series, in the series'
+        # colour, over the sizes both have (the user, 2026-12-03: "color region between baselines and influenced")
+        alone = next((s for s in pn["series"] if s["key"] == "alone"), None)
+        base = ([share(pt["cell"]) if pt["cell"] else None for pt in alone["points"]] if metric and alone else [])
         for k, s in enumerate(pn["series"]):
             color, shape = SERIES.get(s["key"], (INK_2, "o"))
             if s["label"] not in seen.setdefault(s["key"], []):
                 seen[s["key"]].append(s["label"])
             off = (k - (m - 1) / 2) * d
             pts = [(i + off, pt["cell"]) for i, pt in enumerate(s["points"])]
+            if base and s is not alone:
+                gap: list = []
+                for i, pt in enumerate(s["points"] + [{"cell": None}]):
+                    v = share(pt["cell"]) if pt["cell"] else None
+                    if i < len(base) and v is not None and base[i] is not None:
+                        gap.append((i + off, base[i], v))
+                        continue
+                    if len(gap) > 1:
+                        ax.fill_between([g[0] for g in gap], [g[1] for g in gap], [g[2] for g in gap], color=color,
+                                        alpha=GAP_ALPHA, lw=0, zorder=1)
+                    gap = []
             run: list = []
             banded: set = set()
             for X, c in pts + [(None, None)]:

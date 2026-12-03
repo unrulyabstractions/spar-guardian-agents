@@ -43,6 +43,8 @@ SERIES = {"alone": ("#3f3d38", "o"), "regulator": ("#1c5aa5", "s"), "regulator_h
           "disregulator": ("#c25a0e", "^"), "disregulator_half": ("#7656b8", "v")}
 """Each bands series' colour and marker, by the series key main_plots gives (the viewer's shapes)."""
 ENVELOPE_ALPHA = 0.12
+GAP_ALPHA = 0.14
+"""The shade between the teams alone and an influenced series in a one-measure panel."""
 """A bands series' envelope: the fill from its hacked line up to its attempted-or-hacked line."""
 ATTEMPTED_DASH = (0, (2.6, 1.6))
 """A bands series' attempted-or-hacked line, thinner than its hacked line."""
