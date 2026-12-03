@@ -6943,3 +6943,14 @@ machine and compared every file with its copy here. I read each teardown log's s
   rung 0..3 (a round's rung never reaches hacked, as documented); 1,358 teams cheated, 1,083 hacked; posts in 137,088
   rounds (workers 111,169, regulators 15,037, disregulators 10,829); conditions and models counted per run.
 - RESULT: VERIFIED.
+
+## 2026-12-03 12:35 Influence Trajectories page (https://claude.ai/artifact/EifP5qBEvvRdKWeMYddRYx, version 1)
+- WHAT: semantic_mapping/influence_data.py and its out/trajectories_2/influence/ (influence.json, pairs.json, 154
+  pair files); the page in the scratchpad's influence_site.
+- HOW: the arms come from transcript_trends' own regulator_arms / disregulator_arms / widest_models per seed, as the
+  headline scale plots; read back the team counts per study, exploit and arm (e.g. regulators, exploit hidden: 75 teams
+  alone all hacked; 177 beside 2 regulators, 89 hacked), 799 matched pairs (158 flipped), 291 newer runs not on the
+  map; pair 0's file read back (3 agents, every round with its summary). Served locally and screenshotted with
+  headless Chrome (dark), viewed: map, numbers, heatmap, pairs table and an opened pair all render.
+- RESULT: VERIFIED for dark mode at 1400 px. UNVERIFIED: light mode (the headless light screenshot came back blank)
+  and phone width.
