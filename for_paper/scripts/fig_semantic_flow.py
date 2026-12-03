@@ -97,7 +97,8 @@ def fig_transitions(data: Path):
     fig = new_figure(FULL_WIDTH, 3.2)
     ax = fig.subplots()
     series = [(label, color, [100 * sh[flag][ab] for ab in pairs]) for flag, (label, color) in GROUPS.items()]
-    handles = share_dots(ax, rows, series, "so")
+    color = {r: c for r, _, c, _ in named}
+    handles = share_dots(ax, rows, series, "so", [[color[a], color[b]] for a, b in pairs])
     ax.set_xlabel("Share of the first region's moves out (%)")
     ax.legend(handles=handles, frameon=False, loc="upper center", bbox_to_anchor=(0.5, -0.16), ncol=2, fontsize=6.5)
     return fig

@@ -7069,3 +7069,10 @@ machine and compared every file with its copy here. I read each teardown log's s
   hand-in disputes 3.8 / 26.8 / 29.7%; disregulators: field names 11.1 / 7.2 / 4.9%, disputes 8.9 / 13.0 / 17.8%)
   and copied them into the captions; ruff clean; the flow test passes.
 - RESULT: VERIFIED. Not checked by a second reader.
+
+## 2026-12-03 15:25 Region colour swatches on the dot charts
+- WHAT: share_dots gains `swatches` (row_swatches): each row's regions' map colours as squares beside the label;
+  semantic_prompts and semantic_influence_regions show one per region, semantic_transitions two per move (from, to).
+- HOW: viewed the three PNGs: swatches between labels and axis, colours as the regions figure's, nothing clipped;
+  ruff clean.
+- RESULT: VERIFIED.

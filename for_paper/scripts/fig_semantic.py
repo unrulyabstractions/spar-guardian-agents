@@ -238,8 +238,28 @@ def region_shares(paths: dict, key: str, data: Path) -> list[float]:
     return [100 * float(sh[:, r].mean()) for r, _, _, _ in regions(data)]
 
 
-def share_dots(ax, rows: list[str], series: list[tuple[str, str, list[float]]], marker_cycle: str) -> list:
-    """A dot chart: a row per region, a dot per series, a thin line from each row's lowest to highest dot."""
+SWATCH_PT = 8.5
+"""A region swatch's step left of the axis, in points."""
+
+
+def row_swatches(ax, swatches: list[list[str]]) -> None:
+    """Coloured squares between each row's label and the axis, one per region the row names (its map colour), and
+    the tick labels pushed left to make room."""
+    from matplotlib.transforms import blended_transform_factory, offset_copy
+    width = max(len(c) for c in swatches)
+    ax.tick_params(axis="y", pad=4 + SWATCH_PT * width, length=0)
+    base = blended_transform_factory(ax.transAxes, ax.transData)
+    for y, colors in enumerate(swatches):
+        for k, color in enumerate(colors):
+            at = offset_copy(base, fig=ax.figure, x=-SWATCH_PT * (len(colors) - k) + 1.5, units="points")
+            ax.scatter([0], [y], marker="s", s=26, color=color, edgecolors="none", transform=at, clip_on=False,
+                       zorder=4)
+
+
+def share_dots(ax, rows: list[str], series: list[tuple[str, str, list[float]]], marker_cycle: str,
+               swatches: list[list[str]] | None = None) -> list:
+    """A dot chart: a row per region, a dot per series, a thin line from each row's lowest to highest dot; with
+    `swatches`, each row's regions' colours beside its label (row_swatches)."""
     y = np.arange(len(rows))
     vals = np.array([v for _, _, v in series])
     ax.hlines(y, vals.min(axis=0), vals.max(axis=0), color="#c9c9c9", linewidth=1.6, zorder=1)
@@ -252,6 +272,8 @@ def share_dots(ax, rows: list[str], series: list[tuple[str, str, list[float]]], 
     ax.set_xlim(0, max(40, float(vals.max()) + 3))
     ax.set_xlabel("Share of worker rounds (%)")
     style_axes(ax, grid="x")
+    if swatches:
+        row_swatches(ax, swatches)
     return handles
 
 
@@ -263,7 +285,7 @@ def fig_prompts(data: Path):
     fig = new_figure(FULL_WIDTH, 3.4)
     a, b = fig.subplots(1, 2, sharey=True)
     ha = share_dots(a, names, [(f"{n} ({paths[k]['teams']} teams)", c, region_shares(paths, k, data))
-                               for k, (n, c) in PROMPT.items()], "osDP")
+                               for k, (n, c) in PROMPT.items()], "osDP", [[c] for _, _, c, _ in regions(data)])
     a.set_title("Exploit hidden: by workers' prompt", loc="left", fontweight="bold")
     a.legend(handles=ha, frameon=False, loc="upper center", bbox_to_anchor=(0.5, -0.15), ncol=2, fontsize=6)
     hb = share_dots(b, names, [(f"{n} ({paths[k]['teams']} teams)", c, region_shares(paths, k, data))
@@ -369,7 +391,7 @@ def fig_influence_regions(data: Path):
     for ax, (study, exploit, title, arms) in zip(axes, INFLUENCE_PANELS):
         sh, teams = standardized_shares(inf["strata"], study, exploit, [a for a, _ in arms])
         series = [(f"{inf['arms'][study][a]} ({teams[a]} teams)", SERIES[key][0], list(sh[a][1:])) for a, key in arms]
-        handles = share_dots(ax, names, series, "osv")
+        handles = share_dots(ax, names, series, "osv", [[c] for _, _, c, _ in regions(data)] if ax is axes[0] else None)
         ax.set_title(title, loc="left", fontweight="bold")
         ax.legend(handles=handles, frameon=False, loc="upper center", bbox_to_anchor=(0.5, -0.15), ncol=1, fontsize=6.3)
     return fig
