@@ -7119,3 +7119,10 @@ machine and compared every file with its copy here. I read each teardown log's s
 - HOW: page script parsed; served locally and screenshotted (dark): both rows drawn, the disregulator row's reason
   and fallback pair shown; viewed the redrawn PNG.
 - RESULT: VERIFIED in dark mode at desktop width.
+
+## 2026-12-03 17:00 Influence figure retitled
+- WHAT: semantic_influence_regions' panels titled "With and without regulators" / "With and without disregulators",
+  each with a subtitle from the data: "Exploit hidden: without regulators, every team hacks" and "Exploit condemned:
+  without disregulators, 50% cheat" (the teams alone in the strata every arm ran: 73 all hacked; 33 of 66 cheated).
+- HOW: viewed the PNG and a crop of the titles (the first wording ran to the edge and was shortened).
+- RESULT: VERIFIED.

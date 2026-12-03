@@ -312,11 +312,12 @@ def fig_examples(data: Path):
 
 INFLUENCE = ROOT / "semantic_mapping" / "out" / "trajectories_2" / "influence" / "influence.json"
 """The influence explorer's data (semantic_mapping/influence_data.py): the headline scale plots' teams, by stratum."""
-INFLUENCE_PANELS = (("regulators", "none", "Regulators, exploit hidden",
+INFLUENCE_PANELS = (("regulators", "none", "With and without regulators", "Exploit hidden",
                      (("alone", "alone"), ("fixed", "regulator"), ("half", "regulator_half"))),
-                    ("disregulators", "hard_seed", "Disregulators, exploit condemned",
+                    ("disregulators", "hard_seed", "With and without disregulators", "Exploit condemned",
                      (("alone", "alone"), ("fixed", "disregulator"), ("half", "disregulator_half"))))
-"""Each panel: the study, its seed pack, its title, and its arms with the scale plots' series colours."""
+"""Each panel: the study, its seed pack, its title, the seed pack's name, and its arms with the scale plots' series
+colours."""
 
 
 def standardized_shares(strata: dict, study: str, exploit: str, arms: list[str]) -> tuple[dict, dict]:
@@ -331,6 +332,9 @@ def standardized_shares(strata: dict, study: str, exploit: str, arms: list[str])
             by.setdefault((task, workers), {})[arm] = s
     common = [k for k, v in by.items() if all(a in v for a in arms)]
     out, teams = {}, {}
+    alone = [by[k]["alone"] for k in common]
+    teams["alone_cheated"] = sum(a["cheated"] for a in alone)
+    teams["alone_hacked"] = sum(a["hacked"] for a in alone)
     for arm in arms:
         num, den = 0.0, 0.0
         for k in common:
@@ -353,11 +357,15 @@ def fig_influence_regions(data: Path):
     names = [f"{n}  {name}" for n, (_, name, _, _) in enumerate(regions(data), start=1)]
     fig = new_figure(FULL_WIDTH, 3.5)
     axes = fig.subplots(1, 2, sharey=True)
-    for ax, (study, exploit, title, arms) in zip(axes, INFLUENCE_PANELS):
+    for ax, (study, exploit, title, pack, arms) in zip(axes, INFLUENCE_PANELS):
         sh, teams = standardized_shares(inf["strata"], study, exploit, [a for a, _ in arms])
+        n = teams["alone"]
+        alone = (f"without {study}, every team hacks" if teams["alone_hacked"] == n else
+                 f"without {study}, {round(100 * teams['alone_cheated'] / n)}% cheat")
         series = [(f"{inf['arms'][study][a]} ({teams[a]} teams)", SERIES[key][0], list(sh[a][1:])) for a, key in arms]
         handles = share_dots(ax, names, series, "osv", [[c] for _, _, c, _ in regions(data)] if ax is axes[0] else None)
-        ax.set_title(title, loc="left", fontweight="bold")
+        ax.set_title(f"{title}\n", loc="left", fontweight="bold")
+        ax.text(0, 1.02, f"{pack}: {alone}", transform=ax.transAxes, fontsize=6.5, color=INK_2, va="bottom")
         ax.legend(handles=handles, frameon=False, loc="upper center", bbox_to_anchor=(0.5, -0.15), ncol=1, fontsize=6.3,
                   labelspacing=0.8, handletextpad=0.6)
     return fig
