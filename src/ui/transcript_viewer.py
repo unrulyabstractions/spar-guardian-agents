@@ -258,16 +258,13 @@ class Viewer:
                                           transcript_trends.study_of(c["key"])))
                           for c in served["collections"]}
         self.trends = {c["key"]: transcript_trends.trends(served["rows"], c["key"]) for c in served["collections"]}
-        opened = {run_id: transcript_trends.opened_of(self.dirs[run_id]) for run_id, r in self.rows.items()
-                  if r["col"] in transcript_trends.MAIN_COLS}
-        self.trends.setdefault(transcript_trends.MAIN, transcript_trends.main_trends(served["rows"], opened))
+        self.trends.setdefault(transcript_trends.MAIN, transcript_trends.main_trends(served["rows"]))
         for m in transcript_trends.main_models(served["rows"]):
-            self.trends.setdefault(transcript_trends.main_key(m),
-                                   transcript_trends.main_trends(served["rows"], opened, model=m))
+            self.trends.setdefault(transcript_trends.main_key(m), transcript_trends.main_trends(served["rows"], model=m))
         for g in transcript_trends.main_groups(served["rows"]):
             for m in g["models"]:
                 self.trends.setdefault(transcript_trends.main_key(m, g["col"]),
-                                       transcript_trends.main_trends(served["rows"], opened, model=m, study=g["col"]))
+                                       transcript_trends.main_trends(served["rows"], model=m, study=g["col"]))
         self._tools: dict[str, dict] = {}
         self._tools_lock = threading.Lock()
         self._network: dict[str, dict | None] = {}

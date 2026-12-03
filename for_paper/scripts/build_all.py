@@ -11,19 +11,18 @@ from pathlib import Path
 from for_paper.scripts import (
     fig_alert_rates,
     fig_baseline,
-    fig_controls,
-    fig_exploit_used,
-    fig_opened_used,
+    fig_exploit_place,
+    fig_exploit_role,
+    fig_prompts,
     fig_scale_disregulators,
-    fig_scale_positive,
     fig_scale_prompts,
     fig_scale_regulators,
 )
 from for_paper.scripts.cli import args, draw_one
 from for_paper.scripts.paper_style import load_main, main_specs
 
-FIGURES = (fig_baseline, fig_controls, fig_scale_prompts, fig_scale_regulators, fig_alert_rates,
-           fig_scale_disregulators, fig_scale_positive, fig_exploit_used, fig_opened_used)
+FIGURES = (fig_baseline, fig_prompts, fig_scale_prompts, fig_scale_regulators, fig_alert_rates,
+           fig_scale_disregulators, fig_exploit_place, fig_exploit_role)
 """In the Main tab's order."""
 
 
@@ -34,7 +33,7 @@ def build(specs: dict[str, dict], out: Path) -> list[Path]:
 
 def main(argv: list[str] | None = None) -> int:
     a = args(argv, __doc__.split("\n")[0])
-    specs = main_specs(*load_main(a.runs))
+    specs = main_specs(load_main(a.runs))
     paths = build(specs, a.out)
     for p in paths:
         print(p)

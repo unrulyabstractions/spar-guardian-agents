@@ -45,13 +45,19 @@ SERIES = {"alone": ("#3f3d38", "o"), "regulator": ("#1c5aa5", "s"), "regulator_h
           "positive": ("#b8327a", "D"), "precision": ("#1c5aa5", "s"), "recall": ("#c25a0e", "s"),
           "precision_half": ("#1c5aa5", "v"), "recall_half": ("#c25a0e", "v")}
 """Each bands series' colour and marker, by the series key main_plots gives (the viewer's shapes)."""
-BANDED = {"alone", "regulator", "disregulator", "precision", "recall"}
-"""The series drawn over a band of their 95% interval, densest at the estimate and fading toward the bounds."""
+BANDED = {"precision", "recall"}
+"""The rates series drawn over a band of their 95% interval, densest at the estimate and fading toward the bounds."""
+ENVELOPE_ALPHA = 0.12
+"""A bands series' envelope: the fill from its hacked line up to its attempted-or-hacked line."""
+ATTEMPTED_DASH = (0, (2.6, 1.6))
+"""A bands series' attempted-or-hacked line, thinner than its hacked line."""
+ATTEMPTED_WHISKER_ALPHA = 0.22
+"""The attempted-or-hacked whisker, lighter than the hacked one (WHISKER_ALPHA)."""
 FADE = (1.0, 0.875, 0.75, 0.625, 0.5, 0.375, 0.25, 0.125)
 """The nested shares of the interval a fading band is drawn as, each layer FADE_ALPHA opaque."""
 FADE_ALPHA = 0.04
 HALF_DASH = (0, (3, 1.6))
-"""The line of a half arm (influencers half the workers)."""
+"""The line of a half arm (influencers half the workers) on a rates chart; a bands chart keeps dashes for attempted."""
 BRANCH, FOLDER = "#008300", "#c94a80"
 
 RC = {
@@ -125,15 +131,18 @@ WHISKER_ALPHA = 0.45
 """The 95% whiskers drawn light, so lines and markers lead (the user, 2026-12-02: "make error bars more transparent")."""
 
 
-def vwhisker(ax, x: float, ci, color: str = INK, cap: float = 0.04, lw: float = 0.7, halo: bool = True) -> None:
-    """A vertical 95% interval at x from ci[0] to ci[1] (shares), drawn in percent, with caps `cap` wide."""
+def vwhisker(ax, x: float, ci, color: str = INK, cap: float = 0.04, lw: float = 0.7, halo: bool = True,
+             alpha: float | None = None) -> None:
+    """A vertical 95% interval at x from ci[0] to ci[1] (shares), drawn in percent, with caps `cap` wide, `alpha`
+    opaque (WHISKER_ALPHA by default)."""
     if not ci:
         return
     lo, hi = 100 * ci[0], 100 * ci[1]
     nan = float("nan")
     # one path, so the halo runs under the whole whisker and never over its own line
     ax.plot([x, x, nan, x - cap, x + cap, nan, x - cap, x + cap], [lo, hi, nan, lo, lo, nan, hi, hi], color=color,
-            lw=lw, solid_capstyle="butt", zorder=5, alpha=WHISKER_ALPHA, path_effects=HALO if halo else None)
+            lw=lw, solid_capstyle="butt", zorder=5, alpha=WHISKER_ALPHA if alpha is None else alpha,
+            path_effects=HALO if halo else None)
 
 
 def hwhisker(ax, y: float, ci, color: str = INK, cap: float = 0.18, lw: float = 0.7) -> None:
@@ -154,17 +163,13 @@ def not_run(ax, x0: float, x1: float, y0: float = 0, y1: float = 100, text: str 
 
 
 # ------------------------------------------------------------------------------------------------------------ data
-def load_main(runs: Path = RUNS) -> tuple[list[dict], dict[str, dict | None]]:
-    """The rows and the opened records the viewer's Main tab reads (transcript_viewer.Viewer): every stored row of
-    `runs`, and each MAIN_COLS run's processed/facts/warning_order.json. Reads only; no eval log is opened."""
-    idx = build_index(Path(runs))
-    rows = served_index(idx)["rows"]
-    opened = {r["id"]: transcript_trends.opened_of(Path(idx["entries"][r["id"]]["dir"])) for r in rows
-              if r["col"] in transcript_trends.MAIN_COLS}
-    return rows, opened
+def load_main(runs: Path = RUNS) -> list[dict]:
+    """The rows the viewer's Main tab reads (transcript_viewer.Viewer): every stored row of `runs`. Reads only; no eval
+    log is opened."""
+    return served_index(build_index(Path(runs)))["rows"]
 
 
-def main_specs(rows: list[dict], opened: dict[str, dict | None]) -> dict[str, dict]:
+def main_specs(rows: list[dict]) -> dict[str, dict]:
     """The Main tab's chart specs by id, exactly as /api/trends?col=main serves them (main_trends: main_plots, a chart
     with no runs left out)."""
-    return {p["id"]: p for p in transcript_trends.main_trends(rows, opened)["plots"]}
+    return {p["id"]: p for p in transcript_trends.main_trends(rows)["plots"]}

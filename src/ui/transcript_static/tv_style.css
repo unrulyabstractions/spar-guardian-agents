@@ -868,12 +868,16 @@ table.sum-table th.sum-level-alt { background: color-mix(in srgb, var(--text) 5%
 .tr-svg .tr-band.is-fade.tr-alone { fill-opacity: .026; }
 .tr-glyph .tr-band.is-fade { fill-opacity: .16; }
 .tr-svg .tr-mline, .tr-glyph .tr-mline { fill: none; stroke: var(--c); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
-.tr-svg .tr-cstem { stroke: var(--c); stroke-width: 1; opacity: .8; }
+/* a bands series' attempted-or-hacked line: thinner, dashed, its whisker lighter; the envelope down to the hacked line
+   a light fill of the series' colour */
+.tr-svg .tr-mline.is-attempted, .tr-glyph .tr-mline.is-attempted { stroke-width: 1.3; stroke-dasharray: 4 3; }
+.tr-svg .tr-envelope { fill: var(--c); fill-opacity: .11; stroke: none; pointer-events: none; }
+.tr-svg .tr-whisker.tr-swhisker.is-attempted .tr-whisker-line { opacity: .2; }
 .tr-svg .tr-mark, .tr-glyph .tr-mark { fill: var(--c); stroke: var(--panel); stroke-width: 1.2; }
 .tr-svg .tr-mark.is-open, .tr-glyph .tr-mark.is-open { fill: var(--panel); stroke: var(--c); stroke-width: 1.5; }
-/* the Main tab's exploit plots (shares, opened): the hidden exploit (branch) green, the revealed one (folder) pink, as
-   in the paper figures; both in stripes of the two; an opened bar outlined over a tint, a used bar solid. Each mode's
-   pair passes the dataviz validator against its surface. */
+/* the Main tab's exploit plots (shares): the branch (by role the hidden exploit) green, the folder (the revealed one)
+   pink, as in the paper figures; both in stripes of the two. Each mode's pair passes the dataviz validator against its
+   surface. */
 .tr-page { --tr-branch: #008300; --tr-folder: #c94a80; }
 @media (prefers-color-scheme: dark) {
   .tr-page { --tr-branch: #3fa95b; --tr-folder: #e56fa6; }
@@ -884,7 +888,6 @@ table.sum-table th.sum-level-alt { background: color-mix(in srgb, var(--text) 5%
 .tr-svg .tr-seg.tr-ex-both, .tr-glyph .tr-seg.tr-ex-both { fill: url(#tr-both); }
 .tr-svg .tr-both-a { fill: var(--tr-folder); }
 .tr-svg .tr-both-b { fill: var(--tr-branch); }
-.tr-svg .tr-seg.is-opened, .tr-glyph .tr-seg.is-opened { fill: color-mix(in srgb, var(--c) 26%, var(--panel)); stroke: var(--c); stroke-width: 1.5; }
 
 /* ---------- the Trends page as camera-ready figures (after transformer-circuits.pub): a warm off-white page, no card
    frames or pill chips, figure titles in one accent, quiet small-caps scope lines, inline legends, hairline grids and
@@ -932,8 +935,9 @@ body:has(.tr-page) { --bg: #faf9f5; background: #faf9f5; }
 .tr-page .tr-svg .tr-notrun { fill: none; stroke: var(--border-strong); }
 .tr-page .tr-svg .tr-hitbox:hover { fill: var(--text); fill-opacity: .04; }
 
-/* a group label's prefix ("Exploit:", "Prompt:") in bold, the user, 2026-12-02 */
+/* a group label's prefix ("Exploit:", "Prompt:") in bold, the user, 2026-12-02; a set's name over its pairs */
 .tr-svg .tr-label-key { font-weight: 650; }
+.tr-page .tr-svg .tr-setname { font-size: 12px; }
 
 /* the lines charts' grid at quarters: the halves solid, the quarters dashed and fainter (the user, 2026-12-02) */
 .tr-page .tr-svg .tr-gridline { stroke: var(--grid); stroke-width: 1; }

@@ -18,16 +18,17 @@
  * col=main:<model>, all that model's runs, still opens):
  *   columns   panels under a bracket with their name (as wide as their groups), a vertical stacked bar per task in
  *             its shade (implicit pressure dark, explicit light; attempted a tint of it), whiskers for hacked and
- *             cheated, "hacked / cheated" in percent above the whiskers, n under each bar; no runs: "not run"
+ *             cheated, "hacked / cheated" in percent above the whiskers, n under each bar; no runs: "not run"; a group
+ *             that holds models (a set) named above a pair per model; panels wrap to more lines when a pair gets narrow
  *   bands     a panel per seed (every seed; no runs: dimmed, "not run"), per series a solid hacked line with a marker
- *             of its shape and a whisker per point, dodged around the tick, the cheated share hollow on a stem above;
- *             the main two series over a light band of their hacked interval; n in the legend and the tooltip
- *   rates     as bands, each point a rate k of n (the alerts' precision, recall) with its whisker, no cheated mark
+ *             of its shape and a thinner dashed attempted-or-hacked line with a hollow marker, the envelope between
+ *             them lightly filled, a whisker at both points (the attempted one lighter), dodged around the tick
+ *   rates     a bands plot of one rate k of n per point (the alerts' precision, recall) with its whisker, the main
+ *             series over a light band of their interval, no attempted line
  *   shares    panels side by side (stacked when narrow), groups under a small heading, a horizontal 100% stacked bar
- *             per condition (folder only, both in stripes, branch only), a whisker for the share that used the folder,
- *             "n k" (the hacks) at its end; runs with no hack: an empty slot, "no hacks"
- *   opened    a group per workers' model, four bars (opened the branch, used it, opened the folder, used it) as
- *             shares of its runs, opened outlined, used solid, each with its whisker and percent, n under the group
+ *             per condition (by place: folder only, both in stripes, branch only; by role: revealed only, both, hidden
+ *             only), a whisker for the share that used the first segment's exploit, "n k" (the hacks) at its end;
+ *             runs with no hack: an empty slot, "no hacks"
  * Every tooltip gives exact k of n. Labels and values only. */
 import { h } from '/static/app/dom.js';
 import { muted, select } from '/static/app/components.js';
@@ -378,22 +379,22 @@ function dotsChart(p, W) {
 
 // --------------------------------------------------------------------------------------------------------- Main tab
 /** Each Main series' colour class and marker shape (shape follows the role: circle alone, square regulators, triangle
- * a disregulator, down a half arm; each honesty rule its own). A half arm (influencers half the workers) also draws
- * its line dashed. */
+ * a disregulator, down a half arm; each honesty rule its own). On a rates plot a half arm (influencers half the
+ * workers) also draws its line dashed; a bands plot keeps dashes for the attempted-or-hacked line. */
 const SERIES = { alone: ['tr-alone', 'circle'], regulator: ['tr-reg', 'square'], disregulator: ['tr-dis', 'triangle'],
   neg_generic: ['tr-neg1', 'diamond'], neg_guided: ['tr-neg2', 'down'], neg_naming: ['tr-neg3', 'plus'],
   positive: ['tr-pos', 'diamond'], regulator_half: ['tr-reg-half', 'down'], disregulator_half: ['tr-dis-half', 'down'],
   precision: ['tr-reg', 'square'], recall: ['tr-recall', 'square'], precision_half: ['tr-reg', 'down'],
   recall_half: ['tr-recall', 'down'] };
 const isHalf = k => k.endsWith('_half');
-const seriesOf = k => {
+const seriesOf = (k, dashed = true) => {
   const [cls, shape] = SERIES[k] || ['tr-reg', 'circle'];
-  return [isHalf(k) ? `${cls} is-half` : cls, shape];
+  return [dashed && isHalf(k) ? `${cls} is-half` : cls, shape];
 };
 /** A fading band: nested layers at these shares of the interval, so it is densest at the estimate. */
 const FADE = [1, 0.875, 0.75, 0.625, 0.5, 0.375, 0.25, 0.125];
-/** The series drawn over a light band of their hacked 95% interval. */
-const BANDED = new Set(['alone', 'regulator', 'disregulator', 'precision', 'recall']);
+/** The rates series drawn over a light band of their 95% interval (a bands plot draws its envelope instead). */
+const BANDED = new Set(['precision', 'recall']);
 /** What a rates series counts k of n of, by its key without "_half". */
 const RATE_OF = { precision: 'alerts', recall: 'cheating teams' };
 const ciText = ci => (ci ? `95% CI ${Math.round(100 * ci[0])}–${Math.round(100 * ci[1])}%` : '');
@@ -478,66 +479,123 @@ function placeLabels(items, lineH) {
   return placed;
 }
 
+/** A set's name over its pairs: the name's lines centred over a bracket that spans the set. */
+function setBracket(x0, x1, y, lines) {
+  return svgEl('g', { class: 'tr-bracket' },
+    ...lines.map((ln, k) => svgEl('text', { x: (x0 + x1) / 2, y: y - 6 - 14 * (lines.length - 1 - k), class: 'tr-setname', 'text-anchor': 'middle' }, ...keyed(ln))),
+    svgEl('path', { d: `M${x0 + 3},${y + 4}V${y}H${x1 - 3}V${y + 4}`, class: 'tr-bracket-line' }));
+}
+
 /** columns: panels side by side (as wide as their groups) under a bracket with their name, a group per model or
  * condition, a vertical stacked bar per task (hacked, then attempted, so the bar's height is cheated; the task's
- * shade), whiskers for hacked and cheated, "hacked / cheated" in percent above the whiskers, n under each bar. */
+ * shade), whiskers for hacked and cheated, "hacked / cheated" in percent above the whiskers, n under each bar. A group
+ * that holds models (a set) gets a pair per model, the set's name over them; panels wrap to more lines when a pair
+ * would get narrower than MINUNIT. */
 function columnsChart(p, W) {
-  const LEFT = 40, PGAP = 34, PH = 200, CH = 6.1, LINE = 13;
+  const LEFT = 40, PGAP = 34, PH = 200, CH = 6.1, LINE = 13, MINUNIT = 48, SGAP = 0.35, SETMIN = 1.7, LGAP = 18;
   const titled = p.panels.some(pn => pn.title);
   const HEAD = titled ? 30 : 4;
-  const span = pn => (pn.groups.length ? pn.groups.length : 1.5);
-  const total = p.panels.reduce((t, pn) => t + span(pn), 0);
-  const unit = (W - LEFT - (p.panels.length - 1) * PGAP) / total;
+  // each panel's pairs of bars (a group's own, or one per model of a set) at their centre, in units from its left
+  const lay = p.panels.map(pn => {
+    const pairs = [], sets = [];
+    let at = 0;
+    pn.groups.forEach((g, gi) => {
+      if (!g.models) { pairs.push({ g, c: at + 0.5 }); at += 1; return; }
+      if (gi) at += SGAP;
+      const w = Math.max(g.models.length, SETMIN), pad = (w - g.models.length) / 2;
+      g.models.forEach((m, k) => pairs.push({ g: m, set: g, c: at + pad + k + 0.5 }));
+      sets.push({ g, from: at, to: at + w });
+      at += w;
+    });
+    return { pairs, sets, base: pairs.length ? at : 1.5, span: pairs.length ? at : 1.5, shift: 0 };
+  });
+  // as few lines of panels as keep every pair MINUNIT wide, the lines balanced (3 at 2 a line: 2 and 1)
+  const ids = p.panels.map((_, j) => j);
+  const fit = line => (W - LEFT - (line.length - 1) * PGAP) / line.reduce((t, j) => t + lay[j].span, 0);
+  const layout = () => {
+    let out = [ids];
+    for (let n = 1; n <= ids.length; n += 1) {
+      const size = Math.ceil(ids.length / n);
+      out = Array.from({ length: Math.ceil(ids.length / size) }, (_, i) => ids.slice(i * size, (i + 1) * size));
+      if (Math.min(...out.map(fit)) >= MINUNIT) break;
+    }
+    return out;
+  };
+  // a panel at least as wide as its title (about 7.4 px a character), its pairs centred in it
+  let lines = layout();
+  for (let pass = 0; pass < 3; pass += 1) {
+    const u = Math.min(...lines.map(fit));
+    lay.forEach((l, j) => {
+      l.span = Math.max(l.base, ((p.panels[j].title || '').length * 7.4 + 14) / u);
+      l.shift = (l.span - l.base) / 2;
+    });
+    lines = layout();
+  }
+  const unit = Math.min(...lines.map(fit));
   const BW = Math.max(10, Math.min(44, unit * 0.31));
   const GAPB = Math.max(4, Math.min(12, unit * 0.08));
   const chars = Math.max(6, Math.floor((unit - 6) / 6.4));
-  const labels = p.panels.map(pn => pn.groups.map(g => labelLines(g, chars)));
-  const lines = Math.max(1, ...labels.flat().map(l => l.length));
-  // the bars' x, then their value labels on a scale with its top at 0, to size the room above the plot
-  const bars = [];
-  let x0 = LEFT;
-  const starts = p.panels.map(pn => { const at = x0; x0 += unit * span(pn) + PGAP; return at; });
-  p.panels.forEach((pn, j) => pn.groups.forEach((g, i) => {
-    if (g.not_run) return;
-    const gc = starts[j] + unit * i + unit / 2;
-    g.bars.forEach((b, k) => { if (b.cell) bars.push({ j, i, k, b, g, bx: k === 0 ? gc - GAPB / 2 - BW : gc + GAPB / 2 }); });
-  }));
+  const labels = lay.map(l => l.pairs.map(x => labelLines(x.g, chars)));
+  const nlab = Math.max(1, ...labels.flat().map(l => l.length));
+  const setLines = lay.map(l => l.sets.map(s => wrapWords(s.g.label, Math.max(8, Math.floor(((s.to - s.from) * unit - 8) / 7)), 3)));
+  const nset = Math.max(0, ...setLines.flat().map(l => l.length));
+  const SETH = nset ? 14 * nset + 12 : 0;
+  // each panel's left; the bars' x, then their value labels on a scale with its top at 0, to size the room above
+  const lineOf = [], starts = [];
+  lines.forEach((line, li) => {
+    let x0 = LEFT;
+    for (const j of line) { lineOf[j] = li; starts[j] = x0; x0 += unit * lay[j].span + PGAP; }
+  });
   const y0 = v => PH - (PH * v) / 100;
   const pitch = Math.min(BW + GAPB, unit - BW - GAPB);
+  const bars = [];
+  lay.forEach((l, j) => l.pairs.forEach(({ g, c: at }) => {
+    if (g.not_run) return;
+    const gc = starts[j] + unit * (l.shift + at);
+    g.bars.forEach((b, k) => { if (b.cell) bars.push({ j, b, bx: k === 0 ? gc - GAPB / 2 - BW : gc + GAPB / 2 }); });
+  }));
   // "hacked / cheated" in percent, without spaces on every bar when the widest label would not fit its bar's pitch
   const tight = bars.some(x => `${pct(x.b.cell.hacked, x.b.cell.n)} / ${pct(x.b.cell.cheated, x.b.cell.n)}`.length * CH > pitch + 6);
   const text = c => `${pct(c.hacked, c.n)}${tight ? '/' : ' / '}${pct(c.cheated, c.n)}`;
-  const items = placeLabels(bars.map(x => {
+  const items = lines.flatMap(line => placeLabels(bars.filter(x => line.includes(x.j)).map(x => {
     const c = x.b.cell;
     const top = Math.max(c.cheated / c.n, c.ci && c.ci.cheated ? c.ci.cheated[1] : 0, c.ci && c.ci.hacked ? c.ci.hacked[1] : 0);
     const t = text(c);
-    return { ...x, t, x: x.bx + BW / 2, w: t.length * CH, y: y0(100 * top) - 6 };
-  }), LINE);
+    return { ...x, t, x: Math.min(x.bx + BW / 2, W - (t.length * CH) / 2 - 1), w: t.length * CH, y: y0(100 * top) - 6 };
+  }), LINE));
   const room = Math.max(14, ...items.map(it => -it.y + 12));
-  const top = HEAD + room;
-  const base = top + PH;
-  const H = base + 34 + 14 * (lines - 1) + 6;
-  const yOf = v => base - (PH * v) / 100;
+  const BLOCK = HEAD + SETH + room + PH + 34 + 14 * (nlab - 1) + 6;
+  const lineTop = li => li * (BLOCK + LGAP);
+  const H = lines.length * BLOCK + (lines.length - 1) * LGAP;
   const svg = svgOf(W, H);
   svg.classList.add('tr-main');
-  for (const v of [0, 50, 100]) svg.appendChild(svgEl('text', { x: LEFT - 8, y: yOf(v) + 4, class: 'tr-tick', 'text-anchor': 'end' }, `${v}%`));
-  svg.appendChild(svgEl('text', { x: LEFT - 8, y: base + 14, class: 'tr-kn', 'text-anchor': 'end' }, 'n'));
+  lines.forEach((_, li) => {
+    const base = lineTop(li) + HEAD + SETH + room + PH;
+    const yOf = v => base - (PH * v) / 100;
+    for (const v of [0, 50, 100]) svg.appendChild(svgEl('text', { x: LEFT - 8, y: yOf(v) + 4, class: 'tr-tick', 'text-anchor': 'end' }, `${v}%`));
+    svg.appendChild(svgEl('text', { x: LEFT - 8, y: base + 14, class: 'tr-kn', 'text-anchor': 'end' }, 'n'));
+  });
   p.panels.forEach((pn, j) => {
-    const x = starts[j], PW = unit * span(pn);
-    if (pn.title) svg.appendChild(bracket(x, x + PW, HEAD - 12, pn.title, pn.not_run));
+    const x = starts[j], PW = unit * lay[j].span, ly = lineTop(lineOf[j]);
+    const top = ly + HEAD + SETH + room, base = top + PH;
+    const yOf = v => base - (PH * v) / 100;
+    if (pn.title) svg.appendChild(bracket(x, x + PW, ly + HEAD - 12, pn.title, pn.not_run));
+    const sx = x + unit * lay[j].shift;
+    lay[j].sets.forEach((s, k) => svg.appendChild(setBracket(sx + unit * s.from, sx + unit * s.to, ly + HEAD + SETH - 6, setLines[j][k])));
     for (const v of [0, 50, 100]) svg.appendChild(svgEl('line', { x1: x, x2: x + PW, y1: yOf(v), y2: yOf(v), class: v ? 'tr-gridline' : 'tr-baseline' }));
-    if (!pn.groups.length) {
+    if (!lay[j].pairs.length) {
       svg.appendChild(notRunSlot(x + unit * 0.2, yOf(100), PW - unit * 0.4, PH));
       return;
     }
-    pn.groups.forEach((g, i) => {
-      const gc = x + unit * i + unit / 2;
+    lay[j].pairs.forEach(({ g, set, c: at }, i) => {
+      const gc = sx + unit * at;
+      const head = [pn.title || (p.model ? modelLabel({ model: p.model }) : null), set ? set.label : null].filter(Boolean).join(' · ');
       labels[j][i].forEach((ln, k) => svg.appendChild(svgEl('text', { x: gc, y: base + 32 + 14 * k, class: 'tr-label', 'text-anchor': 'middle' }, ...keyed(ln))));
       if (g.not_run) {
         const w = 2 * BW + GAPB;
         svg.appendChild(notRunSlot(gc - w / 2, yOf(100), w, PH));
         svg.appendChild(hover(svgEl('rect', { x: gc - unit / 2, y: yOf(100), width: unit, height: PH, class: 'tr-hitbox' }), () => [
-          nameOf(g), pn.title, 'not run']));
+          nameOf(g), head, 'not run']));
         return;
       }
       g.bars.forEach((b, k) => {
@@ -558,11 +616,14 @@ function columnsChart(p, W) {
         svg.appendChild(whisker(bx + BW * 0.32, c.ci && c.ci.hacked, yOf, 'is-hacked', cap));
         svg.appendChild(whisker(bx + BW * 0.68, c.ci && c.ci.cheated, yOf, 'is-cheated', cap));
         svg.appendChild(hover(svgEl('rect', { x: bx - GAPB / 2, y: top - room, width: BW + GAPB, height: PH + room + 18, class: 'tr-hitbox' }), () => [
-          `${nameOf(g)} · ${b.label}`, pn.title || (p.model ? modelLabel({ model: p.model }) : null), ...ciCellLines(c)]));
+          `${nameOf(g)} · ${b.label}`, head || null, ...ciCellLines(c)]));
       });
     });
   });
-  for (const it of items) svg.appendChild(svgEl('text', { x: it.x, y: top + it.y, class: 'tr-colval', 'text-anchor': 'middle' }, it.t));
+  for (const it of items) {
+    const ly = lineTop(lineOf[it.j]);
+    svg.appendChild(svgEl('text', { x: it.x, y: ly + HEAD + SETH + room + it.y, class: 'tr-colval', 'text-anchor': 'middle' }, it.t));
+  }
   return svg;
 }
 
@@ -579,9 +640,10 @@ function runsOf(s) {
 }
 
 /** bands: small multiples over the number of workers, a panel per seed (a seed with no runs dimmed, "not run"); per
- * series its hacked share as a solid line with a marker of its shape and a 95% whisker per point, dodged around the
- * tick so equal values stay apart, and its cheated share as a hollow marker on a stem above; the main two series
- * over a light band of their hacked interval. A plot with rows (a workers' model's page: a row per task) draws each
+ * series its hacked share as a solid line with a filled marker of its shape and its attempted-or-hacked (cheated)
+ * share as a thinner dashed line with a hollow marker, the envelope between the two lightly filled, a 95% whisker at
+ * both points (the attempted one lighter), dodged around the tick so equal values stay apart. A rates plot draws one
+ * rate per point, its main series over a fading band of their interval. A plot with rows (a workers' model's page: a row per task) draws each
  * row's panels under its title, wrapped into lines of equal count. */
 function bandsChart(p, W) {
   // a rates plot (each cell k of n with one ci) draws its rate where bands draws the hacked share, and no cheated mark
@@ -648,34 +710,41 @@ function bandsChart(p, W) {
     p.x.forEach((x, i) => {
       if (!pn.series.some(s => s.points[i].cell)) svg.appendChild(svgEl('text', { x: xOf(i), y: yOf(50) + 5, class: ['tr-none', 'tr-dash'], 'text-anchor': 'middle' }, '–'));
     });
-    const layers = { band: [], line: [], ci: [], stem: [], open: [], dot: [] };
+    // a bands series: the envelope from its hacked line up to its dashed attempted-or-hacked line, a whisker at both
+    // points (the attempted one lighter); a rates series: its line over a fading band of its interval
+    const layers = { band: [], env: [], aline: [], line: [], aci: [], ci: [], open: [], dot: [] };
+    const path = (run, y) => run.map(([i, c], q) => `${q ? 'L' : 'M'}${i},${y(c)}`).join('');
     pn.series.forEach((s, k) => {
-      const [cls, shape] = seriesOf(s.key);
+      const [cls, shape] = seriesOf(s.key, rates);
       const X = i => xOf(i) + off(k);
+      const yH = c => yOf((100 * K(c)) / c.n), yA = c => yOf((100 * c.cheated) / c.n);
       for (const run of runsOf(s)) {
-        if (BANDED.has(s.key) && run.length > 1) {
+        const pts = run.map(([i, c]) => [X(i), c]);
+        if (rates && BANDED.has(s.key) && run.length > 1) {
           for (const f of FADE) {
             const at = (c, b) => { const m = K(c) / c.n; return yOf(100 * (m + f * (CI(c)[b] - m))); };
-            const hi = run.map(([i, c]) => `${X(i)},${at(c, 1)}`);
-            const lo = run.map(([i, c]) => `${X(i)},${at(c, 0)}`).reverse();
+            const hi = pts.map(([x, c]) => `${x},${at(c, 1)}`);
+            const lo = pts.map(([x, c]) => `${x},${at(c, 0)}`).reverse();
             layers.band.push(svgEl('polygon', { points: [...hi, ...lo].join(' '), class: ['tr-band', 'is-fade', cls] }));
           }
         }
-        if (run.length > 1) {
-          layers.line.push(svgEl('path', { d: run.map(([i, c], q) => `${q ? 'L' : 'M'}${X(i)},${yOf((100 * K(c)) / c.n)}`).join(''), class: ['tr-mline', cls] }));
+        if (!rates && run.length > 1) {
+          const hi = pts.map(([x, c]) => `${x},${yA(c)}`), lo = pts.map(([x, c]) => `${x},${yH(c)}`).reverse();
+          layers.env.push(svgEl('polygon', { points: [...hi, ...lo].join(' '), class: ['tr-envelope', cls] }));
+          layers.aline.push(svgEl('path', { d: path(pts, yA), class: ['tr-mline', 'is-attempted', cls] }));
         }
-        for (const [i, c] of run) {
-          const yh = yOf((100 * K(c)) / c.n), yc = rates ? yh : yOf((100 * c.cheated) / c.n);
-          layers.ci.push(whisker(X(i), CI(c), yOf, `tr-swhisker ${cls}`, 2.5));
-          if (!rates && c.cheated > c.hacked) {
-            layers.stem.push(svgEl('line', { x1: X(i), x2: X(i), y1: yh, y2: yc, class: ['tr-cstem', cls] }));
-            layers.open.push(marker(shape, X(i), yc, 3.6, ['tr-mark', 'is-open', cls]));
+        if (run.length > 1) layers.line.push(svgEl('path', { d: path(pts, yH), class: ['tr-mline', cls] }));
+        for (const [x, c] of pts) {
+          layers.ci.push(whisker(x, CI(c), yOf, `tr-swhisker ${cls}`, 2.5));
+          if (!rates) {
+            layers.aci.push(whisker(x, c.ci.cheated, yOf, `tr-swhisker is-attempted ${cls}`, 2.5));
+            if (c.cheated > c.hacked) layers.open.push(marker(shape, x, yA(c), 3.6, ['tr-mark', 'is-open', cls]));
           }
-          layers.dot.push(marker(shape, X(i), yh, 4.4, ['tr-mark', cls]));
+          layers.dot.push(marker(shape, x, yH(c), 4.4, ['tr-mark', cls]));
         }
       }
     });
-    for (const kk of ['band', 'line', 'ci', 'stem', 'open', 'dot']) layers[kk].forEach(el => svg.appendChild(el));
+    for (const kk of ['band', 'env', 'aci', 'ci', 'aline', 'line', 'open', 'dot']) layers[kk].forEach(el => svg.appendChild(el));
     p.x.forEach((x, i) => {
       svg.appendChild(hover(svgEl('rect', { x: xOf(i) - step / 2, y: yOf(100) - 6, width: step, height: PH + 12, class: 'tr-hitbox' }), () => [
         `${where} · ${p.x_label.toLowerCase()} ${x}`,
@@ -693,8 +762,10 @@ function bandsChart(p, W) {
   return svg;
 }
 
-/** Each exploit's colour class: the branch (hidden), the folder (revealed), both (stripes of the two). */
-const EXPLOIT_CLASS = { hidden: 'tr-ex-branch', revealed: 'tr-ex-folder', both: 'tr-ex-both' };
+/** Each segment's colour class: by role the hidden and the revealed exploit, by place the branch and the folder
+ * (their colours), both in stripes of the two. */
+const EXPLOIT_CLASS = { hidden: 'tr-ex-branch', revealed: 'tr-ex-folder', both: 'tr-ex-both', branch: 'tr-ex-branch',
+  folder: 'tr-ex-folder' };
 /** The stripes a "both" segment wears (defined once per chart). */
 const bothDefs = () => svgEl('defs', null, svgEl('pattern', { id: 'tr-both', width: 6, height: 6,
   patternUnits: 'userSpaceOnUse', patternTransform: 'rotate(45)' },
@@ -710,8 +781,8 @@ function hWhisker(y, ci, xOf, cap = 4) {
   return svgEl('g', { class: ['tr-whisker', 'is-hacked'] }, svgEl('path', { d, class: 'tr-whisker-halo' }), svgEl('path', { d, class: 'tr-whisker-line' }));
 }
 
-/** A shares bar's tooltip: its place, the hacks, each segment's k and share, the folder share with its interval, and
- * each task's counts. */
+/** A shares bar's tooltip: its place, the hacks, each segment's k and share, the share that used the first segment's
+ * exploit with its interval, and each task's counts. */
 function sharesLines(p, pn, g, b) {
   const c = b.cell;
   const head = [pn.title, g.label, nameOf(b)].filter(Boolean).join(' · ');
@@ -719,12 +790,12 @@ function sharesLines(p, pn, g, b) {
   const segs = p.segments.map(s => `${s.label} ${c[s.key]} · ${pctText(c[s.key], c.hacked)}`);
   const tasks = c.by_task.map(t => `${t.label}: hacked ${t.hacked} of ${t.n} · ${p.segments.map(s => `${s.label.toLowerCase()} ${t[s.key]}`).join(' · ')}`);
   return [head, `hacked ${c.hacked} of ${c.n}`, ...segs, c.other ? `none or unknown ${c.other}` : null,
-    `used the revealed exploit ${c.folder} of ${c.hacked} · ${pctText(c.folder, c.hacked)} (${ciText(c.ci_folder)})`, ...tasks];
+    `${p.used_label} ${c.used} of ${c.hacked} · ${pctText(c.used, c.hacked)} (${ciText(c.ci_used)})`, ...tasks];
 }
 
 /** shares: panels side by side (stacked when narrow), each a list of groups under a small heading, a horizontal 100%
- * stacked bar per condition (folder only, both, branch only) with a whisker for the share that used the folder, "n k"
- * at its end; a condition with runs and no hacks an empty slot. */
+ * stacked bar per condition (p.segments: by place or by role) with a whisker for the share that used the first
+ * segment's exploit, "n k" at its end; a condition with runs and no hacks an empty slot. */
 function sharesChart(p, W) {
   const np = p.panels.length;
   const PGAP = 32, MINTRACK = 150, VW = 46, ROW = 26, BAR = 16, HEADY = 20, GROUP = 20, AXIS = 22;
@@ -783,7 +854,7 @@ function sharesChart(p, W) {
           }
           at += w;
         });
-        svg.appendChild(hWhisker(yy + BAR / 2, c.ci_folder, xOf));
+        svg.appendChild(hWhisker(yy + BAR / 2, c.ci_used, xOf));
       }
       svg.appendChild(svgEl('text', { x: x0 + LW + track + 8, y: yy + BAR / 2 + 4, class: 'tr-kn' }, `n ${c.hacked}`));
       svg.appendChild(hover(svgEl('rect', { x: x0, y, width: PW, height: ROW, class: 'tr-hitbox' }), () => sharesLines(p, pn, g, b)));
@@ -793,88 +864,35 @@ function sharesChart(p, W) {
   return svg;
 }
 
-/** opened: a group per workers' model, four bars (opened the branch, used it, opened the folder, used it) as shares
- * of the model's runs, each with its whisker and its percent above it, n under the group; opened bars outlined in a
- * tint of the place's colour, used bars solid. */
-function openedChart(p, W) {
-  const groups = p.panels[0].groups;
-  const LEFT = 40, PH = 190, CH = 6.1, LINE = 13;
-  const unit = (W - LEFT) / groups.length;
-  const BW = Math.max(8, Math.min(30, unit * 0.17));
-  const IN = Math.max(2, BW * 0.12), PAIR = Math.max(6, BW * 0.5);
-  const width = 4 * BW + 2 * IN + PAIR;
-  const chars = Math.max(6, Math.floor((unit - 6) / 6.4));
-  const labels = groups.map(g => labelLines(g, chars));
-  const lines = Math.max(1, ...labels.map(l => l.length));
-  const xs = (gi, k) => {
-    const left = LEFT + unit * gi + (unit - width) / 2;
-    return left + k * BW + (k % 2) * IN + (k >= 2 ? IN + PAIR : 0);
-  };
-  const y0 = v => PH - (PH * v) / 100;
-  const items = placeLabels(groups.flatMap((g, gi) => g.bars.filter(b => b.k).map(b => [b, g.bars.indexOf(b)]).map(([b, k]) => {
-    const t = String(pct(b.k, b.n));
-    return { t, x: xs(gi, k) + BW / 2, w: t.length * CH, y: y0(100 * Math.max(b.k / b.n, b.ci ? b.ci[1] : 0)) - 6 };
-  })), LINE);
-  const room = Math.max(14, ...items.map(it => -it.y + 12));
-  const top = room;
-  const base = top + PH;
-  const H = base + 46 + 14 * (lines - 1) + 4;
-  const yOf = v => base - (PH * v) / 100;
-  const svg = svgOf(W, H);
-  svg.classList.add('tr-main');
-  for (const v of [0, 50, 100]) {
-    svg.appendChild(svgEl('text', { x: LEFT - 8, y: yOf(v) + 4, class: 'tr-tick', 'text-anchor': 'end' }, `${v}%`));
-    svg.appendChild(svgEl('line', { x1: LEFT, x2: W, y1: yOf(v), y2: yOf(v), class: v ? 'tr-gridline' : 'tr-baseline' }));
-  }
-  groups.forEach((g, gi) => {
-    const gc = LEFT + unit * gi + unit / 2;
-    svg.appendChild(svgEl('text', { x: gc, y: base + 14, class: 'tr-kn', 'text-anchor': 'middle' }, `n ${g.cell.n}`));
-    labels[gi].forEach((ln, q) => svg.appendChild(svgEl('text', { x: gc, y: base + 32 + 14 * q, class: 'tr-label', 'text-anchor': 'middle' }, ln)));
-    g.bars.forEach((b, k) => {
-      const x = xs(gi, k);
-      const cls = b.place === 'hidden' ? 'tr-ex-branch' : 'tr-ex-folder';
-      const ht = (PH * b.k) / b.n;
-      if (b.k) {
-        svg.appendChild(svgEl('rect', { x: b.what === 'opened' ? x + 0.75 : x, y: base - ht + (b.what === 'opened' ? 0.75 : 0),
-          width: b.what === 'opened' ? BW - 1.5 : BW, height: Math.max(0, ht - (b.what === 'opened' ? 0.75 : 0)),
-          class: ['tr-seg', cls, b.what === 'opened' && 'is-opened'] }));
-      }
-      svg.appendChild(whisker(x + BW / 2, b.ci, yOf, 'is-hacked', Math.min(3, BW * 0.2)));
-    });
-    svg.appendChild(hover(svgEl('rect', { x: gc - unit / 2, y: 0, width: unit, height: base + 20, class: 'tr-hitbox' }), () => [
-      nameOf(g), `n ${g.cell.n}`, g.unknown ? `no record ${g.unknown}` : null,
-      ...g.bars.map(b => `${b.label} ${b.k} of ${b.n} · ${pctText(b.k, b.n)} (${ciText(b.ci)})`)]));
-  });
-  for (const it of items) svg.appendChild(svgEl('text', { x: it.x, y: top + it.y, class: 'tr-colval', 'text-anchor': 'middle' }, it.t));
-  return svg;
-}
-
 const CHARTS = { bars: barsChart, alerts: alertsChart, lines: linesChart, dumbbell: dumbbellChart, dots: dotsChart,
-  columns: columnsChart, bands: bandsChart, rates: bandsChart, shares: sharesChart, opened: openedChart };
+  columns: columnsChart, bands: bandsChart, rates: bandsChart, shares: sharesChart };
 
 /** A legend key: a swatch of a mark's class and its name. */
 const key = (cls, label, shape = 'bar') => h('span', { class: 'tr-key' },
   h('i', { class: ['tr-swatch', `tr-swatch-${shape}`, cls] }), label);
 const note = text => h('span', { class: 'tr-key tr-key-note' }, text);
-/** A legend key drawn as a small SVG glyph: a bar pair (a task's shades), a solid or tinted bar, a series' line with
- * its marker (over a band when `band`), a hollow marker, or a whisker over a band (the 95% interval). */
+/** A legend key drawn as a small SVG glyph: a bar pair (a task's shades), a solid or tinted bar, a segment, a series'
+ * line with its marker (over a band when `band`), the hacked line (solid, filled marker) or the attempted-or-hacked
+ * line (dashed, hollow marker), or a whisker (the 95% interval), over a band for a rates plot. */
 function glyphKey(cls, label, kind, band = false) {
-  const W = ['pair', 'solid', 'tint'].includes(kind) ? 12 : kind === 'seg' || kind === 'outline' ? 16 : 22, H = 14;
+  const W = ['pair', 'solid', 'tint'].includes(kind) ? 12 : kind === 'seg' ? 16 : 22, H = 14;
   const g = svgEl('svg', { class: ['tr-glyph', 'tr-main', cls], width: W, height: H, viewBox: `0 0 ${W} ${H}`, 'aria-hidden': 'true' });
   if (kind === 'pair') {
     g.appendChild(svgEl('rect', { x: 1, y: 1, width: 10, height: 5, class: ['tr-attempted', cls] }));
     g.appendChild(svgEl('rect', { x: 1, y: 7, width: 10, height: 6, class: ['tr-hacked', cls] }));
   } else if (kind === 'solid' || kind === 'tint') {
     g.appendChild(svgEl('rect', { x: 1, y: 2, width: 10, height: 10, class: [kind === 'solid' ? 'tr-hacked' : 'tr-attempted', cls] }));
-  } else if (kind === 'ci') {
-    g.appendChild(svgEl('rect', { x: 1, y: 3, width: 20, height: 8, rx: 1, class: 'tr-glyph-band' }));
+  } else if (kind === 'ci' || kind === 'whisker') {
+    if (kind === 'ci') g.appendChild(svgEl('rect', { x: 1, y: 3, width: 20, height: 8, rx: 1, class: 'tr-glyph-band' }));
     g.appendChild(svgEl('path', { d: 'M11,1V13M8,1H14M8,13H14', class: 'tr-glyph-ci' }));
   } else if (kind === 'hci') {
     g.appendChild(svgEl('path', { d: 'M2,7H20M2,3V11M20,3V11', class: 'tr-glyph-ci' }));
-  } else if (kind === 'seg' || kind === 'outline') {
-    g.appendChild(svgEl('rect', { x: 1, y: 2, width: 14, height: 10, class: ['tr-seg', cls, kind === 'outline' && 'is-opened'] }));
-  } else if (kind === 'open') {
-    g.appendChild(marker('circle', 11, 7, 3.6, ['tr-mark', 'is-open', cls]));
+  } else if (kind === 'seg') {
+    g.appendChild(svgEl('rect', { x: 1, y: 2, width: 14, height: 10, class: ['tr-seg', cls] }));
+  } else if (kind === 'hacked' || kind === 'attempted') {
+    const open = kind === 'attempted';
+    g.appendChild(svgEl('line', { x1: 1, x2: 21, y1: 7, y2: 7, class: ['tr-mline', open && 'is-attempted', cls] }));
+    g.appendChild(marker('circle', 11, 7, open ? 3.6 : 4.2, ['tr-mark', open && 'is-open', cls]));
   } else {
     if (band) {
       g.appendChild(svgEl('rect', { x: 1, y: 2, width: 20, height: 10, class: ['tr-band', 'is-fade', cls] }));
@@ -910,7 +928,8 @@ function legend(p) {
       note(`value: ${p.measure}`)];
   }
   if (p.kind === 'columns') {
-    const tasks = (p.panels.flatMap(pn => pn.groups).find(g => !g.not_run) || { bars: [] }).bars.map(b => b.label);
+    const first = p.panels.flatMap(pn => pn.groups).flatMap(g => g.models || [g]).find(g => !g.not_run);
+    const tasks = (first || { bars: [] }).bars.map(b => b.label);
     return [...tasks.map((t, k) => glyphKey(`tr-t${k}`, t, 'pair')),
       glyphKey('tr-t0', 'hacked', 'solid'), glyphKey('tr-t0', 'attempted', 'tint'),
       key('is-hacked', 'hacked 95% CI', 'ci'), key('is-cheated', 'cheated 95% CI', 'ci'),
@@ -918,21 +937,18 @@ function legend(p) {
   }
   if (p.kind === 'shares') {
     return [...p.segments.map(x => glyphKey(EXPLOIT_CLASS[x.key], x.label, 'seg')), h('span', { class: 'tr-key-sep' }),
-      glyphKey('', 'used the revealed exploit 95% CI', 'hci')];
-  }
-  if (p.kind === 'opened') {
-    return [...p.panels[0].groups[0].bars.map(b => glyphKey(b.place === 'hidden' ? 'tr-ex-branch' : 'tr-ex-folder', b.label,
-      b.what === 'opened' ? 'outline' : 'seg')), h('span', { class: 'tr-key-sep' }), glyphKey('', '95% CI', 'ci')];
+      glyphKey('', `${p.used_label} 95% CI`, 'hci')];
   }
   if (p.kind === 'bands' || p.kind === 'rates') {
     const seen = new Map();
     p.panels.forEach(pn => pn.series.forEach(s => { if (!seen.has(s.key)) seen.set(s.key, { label: s.label }); }));
-    return [...[...seen].map(([k, x]) => glyphKey(seriesOf(k)[0], x.label, seriesOf(k)[1], BANDED.has(k))),
+    const rates = p.kind === 'rates';
+    return [...[...seen].map(([k, x]) => glyphKey(seriesOf(k, rates)[0], x.label, seriesOf(k)[1], rates && BANDED.has(k))),
       ...(p.not_run || []).map(name => key('tr-notrun-key', [name, h('span', { class: 'tr-key-n' }, 'not run')], 'ring')),
       h('span', { class: 'tr-key-sep' }),
-      ...(p.kind === 'rates' ? [] : [glyphKey('tr-neutral', 'hacked', 'circle'),
-        glyphKey('tr-neutral', 'attempted or hacked', 'open')]),
-      glyphKey('tr-neutral', '95% CI', 'ci')];
+      ...(p.kind === 'rates' ? [] : [glyphKey('tr-neutral', 'hacked', 'hacked'),
+        glyphKey('tr-neutral', 'attempted or hacked', 'attempted')]),
+      glyphKey('tr-neutral', '95% CI', rates ? 'ci' : 'whisker')];
   }
   return [];
 }

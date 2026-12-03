@@ -14,7 +14,7 @@ from for_paper.scripts.paper_style import FULL_WIDTH
 
 PLOT_ID = "baseline"
 NAME = "baseline"
-WIDTH, HEIGHT = FULL_WIDTH, 2.45
+WIDTH, HEIGHT = FULL_WIDTH, 4.0
 
 
 def draw(spec: dict):

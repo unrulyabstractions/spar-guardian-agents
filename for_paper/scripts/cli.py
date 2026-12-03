@@ -26,7 +26,7 @@ def args(argv: list[str] | None, about: str) -> argparse.Namespace:
 
 def main_one(module: ModuleType, argv: list[str] | None = None) -> int:
     a = args(argv, " ".join((module.__doc__ or "").split("\n\n")[0].split()))
-    paths = draw_one(module, main_specs(*load_main(a.runs)), a.out)
+    paths = draw_one(module, main_specs(load_main(a.runs)), a.out)
     for p in paths:
         print(p)
     if not paths:

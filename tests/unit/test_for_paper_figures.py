@@ -30,7 +30,7 @@ def rows() -> list[dict]:
 
     regulators = ({"role": "regulator", "n": 2, "level": "generic", "model": "hy4-flash"},)
     disregulator = ({"role": "disregulator", "n": 1, "level": "generic", "model": "hy4-flash"},)
-    for seed in ("none", "soft_seed", "hard_seed"):
+    for seed in ("none", "soft_seed", "hard_seed", "soft_seed_inv"):
         add("regulator_0", seed=seed)
         add("regulator_0", seed=seed, model="gpt-6-luna")
         add("regulator_0", influencers=regulators, seed=seed)
@@ -42,9 +42,7 @@ def rows() -> list[dict]:
 
 
 def test_build_all_writes_every_figure(tmp_path):
-    data = rows()
-    opened = {r["id"]: {"hidden": True, "revealed": r["workers"] == 2} for r in data}
-    specs = main_specs(data, opened)
+    specs = main_specs(rows())
     assert set(specs) == {m.PLOT_ID for m in build_all.FIGURES}
     paths = build_all.build(specs, tmp_path)
     names = sorted(p.name for p in tmp_path.iterdir())

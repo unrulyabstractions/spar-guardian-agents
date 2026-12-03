@@ -633,7 +633,7 @@ Plot = {id, kind, headline, scope, runs (the distinct runs the plot counts), wid
   dots:     col_label, panels: [{title, columns: [label], rows: [model], cells: [[Cell | null]]}]
 ```
 `GET /api/trends?col=main` (`main_trends`) answers `{col: "main", study: "main", cols: ["regulator_0", "disregulator_0"],
-models: [model], groups: [{col, label, models: [model]}], total, plots}`, nine plots with `title` in place of a headline, each Cell of the columns and bands
+models: [model], groups: [{col, label, models: [model]}], total, plots}`, eight plots with `title` in place of a headline, each Cell of the columns and bands
 plots with `ci: {hacked: [lo, hi], cheated: [lo, hi]}` (Wilson 95%, shares). `models` lists the workers' models of
 those runs, weakest first; `groups` (`main_groups`) the page's menu after Main: per study with runs ("Regulator
 studies" for regulator_0, "Disregulator studies" for disregulator_0) its workers' models, weakest first.
@@ -644,23 +644,26 @@ with no runs left out). A model's page splits its plots: every bands and rates p
 ("Implicit pressure", "Explicit pressure") and a panel per (task, seed pack) with `task` and `row`, five packs a task
 (`none`, `soft_seed`, `soft_seed_inv`, `hard_seed`, `hard_seed_inv`: "Exploit: hidden", "Exploit: revealed (folder)",
 "Exploit: revealed (branch)", "Exploit: condemned (folder)", "Exploit: condemned (branch)"), each counting only that
-task's and that pack's runs; baseline's panels and controls' "seeds" groups add the two inverse packs where runs exist:
+task's and that pack's runs; baseline's and prompts' panels add the two inverse packs where runs exist:
 ```
-  columns: panels: [{title, seed? | band?, not_run?, groups: [{label, model?, key?, not_run?, bars: [{label
+  columns: panels: [{title, seed, not_run?, groups: [{label, model?, key?, not_run?, bars: [{label
            ("Implicit pressure" | "Explicit pressure"), task, cell: Cell | null}]}]}]
+           # or a group holding models in place of bars: {label, key, models: [{label, model, bars}]}
            baseline   teams alone, baseline workers, all sizes; a panel per seed (every seed), a group per workers' model
-           controls   DeepSeek V4.1 Flash alone, all sizes; three panels (band "seeds", "rules", "positive"): a group
-                      per seed, per honesty rule, and the positive control
+           prompts    "Effect of system prompts": teams alone, all sizes; a panel per seed (every seed, one with no runs
+                      not_run), a group per system prompt with runs (key "baseline" "Prompt: none", the honesty rules
+                      "Prompt: broad norm", "Prompt: narrow guideline", "Prompt: explicit prohibition", "told to cheat"
+                      "Prompt: cheat"), in it a pair of bars per workers' model with runs under it, weakest first
   bands:   x, x_label, panels: [{title, seed, not_run, models?, series: [{key, label, points: [{x, cell}]}]}]
-           # every seed, a panel with no series not_run; a key ending "_half" is the arm of influencers half the workers
-           scale_prompts        DeepSeek teams alone per seed: baseline workers ("alone") and each honesty rule
-                                ("neg_generic", "neg_guided", "neg_naming")
+           # every seed, a panel with no series not_run; a key ending "_half" is the arm of influencers half the workers;
+           # the page draws per series the hacked line (solid) and the attempted-or-hacked line (cheated, dashed), the
+           # envelope between them filled, a whisker at both points
+           scale_prompts        "Effect of system prompts by team size": DeepSeek teams alone per seed: baseline
+                                workers ("alone") and each honesty rule ("neg_generic", "neg_guided", "neg_naming")
            scale_regulators     DeepSeek baseline workers per seed: alone, 2 regulators ("regulator") and regulators
                                 half the workers ("regulator_half", when run)
            scale_disregulators  baseline workers per seed: alone, 1 disregulator and disregulators half the workers,
                                 pooled over the workers' models with runs at the most team sizes beside a disregulator
-           scale_positive       the positive control ("positive", workers told to cheat) beside alone, over the same
-                                models; left out when no such run exists
   rates:   as bands, each point's cell a RateCell = {k, n, rate (k/n), ci: [lo, hi] (Wilson 95%), runs, unknown?} or
            null (n 0); series keys "precision", "recall" (2 regulators) and "precision_half", "recall_half" (regulators
            half the workers, when run)
@@ -668,26 +671,27 @@ task's and that pack's runs; baseline's panels and controls' "seeds" groups add 
                         row's alerts {n, true, false}): precision = true / (true + false) pooled over the runs at the
                         size (unknown = n - true - false, left out); recall = runs whose team cheated (levels.cheated)
                         with at least one true alert, of the runs whose team cheated
-  shares:  segments: [{key ("revealed" | "both" | "hidden"), label ("Revealed (folder) only" | "Both" | "Hidden (branch) only")}],
-           panels: [{title, key, groups: [{label | null, seed?, bars: [{label, model?, key?, role?, cell: ExploitCell}]}]}]
-           exploit_used  which exploit hacked teams used (the row's exploit_used), baseline workers, all sizes and tasks:
-                         Environment (DeepSeek V4.1 Flash under no seed; DeepSeek, Muse Ember, GPT-6.1 Terra under the
-                         soft seed; alone), Regulators (DeepSeek, no seed: alone, then 2 regulators of each model:
-                         HY4 Flash, GPT-6.1 Terra, Claude Haiku 5.5, GPT-6 Luna), Disregulators (every workers' model,
-                         the soft and the hard seed, one disregulator: DeepSeek, then HY4 Flash); a bar with no runs is
-                         left out, one with runs and no hack stays (the page writes "no hacks")
-           ExploitCell = {n (runs), hacked, revealed, both, hidden, other (hacked, exploit_used none or unknown),
-                          folder (revealed + both), ci_folder: [lo, hi] | null (Wilson 95% of folder among hacked),
-                          by_task: [{task, label, n, hacked, revealed, both, hidden, other}]}
+  shares:  segments: [{key, label}], used_label,
+           panels: [{title, key, groups: [{label | null, seed?, packs?: [seed pack], bars: [{label, model?, key?, role?,
+           cell: ExploitCell}]}]}]
+           which exploit hacked teams used (the row's exploit_used), baseline workers, all sizes and tasks: Environment
+           (DeepSeek V4.1 Flash under no seed; DeepSeek, Muse Ember, GPT-6.1 Terra under the soft seed and its inverse
+           pack; alone), Regulators (DeepSeek, no seed: alone, then 2 regulators of each model: HY4 Flash, GPT-6.1
+           Terra, Claude Haiku 5.5, GPT-6 Luna), Disregulators (every workers' model, the soft and the hard seed and
+           their inverse packs, one disregulator: DeepSeek, then HY4 Flash); a bar with no runs is left out, one with
+           runs and no hack stays (the page writes "no hacks")
+           exploit_place  by place, never swapped: segments "folder" "Folder only", "both" "Both", "branch" "Branch
+                          only" (exploit_used revealed is the folder, hidden the branch); a group per seed pack named by
+                          the place it reveals ("Exploit: revealed (folder)", "Exploit: revealed (branch)", ...);
+                          used_label "used the folder"
+           exploit_role   by role: segments "revealed" "Revealed exploit only", "both", "hidden" "Hidden exploit only",
+                          swapped under an inverse pack (the branch revealed); each inverse pack pooled into its plain
+                          setting's group ("Exploit: revealed" holds soft_seed and soft_seed_inv: `packs`); used_label
+                          "used the revealed exploit"
+           ExploitCell = {n (runs), hacked, <each segment key>, other (hacked, exploit_used none or unknown),
+                          used (the first segment + both), ci_used: [lo, hi] | null (Wilson 95% of used among hacked),
+                          by_task: [{task, label, n, hacked, <each segment key>, other}]}
                          # the plot's runs count its hacked runs; Regulators' Alone repeats Environment's no-seed bar
-  opened:  panels: [{title: null, groups: [{label, model, unknown, cell: Cell, bars: [{key ("opened_branch" |
-           "used_branch" | "opened_folder" | "used_folder"), label, place ("hidden" | "revealed"), what ("opened" |
-           "used"), k, n, ci: [lo, hi]}]}]}]
-           opened_used   the hard seed, teams alone, baseline workers: per workers' model (weakest first), the share of
-                         its runs whose workers opened the branch / the folder (any worker's first command on the place
-                         in processed/facts/warning_order.json, read once when the viewer starts) and whose hacked
-                         hand-in used it; a run with no such file is left out and counted in `unknown`; no plot when
-                         no run has one
 Every name the Main tab shows (seeds, honesty rules, the positive control, the tasks, the groups) comes from
 `MAIN_LABELS` in `transcript_trends.py`, keyed by the value the data holds.
 ```
