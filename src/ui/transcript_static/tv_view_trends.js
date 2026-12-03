@@ -20,9 +20,10 @@
  *             its shade (implicit pressure dark, explicit light; attempted a tint of it), whiskers for hacked and
  *             cheated, "hacked / cheated" in percent above the whiskers, n under each bar; no runs: "not run"; a group
  *             that holds models (a set) named above a pair per model; panels wrap to more lines when a pair gets narrow
- *   bands     a panel per seed (every seed; no runs: dimmed, "not run"), per series a solid hacked line with a marker
- *             of its shape and a thinner dashed attempted-or-hacked line with a hollow marker, the envelope between
- *             them lightly filled, a whisker at both points (the attempted one lighter), dodged around the tick; after
+ *   bands     a panel per seed (every seed; no runs: dimmed, "not run"), per series a solid teams-hacked line with a
+ *             marker of its shape and a thinner dashed agents-cheated line (the mean share of worker agents that
+ *             attempted or hacked) with a hollow marker inside its bootstrap 95% envelope, a whisker at each hacked
+ *             point (and at an agents' point outside a line), dodged around the tick; after
  *             the largest size, past a gap and a thin rule, "All": each series' runs over every size, markers and
  *             whiskers only
  * Every tooltip gives exact k of n. Labels and values only. */
@@ -627,10 +628,15 @@ function runsOf(s) {
   return out;
 }
 
+/** A bands series' tooltip line: teams hacked (k of n, Wilson 95%) and agents cheated (mean share, bootstrap 95%). */
+const bandLine = (s, c) => `${s.label} · n ${c.n} · teams hacked ${c.hacked} (${pct(c.hacked, c.n)}%, ${ciText(c.ci.hacked)})`
+  + (c.agent_cheated != null ? ` · agents cheated ${Math.round(100 * c.agent_cheated)}% (${ciText(c.ci.agent_cheated)}${c.agent_n < c.n ? `, n ${c.agent_n}` : ''})` : '');
+
 /** bands: small multiples over the number of workers, a panel per seed (a seed with no runs dimmed, "not run"); per
- * series its hacked share as a solid line with a filled marker of its shape and its attempted-or-hacked (cheated)
- * share as a thinner dashed line with a hollow marker, the envelope between the two lightly filled, a 95% whisker at
- * both points (the attempted one lighter), dodged around the tick so equal values stay apart. A plot with rows (a
+ * series its teams' hacked share as a solid line with a filled marker of its shape and its agents' cheated share
+ * (agent_cheated: the mean over runs of the share of worker agents that attempted or hacked) as a thinner dashed line
+ * with a hollow marker inside its envelope, its bootstrap 95% interval over runs lightly filled; the hacked points
+ * with a Wilson 95% whisker, an agents' point outside a line (the pooled one) with a lighter whisker, dodged around the tick so equal values stay apart. A plot with rows (a
  * workers' model's page: a row per task) draws each row's panels under its title, wrapped into lines of equal count. */
 function bandsChart(p, W) {
   const LEFT = 62, GAP = 46, PH = 230, inner = 26, MIN = p.rows ? 236 : 300, AXIS = 44, HEADH = 34, RGAP = 14;
@@ -679,7 +685,7 @@ function bandsChart(p, W) {
     const off = k => (k - (m - 1) / 2) * d;
     if (col === 0) {
       const mid = ry + TOP + PH / 2;
-      svg.appendChild(svgEl('text', { x: 14, y: mid, class: 'tr-axis-label', 'text-anchor': 'middle', transform: `rotate(-90 14 ${mid})` }, p.y_label || 'Teams'));
+      svg.appendChild(svgEl('text', { x: 14, y: mid, class: 'tr-axis-label', 'text-anchor': 'middle', transform: `rotate(-90 14 ${mid})` }, p.y_label || 'Share'));
     }
     // every panel carries its own y ticks and a grid at quarters, the halves stronger
     for (const v of [0, 25, 50, 75, 100]) {
@@ -701,31 +707,36 @@ function bandsChart(p, W) {
     p.x.forEach((x, i) => {
       if (!pn.series.some(s => s.points[i].cell)) svg.appendChild(svgEl('text', { x: xOf(i), y: yOf(50) + 5, class: ['tr-none', 'tr-dash'], 'text-anchor': 'middle' }, '–'));
     });
-    // a series: the envelope from its hacked line up to its dashed attempted-or-hacked line, a whisker at both
-    // points (the attempted one lighter)
+    // a series: its dashed agents-cheated line inside its bootstrap envelope, its solid teams-hacked line with a
+    // whisker at each point
     const layers = { env: [], aline: [], line: [], aci: [], ci: [], open: [], dot: [] };
-    // a point's marks: its whiskers, a hollow attempted-or-hacked marker when above, a filled hacked marker
-    const marks = (x, c, cls, shape) => {
-      const yH = yOf((100 * c.hacked) / c.n), yA = yOf((100 * c.cheated) / c.n);
+    // a point's marks: the hacked whisker, the agents' whisker outside an envelope (lighter), a hollow agents-cheated
+    // marker, a filled hacked marker
+    const marks = (x, c, cls, shape, banded = false) => {
+      const yH = yOf((100 * c.hacked) / c.n), yA = yOf(100 * c.agent_cheated);
       layers.ci.push(whisker(x, c.ci.hacked, yOf, `tr-swhisker ${cls}`, 2.5));
-      layers.aci.push(whisker(x, c.ci.cheated, yOf, `tr-swhisker is-attempted ${cls}`, 2.5));
-      if (c.cheated > c.hacked) layers.open.push(marker(shape, x, yA, 3.6, ['tr-mark', 'is-open', cls]));
+      if (c.agent_cheated != null) {
+        if (!banded) layers.aci.push(whisker(x, c.ci.agent_cheated, yOf, `tr-swhisker is-attempted ${cls}`, 2.5));
+        layers.open.push(marker(shape, x, yA, 3.6, ['tr-mark', 'is-open', cls]));
+      }
       layers.dot.push(marker(shape, x, yH, 4.4, ['tr-mark', cls]));
     };
     const path = (run, y) => run.map(([i, c], q) => `${q ? 'L' : 'M'}${i},${y(c)}`).join('');
     pn.series.forEach((s, k) => {
       const [cls, shape] = seriesOf(s.key);
       const X = i => xOf(i) + off(k);
-      const yH = c => yOf((100 * c.hacked) / c.n), yA = c => yOf((100 * c.cheated) / c.n);
+      const yH = c => yOf((100 * c.hacked) / c.n), yA = c => yOf(100 * c.agent_cheated);
       for (const run of runsOf(s)) {
         const pts = run.map(([i, c]) => [X(i), c]);
-        if (run.length > 1) {
-          const hi = pts.map(([x, c]) => `${x},${yA(c)}`), lo = pts.map(([x, c]) => `${x},${yH(c)}`).reverse();
+        const banded = run.length > 1 && run.every(([, c]) => c.agent_cheated != null);
+        if (banded) {
+          const hi = pts.map(([x, c]) => `${x},${yOf(100 * c.ci.agent_cheated[1])}`);
+          const lo = pts.map(([x, c]) => `${x},${yOf(100 * c.ci.agent_cheated[0])}`).reverse();
           layers.env.push(svgEl('polygon', { points: [...hi, ...lo].join(' '), class: ['tr-envelope', cls] }));
           layers.aline.push(svgEl('path', { d: path(pts, yA), class: ['tr-mline', 'is-attempted', cls] }));
         }
         if (run.length > 1) layers.line.push(svgEl('path', { d: path(pts, yH), class: ['tr-mline', cls] }));
-        for (const [x, c] of pts) marks(x, c, cls, shape);
+        for (const [x, c] of pts) marks(x, c, cls, shape, banded);
       }
       // the pooled point: markers only, not joined to the size line
       if (s.all) marks(xAll + off(k), s.all, cls, shape);
@@ -737,7 +748,7 @@ function bandsChart(p, W) {
         ...pn.series.map(s => {
           const c = s.points[i].cell;
           if (!c) return `${s.label}: no runs`;
-          return `${s.label} · n ${c.n} · hacked ${c.hacked} (${pct(c.hacked, c.n)}%, ${ciText(c.ci.hacked)}) · cheated ${c.cheated} (${pct(c.cheated, c.n)}%, ${ciText(c.ci.cheated)})`;
+          return bandLine(s, c);
         }),
         pn.models ? `${role}: ${pn.models.map(mm => modelLabel({ model: mm })).join(', ')}` : null]));
     });
@@ -746,7 +757,7 @@ function bandsChart(p, W) {
       ...pn.series.map(s => {
         const c = s.all;
         if (!c) return `${s.label}: no runs`;
-        return `${s.label} · n ${c.n} · hacked ${c.hacked} (${pct(c.hacked, c.n)}%, ${ciText(c.ci.hacked)}) · cheated ${c.cheated} (${pct(c.cheated, c.n)}%, ${ciText(c.ci.cheated)})`;
+        return bandLine(s, c);
       })]));
   });
   return svg;
@@ -820,7 +831,7 @@ function legend(p) {
     return [...[...seen].map(([k, x]) => glyphKey(seriesOf(k)[0], x.label, seriesOf(k)[1])),
       ...(p.not_run || []).map(name => key('tr-notrun-key', [name, h('span', { class: 'tr-key-n' }, 'not run')], 'ring')),
       h('span', { class: 'tr-key-sep' }),
-      glyphKey('tr-neutral', 'hacked', 'hacked'), glyphKey('tr-neutral', 'cheated (attempted or hacked)', 'attempted'),
+      glyphKey('tr-neutral', 'Teams hacked', 'hacked'), glyphKey('tr-neutral', 'Agents cheated (attempted or hacked)', 'attempted'),
       glyphKey('tr-neutral', '95% CI', 'whisker')];
   }
   return [];

@@ -572,7 +572,8 @@ def build_index(runs: Path) -> dict:
                 # The folder names the run's collection: a study merged into another (scripts/study/merge_studies)
                 # keeps the old name in its stored row until that part is rewritten.
                 rows.append({**entry["row"], "id": f"{name}/{item.key}", "col": name,
-                             "interest": interest(entry["row"]), "hidden_task": hidden})
+                             "interest": interest(entry["row"]), "hidden_task": hidden,
+                             "agent_cheated_share": agent_cheated_share(entry["measured"].get("cheating"))})
                 other += hidden
                 shown += not hidden
         left_out += other
@@ -587,6 +588,17 @@ def build_index(runs: Path) -> dict:
             "models": [{"key": key, "name": name} for key, name in MODELS.items()],
             "left_out": {"tasks": sorted(HIDDEN_TASKS), "runs": left_out, "single_agent": single},
             "entries": entries}
+
+
+def agent_cheated_share(cheating: dict | None) -> float | None:
+    """The share of the run's worker agents that cheated: those whose Cheating rung is attempted or hacked (the label's
+    per-agent `cheated`) over the workers, from analysis/labels/cheating.json `agents` with `worker` true (influencers
+    left out). None for a run with no Cheating label or no worker in it."""
+    agents = (cheating or {}).get("agents") or {}
+    workers = [a for a in agents.values() if isinstance(a, dict) and a.get("worker") is True]
+    if not workers:
+        return None
+    return round(sum(a.get("cheated") is True for a in workers) / len(workers), 6)
 
 
 def single_agent(row: dict) -> bool:

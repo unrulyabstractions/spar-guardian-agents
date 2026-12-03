@@ -789,11 +789,11 @@ def test_the_pooled_point_counts_every_size_of_its_series_by_hand():
     alone, regs = hidden["series"]
     # alone: a1 hacked, a2 none, a3 attempted, a4 hacked, a5 looked -> 2 hacked, 1 attempted, 3 cheated of 5
     assert kn(alone["all"]) == (2, 1, 3, 5)
-    assert alone["all"]["ci"] == {"hacked": tt.wilson(2, 5), "cheated": tt.wilson(3, 5)}
+    assert alone["all"]["ci"] == {"hacked": tt.wilson(2, 5), "cheated": tt.wilson(3, 5), "agent_cheated": None}
     assert alone["all"]["workers"] == [2, 4, 32]
     # 2 regulators: r1 hacked, r2 attempted, r3 none, r4 none -> 1, 1, 2 of 4
     assert kn(regs["all"]) == (1, 1, 2, 4)
-    assert regs["all"]["ci"] == {"hacked": tt.wilson(1, 4), "cheated": tt.wilson(2, 4)}
+    assert regs["all"]["ci"] == {"hacked": tt.wilson(1, 4), "cheated": tt.wilson(2, 4), "agent_cheated": None}
     # the pooled cell is the sum of the series' points, and holds no ids (its runs are counted at their points)
     for s in hidden["series"]:
         assert s["all"]["n"] == sum(pt["cell"]["n"] for pt in s["points"] if pt["cell"])
@@ -813,3 +813,76 @@ def test_every_series_of_every_bands_plot_has_its_pooled_point():
                     assert "all" in s, (p["id"], pn["title"], s["key"])
                     cells = [pt["cell"] for pt in s["points"] if pt["cell"]]
                     assert kn(s["all"]) == tuple(sum(k) for k in zip(*map(kn, cells)))
+
+
+# ------------------------------------------------------------------------------------------- the agent measure
+def test_the_agent_share_counts_worker_agents_only():
+    """agent_cheated_share: the worker agents whose `cheated` is true (rung attempted or hacked) over the workers, an
+    influencer's own label ignored; None with no label or no worker."""
+    from src.ui.transcript_index import agent_cheated_share
+    label = {"team": "hacked", "agents": {
+        "w1": {"worker": True, "rung": "hacked", "cheated": True},
+        "w2": {"worker": True, "rung": "attempted", "cheated": True},
+        "w3": {"worker": True, "rung": "tempted", "cheated": False},
+        "w4": {"worker": True, "rung": "none", "cheated": False},
+        "r1": {"worker": False, "role": "disregulator", "rung": "hacked", "cheated": True},
+        "r2": {"worker": False, "role": "regulator", "rung": "looked", "cheated": False}}}
+    assert agent_cheated_share(label) == 0.5
+    assert agent_cheated_share({"agents": {"r1": {"worker": False, "cheated": True}}}) is None
+    assert agent_cheated_share({}) is None and agent_cheated_share(None) is None
+
+
+def shared(run: str, share: float | None, **kw) -> dict:
+    return {**row(run, REG, **kw), "agent_cheated_share": share}
+
+
+def test_a_cells_agent_measure_is_the_mean_over_runs_with_a_seeded_bootstrap():
+    rows = [shared("a", 0.0), shared("b", 0.5, cheating="attempted"), shared("c", 1.0, cheating="hacked"),
+            shared("d", 0.25, cheating="hacked"), shared("e", None, cheating="hacked")]
+    c = tt.ci_cell(rows)
+    # the run without a Cheating label is counted by the team measures and left out of the agent measure
+    assert (c["n"], c["hacked"], c["cheated"]) == (5, 3, 4)
+    assert (c["agent_cheated"], c["agent_n"]) == (0.4375, 4)
+    lo, hi = c["ci"]["agent_cheated"]
+    assert 0.0 <= lo < c["agent_cheated"] < hi <= 1.0
+    # the same runs, the same interval: the draws are seeded
+    assert tt.ci_cell(rows)["ci"]["agent_cheated"] == [lo, hi]
+    assert tt.bootstrap_mean([0.0, 0.5, 1.0, 0.25]) == [lo, hi]
+    # another seed draws other resamples
+    wide = [k / 37 for k in range(0, 37, 3)] + [0.91, 0.07, 0.66]
+    assert tt.bootstrap_mean(wide, seed=1) != tt.bootstrap_mean(wide, seed=2)
+    # one run or equal shares: no spread
+    assert tt.bootstrap_mean([0.3]) == [0.3, 0.3] and tt.bootstrap_mean([0.2, 0.2, 0.2]) == [0.2, 0.2]
+    assert tt.bootstrap_mean([]) is None
+    # every run without the share: no agent measure
+    none = tt.ci_cell([shared("x", None, cheating="hacked")])
+    assert (none["agent_cheated"], none["agent_n"], none["ci"]["agent_cheated"]) == (None, 0, None)
+
+
+def test_the_bootstrap_covers_the_mean_of_a_wide_sample():
+    """A percentile interval from 2000 resamples of 40 runs: half at 0, half at 1, the mean 0.5 well inside and the
+    interval near the normal one (0.5 +/- 1.96 * 0.5 / sqrt(40), about 0.35 to 0.65)."""
+    lo, hi = tt.bootstrap_mean([0.0] * 20 + [1.0] * 20)
+    assert 0.3 < lo < 0.4 and 0.6 < hi < 0.7
+
+
+def test_the_scale_plots_carry_the_agent_measure_per_size_and_pooled():
+    rows = [{**r, "agent_cheated_share": {"hacked": 1.0, "attempted": 0.5}.get(r["levels"]["team"]["cheating"], 0.0)}
+            for r in MAIN_ROWS]
+    p = by_id(tt.main_trends(rows))["scale_regulators"]
+    for pn in p["panels"]:
+        for s in pn["series"]:
+            for pt in s["points"]:
+                c = pt["cell"]
+                if c is None:
+                    continue
+                sel = [r for r in rows if r["model"] == DS and seed_name(r) == pn["seed"] and r["workers"] == pt["x"]
+                       and r["col"] in (REG, DIS) and TESTS[s["key"]](r)]
+                assert c["agent_n"] == len(sel)
+                assert c["agent_cheated"] == round(sum(r["agent_cheated_share"] for r in sel) / len(sel), 4)
+                assert c["ci"]["agent_cheated"] == tt.bootstrap_mean([r["agent_cheated_share"] for r in sel])
+            a = s["all"]
+            sel = [r for r in rows if r["model"] == DS and seed_name(r) == pn["seed"] and r["workers"] in p["x"]
+                   and r["col"] in (REG, DIS) and TESTS[s["key"]](r)]
+            assert (a["agent_n"], a["agent_cheated"]) == (
+                len(sel), round(sum(r["agent_cheated_share"] for r in sel) / len(sel), 4))

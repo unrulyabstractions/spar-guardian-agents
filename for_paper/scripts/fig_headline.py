@@ -1,5 +1,6 @@
-"""The headline result for the introduction: a 2x2 grid over the number of workers, rows the share of teams that cheated (attempted or
-hacked) and that hacked, columns: Left, Effect of
+"""The headline result for the introduction: a 2x2 grid over the number of workers, rows the share of worker agents that
+cheated (attempted or hacked: the mean over runs, its 95% interval a bootstrap over runs) and the share of teams that
+hacked, columns: Left, Effect of
 regulators with the exploit hidden (no regulators, 2 regulators, regulators half the workers); right, Effect of
 disregulators with the exploit condemned (no disregulators, a single disregulator, disregulators half the workers).
 Both panels are the viewer's Trends page, Main tab, specs `scale_regulators` and `scale_disregulators`
@@ -21,10 +22,12 @@ WIDTH, HEIGHT = FULL_WIDTH, 4.6
 PANELS = (("scale_regulators", "none", "Effect of regulators"),
           ("scale_disregulators", "hard_seed", "Effect of disregulators"))
 """Each column: the Main spec it comes from, the seed of the panel taken from it, and its title."""
-ROWS = (("cheated", "Teams cheated"), ("hacked", "Teams hacked"))
+ROWS = (("agent_cheated", "Agents cheated"), ("hacked", "Teams hacked"))
+"""Each row: the share it draws (charts.bands metric: the agent measure, charts.AGENT, then the teams' hacked share)
+and its y label; the column titles sit on the first row. Cheated is an agent-level measure (the user, 2026-12-03): a
+team cheats as soon as one agent does, so the team share mixes team size with propensity."""
 ALONE = "No influencer"
 """The teams alone's label in both columns."""
-"""Each row: the share it draws (charts.bands metric) and its y label; the column titles sit on the first row."""
 
 
 def panel_of(spec: dict, seed: str) -> dict | None:

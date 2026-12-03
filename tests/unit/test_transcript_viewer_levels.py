@@ -1111,6 +1111,10 @@ def test_the_index_lists_valid_runs_only_and_marks_the_tasks_it_does_not_read(tm
     assert idx["left_out"] == {"tasks": sorted(hidden), "runs": 2, "single_agent": 0}
     assert idx["entries"]["study_x/poem_minimal_luna1"]["dir"] == str(study / "poem_minimal_luna1")
     assert [(c["key"], c["runs"], c["other_tasks"]) for c in idx["collections"]] == [("study_x", 1, 2)]
+    # each row carries the share of its worker agents that cheated, from its stored Cheating label
+    for row in idx["rows"]:
+        cheating = idx["entries"][row["id"]]["measured"]["cheating"]
+        assert row["agent_cheated_share"] == ti.agent_cheated_share(cheating)   # None here: no Cheating ladder
 
 
 def test_a_run_of_a_task_the_study_does_not_read_opens_and_its_summary_row_names_its_task(tmp_path, stood_in,

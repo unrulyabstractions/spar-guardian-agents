@@ -7134,3 +7134,18 @@ machine and compared every file with its copy here. I read each teardown log's s
 - HOW: page script parsed; served locally and screenshotted (dark): both sides carry their button with counts
   (9 and 8 in the regulator row).
 - RESULT: VERIFIED by screenshot; a click was not exercised headless.
+
+## 2026-12-03 Cheated as an agent-level measure (worktree agent-cheated)
+- WHAT: each served index row's agent_cheated_share (worker agents with `cheated` over the workers, from
+  analysis/labels/cheating.json, influencers left out); bands cells' agent_cheated (mean over runs, 95% percentile
+  bootstrap over runs, 2000 draws, seed 0); the Trends bands (Effect of regulators, Effect of disregulators) and the
+  paper's scale_regulators, scale_disregulators and headline (top row "Agents cheated") drawing it.
+- HOW: checked across every cheating.json under runs/ that `cheated` is true exactly at rungs attempted and hacked
+  (workers and influencers). Built the index from runs/ (3291 rows, none without a share) and read the DeepSeek
+  condemned, no-influencer cells: teams cheated 48/60/29/50%, agents cheated 32/29/8/10% at 2/4/8/16 workers.
+  Tests: 163 passed (-k "trends or viewer or for_paper"). Viewed headline.png, scale_regulators.png,
+  scale_disregulators.png and prompts.png (unchanged, same bytes). Served on port 8774, screenshotted Main at 1600
+  light and viewed it; hovered two points of Effect of disregulators and read their tooltips (teams hacked with Wilson
+  CI, agents cheated with bootstrap CI).
+- RESULT: VERIFIED for these outputs. UNVERIFIED: the workers' model pages of the viewer beyond one screenshot
+  (deepseek page taken, not inspected point by point); dark mode not looked at.

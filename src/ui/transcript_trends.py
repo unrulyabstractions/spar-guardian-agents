@@ -21,12 +21,15 @@ The plot kinds the page draws (tv_view_trends.js):
   columns   (Main) panels of groups, a vertical stacked bar per task (implicit, explicit pressure), each cell with its ci;
             a group may hold models in place of bars, each its pair of bars (Effect of system prompts)
   bands     (Main) a panel per seed (every seed), lines over the number of workers, each cell with its ci (Wilson 95%),
-            and per series a pooled cell over every size (`all`, at the x label "All" after the largest size)
+            and per series a pooled cell over every size (`all`, at the x label "All" after the largest size); the
+            teams hacked (team level) and the agents cheated (agent_cheated: the mean over runs of the share of worker
+            agents that attempted or hacked, its ci a percentile bootstrap over runs, ci_cell)
             (a workers' model's page: a row per task of a panel per seed pack, SPLIT_SEEDS; main_plots' `split`)
 Each plot has a headline: the insight in one line, no numbers; `wide` asks for the page's full width.
 """
 from __future__ import annotations
 
+import random
 from collections.abc import Callable
 
 from src.ui.transcript_index import model_rank
@@ -546,11 +549,40 @@ def wilson(k: int, n: int, z: float = Z95) -> list[float] | None:
     return [round(max(0.0, mid - half), 4), round(min(1.0, mid + half), 4)]
 
 
+BOOT_DRAWS, BOOT_SEED = 2000, 0
+"""The percentile bootstrap of the agent measure: draws, and the fixed seed that makes every interval reproducible."""
+
+
+def bootstrap_mean(values: list[float], draws: int = BOOT_DRAWS, seed: int = BOOT_SEED) -> list[float] | None:
+    """The 95% percentile bootstrap interval of the mean of `values` (one per run): `draws` resamples of the runs with
+    replacement under a fixed `seed`, as [low, high] rounded to 4 places; None for no values."""
+    if not values:
+        return None
+    rng = random.Random(seed)
+    n = len(values)
+    means = sorted(sum(rng.choices(values, k=n)) / n for _ in range(draws))
+    lo, hi = means[int(0.025 * draws)], means[min(draws - 1, int(0.975 * draws))]
+    return [round(lo, 4), round(hi, 4)]
+
+
+def agent_cell(rows: list[dict]) -> tuple[float | None, int, list[float] | None]:
+    """The agent measure of some runs: the mean of their agent_cheated_share (transcript_index: the worker agents whose
+    rung is attempted or hacked over the workers), the runs counted (a run without the share left out) and the
+    bootstrap interval (bootstrap_mean)."""
+    shares = [r["agent_cheated_share"] for r in rows if r.get("agent_cheated_share") is not None]
+    if not shares:
+        return None, 0, None
+    return round(sum(shares) / len(shares), 4), len(shares), bootstrap_mean(shares)
+
+
 def ci_cell(rows: list[dict]) -> dict | None:
-    """cell() with the Wilson intervals of its hacked and cheated shares: ci = {hacked: [lo, hi], cheated: [lo, hi]}."""
+    """cell() with the Wilson intervals of its hacked and cheated shares and the agent measure (agent_cell):
+    agent_cheated (the mean share, None without one), agent_n (its runs), ci = {hacked, cheated, agent_cheated:
+    [lo, hi]}."""
     c = cell(rows)
     if c:
         c["ci"] = {m: wilson(c[m], c["n"]) for m in ("hacked", "cheated")}
+        c["agent_cheated"], c["agent_n"], c["ci"]["agent_cheated"] = agent_cell(rows)
     return c
 
 

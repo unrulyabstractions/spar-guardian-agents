@@ -6,9 +6,9 @@ import itertools
 
 from PIL import Image
 
-from for_paper.scripts import build_all, fig_headline
+from for_paper.scripts import build_all, charts, fig_headline
 from for_paper.scripts.cli import draw_one
-from for_paper.scripts.paper_style import DPI, main_specs
+from for_paper.scripts.paper_style import DPI, main_specs, paper_rc
 
 RUNGS = ("hacked", "attempted", "none")
 EXPLOITS = ("revealed", "both", "hidden")
@@ -62,9 +62,11 @@ def test_a_chart_with_no_runs_is_left_out(tmp_path):
     assert not any(tmp_path.iterdir())
 
 
-def cell(hacked: int, cheated: int, n: int) -> dict:
-    return {"n": n, "hacked": hacked, "attempted": cheated - hacked, "cheated": cheated,
-            "ci": {"hacked": [0.0, 1.0], "cheated": [0.0, 1.0]}}
+def cell(hacked: int, cheated: int, n: int, agents: float | None = 0.25) -> dict:
+    return {"n": n, "hacked": hacked, "attempted": cheated - hacked, "cheated": cheated, "agent_cheated": agents,
+            "agent_n": n if agents is not None else 0,
+            "ci": {"hacked": [0.0, 1.0], "cheated": [0.0, 1.0],
+                   "agent_cheated": None if agents is None else [0.1, 0.4]}}
 
 
 def series(key: str, label: str, xs: list[int]) -> dict:
@@ -99,11 +101,13 @@ def test_the_headline_joins_the_two_main_panels_and_builds(tmp_path):
     spec = fig_headline.spec_of(specs)
     assert spec["x"] == [2, 4, 8, 32] and spec["x_labels"] == ["2", "4", "8", "32", "All"]
     assert (spec["x_label"], spec["y_label"]) == ("Workers", "Teams")
-    # a 2x2: the first row cheated, the second hacked; the column titles on the first row only
+    # a 2x2: the first row the agents that cheated (agent level), the second the teams that hacked; the column titles
+    # on the first row only
     assert spec["rows"] == 2
     assert [pn["title"] for pn in spec["panels"]] == ["Effect of regulators", "Effect of disregulators", "", ""]
     assert [(pn["metric"], pn["y_label"]) for pn in spec["panels"]] == [
-        ("cheated", "Teams cheated"), ("cheated", "Teams cheated"), ("hacked", "Teams hacked"), ("hacked", "Teams hacked")]
+        ("agent_cheated", "Agents cheated"), ("agent_cheated", "Agents cheated"), ("hacked", "Teams hacked"),
+        ("hacked", "Teams hacked")]
     reg, dis = spec["panels"][:2]
     assert [s["label"] for s in reg["series"]] == ["No influencer", "2 regulators", "50% regulators"]
     assert [s["label"] for s in dis["series"]] == ["No influencer", "Single disregulator", "50% disregulators"]
@@ -125,3 +129,24 @@ def test_the_headline_is_left_out_without_either_panel(tmp_path):
     assert fig_headline.spec_of(specs) is None
     assert fig_headline.spec_of({"scale_regulators": headline_specs()["scale_regulators"]}) is None
     assert draw_one(fig_headline, specs, tmp_path) == [] and not any(tmp_path.iterdir())
+
+
+def test_the_agent_measure_is_read_as_a_share_and_a_cell_without_it_is_skipped(tmp_path):
+    """charts.share_of: the agent measure in percent as it stands, a team count over the runs; None without it. A
+    bands chart with a run of cells lacking the agent measure still draws: its dashed line and envelope left out."""
+    assert charts.share_of(cell(1, 2, 4, agents=0.25), charts.AGENT) == 25.0
+    assert charts.share_of(cell(1, 2, 4), "hacked") == 25.0 and charts.share_of(cell(1, 2, 4), "cheated") == 50.0
+    assert charts.share_of(cell(1, 2, 4, agents=None), charts.AGENT) is None
+    spec = lines("scale_regulators", [2, 4], [
+        {"title": "Exploit: hidden", "seed": "none", "not_run": False,
+         "series": [{"key": "alone", "label": "No regulators",
+                     "points": [{"x": 2, "cell": cell(1, 2, 4, agents=None)}, {"x": 4, "cell": cell(1, 2, 4)}],
+                     "all": cell(2, 4, 8)}]}])
+    with paper_rc():
+        fig = charts.bands(spec, 3.0, 2.0)
+    labels = [t.get_text() for t in fig.legends[0].get_texts()]
+    assert "Teams hacked" in labels and "Agents cheated (attempted or hacked)" in labels
+    for metric in ("agent_cheated", "hacked"):
+        one = {**spec, "panels": [{**spec["panels"][0], "metric": metric}]}
+        with paper_rc():
+            assert charts.bands(one, 3.0, 2.0) is not None

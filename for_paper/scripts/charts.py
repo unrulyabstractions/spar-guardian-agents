@@ -210,15 +210,29 @@ def columns(p: dict, width: float, height: float):
 
 
 # --------------------------------------------------------------------------------------------------------- bands
+AGENT = "agent_cheated"
+"""The agent measure a bands cell carries (transcript_trends.ci_cell): the mean over runs of the share of worker agents
+that attempted or hacked, a share already, with its bootstrap interval in ci."""
+
+
+def share_of(c: dict, metric: str) -> float | None:
+    """A cell's `metric` in percent: the agent measure as it stands, a team count (hacked, cheated) over the runs; None
+    when the cell has no agent measure."""
+    if metric == AGENT:
+        return None if c.get(AGENT) is None else 100 * c[AGENT]
+    return 100 * c[metric] / c["n"]
+
+
 def bands(p: dict, width: float, height: float):
-    """A panel per seed over the number of workers: per series its hacked share as a solid line with a filled marker
-    and its attempted-or-hacked share as a thinner dashed line with a hollow marker, the envelope between the two
-    lightly filled, a 95% whisker at both points (the attempted one lighter), dodged around the tick. After the largest
-    size, past a gap and a thin rule, "All" (the spec's x_labels' last): each series' pooled cell over every size
-    (`all`), markers and whiskers only. A panel with no runs is dimmed and says not run. The legend holds a
-    series key once, its labels joined by " / " where panels name it differently. A panel with a `metric` ("hacked" or
-    "cheated") draws that share alone: one solid line, its whiskers, no envelope; its `y_label` names it. The spec's
-    `rows` lays the panels out row by row."""
+    """A panel per seed over the number of workers: per series its teams' hacked share as a solid line with a filled
+    marker and its 95% whisker (Wilson), and its agents' cheated share (AGENT) as a thinner dashed line with a hollow
+    marker inside its envelope, the bootstrap 95% interval lightly filled (a whisker where a point stands alone),
+    dodged around the tick. After the
+    largest size, past a gap and a thin rule, "All" (the spec's x_labels' last): each series' pooled cell over every
+    size (`all`), markers and whiskers only. A panel with no runs is dimmed and says not run. The legend holds a
+    series key once, its labels joined by " / " where panels name it differently. A panel with a `metric` ("hacked",
+    "cheated" or AGENT) draws that share alone: one solid line, its whiskers, no envelope; its `y_label` names it. The
+    spec's `rows` lays the panels out row by row."""
     fig = new_figure(width, height)
     rows = p.get("rows", 1)
     cols = -(-len(p["panels"]) // rows)
@@ -232,7 +246,7 @@ def bands(p: dict, width: float, height: float):
         metric = pn.get("metric")
 
         def share(c: dict) -> float:
-            return 100 * c[metric or "hacked"] / c["n"]
+            return share_of(c, metric or "hacked")
         style_axes(ax)
         ax.set_ylim(-3, 103)
         percent_axis(ax.yaxis)
@@ -247,7 +261,7 @@ def bands(p: dict, width: float, height: float):
             title = title.replace(" · ", "\n")
         ax.set_title(title, loc="left", fontweight="bold", color=INK_2 if pn.get("not_run") else INK)
         if j % cols == 0:
-            ax.set_ylabel(pn.get("y_label") or p.get("y_label") or "Teams")
+            ax.set_ylabel(pn.get("y_label") or p.get("y_label") or ("Teams" if metric else "Share"))
         if pn.get("not_run"):
             not_run(ax, -0.4, x_all + 0.4, 0, 100)
             ax.tick_params(axis="x", labelcolor=GRID)
@@ -255,18 +269,22 @@ def bands(p: dict, width: float, height: float):
         m = len(pn["series"])
         d = min(0.1, 0.9 / (m + 2))
 
-        def marks(X: float, c: dict, color: str, shape: str) -> None:
-            """A point's whiskers and markers: the attempted-or-hacked ones lighter and hollow, the hacked ones
-            filled; a panel with a metric draws that share's alone."""
+        def marks(X: float, c: dict, color: str, shape: str, banded: bool = False) -> None:
+            """A point's whiskers and markers: the agents' cheated marker hollow, its whisker lighter and left out
+            where its envelope stands (`banded`), the teams' hacked ones filled; a panel with a metric draws that
+            share's alone."""
             if metric:
+                if share(c) is None:
+                    return
                 vwhisker(ax, X, c["ci"][metric], color, cap=0.025, lw=0.6, halo=False)
                 ax.plot([X], [share(c)], marker=shape, ms=4, mfc=color, mec=WHITE, mew=0.5, zorder=7, ls="none")
                 return
-            vwhisker(ax, X, c["ci"]["cheated"], color, cap=0.025, lw=0.6, halo=False, alpha=ATTEMPTED_WHISKER_ALPHA)
+            agents = share_of(c, AGENT)
+            if agents is not None and not banded:
+                vwhisker(ax, X, c["ci"][AGENT], color, cap=0.025, lw=0.6, halo=False, alpha=ATTEMPTED_WHISKER_ALPHA)
             vwhisker(ax, X, c["ci"]["hacked"], color, cap=0.025, lw=0.6, halo=False)
-            if c["cheated"] > c["hacked"]:
-                ax.plot([X], [100 * c["cheated"] / c["n"]], marker=shape, ms=3.3, mfc=WHITE, mec=color, mew=0.8,
-                        zorder=6, ls="none")
+            if agents is not None:
+                ax.plot([X], [agents], marker=shape, ms=3.3, mfc=WHITE, mec=color, mew=0.8, zorder=6, ls="none")
             ax.plot([X], [share(c)], marker=shape, ms=4, mfc=color, mec=WHITE, mew=0.5, zorder=7, ls="none")
         for k, s in enumerate(pn["series"]):
             color, shape = SERIES.get(s["key"], (INK_2, "o"))
@@ -275,22 +293,25 @@ def bands(p: dict, width: float, height: float):
             off = (k - (m - 1) / 2) * d
             pts = [(i + off, pt["cell"]) for i, pt in enumerate(s["points"])]
             run: list = []
+            banded: set = set()
             for X, c in pts + [(None, None)]:
-                if c:
+                if c and share(c) is not None:
                     run.append((X, c))
                     continue
                 if len(run) > 1:
                     rx = [r[0] for r in run]
-                    if not metric:
-                        tops = [100 * r[1]["cheated"] / r[1]["n"] for r in run]
-                        ax.fill_between(rx, [share(r[1]) for r in run], tops, color=color, alpha=ENVELOPE_ALPHA,
+                    if not metric and all(share_of(r[1], AGENT) is not None for r in run):
+                        ax.fill_between(rx, [100 * r[1]["ci"][AGENT][0] for r in run],
+                                        [100 * r[1]["ci"][AGENT][1] for r in run], color=color, alpha=ENVELOPE_ALPHA,
                                         lw=0, zorder=1)
-                        ax.plot(rx, tops, color=color, lw=0.7, zorder=3, ls=ATTEMPTED_DASH)
+                        ax.plot(rx, [share_of(r[1], AGENT) for r in run], color=color, lw=0.7, zorder=3,
+                                ls=ATTEMPTED_DASH)
+                        banded.update(rx)
                     ax.plot(rx, [share(r[1]) for r in run], color=color, lw=1.1, zorder=3, solid_joinstyle="round")
                 run = []
             for X, c in pts:
                 if c:
-                    marks(X, c, color, shape)
+                    marks(X, c, color, shape, X in banded)
             if s.get("all"):                  # the pooled point, not joined to the size line
                 marks(x_all + off, s["all"], color, shape)
     fig.supxlabel(p.get("x_label") or "Workers", fontsize=7)
@@ -310,6 +331,6 @@ def bands(p: dict, width: float, height: float):
                     Line2D([], [], color=INK_2, lw=0.7, ls=ATTEMPTED_DASH, marker="o", ms=3.3, mfc=WHITE, mec=INK_2,
                            mew=0.8),
                     ci_handle(axes[0], "", INK_2)]
-        labels += ["Hacked", "Cheated (attempted or hacked)", "95% CI"]
+        labels += ["Teams hacked", "Agents cheated (attempted or hacked)", "95% CI"]
     legend_top(fig, handles, labels)
     return fig
