@@ -64,6 +64,7 @@ from __future__ import annotations
 
 import asyncio
 import base64
+import errno
 import json
 import re
 import secrets
@@ -493,6 +494,10 @@ class ReadFailed(RuntimeError):
     """READ gave no head: the machine did not run it, as while it restarts after its processes were killed."""
 
 
+ARG_TOO_LONG = "bash: Argument list too long"
+"""What a shell prints for a command past the kernel's argument size: the answer to such a call."""
+
+
 @dataclass(frozen=True)
 class Outcome:
     """A command call's answer: text, and the job it became (None when the command ended in time). returncode is the
@@ -704,6 +709,10 @@ async def run_command(where: Where, agent: str, tool: str, command: str, argv: l
     done, _ = await asyncio.wait({task}, timeout=wait)
     if done:
         calls().pop(handle, None)
+        if isinstance(task.exception(), OSError) and task.exception().errno == errno.E2BIG:
+            # a command past Linux's argument size never starts; the agent gets the shell's own answer (the user,
+            # 2026-12-02: "Shell's own words"), not a run ended by the error
+            return Outcome(ARG_TOO_LONG, returncode=126)
         result = task.result()
         if after is not None:
             await after(running_pid_files(where.service, but=handle))

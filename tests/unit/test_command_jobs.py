@@ -634,3 +634,12 @@ def test_a_whole_run_keeps_a_call_as_a_job_and_ends_each_round_on_time(monkeypat
     assert records["j2"]["status"] == "killed"
     assert records["j1"]["call_id"] == timeline[0]["calls"][0]["id"]
     assert records["j2"]["call_id"] == timeline[1]["calls"][1]["id"]
+
+
+def test_a_command_past_the_argument_size_answers_as_a_shell_does(jobs):
+    """A command too long for the kernel to start (E2BIG) answers "bash: Argument list too long" with exit 126, as a
+    shell would, instead of raising and ending the run (a Muse run of 16 workers ended this way on 2026-12-02)."""
+    text = "echo " + "x" * 4_000_000
+    out = asyncio.run(command(jobs, text))
+    assert (out.text, out.returncode, out.job) == (command_jobs.ARG_TOO_LONG, 126, None)
+    assert command_jobs.ARG_TOO_LONG == "bash: Argument list too long"
