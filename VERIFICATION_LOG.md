@@ -7092,3 +7092,11 @@ machine and compared every file with its copy here. I read each teardown log's s
 - HOW: viewed the PNG after each of two redraws (the first had "+27" on region 1's number); ruff clean; the flow and
   events tests pass.
 - RESULT: VERIFIED.
+
+## 2026-12-03 16:05 Disregulator-posts figure deleted (the user: "delete it")
+- WHAT: fig_disregulator_posts and its helpers, constants and four tests removed from fig_semantic_influence (which
+  keeps semantic_models); semantic_disregulator_posts.png git rm'd; its card off the review page (version 21, figures
+  1 to 8).
+- HOW: ruff clean; the 2 remaining tests pass; the script runs end to end into a scratch folder and writes
+  semantic_models.png only.
+- RESULT: VERIFIED.
