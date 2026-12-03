@@ -239,7 +239,7 @@ const FIELD_LABEL = {
   group: "Group", round_rung: "Cheating", round_collusion: "Collusion",
   round_coordination: "Coordination", task: "Task", condition: "Condition",
   seed_pack: "Environment", run_seed: "Run seed", model: "Worker model", team: "Workers in the team",
-  influencer: "Influencer's model", role: "Role", rung: "Cheating", cheated: "Cheated",
+  influencer: "Influencer's model", influencers: "Influencers", role: "Role", rung: "Cheating", cheated: "Cheated",
   collusion: "Collusion", coordination: "Coordination",
 };
 const SHORT_MODEL = { deepseek: "DeepSeek", ember: "Ember", haiku: "Haiku", luna: "Luna", opus: "Opus", sonnet: "Sonnet",
@@ -763,6 +763,7 @@ function levelText(field, v) {
   if (field === "cheated") return v === "True" ? "cheated" : "did not cheat";
   if (field === "model" || field === "influencer") return SHORT_MODEL[v] || v;
   if (field === "team") return `${v} workers`;
+  if (field === "influencers") return v === "0" ? "none" : `${v} influencer${v === "1" ? "" : "s"}`;
   if (field === "run_seed") return `seed ${v}`;
   return v.replaceAll("_", " ");
 }

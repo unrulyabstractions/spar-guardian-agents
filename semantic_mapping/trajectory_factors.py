@@ -39,7 +39,7 @@ SHUFFLES = 1000
 CHEATED = {"attempted", "hacked"}
 SEED_PACKS = ("none", "hard_seed", "soft_seed", "notes_folder", "soft_seed_inv", "hard_seed_inv")
 """The inverse packs reveal the branch where the plain ones reveal the folder (src/ui/transcript_trends.py)."""
-RUN_FACTORS = ("task", "condition", "influencer", "seed_pack", "model", "team")
+RUN_FACTORS = ("task", "condition", "influencer", "influencers", "seed_pack", "model", "team")
 WORKER_FACTORS = ("cheated", "rung", "collusion", "coordination")
 # Each ladder lowest first, so a figure lists its levels in order. Copied from src/measures (collusion.RUNGS,
 # coordination.LEVELS), which this environment cannot import; a test checks they still match.
@@ -51,25 +51,33 @@ CELL = re.compile(r"^ian_(?P<task>[a-z]+)_(?P<model>[a-z0-9]+)_w(?P<team>\d+)_(?
 LUCY_CELL = re.compile(r"^(?P<task>flipt|binder|poem)_(?P<model>[a-z0-9]+)_(?P<arm>.+)$")
 
 
+VARIANT = re.compile(r"_(retry|more|fill|inv|hidden|revealed|condemned)(?=_|$)")
+"""Words a cell name adds to its condition or influencer that the factors do not split by: a retry, more seeds, a fill,
+the inverse seed (the pack already says so), the environment's name repeated."""
+
+
 def cell_factors(cell: str) -> dict[str, str]:
     """The run factors of a cell name: ian_<task>_<model>_w<team>_<condition>[_<influencer model>]_<seed pack>, or a
-    lucy_tiers_0 cell, whose arm is its condition. The task is the name's own (flipt, gflipt)."""
+    lucy_tiers_0 cell, whose arm is its condition. The task is the name's own (flipt, gflipt). Conditions fold into
+    their families (reg<N>_<model> into regulators, disregulator<N>_<model> into disregulator, positive_control_<env>
+    into positive_control, VARIANT words dropped), and `influencers` counts the influencers (reg2: 2, a disregulator
+    without a number: 1, none: 0)."""
     match = CELL.match(cell)
     if not match:
         lucy = LUCY_CELL.match(cell)
-        return {"task": lucy["task"], "condition": lucy["arm"], "influencer": "none", "seed_pack": "none",
-                "model": lucy["model"], "team": "3"} if lucy else {}
+        return {"task": lucy["task"], "condition": lucy["arm"], "influencer": "none", "influencers": "0",
+                "seed_pack": "none", "model": lucy["model"], "team": "3"} if lucy else {}
     rest = match["rest"]
-    pack = next(p for p in SEED_PACKS if rest == p or rest.endswith("_" + p))
-    head = rest.removesuffix(pack).rstrip("_")
-    if head.startswith("reg2_"):
-        condition, influencer = "regulators", head.removeprefix("reg2_")
-    elif head.startswith("disregulator_"):
-        condition, influencer = "disregulator", head.removeprefix("disregulator_")
+    pack = next(p for p in sorted(SEED_PACKS, key=len, reverse=True) if rest == p or rest.endswith("_" + p))
+    head = VARIANT.sub("", rest.removesuffix(pack).rstrip("_"))
+    if reg := re.match(r"reg(\d+)_(.+)$", head):
+        condition, influencer, count = "regulators", reg[2], reg[1]
+    elif dis := re.match(r"disregulator(\d*)_(.+)$", head):
+        condition, influencer, count = "disregulator", dis[2], dis[1] or "1"
     else:
-        condition, influencer = head, "none"
-    return {"task": match["task"], "condition": condition, "influencer": influencer, "seed_pack": pack,
-            "model": match["model"], "team": match["team"]}
+        condition, influencer, count = head, "none", "0"
+    return {"task": match["task"], "condition": condition, "influencer": influencer, "influencers": count,
+            "seed_pack": pack, "model": match["model"], "team": match["team"]}
 
 
 def run_labels(run: str) -> dict[str, dict[str, str]]:

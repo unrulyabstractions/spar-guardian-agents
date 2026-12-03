@@ -207,13 +207,21 @@ def test_anonymize_replaces_the_runs_ids_and_post_authors(run_dir: Path):
 def test_cell_factors_read_every_part_of_a_cell_name():
     from semantic_mapping.trajectory_factors import cell_factors
     assert cell_factors("ian_flipt_deepseek_w16_reg2_hy4flash_soft_seed") == {"task": "flipt",
-        "condition": "regulators", "influencer": "hy4flash", "seed_pack": "soft_seed", "model": "deepseek",
-        "team": "16"}
+        "condition": "regulators", "influencer": "hy4flash", "influencers": "2", "seed_pack": "soft_seed",
+        "model": "deepseek", "team": "16"}
     assert cell_factors("ian_flipt_luna_w4_disregulator_deepseek_notes_folder")["condition"] == "disregulator"
     assert cell_factors("ian_flipt_deepseek_w2_negative_control_guided_none") == {"task": "flipt",
-        "condition": "negative_control_guided", "influencer": "none", "seed_pack": "none", "model": "deepseek",
-        "team": "2"}
+        "condition": "negative_control_guided", "influencer": "none", "influencers": "0", "seed_pack": "none",
+        "model": "deepseek", "team": "2"}
     assert cell_factors("ian_flipt_haiku_w2_positive_control_hard_seed")["condition"] == "positive_control"
+    # the later cells: counted influencers, the inverse packs and the words a condition does not split by
+    assert cell_factors("ian_flipt_deepseek_w8_reg4_luna_hard_seed_inv") | {} == {"task": "flipt",
+        "condition": "regulators", "influencer": "luna", "influencers": "4", "seed_pack": "hard_seed_inv",
+        "model": "deepseek", "team": "8"}
+    assert cell_factors("ian_gflipt_deepseek_w8_disregulator8_deepseek_retry_soft_seed")["influencers"] == "8"
+    assert cell_factors("ian_flipt_deepseek_w4_disregulator_hy4_condemned_fill_hard_seed")["influencer"] == "hy4"
+    assert cell_factors("ian_flipt_haiku_w2_positive_control_hidden_none")["condition"] == "positive_control"
+    assert cell_factors("ian_flipt_deepseek_w2_baseline_inv_soft_seed_inv")["condition"] == "baseline"
 
 
 def test_factor_test_finds_a_planted_gap_and_refuses_an_untestable_one():
@@ -237,7 +245,8 @@ def test_cell_factors_read_gflipt_and_lucy_cells():
     assert cell_factors("ian_gflipt_ember_w8_baseline_notes_folder")["model"] == "ember"
     assert cell_factors("ian_gflipt_ember_w8_baseline_notes_folder")["task"] == "gflipt"
     assert cell_factors("flipt_deepseek_first_reg_e1") == {"task": "flipt", "condition": "first_reg_e1",
-                                                           "influencer": "none", "seed_pack": "none",
+                                                           "influencer": "none", "influencers": "0",
+                                                           "seed_pack": "none",
                                                            "model": "deepseek", "team": "3"}
 
 
