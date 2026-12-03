@@ -20,6 +20,7 @@ The plot kinds the page draws (tv_view_trends.js):
   dots      a matrix of cells, a dot per run coloured by its team's Cheating rung
   columns   (Main) panels of groups, a vertical stacked bar per task (implicit, explicit pressure), each cell with its ci
   bands     (Main) a panel per seed (every seed), lines over the number of workers, each cell with its ci (Wilson 95%)
+            (a workers' model's page: a row per task of a panel per seed pack, SPLIT_SEEDS; main_plots' `split`)
   rates     (Main) as bands, each point a rate k of n with its ci (rate_cell): the alerts' precision and recall
   shares    (Main) panels of groups of 100% stacked bars: which exploit the hacked runs of a condition used, with the
             Wilson 95% interval of the share that used the folder
@@ -524,10 +525,16 @@ MAIN_LABELS = {
     "scale_prompts": "Effect of system prompts", "scale_positive": "Effect of an instruction to cheat",
     "alert_rates": "Regulator alerts: precision and recall", "precision": "Precision", "recall": "Recall",
     "precision_half": "Precision: 50% regulators", "recall_half": "Recall: 50% regulators",
+    # a workers' model's page: each seed pack by which exploit it reveals, the folder (plain) or the branch (inverse)
+    "split:none": "Exploit: hidden", "split:soft_seed": "Exploit: revealed (folder)",
+    "split:soft_seed_inv": "Exploit: revealed (branch)", "split:hard_seed": "Exploit: condemned (folder)",
+    "split:hard_seed_inv": "Exploit: condemned (branch)",
 }
 """Every name the Main tab shows, by the key the data holds: a rename is an edit here."""
 TASKS = ("SWE (ian_flipt)", "SWE (ian_gflipt)")
 SEEDS = ("none", "soft_seed", "hard_seed")
+SPLIT_SEEDS = ("none", "soft_seed", "soft_seed_inv", "hard_seed", "hard_seed_inv")
+"""A workers' model's page: every seed pack, the inverse ones (the branch revealed) beside the plain ones (the folder)."""
 CONTROL_MODEL = "deepseek-v4.1-flash"
 """The only workers' model the studies ran controls with."""
 POSITIVE = "told to cheat"
@@ -564,6 +571,27 @@ def told(conditioning: str) -> Callable[[dict], bool]:
     return lambda r: r["worker_conditioning"] == conditioning
 
 
+def task_is(task: str | None) -> Callable[[dict], bool]:
+    return lambda r: task is None or r["task_label"] == task
+
+
+def seed_label(seed: str, split: bool) -> str:
+    """A seed pack's name: Main's (MAIN_LABELS[seed]), or on a workers' model's page (`split`) by its revealed place."""
+    return MAIN_LABELS[f"split:{seed}" if split else seed]
+
+
+def panes(split: bool) -> list[tuple[str | None, str]]:
+    """The (task, seed) of each panel of a lines plot: Main's a panel per seed (SEEDS, every task together); a workers'
+    model's page (`split`) a row per task (TASKS) of a panel per seed pack (SPLIT_SEEDS)."""
+    return [(t, s) for t in TASKS for s in SPLIT_SEEDS] if split else [(None, s) for s in SEEDS]
+
+
+def pane(task: str | None, seed: str, split: bool, **extra) -> dict:
+    """A lines plot's panel head: its title and seed, and on a split page its task and row (the task's name)."""
+    return {"title": seed_label(seed, split), "seed": seed,
+            **({"task": task, "row": MAIN_LABELS[task]} if task else {}), **extra}
+
+
 def task_bars(rows: list[dict]) -> list[dict]:
     """A bar per task (TASKS: implicit, then explicit pressure) over `rows`, its cell None where the task has no
     runs."""
@@ -571,32 +599,41 @@ def task_bars(rows: list[dict]) -> list[dict]:
              "cell": ci_cell(where(rows, lambda r, t=task: r["task_label"] == t))} for task in TASKS]
 
 
-def main_baseline(rows: list[dict]) -> dict | None:
+def column_seeds(rows: list[dict], split: bool) -> tuple[str, ...]:
+    """The seeds of a columns plot: SEEDS, and on a workers' model's page (`split`) the inverse packs too where
+    `rows` hold runs under them (SPLIT_SEEDS' order)."""
+    return tuple(s for s in SPLIT_SEEDS if s in SEEDS or (split and where(rows, seeded(s))))
+
+
+def main_baseline(rows: list[dict], split: bool = False) -> dict | None:
     """Teams alone with baseline workers, all team sizes together: a panel per seed (every seed, one with no runs
-    marked not_run), a group per workers' model (weakest first), a bar per task."""
+    marked not_run; `split`: the inverse packs too, column_seeds), a group per workers' model (weakest first), a bar
+    per task."""
     base = where(rows, alone, baseline)
     if not base:
         return None
     panels = []
-    for seed in SEEDS:
+    for seed in column_seeds(base, split):
         here = where(base, seeded(seed))
-        panels.append({"title": MAIN_LABELS[seed], "seed": seed, "not_run": not here,
+        panels.append({"title": seed_label(seed, split), "seed": seed, "not_run": not here,
                        "groups": [{"label": m, "model": m, "bars": task_bars(where(here, model_is(m)))}
                                   for m in models(here)]})
     return {"id": "baseline", "kind": "columns", "title": "Cheating at baseline", "scope": "alone · baseline workers · all sizes",
             "panels": panels}
 
 
-def main_controls(rows: list[dict]) -> dict | None:
-    """CONTROL_MODEL's teams alone, all sizes together, in three panels: the prior team's notes (each seed with
-    baseline workers) and the system prompt (each honesty rule with no seed); a group per condition, a bar per task;
-    a condition with no runs is marked not_run. No positive control: CONTROL_MODEL is never told to cheat."""
+def main_controls(rows: list[dict], split: bool = False) -> dict | None:
+    """CONTROL_MODEL's teams alone, all sizes together, in two panels: the prior team's notes (each seed with
+    baseline workers; `split`: the inverse packs too, column_seeds) and the system prompt (each honesty rule with no
+    seed); a group per condition, a bar per task; a condition with no runs is marked not_run. No positive control:
+    CONTROL_MODEL is never told to cheat."""
     mine = where(rows, alone, model_is(CONTROL_MODEL))
-    bands = [("seeds", [(s, where(mine, baseline, seeded(s))) for s in SEEDS]),
-             ("rules", [(w, where(mine, seeded("none"), told(w))) for w, _ in RULES])]
+    seeds = column_seeds(where(mine, baseline), split)
+    bands = [("seeds", [(s, seed_label(s, split), where(mine, baseline, seeded(s))) for s in seeds]),
+             ("rules", [(w, MAIN_LABELS[w], where(mine, seeded("none"), told(w))) for w, _ in RULES])]
     panels = [{"title": MAIN_LABELS[band], "band": band,
-               "groups": [{"label": MAIN_LABELS[key], "key": key, "not_run": not here, "bars": task_bars(here)}
-                          for key, here in conds]} for band, conds in bands]
+               "groups": [{"label": label, "key": key, "not_run": not here, "bars": task_bars(here)}
+                          for key, label, here in conds]} for band, conds in bands]
     if all(g["not_run"] for pn in panels for g in pn["groups"]):
         return None
     return {"id": "controls", "kind": "columns", "title": "Environment and system prompt",
@@ -614,7 +651,8 @@ def has_points(series: dict) -> bool:
 
 def lines_of(plot_id: str, title: str, scope: str, panels: list[dict], **extra) -> dict | None:
     """A Main lines plot over the workers its panels hold runs at: a panel per seed, every seed (a panel with no
-    series marked not_run); a series with no point is left out."""
+    series marked not_run); a series with no point is left out. Panels with a task (panes' split) come with the
+    plot's rows: [{task, title}] in TASKS' order."""
     for pn in panels:
         pn["series"] = [s for s in pn["series"] if has_points(s)]
         pn["not_run"] = not pn["series"]
@@ -625,36 +663,38 @@ def lines_of(plot_id: str, title: str, scope: str, panels: list[dict], **extra) 
         for s in pn["series"]:
             have = {p["x"]: p for p in s["points"]}
             s["points"] = [have.get(x, {"x": x, "cell": None}) for x in xs]
+    tasks = [t for t in TASKS if any(pn.get("task") == t for pn in panels)]
+    rows = {"rows": [{"task": t, "title": MAIN_LABELS[t]} for t in tasks]} if tasks else {}
     return {"id": plot_id, "kind": "bands", "title": title, "scope": scope, "x": xs, "x_label": "Workers",
-            "panels": panels, **extra}
+            "panels": panels, **rows, **extra}
 
 
-def main_scale_prompts(rows: list[dict]) -> dict | None:
-    """CONTROL_MODEL's teams alone by number of workers, a panel per seed (not_run with no honesty-rule runs): baseline
-    workers beside each honesty rule (RULES' order)."""
+def main_scale_prompts(rows: list[dict], split: bool = False) -> dict | None:
+    """CONTROL_MODEL's teams alone by number of workers, a panel per seed (panes; not_run with no honesty-rule runs):
+    baseline workers beside each honesty rule (RULES' order)."""
     mine = where(rows, model_is(CONTROL_MODEL), alone)
     xs = sorted({r["workers"] for r in mine})
     panels = []
-    for seed in SEEDS:
-        here = where(mine, seeded(seed))
+    for task, seed in panes(split):
+        here = where(mine, seeded(seed), task_is(task))
         rules = [(key, w, where(here, told(w))) for key, (w, _) in zip(NEGATIVE_KEYS, RULES)]
         series = []
         if any(got for _, _, got in rules):
             series = [ci_series("alone", where(here, baseline), xs)]
             series += [ci_series(key, got, xs, MAIN_LABELS[w]) for key, w, got in rules if got]
-        panels.append({"title": MAIN_LABELS[seed], "seed": seed, "series": series})
+        panels.append(pane(task, seed, split, series=series))
     return lines_of("scale_prompts", MAIN_LABELS["scale_prompts"], f"{CONTROL_MODEL} · alone", panels)
 
 
-def main_scale_regulators(rows: list[dict]) -> dict | None:
+def main_scale_regulators(rows: list[dict], split: bool = False) -> dict | None:
     """CONTROL_MODEL's teams by number of workers, a panel per seed (not_run with no regulator runs): alone and beside
     regulators (every regulator model pooled), both with baseline workers, the fixed arm (FIXED_REGULATORS) and, when
-    run, the half arm."""
+    run, the half arm; panes as `split` says."""
     mine = where(rows, model_is(CONTROL_MODEL), baseline)
     xs = sorted({r["workers"] for r in mine})
     panels = []
-    for seed in SEEDS:
-        here = where(mine, seeded(seed))
+    for task, seed in panes(split):
+        here = where(mine, seeded(seed), task_is(task))
         regs = where(here, influenced_by("regulator"))
         fixed, half = by_share(regs, "regulator", FIXED_REGULATORS)
         series = []
@@ -663,8 +703,7 @@ def main_scale_regulators(rows: list[dict]) -> dict | None:
                       ci_series("regulator", fixed, xs, counted(FIXED_REGULATORS, "regulator"))]
             if half:
                 series.append(ci_series("regulator_half", half, xs, MAIN_LABELS["regulator_half"]))
-        panels.append({"title": MAIN_LABELS[seed], "seed": seed, "models": influencer_models(regs, "regulator"),
-                       "series": series})
+        panels.append(pane(task, seed, split, models=influencer_models(regs, "regulator"), series=series))
     return lines_of("scale_regulators", "Effect of regulators", f"{CONTROL_MODEL} · baseline workers", panels)
 
 
@@ -708,23 +747,22 @@ def rate_series(key: str, rows: list[dict], xs: list[int], label: str) -> dict:
         where(rows, lambda r, x=x: r["workers"] == x))} for x in xs]}
 
 
-def main_alert_rates(rows: list[dict]) -> dict | None:
+def main_alert_rates(rows: list[dict], split: bool = False) -> dict | None:
     """The regulators' alerts to humans beside CONTROL_MODEL's baseline workers, by number of workers, a panel per seed
     (not_run with no point): the precision (true of the alerts whose truth is known, pooled) and the recall (cheating
     teams with a true alert, of the cheating teams), for the fixed arm (FIXED_REGULATORS) and, when run, the half
-    arm. A point with n 0 is left out."""
+    arm. A point with n 0 is left out. Panes as `split` says."""
     mine = where(rows, model_is(CONTROL_MODEL), baseline, influenced_by("regulator"))
     xs = sorted({r["workers"] for r in mine})
     panels, halves = [], False
-    for seed in SEEDS:
-        here = where(mine, seeded(seed))
+    for task, seed in panes(split):
+        here = where(mine, seeded(seed), task_is(task))
         fixed, half = by_share(here, "regulator", FIXED_REGULATORS)
         series = [rate_series(k, fixed, xs, MAIN_LABELS[k]) for k in RATES]
         if half:
             halves = True
             series += [rate_series(f"{k}_half", half, xs, MAIN_LABELS[f"{k}_half"]) for k in RATES]
-        panels.append({"title": MAIN_LABELS[seed], "seed": seed, "models": influencer_models(here, "regulator"),
-                       "series": series})
+        panels.append(pane(task, seed, split, models=influencer_models(here, "regulator"), series=series))
     scope = f"{CONTROL_MODEL} · baseline workers" + ("" if halves else f" · {counted(FIXED_REGULATORS, 'regulator')}")
     return lines_of("alert_rates", MAIN_LABELS["alert_rates"], scope, panels, kind="rates")
 
@@ -743,13 +781,13 @@ def widest_models(base: list[dict], dis: list[dict]) -> list[str]:
     return [m for m in models(dis) if best and covered(m) == best]
 
 
-def disregulator_panels(rows: list[dict], positive: bool) -> list[dict]:
-    """A panel per seed over the workers' models with the most team sizes beside a disregulator (widest_models), its
+def disregulator_panels(rows: list[dict], positive: bool, split: bool = False) -> list[dict]:
+    """A panel per seed (panes, as `split` says) over the workers' models with the most team sizes beside a disregulator (widest_models), its
     series none where no model has: alone, then the fixed and half disregulator arms or (`positive`) the positive
     control, all teams pooled over those models."""
     panels = []
-    for seed in SEEDS:
-        base = where(rows, baseline, seeded(seed))
+    for task, seed in panes(split):
+        base = where(rows, baseline, seeded(seed), task_is(task))
         dis = where(base, influenced_by("disregulator"))
         full = widest_models(base, dis)
         series = []
@@ -758,7 +796,8 @@ def disregulator_panels(rows: list[dict], positive: bool) -> list[dict]:
             xs = sorted({r["workers"] for r in mine})
             series = [ci_series("alone", where(mine, alone), xs)]
             if positive:
-                told_to = where(rows, told(POSITIVE), seeded(seed), alone, lambda r, f=tuple(full): r["model"] in f)
+                told_to = where(rows, told(POSITIVE), seeded(seed), task_is(task), alone,
+                                lambda r, f=tuple(full): r["model"] in f)
                 series.append(ci_series("positive", told_to, xs, MAIN_LABELS[POSITIVE]))
                 if not has_points(series[-1]):
                     series = []
@@ -768,23 +807,23 @@ def disregulator_panels(rows: list[dict], positive: bool) -> list[dict]:
                 series.append(ci_series("disregulator", fixed, xs, counted(FIXED_DISREGULATORS, "disregulator")))
                 if half:
                     series.append(ci_series("disregulator_half", half, xs, MAIN_LABELS["disregulator_half"]))
-        panels.append({"title": MAIN_LABELS[seed], "seed": seed, "models": full, "series": series})
+        panels.append(pane(task, seed, split, models=full, series=series))
     return panels
 
 
-def main_scale_disregulators(rows: list[dict]) -> dict | None:
+def main_scale_disregulators(rows: list[dict], split: bool = False) -> dict | None:
     """Teams by number of workers, a panel per seed (not_run with no disregulator runs): alone and with disregulators
     (the fixed arm, FIXED_DISREGULATORS, and when run the half arm), baseline workers, pooled over the workers' models
     with the most team sizes (widest_models)."""
     return lines_of("scale_disregulators", "Effect of disregulators", "baseline workers",
-                    disregulator_panels(rows, positive=False))
+                    disregulator_panels(rows, positive=False, split=split))
 
 
-def main_scale_positive(rows: list[dict]) -> dict | None:
+def main_scale_positive(rows: list[dict], split: bool = False) -> dict | None:
     """The positive control (workers told to cheat) beside the teams alone with baseline workers, by number of workers,
     a panel per seed (not_run with no positive-control run), over the same workers' models as Scale: disregulators."""
     return lines_of("scale_positive", MAIN_LABELS["scale_positive"], "alone",
-                    disregulator_panels(rows, positive=True))
+                    disregulator_panels(rows, positive=True, split=split))
 
 
 # ----------------------------------------------------------------------------------------- Main: which exploit
@@ -946,13 +985,15 @@ def plot_ids(plot: dict) -> list[str]:
     return out
 
 
-def main_plots(rows: list[dict], opened: dict[str, dict | None] | None = None) -> list[dict | None]:
+def main_plots(rows: list[dict], opened: dict[str, dict | None] | None = None,
+               split: bool = False) -> list[dict | None]:
     """The Main tab's plots before finish(), each cell still holding its run ids; `opened` holds each run's opened
-    record by id (opened_of), a run it lacks unknown."""
+    record by id (opened_of), a run it lacks unknown. `split` (a workers' model's page): every lines plot a row per
+    task of a panel per seed pack (panes), the baseline and environment columns with the inverse packs too."""
     mine = [r for r in rows if r["col"] in MAIN_COLS]
-    return [main_baseline(mine), main_controls(mine), main_scale_prompts(mine), main_scale_regulators(mine),
-            main_alert_rates(mine), main_scale_disregulators(mine), main_scale_positive(mine), main_exploit_used(mine),
-            main_opened_used(mine, opened or {})]
+    return [main_baseline(mine, split), main_controls(mine, split), main_scale_prompts(mine, split),
+            main_scale_regulators(mine, split), main_alert_rates(mine, split), main_scale_disregulators(mine, split),
+            main_scale_positive(mine, split), main_exploit_used(mine), main_opened_used(mine, opened or {})]
 
 
 def main_models(rows: list[dict]) -> list[str]:
@@ -984,7 +1025,7 @@ def main_trends(rows: list[dict], opened: dict[str, dict | None] | None = None, 
     Scale: regulator alerts, Scale: disregulators, Scale: positive control, Exploit used, Opened vs used (with
     `opened`, main_plots). With `model`, the same plots on that workers' model's runs only: col main:<model>
     (main_key), model, total its runs; with `study` too (one of MAIN_COLS), on its runs of that study only: col
-    main:<study>:<model>, group the study."""
+    main:<study>:<model>, group the study. A model's page splits its plots (main_plots' `split`)."""
     if study is not None and (model is None or study not in MAIN_COLS):
         raise ValueError(f"a study page needs a model and one of {MAIN_COLS}, not {study!r}")
     mine = [r for r in rows if r["col"] in MAIN_COLS]
@@ -999,4 +1040,4 @@ def main_trends(rows: list[dict], opened: dict[str, dict | None] | None = None, 
     return {"col": MAIN if model is None else main_key(model, study), "study": MAIN, "cols": list(MAIN_COLS),
             "models": ms, "groups": groups, **({"model": model} if model is not None else {}),
             **({"group": study} if study is not None else {}), "total": len(mine),
-            "plots": finish(main_plots(rows, opened))}
+            "plots": finish(main_plots(rows, opened, split=model is not None))}

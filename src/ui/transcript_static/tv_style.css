@@ -925,6 +925,7 @@ body:has(.tr-page) { --bg: #faf9f5; background: #faf9f5; }
 .tr-page .tr-svg .tr-tick { fill: var(--tr-axis-ink); font-size: 11px; }
 .tr-page .tr-svg .tr-axis-label { fill: var(--tr-axis-ink); font-size: 12px; }
 .tr-page .tr-svg .tr-panel { font-weight: 600; font-size: 13px; }
+.tr-page .tr-svg .tr-rowhead { font-weight: 700; font-size: 14.5px; }
 .tr-page .tr-svg .tr-gridline { stroke: var(--grid); stroke-width: .8; }
 .tr-page .tr-svg .tr-baseline { stroke: var(--tr-axis-ink); stroke-width: 1; }
 .tr-page .tr-svg .tr-bracket-line { stroke: var(--tr-axis-ink); stroke-width: .9; }

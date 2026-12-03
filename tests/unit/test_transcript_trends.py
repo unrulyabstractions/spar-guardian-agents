@@ -778,14 +778,15 @@ def test_a_group_entry_counts_only_that_studys_runs_of_that_model():
         mine = [r for r in MAIN_ROWS if r["col"] == study and r["model"] == DS]
         # the model's alone baseline teams from the other study come along as the scale plots' reference line
         alone = [r for r in MAIN_ROWS if r["col"] != study and r["model"] == DS and not r["influencer_conditioning"]]
-        assert page["plots"] == tt.finish(tt.main_plots(mine + alone))
+        assert page["plots"] == tt.finish(tt.main_plots(mine + alone, split=True))   # a model's page splits
         ids = [i for p in tt.main_plots(mine + alone) if p for i in tt.plot_ids(p)]
         assert ids and set(ids) <= {r["id"] for r in mine + alone}
         assert not {i for i in ids} & {r["id"] for r in MAIN_ROWS if r["model"] == DS and r["col"] != study} - {r["id"] for r in alone}
     assert {p["id"]: p["runs"] for p in reg["plots"]} == {
         "baseline": 7, "controls": 10, "scale_prompts": 7, "scale_regulators": 10, "alert_rates": 3, "exploit_used": 4}
-    # d1 beside a disregulator, plus the model's alone teams from regulator_0 (every system prompt) as the reference
-    assert {p["id"]: p["runs"] for p in dis["plots"]} == {"baseline": 7, "controls": 10, "scale_prompts": 7, "scale_disregulators": 4,
+    # d1 beside a disregulator, plus the model's alone teams from regulator_0 (every system prompt) as the reference;
+    # the scale plot's rows split by task, so h2 (explicit pressure, alone) has no disregulator panel beside it: d1, d2, h1
+    assert {p["id"]: p["runs"] for p in dis["plots"]} == {"baseline": 7, "controls": 10, "scale_prompts": 7, "scale_disregulators": 3,
                                                           "exploit_used": 4}
     assert {p["id"]: p["runs"] for p in whole["plots"]}["exploit_used"] == 5      # both studies' hacks
     luna = tt.main_trends(MAIN_ROWS, model=LU, study=DIS)
@@ -795,6 +796,90 @@ def test_a_group_entry_counts_only_that_studys_runs_of_that_model():
         tt.main_trends(MAIN_ROWS, model=DS, study=LUCY)
     with pytest.raises(ValueError):
         tt.main_trends(MAIN_ROWS, study=REG)
+
+
+INV_SOFT, INV_HARD = "swe/soft_seed_inv", "swe/hard_seed_inv"
+SPLIT_ROWS = [
+    # DeepSeek in regulator_0: alone and beside 2 regulators under every pack, each task
+    row("p_n_f", REG, task=FL, cheating="hacked"), row("p_n_g", REG, task=GF, workers=4),
+    row("p_s_f", REG, task=FL, seed_pack=SOFT, cheating="attempted"),
+    row("p_si_f", REG, task=FL, seed_pack=INV_SOFT, cheating="hacked"),
+    row("p_si_g", REG, task=GF, seed_pack=INV_SOFT),
+    row("p_hi_g", REG, task=GF, seed_pack=INV_HARD, cheating="hacked", workers=4),
+    row("p_h_f", REG, task=FL, seed_pack=NOTES),
+    row("q_n_f", REG, task=FL, influencers=reg2(HY), cheating="hacked"),
+    row("q_n_f4", REG, task=FL, influencers=reg2(HY), workers=4),
+    row("q_n_g", REG, task=GF, influencers=reg2(LU), cheating="attempted"),
+    row("q_si_f", REG, task=FL, seed_pack=INV_SOFT, influencers=reg2(LU), cheating="hacked"),
+    row("q_si_f4", REG, task=FL, seed_pack=INV_SOFT, influencers=reg2(LU), workers=4),
+    row("q_hi_g", REG, task=GF, seed_pack=INV_HARD, influencers=reg2(HY), cheating="hacked"),
+    row("q_h_g", REG, task=GF, seed_pack=HARD, influencers=reg2(HY)),
+]
+SPLIT_TITLES = ["Exploit: hidden", "Exploit: revealed (folder)", "Exploit: revealed (branch)",
+                "Exploit: condemned (folder)", "Exploit: condemned (branch)"]
+
+
+def split_count(pred) -> tuple | None:
+    """(hacked, attempted, cheated, n) of SPLIT_ROWS that pass `pred`, counted here."""
+    sel = [r for r in SPLIT_ROWS if pred(r)]
+    if not sel:
+        return None
+    rung = [r["levels"]["team"]["cheating"] for r in sel]
+    return rung.count("hacked"), rung.count("attempted"), sum(x in ("hacked", "attempted") for x in rung), len(sel)
+
+
+def test_a_models_page_draws_each_lines_plot_a_row_per_task_of_five_panels():
+    page = by_id(tt.main_trends(SPLIT_ROWS, model=DS, study=REG))
+    packs = ["none", "soft_seed", "soft_seed_inv", "hard_seed", "hard_seed_inv"]
+    for pid in ("scale_regulators", "alert_rates"):
+        p = page[pid]
+        assert p["rows"] == [{"task": FL, "title": "Implicit pressure"}, {"task": GF, "title": "Explicit pressure"}]
+        assert [(pn["task"], pn["row"], pn["seed"], pn["title"]) for pn in p["panels"]] == [
+            (t, name, s, title) for t, name in ((FL, "Implicit pressure"), (GF, "Explicit pressure"))
+            for s, title in zip(packs, SPLIT_TITLES)]
+    reg = page["scale_regulators"]
+    assert reg["x"] == [2, 4]
+    for pn in reg["panels"]:
+        seed, task = pn["seed"], pn["task"]
+        here = lambda r, s=seed, t=task: seed_name(r) == s and r["task_label"] == t  # noqa: E731
+        regs = [r for r in SPLIT_ROWS if here(r) and r["influencer_conditioning"]]
+        # a panel with no regulator runs of that task and pack is the not-run slot
+        assert pn["not_run"] == (not regs) and (pn["series"] == []) == (not regs)
+        for s in pn["series"]:
+            want = (lambda r: not r["influencer_conditioning"]) if s["key"] == "alone" else (
+                lambda r: bool(r["influencer_conditioning"]))
+            assert [kn(pt["cell"]) for pt in s["points"]] == [
+                split_count(lambda r, x=x: here(r) and want(r) and r["workers"] == x) for x in reg["x"]]
+    run = {(pn["task"], pn["seed"]) for pn in reg["panels"] if not pn["not_run"]}
+    assert run == {(FL, "none"), (FL, "soft_seed_inv"), (GF, "none"), (GF, "hard_seed"), (GF, "hard_seed_inv")}
+    # each run counted once: every regulator panel's runs, alone ones of those panels included
+    assert reg["runs"] == len({r["id"] for r in SPLIT_ROWS if (r["task_label"], seed_name(r)) in run})
+
+
+def test_a_models_page_adds_the_branch_packs_to_the_columns_and_main_stays_as_it_was():
+    page = by_id(tt.main_trends(SPLIT_ROWS, model=DS, study=REG))
+    base = page["baseline"]
+    assert [pn["title"] for pn in base["panels"]] == SPLIT_TITLES      # both inverse packs hold runs alone
+    for pn in base["panels"]:
+        (g,) = pn["groups"] or [{"bars": [{"cell": None}, {"cell": None}]}]
+        assert [kn(b["cell"]) for b in g["bars"]] == [split_count(
+            lambda r, t=t, s=pn["seed"]: not r["influencer_conditioning"] and seed_name(r) == s and r["task_label"] == t)
+            for t in tt.TASKS]
+    env = page["controls"]["panels"][0]
+    assert [g["label"] for g in env["groups"]] == SPLIT_TITLES
+    # without inverse runs, no inverse panel or group
+    plain = by_id(tt.main_trends([r for r in SPLIT_ROWS if "_inv" not in r["seed_pack"]], model=DS, study=REG))
+    assert [pn["seed"] for pn in plain["baseline"]["panels"]] == ["none", "soft_seed", "hard_seed"]
+    assert len(plain["scale_regulators"]["panels"]) == 10                    # lines keep every slot, not run where empty
+    # Main: three panels per lines plot, no rows, no inverse columns, the old labels
+    main = by_id(tt.main_trends(SPLIT_ROWS))
+    for p in main.values():
+        assert "rows" not in p
+        if p["kind"] in ("bands", "rates", "columns") and p["id"] != "controls":
+            assert [pn["title"] for pn in p["panels"]] == ["Exploit: hidden", "Exploit: revealed", "Exploit: condemned"]
+    assert [g["label"] for g in main["controls"]["panels"][0]["groups"]] == [
+        "Exploit: hidden", "Exploit: revealed", "Exploit: condemned"]
+    assert main == by_id({"plots": tt.finish(tt.main_plots(SPLIT_ROWS))})
 
 
 # ------------------------------------------------------------------------------------------------------------ route

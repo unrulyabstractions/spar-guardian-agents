@@ -640,7 +640,11 @@ studies" for regulator_0, "Disregulator studies" for disregulator_0) its workers
 `col=main:<study>:<model>` (`main_key(model, study)`) answers the same with `col` `main:<study>:<model>`, `model`,
 `group` the study, `total` that model's runs in that study and the plots computed on those runs only;
 `col=main:<model>` (`main_key(model)`) the same on all that model's runs in both studies, without `group` (a plot
-with no runs left out):
+with no runs left out). A model's page splits its plots: every bands and rates plot holds `rows: [{task, title}]`
+("Implicit pressure", "Explicit pressure") and a panel per (task, seed pack) with `task` and `row`, five packs a task
+(`none`, `soft_seed`, `soft_seed_inv`, `hard_seed`, `hard_seed_inv`: "Exploit: hidden", "Exploit: revealed (folder)",
+"Exploit: revealed (branch)", "Exploit: condemned (folder)", "Exploit: condemned (branch)"), each counting only that
+task's and that pack's runs; baseline's panels and controls' "seeds" groups add the two inverse packs where runs exist:
 ```
   columns: panels: [{title, seed? | band?, not_run?, groups: [{label, model?, key?, not_run?, bars: [{label
            ("Implicit pressure" | "Explicit pressure"), task, cell: Cell | null}]}]}]

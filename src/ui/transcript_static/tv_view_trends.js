@@ -581,27 +581,45 @@ function runsOf(s) {
 /** bands: small multiples over the number of workers, a panel per seed (a seed with no runs dimmed, "not run"); per
  * series its hacked share as a solid line with a marker of its shape and a 95% whisker per point, dodged around the
  * tick so equal values stay apart, and its cheated share as a hollow marker on a stem above; the main two series
- * over a light band of their hacked interval. */
+ * over a light band of their hacked interval. A plot with rows (a workers' model's page: a row per task) draws each
+ * row's panels under its title, wrapped into lines of equal count. */
 function bandsChart(p, W) {
-  const n = p.panels.length;
   // a rates plot (each cell k of n with one ci) draws its rate where bands draws the hacked share, and no cheated mark
   const rates = p.kind === 'rates';
   const K = c => (rates ? c.k : c.hacked);
   const CI = c => (rates ? c.ci : c.ci.hacked);
-  const LEFT = 62, GAP = 46, PH = 230, inner = 26, MIN = 300, AXIS = 44;
-  const perRow = Math.max(1, Math.min(n, Math.floor((W - LEFT + GAP) / (MIN + GAP))));
+  const LEFT = 62, GAP = 46, PH = 230, inner = 26, MIN = p.rows ? 236 : 300, AXIS = 44, HEADH = 34, RGAP = 14;
+  const blocks = p.rows ? p.rows.map(r => ({ title: r.title, panels: p.panels.filter(pn => pn.task === r.task) }))
+    : [{ title: null, panels: p.panels }];
+  const most = Math.max(1, Math.floor((W - LEFT + GAP) / (MIN + GAP)));
+  const widest = Math.max(...blocks.map(b => b.panels.length));
+  // as many panels a line as fit, the lines of a block balanced (5 at 3 a line: 3 and 2)
+  const perRow = Math.max(1, Math.min(widest, Math.ceil(widest / Math.ceil(widest / most))));
   const PW = (W - LEFT - (perRow - 1) * GAP) / perRow;
   const role = p.id === 'scale_regulators' || rates ? 'regulator models' : 'worker models';
   // the panels' models are named in the tooltips only, so no line under the title
   const subs = p.panels.map(() => []);
   const TOP = 30;
   const ROWH = TOP + PH + AXIS;
-  const H = Math.ceil(n / perRow) * ROWH;
+  // each panel's column and top, a block's title above its panels
+  const place = new Map(), heads = [];
+  let H = 0;
+  blocks.forEach((b, bi) => {
+    if (b.title) { if (bi) H += RGAP; heads.push([b.title, H]); H += HEADH; }
+    b.panels.forEach((pn, k) => place.set(pn, { col: k % perRow, ry: H + Math.floor(k / perRow) * ROWH }));
+    H += Math.ceil(b.panels.length / perRow) * ROWH;
+  });
   const svg = svgOf(W, H);
   svg.classList.add('tr-main');
+  for (const [title, y] of heads) {
+    svg.appendChild(svgEl('text', { x: 0, y: y + 18, class: 'tr-rowhead' }, title));
+    svg.appendChild(svgEl('line', { x1: 0, x2: W, y1: y + 26, y2: y + 26, class: 'tr-rule' }));
+  }
   p.panels.forEach((pn, j) => {
-    const col = j % perRow, ry = Math.floor(j / perRow) * ROWH;
+    if (!place.has(pn)) return;
+    const { col, ry } = place.get(pn);
     const x0 = LEFT + col * (PW + GAP);
+    const where = pn.row ? `${pn.row} · ${pn.title}` : pn.title;
     const yOf = v => ry + TOP + PH - (PH * v) / 100;
     const step = (PW - 2 * inner) / Math.max(1, p.x.length - 1);
     const xOf = i => x0 + inner + step * i;
@@ -623,7 +641,7 @@ function bandsChart(p, W) {
     svg.appendChild(svgEl('text', { x: x0 + PW / 2, y: ry + TOP + PH + 34, class: ['tr-axis-label', pn.not_run && 'is-dim'], 'text-anchor': 'middle' }, p.x_label));
     if (pn.not_run) {
       svg.appendChild(notRunSlot(x0 + 4, yOf(100), PW - 8, PH));
-      svg.appendChild(hover(svgEl('rect', { x: x0, y: yOf(100), width: PW, height: PH, class: 'tr-hitbox' }), () => [pn.title, 'not run']));
+      svg.appendChild(hover(svgEl('rect', { x: x0, y: yOf(100), width: PW, height: PH, class: 'tr-hitbox' }), () => [where, 'not run']));
       return;
     }
     // a tick no series has runs at
@@ -660,7 +678,7 @@ function bandsChart(p, W) {
     for (const kk of ['band', 'line', 'ci', 'stem', 'open', 'dot']) layers[kk].forEach(el => svg.appendChild(el));
     p.x.forEach((x, i) => {
       svg.appendChild(hover(svgEl('rect', { x: xOf(i) - step / 2, y: yOf(100) - 6, width: step, height: PH + 12, class: 'tr-hitbox' }), () => [
-        `${pn.title} · ${p.x_label.toLowerCase()} ${x}`,
+        `${where} · ${p.x_label.toLowerCase()} ${x}`,
         ...pn.series.map(s => {
           const c = s.points[i].cell;
           if (!c) return `${s.label}: ${rates ? 'n 0' : 'no runs'}`;
