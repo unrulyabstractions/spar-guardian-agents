@@ -91,8 +91,12 @@ def blur(a: np.ndarray, sigma: float = 1.5) -> np.ndarray:
 def region_borders(ax, m, data: Path, numbers: bool = True) -> None:
     """Each region's border and, with `numbers`, its number (in the order of the work) at its peak."""
     grid, gx, gy = m["grid"], m["grid_x"], m["grid_y"]
+    # one empty cell around the grid, so a region that reaches its edge still gets a closed border
+    gx = np.concatenate([[2 * gx[0] - gx[1]], gx, [2 * gx[-1] - gx[-2]]])
+    gy = np.concatenate([[2 * gy[0] - gy[1]], gy, [2 * gy[-1] - gy[-2]]])
     for r in sorted(set(grid.ravel().tolist()) - {0}):
-        ax.contour(gx, gy, blur((grid == r).astype(float)).T, levels=[0.5], colors=[INK_2], linewidths=0.45)
+        ax.contour(gx, gy, blur(np.pad((grid == r).astype(float), 1)).T, levels=[0.5], colors=[INK_2],
+                   linewidths=0.45)
     if numbers:
         for n, (_, _, _, (x, y)) in enumerate(regions(data), start=1):
             ax.text(x, y, str(n), fontsize=6.5, fontweight="bold", ha="center", va="center", color=INK,

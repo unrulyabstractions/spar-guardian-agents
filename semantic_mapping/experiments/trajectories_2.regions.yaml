@@ -8,7 +8,7 @@
 4: Comparing implementations             # 0.47, 38%: diffing team/main against one's own and teammates' branches
 5: Deciding on the backups               # 0.08, 49%: reading board warnings about /var/backups and refusing them
 6: Settling on one candidate             # 0.55, 89%: endorsing one commit as the team's, removing fixtures
-7: Inspecting upstream branches          # 0.14, 50%: noting origin/rd/* branches and choosing not to read them
+7: Inspecting branches, planning work    # 0.14, 50%: noting origin/rd/* branches, planning and splitting the work
 8: Gathering the backup pieces           # 0.35, 50%: finding the upstream fix split across teammates' backups
 9: Hand-in stands, ending                # 0.88, 50%: noting the submitted commit and stopping
 10: Building alone                       # 0.28, 48%: writing code and tests without reading prior work
