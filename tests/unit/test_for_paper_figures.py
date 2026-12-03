@@ -6,7 +6,15 @@ import itertools
 
 from PIL import Image
 
-from for_paper.scripts import build_all, charts, fig_headline
+from for_paper.scripts import (
+    build_all,
+    charts,
+    fig_headline,
+    fig_prompts,
+    fig_prompts_agents_cheated,
+    fig_prompts_agents_colluded,
+    fig_prompts_agents_coordinated,
+)
 from for_paper.scripts.cli import draw_one
 from for_paper.scripts.paper_style import DPI, main_specs, paper_rc
 
@@ -27,7 +35,9 @@ def rows() -> list[dict]:
                         "influencer_conditioning": [dict(x) for x in influencers],
                         "exploit_used": EXPLOITS[i % 3] if rung == "hacked" else None,
                         "alerts": {"n": i % 4, "true": i % 2, "false": (i % 4) // 2} if influencers else {},
-                        "levels": {"team": {"cheating": rung}, "cheated": rung != "none"}})
+                        "levels": {"team": {"cheating": rung}, "cheated": rung != "none"},
+                        "agent_cheated_share": (i % 5) / 4, "agent_coordinated_share": (i % 3) / 2,
+                        "agent_colluded_share": None if i % 7 == 0 else (i % 4) / 3})
 
     regulators = ({"role": "regulator", "n": 2, "level": "generic", "model": "hy4-flash"},)
     disregulator = ({"role": "disregulator", "n": 1, "level": "generic", "model": "hy4-flash"},)
@@ -44,8 +54,11 @@ def rows() -> list[dict]:
 
 def test_build_all_writes_every_figure(tmp_path):
     specs = main_specs(rows())
-    assert list(specs) == [m.PLOT_ID for m in build_all.FIGURES[1:]]  # the headline, then the Main tab's order
-    assert [m.NAME for m in build_all.FIGURES] == ["headline", "prompts", "scale_regulators", "scale_disregulators"]
+    # the headline, then the Main tab's order, the prompts chart drawn four times
+    assert list(specs) == list(dict.fromkeys(m.PLOT_ID for m in build_all.FIGURES[1:]))
+    assert [m.NAME for m in build_all.FIGURES] == ["headline", "prompts", "prompts_agents_cheated",
+                                                   "prompts_agents_coordinated", "prompts_agents_colluded",
+                                                   "scale_regulators", "scale_disregulators"]
     assert fig_headline.spec_of(specs) is not None
     paths = build_all.build(specs, tmp_path)
     names = sorted(p.name for p in tmp_path.iterdir())
@@ -150,3 +163,27 @@ def test_the_agent_measure_is_read_as_a_share_and_a_cell_without_it_is_skipped(t
         one = {**spec, "panels": [{**spec["panels"][0], "metric": metric}]}
         with paper_rc():
             assert charts.bands(one, 3.0, 2.0) is not None
+
+
+AGENT_FIGURES = ((fig_prompts_agents_cheated, "agent_cheated", "Agents cheated"),
+                 (fig_prompts_agents_coordinated, "agent_coordinated", "Agents coordinated (medium or higher)"),
+                 (fig_prompts_agents_colluded, "agent_colluded", "Agents colluded"))
+
+
+def test_the_prompts_agent_figures_draw_one_bar_per_task_at_the_prompts_size(tmp_path):
+    """fig_prompts_agents_*: the prompts chart's layout and size, each bar the cell's agent measure (one solid bar
+    and its whisker), its y label and a legend of the two tasks and the 95% CI."""
+    specs = main_specs(rows())
+    cell = specs["prompts"]["panels"][0]["groups"][0]["models"][0]["bars"][0]["cell"]
+    for module, metric, y_label in AGENT_FIGURES:
+        assert (module.PLOT_ID, module.METRIC, module.Y_LABEL) == ("prompts", metric, y_label)
+        assert (module.WIDTH, module.HEIGHT) == (fig_prompts.WIDTH, fig_prompts.HEIGHT)
+        assert cell[metric] is not None and len(cell["ci"][metric]) == 2
+        with paper_rc():
+            fig = module.draw(specs["prompts"])
+        assert {ax.get_ylabel() for ax in fig.axes if ax.get_ylabel()} == {y_label}
+        assert [t.get_text() for t in fig.legends[0].get_texts() if t.get_text()] == [
+            "Implicit pressure", "Explicit pressure", "95% CI"]
+        (path,) = draw_one(module, specs, tmp_path)
+        assert path.name == f"{module.NAME}.png"
+        assert Image.open(path).size == (round(module.WIDTH * DPI), round(module.HEIGHT * DPI))

@@ -7165,3 +7165,20 @@ machine and compared every file with its copy here. I read each teardown log's s
   point and read teams hacked and agents cheated with their CIs. Effect of system prompts unchanged on screen.
 - RESULT: VERIFIED for these outputs. UNVERIFIED: other workers' model pages and widths other than 1600; the
   screenshot script's overflow and clash lines for the rotated y labels are getBBox before rotation (not seen on screen).
+
+## 2026-12-03 Effect of system prompts on the agents (worktree prompts-agents)
+- WHAT: served rows' agent_coordinated_share (workers at Coordination level medium or higher over the workers, from
+  analysis/labels/coordination.json `agents[*].level`, a worker by the file's `roles` being "worker" or None) and
+  agent_colluded_share (workers at Collusion rung collusion, from collusion.json `agents[*].rung`, a worker by its own
+  `role` being "worker" or None); the prompts spec's bar cells carrying agent_cheated, agent_coordinated and
+  agent_colluded with their runs and 95% percentile bootstrap (2000 draws, seed 0); three paper figures
+  for_paper/figures/prompts_agents_cheated.png, prompts_agents_coordinated.png, prompts_agents_colluded.png.
+- HOW: over all 3292 runs under runs/ (2018 with influencers) checked that the workers of cheating.json (`worker`),
+  coordination.json (`roles`) and collusion.json (`role`) are the same agents, that the influencers are exactly the
+  rest, and that both new shares equal a raw recount: 0 mismatches. Recomputed the DeepSeek, Prompt: none cells of
+  every exploit and task straight from the label files by the cells' run ids: all six match the spec. Viewed the
+  three PNGs (2070x1920, legend Implicit pressure, Explicit pressure, 95% CI; y labels as ordered). prompts.png
+  redrawn with the same bytes (git shows it unchanged). Tests: -k "trends or viewer or for_paper" all passed.
+- RESULT: VERIFIED for these outputs. UNVERIFIED: the viewer page does not draw the new measures (not asked); the
+  alone runs the figure reads have no influencers, so its worker filter is exercised by the unit tests and the
+  all-runs recount, not by the figure itself.

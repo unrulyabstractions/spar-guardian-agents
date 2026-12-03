@@ -29,6 +29,7 @@ from for_paper.scripts.paper_style import (
     vwhisker,
     wrap,
 )
+from src.ui.transcript_trends import agent_n
 
 HATCH = "//////"
 GAP_ALL = 1.4
@@ -107,9 +108,12 @@ def bracket_over(ax, x0: float, x1: float, text: str, y: float = 1.02, weight="b
                 annotation_clip=False)
 
 
-def pair(ax, gc: float, g: dict, bw: float, inner: float, unit: float, chars: int, size: float = 6.5) -> None:
+def pair(ax, gc: float, g: dict, bw: float, inner: float, unit: float, chars: int, size: float = 6.5,
+         metric: str | None = None) -> None:
     """A group's pair of bars at centre gc: hacked solid, attempted a lighter shade of the same colour, the two whiskers, n under each bar, the
-    group's name under the pair (`size` pt); a group not run a dashed slot."""
+    group's name under the pair (`size` pt); a group not run a dashed slot. With an agent `metric` (agent_cheated,
+    agent_coordinated, agent_colluded: a share already) each bar is that share alone, solid, its bootstrap whisker
+    centred, the runs it counts under it."""
     if g.get("not_run"):
         not_run(ax, gc - 0.4 * unit, gc + 0.4 * unit)
         under(ax, gc, "–", 2, size=size)
@@ -119,6 +123,13 @@ def pair(ax, gc: float, g: dict, bw: float, inner: float, unit: float, chars: in
         bx = gc - inner / 2 - bw if k == 0 else gc + inner / 2
         c = b["cell"]
         color = TASK.get(b.get("task"), INK_2)
+        if metric:
+            under(ax, bx + bw / 2, str(c.get(agent_n(metric)) or 0) if c else "0", 2, size=size)
+            if c and c.get(metric) is not None:
+                if c[metric]:
+                    ax.add_patch(Rectangle((bx, 0), bw, 100 * c[metric], fc=color, ec="none", zorder=2))
+                vwhisker(ax, bx + bw / 2, c["ci"][metric], INK, cap=bw * 0.18)
+            continue
         under(ax, bx + bw / 2, str(c["n"]) if c else "0", 2, size=size)
         if not c:
             continue
@@ -132,21 +143,23 @@ def pair(ax, gc: float, g: dict, bw: float, inner: float, unit: float, chars: in
     under(ax, gc, wrap(name_of(g), chars), 11, color=INK, size=size)
 
 
-def column_axes(ax) -> None:
+def column_axes(ax, y_label: str = "Share of runs") -> None:
     style_axes(ax)
     ax.set_ylim(0, 100)
     percent_axis(ax.yaxis)
     ax.set_xticks([])
-    ax.set_ylabel("Share of runs")
+    ax.set_ylabel(y_label)
 
 
-def columns(p: dict, width: float, height: float):
+def columns(p: dict, width: float, height: float, metric: str | None = None, y_label: str | None = None):
     """Panels side by side under a bracket with their name, a group per model or condition, a vertical stacked bar
     per task: hacked solid, attempted hatched (so the bar's top is attempted or hacked), with the hacked interval
     (dark) and the attempted-or-hacked interval (grey), n under each bar. A plot whose groups hold models (sets, as
     Effect of system prompts), or whose pairs would get narrower than MIN_PAIR_IN side by side, draws a panel per row,
-    its title on the left, each set's name over a bracket above its pairs, a pair per model named under it."""
+    its title on the left, each set's name over a bracket above its pairs, a pair per model named under it. With an
+    agent `metric` (pair) each bar is that agent share, one solid bar and its whisker, the y axis `y_label`."""
     fig = new_figure(width, height)
+    y_label = y_label or "Share of runs"
     lay = [pairs_of(pn) for pn in p["panels"]]
     unit, pgap, inner = 1.0, 0.55, 0.05
     axes_in = width * 0.9
@@ -160,7 +173,7 @@ def columns(p: dict, width: float, height: float):
         bw = min(0.32, 0.12 / (axes_in / span))
         chars = int(axes_in / span * unit * 72 / 3.4)
         for ax, pn, (pairs, sets, _) in zip(axes, p["panels"], lay):
-            column_axes(ax)
+            column_axes(ax, y_label)
             ax.set_xlim(-0.08, span + 0.08)
             ax.set_title(pn["title"], loc="left", fontweight="bold", pad=22 if sets else 6,
                          color=INK_2 if pn.get("not_run") else INK)
@@ -175,12 +188,12 @@ def columns(p: dict, width: float, height: float):
                     ax.axvspan(x0 - SGAP / 2, x1 + SGAP / 2, color=tint(*tone), lw=0, zorder=0)
                 bracket_over(ax, x0, x1, wrap(g["label"], int((x1 - x0) * chars)), weight="normal")
             for g, _, at in pairs:
-                pair(ax, at, g, bw, inner, unit, chars, size=5.8)
+                pair(ax, at, g, bw, inner, unit, chars, size=5.8, metric=metric)
         tasks = next((g["bars"] for pairs, _, _ in lay for g, _, _ in pairs if not g.get("not_run")), [])
         legend_ax = axes[0]
     else:
         ax = fig.add_subplot()
-        column_axes(ax)
+        column_axes(ax, y_label)
         starts, x = [], 0.0
         for _, _, s in lay:
             starts.append(x)
@@ -198,11 +211,14 @@ def columns(p: dict, width: float, height: float):
                 not_run(ax, x0 + 0.15, x1 - 0.15)
                 continue
             for g, _, at in pairs:
-                pair(ax, x0 + at, g, bw, inner, unit, chars)
+                pair(ax, x0 + at, g, bw, inner, unit, chars, metric=metric)
         tasks = next((g["bars"] for pairs, _, _ in lay for g, _, _ in pairs if not g.get("not_run")), [])
         legend_ax = ax
     handles = [Patch(fc=TASK.get(b.get("task"), INK_2), ec="none") for b in tasks]
     labels = [b["label"] for b in tasks]
+    if metric:
+        legend_top(fig, handles + [ci_handle(legend_ax, "", INK)], labels + ["95% CI"])
+        return fig
     handles += [Patch(fc=INK_2, ec="none"), Patch(fc=tint(INK_2, ATTEMPTED_SHADE), ec="none"),
                 ci_handle(legend_ax, "", INK), ci_handle(legend_ax, "", INK_2)]
     labels += ["Team hacked", "Any in team attempted", "Team hacked, 95% CI",

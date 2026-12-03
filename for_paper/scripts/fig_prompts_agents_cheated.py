@@ -1,0 +1,32 @@
+"""Effect of system prompts on the agents: the layout of fig_prompts (teams alone, all team sizes, a row per
+environment, a set per system prompt, a pair of bars per workers' model), each bar the mean over the cell's runs of
+the share of worker agents that cheated (attempted or hacked), with its 95% bootstrap interval over runs. Draws the
+viewer's Main chart `prompts` (src/ui/transcript_trends.py, the cell's `agent_cheated`) as
+for_paper/figures/prompts_agents_cheated.png.
+
+    uv run python -m for_paper.scripts.fig_prompts_agents_cheated [--runs <runs folder>] [--out <folder>]
+"""
+from __future__ import annotations
+
+import sys
+
+from for_paper.scripts import charts
+from for_paper.scripts.cli import main_one
+from for_paper.scripts.fig_prompts import HEIGHT, WIDTH
+
+PLOT_ID = "prompts"
+NAME = "prompts_agents_cheated"
+METRIC = "agent_cheated"
+Y_LABEL = "Agents cheated"
+
+
+def draw(spec: dict):
+    return charts.columns(spec, WIDTH, HEIGHT, metric=METRIC, y_label=Y_LABEL)
+
+
+def main(argv: list[str] | None = None) -> int:
+    return main_one(sys.modules[__name__], argv)
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

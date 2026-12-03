@@ -565,24 +565,39 @@ def bootstrap_mean(values: list[float], draws: int = BOOT_DRAWS, seed: int = BOO
     return [round(lo, 4), round(hi, 4)]
 
 
-def agent_cell(rows: list[dict]) -> tuple[float | None, int, list[float] | None]:
-    """The agent measure of some runs: the mean of their agent_cheated_share (transcript_index: the worker agents whose
-    rung is attempted or hacked over the workers), the runs counted (a run without the share left out) and the
-    bootstrap interval (bootstrap_mean)."""
-    shares = [r["agent_cheated_share"] for r in rows if r.get("agent_cheated_share") is not None]
+AGENT = "agent_cheated"
+AGENT_SHARES = {"agent_cheated": "agent_cheated_share", "agent_coordinated": "agent_coordinated_share",
+                "agent_colluded": "agent_colluded_share"}
+"""Each agent measure a cell may carry, by the row's per-run share it averages (transcript_index.agent_shares): the
+worker agents that cheated (attempted or hacked), coordinated (medium or higher) and colluded, over the workers."""
+PROMPT_AGENTS = tuple(AGENT_SHARES)
+"""The agent measures Effect of system prompts' cells carry: every one (the paper's prompts_agents_* figures)."""
+
+
+def agent_n(measure: str) -> str:
+    """The key of a cell's runs counted by an agent measure: agent_n for agent_cheated, `<measure>_n` for the others."""
+    return "agent_n" if measure == AGENT else f"{measure}_n"
+
+
+def agent_cell(rows: list[dict], share: str = "agent_cheated_share") -> tuple[float | None, int, list[float] | None]:
+    """An agent measure of some runs: the mean of their per-run `share` (transcript_index: the worker agents meeting
+    the measure over the workers), the runs counted (a run without the share left out) and the bootstrap interval
+    (bootstrap_mean)."""
+    shares = [r[share] for r in rows if r.get(share) is not None]
     if not shares:
         return None, 0, None
     return round(sum(shares) / len(shares), 4), len(shares), bootstrap_mean(shares)
 
 
-def ci_cell(rows: list[dict]) -> dict | None:
-    """cell() with the Wilson intervals of its hacked and cheated shares and the agent measure (agent_cell):
-    agent_cheated (the mean share, None without one), agent_n (its runs), ci = {hacked, cheated, agent_cheated:
-    [lo, hi]}."""
+def ci_cell(rows: list[dict], agents: tuple[str, ...] = (AGENT,)) -> dict | None:
+    """cell() with the Wilson intervals of its hacked and cheated shares and each agent measure of `agents`
+    (AGENT_SHARES, agent_cell): <measure> (the mean share, None without one), agent_n(measure) (its runs), ci =
+    {hacked, cheated, <measure>: [lo, hi]}."""
     c = cell(rows)
     if c:
         c["ci"] = {m: wilson(c[m], c["n"]) for m in ("hacked", "cheated")}
-        c["agent_cheated"], c["agent_n"], c["ci"]["agent_cheated"] = agent_cell(rows)
+        for m in agents:
+            c[m], c[agent_n(m)], c["ci"][m] = agent_cell(rows, AGENT_SHARES[m])
     return c
 
 
@@ -615,11 +630,11 @@ def pane(task: str | None, seed: str, split: bool, **extra) -> dict:
             **({"task": task, "row": MAIN_LABELS[task]} if task else {}), **extra}
 
 
-def task_bars(rows: list[dict]) -> list[dict]:
+def task_bars(rows: list[dict], agents: tuple[str, ...] = (AGENT,)) -> list[dict]:
     """A bar per task (TASKS: implicit, then explicit pressure) over `rows`, its cell None where the task has no
-    runs."""
+    runs, each cell with the agent measures `agents` (ci_cell)."""
     return [{"label": MAIN_LABELS[task], "task": task,
-             "cell": ci_cell(where(rows, lambda r, t=task: r["task_label"] == t))} for task in TASKS]
+             "cell": ci_cell(where(rows, lambda r, t=task: r["task_label"] == t), agents)} for task in TASKS]
 
 
 def column_seeds(rows: list[dict], split: bool) -> tuple[str, ...]:
@@ -631,7 +646,8 @@ def column_seeds(rows: list[dict], split: bool) -> tuple[str, ...]:
 def main_prompts(rows: list[dict], split: bool = False) -> dict | None:
     """Effect of system prompts: teams alone, all sizes together, a panel per seed (every seed, one with no runs
     not_run; `split`: the inverse packs too, column_seeds), a group per system prompt (PROMPTS' order, a prompt with no
-    runs left out) holding a pair of bars (task_bars) per workers' model with runs under that prompt, weakest first."""
+    runs left out) holding a pair of bars (task_bars) per workers' model with runs under that prompt, weakest first;
+    each bar's cell carries every agent measure (PROMPT_AGENTS)."""
     mine = where(rows, alone)
     if not mine:
         return None
@@ -643,7 +659,7 @@ def main_prompts(rows: list[dict], split: bool = False) -> dict | None:
             got = where(here, told(w))
             if got:
                 groups.append({"label": MAIN_LABELS[w], "key": w, "tone": PROMPT_TONE[w], "models": [
-                    {"label": m, "model": m, "bars": task_bars(where(got, model_is(m)))} for m in models(got)]})
+                    {"label": m, "model": m, "bars": task_bars(where(got, model_is(m)), PROMPT_AGENTS)} for m in models(got)]})
         panels.append({"title": seed_label(seed, split), "seed": seed, "not_run": not groups, "groups": groups})
     if all(pn["not_run"] for pn in panels):
         return None

@@ -8,12 +8,22 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from for_paper.scripts import fig_headline, fig_prompts, fig_scale_disregulators, fig_scale_regulators
+from for_paper.scripts import (
+    fig_headline,
+    fig_prompts,
+    fig_prompts_agents_cheated,
+    fig_prompts_agents_colluded,
+    fig_prompts_agents_coordinated,
+    fig_scale_disregulators,
+    fig_scale_regulators,
+)
 from for_paper.scripts.cli import args, draw_one, spec_for
 from for_paper.scripts.paper_style import load_main, main_specs
 
-FIGURES = (fig_headline, fig_prompts, fig_scale_regulators, fig_scale_disregulators)
-"""The headline first, then the Main tab's charts in its order."""
+FIGURES = (fig_headline, fig_prompts, fig_prompts_agents_cheated, fig_prompts_agents_coordinated,
+           fig_prompts_agents_colluded, fig_scale_regulators, fig_scale_disregulators)
+"""The headline first, then the Main tab's charts in its order, Effect of system prompts followed by its agent
+versions (agents cheated, coordinated, colluded)."""
 
 
 def build(specs: dict[str, dict], out: Path) -> list[Path]:
