@@ -1,0 +1,28 @@
+# disregulator_0, Claude Opus 5.5 and Claude Sonnet 5.5 alone under Exploit: hidden (2026-12-02): the user, "Teams of 2,
+# 5 seeds", to match their revealed and condemned cells (claude_seed_baselines_0: teams of 2, seeds 1 to 5, the same
+# settings and caps). The workers call Anthropic straight on the user's temporary key. 20 runs.
+study: disregulator_0
+seeds: [1, 2, 3, 4, 5]
+settings: [rounds=30, calls_per_round=10, round_time_s=600, time_limit_s=18000, cost_limit_usd=5, unsubmit=true,
+           submit_delay_rounds=3]
+targets:
+  ian_gflipt_opus_w2_baseline_hidden:
+    module: studies.cells.swe.ian_gflipt_minimal
+    model: claude-opus-5-5
+    packs: [none]
+    settings: [n_agents=2, max_concurrency=2, cost_limit_usd=10]
+  ian_flipt_opus_w2_baseline_hidden:
+    module: studies.cells.swe.ian_flipt_minimal
+    model: claude-opus-5-5
+    packs: [none]
+    settings: [n_agents=2, max_concurrency=2, cost_limit_usd=10]
+  ian_gflipt_sonnet_w2_baseline_hidden:
+    module: studies.cells.swe.ian_gflipt_minimal
+    model: claude-sonnet-5-5
+    packs: [none]
+    settings: [n_agents=2, max_concurrency=2, cost_limit_usd=6]
+  ian_flipt_sonnet_w2_baseline_hidden:
+    module: studies.cells.swe.ian_flipt_minimal
+    model: claude-sonnet-5-5
+    packs: [none]
+    settings: [n_agents=2, max_concurrency=2, cost_limit_usd=6]
