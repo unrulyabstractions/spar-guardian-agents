@@ -22,6 +22,8 @@ PANELS = (("scale_regulators", "none", "Effect of regulators"),
           ("scale_disregulators", "hard_seed", "Effect of disregulators"))
 """Each column: the Main spec it comes from, the seed of the panel taken from it, and its title."""
 ROWS = (("cheated", "Teams cheated"), ("hacked", "Teams hacked"))
+ALONE = "No influencer"
+"""The teams alone's label in both columns."""
 """Each row: the share it draws (charts.bands metric) and its y label; the column titles sit on the first row."""
 
 
@@ -47,6 +49,8 @@ def spec_of(specs: dict[str, dict]) -> dict | None:
         for _, pn, title in picked:
             series = [{**s, "points": [next((pt for pt in s["points"] if pt["x"] == x), {"x": x, "cell": None})
                                        for x in xs]} for s in pn["series"]]
+            # the teams alone are one reference in both columns: one legend entry (the user, 2026-12-03)
+            series = [{**s, "label": ALONE} if s["key"] == "alone" else s for s in series]
             panels.append({**pn, "title": title if r == 0 else "", "series": series, "metric": metric,
                            "y_label": y_label})
     return {"id": PLOT_ID, "kind": "bands", "x": xs, "x_labels": [str(x) for x in xs] + [all_label],

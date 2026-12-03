@@ -105,8 +105,8 @@ def test_the_headline_joins_the_two_main_panels_and_builds(tmp_path):
     assert [(pn["metric"], pn["y_label"]) for pn in spec["panels"]] == [
         ("cheated", "Teams cheated"), ("cheated", "Teams cheated"), ("hacked", "Teams hacked"), ("hacked", "Teams hacked")]
     reg, dis = spec["panels"][:2]
-    assert [s["label"] for s in reg["series"]] == ["No regulators", "2 regulators", "50% regulators"]
-    assert [s["label"] for s in dis["series"]] == ["No disregulators", "Single disregulator", "50% disregulators"]
+    assert [s["label"] for s in reg["series"]] == ["No influencer", "2 regulators", "50% regulators"]
+    assert [s["label"] for s in dis["series"]] == ["No influencer", "Single disregulator", "50% disregulators"]
     # every series' points laid over the sizes either spec holds, a size it has no run at empty; its cells and its
     # pooled point the spec's own
     assert [pt["x"] for s in reg["series"] + dis["series"] for pt in s["points"]] == [2, 4, 8, 32] * 6
