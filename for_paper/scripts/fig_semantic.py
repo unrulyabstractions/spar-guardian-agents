@@ -7,6 +7,7 @@ trajectories_2` (semantic_mapping/out/trajectories_2/paper/). Writes for_paper/f
     semantic_pressure     implicit vs explicit pressure: mean paths with spread, and the regions' shares over the run
     semantic_examples     six single agents' paths, coloured by their cheating level by round
     semantic_prompts      each region's share of worker rounds by prompt (exploit hidden) and by outcome (condemned)
+    semantic_influence_regions  the same by influencer arm: regulators (exploit hidden), disregulators (condemned)
 
     uv run python -m for_paper.scripts.fig_semantic [--data <paper folder>] [--out <folder>]
 """
@@ -322,8 +323,61 @@ def fig_examples(data: Path):
     return fig
 
 
+INFLUENCE = ROOT / "semantic_mapping" / "out" / "trajectories_2" / "influence" / "influence.json"
+"""The influence explorer's data (semantic_mapping/influence_data.py): the headline scale plots' teams, by stratum."""
+INFLUENCE_PANELS = (("regulators", "none", "Regulators, exploit hidden",
+                     (("alone", "alone"), ("fixed", "regulator"), ("half", "regulator_half"))),
+                    ("disregulators", "hard_seed", "Disregulators, exploit condemned",
+                     (("alone", "alone"), ("fixed", "disregulator"), ("half", "disregulator_half"))))
+"""Each panel: the study, its seed pack, its title, and its arms with the scale plots' series colours."""
+
+
+def standardized_shares(strata: dict, study: str, exploit: str, arms: list[str]) -> tuple[dict, dict]:
+    """Each arm's share of worker rounds per region (in the order of the work, 0 unlabelled), in percent, over the
+    (task, team size) strata every arm ran: per stratum the mean over tenths of the run of each tenth's shares, then
+    the strata averaged with the teams alone's counts as weights, so a different mix of sizes across arms does not
+    move the result. Also each arm's teams in those strata."""
+    by = {}
+    for key, s in strata.items():
+        st, ex, arm, task, workers = key.split("|")
+        if st == study and ex == exploit:
+            by.setdefault((task, workers), {})[arm] = s
+    common = [k for k, v in by.items() if all(a in v for a in arms)]
+    out, teams = {}, {}
+    for arm in arms:
+        num, den = 0.0, 0.0
+        for k in common:
+            t = np.array(by[k][arm]["tenths"], float)
+            tenth = t / np.maximum(t.sum(axis=1, keepdims=True), 1)
+            w = by[k]["alone"]["teams"]
+            num = num + w * tenth.mean(axis=0)
+            den += w
+        out[arm] = 100 * num / den
+        teams[arm] = sum(by[k][arm]["teams"] for k in common)
+    return out, teams
+
+
+def fig_influence_regions(data: Path):
+    """Each region's share of worker rounds, a dot per arm of the headline scale plots: no regulators, 2 regulators
+    and 50% regulators with the exploit hidden; no disregulators, a single disregulator and 50% disregulators with
+    the exploit condemned (standardized_shares)."""
+    from for_paper.scripts.paper_style import SERIES
+    inf = json.loads(INFLUENCE.read_text())
+    names = [f"{n}  {name}" for n, (_, name, _, _) in enumerate(regions(data), start=1)]
+    fig = new_figure(FULL_WIDTH, 3.5)
+    axes = fig.subplots(1, 2, sharey=True)
+    for ax, (study, exploit, title, arms) in zip(axes, INFLUENCE_PANELS):
+        sh, teams = standardized_shares(inf["strata"], study, exploit, [a for a, _ in arms])
+        series = [(f"{inf['arms'][study][a]} ({teams[a]} teams)", SERIES[key][0], list(sh[a][1:])) for a, key in arms]
+        handles = share_dots(ax, names, series, "osv")
+        ax.set_title(title, loc="left", fontweight="bold")
+        ax.legend(handles=handles, frameon=False, loc="upper center", bbox_to_anchor=(0.5, -0.15), ncol=1, fontsize=6.3)
+    return fig
+
+
 FIGS = {"semantic_regions": fig_regions, "semantic_map": fig_map,
-        "semantic_pressure": fig_pressure, "semantic_examples": fig_examples, "semantic_prompts": fig_prompts}
+        "semantic_pressure": fig_pressure, "semantic_examples": fig_examples, "semantic_prompts": fig_prompts,
+        "semantic_influence_regions": fig_influence_regions}
 
 
 def main(argv: list[str] | None = None) -> int:

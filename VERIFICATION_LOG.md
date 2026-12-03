@@ -7056,3 +7056,16 @@ machine and compared every file with its copy here. I read each teardown log's s
   meet at 100% at 32 workers); drew the three Main figures with this branch's code and main's from one load of the
   rows: byte-identical.
 - RESULT: VERIFIED. The global verifier agent was not run.
+
+## 2026-12-03 15:10 First cheat highlighted, transitions as a dot chart, a new influence figure (review page v17)
+- WHAT: semantic_first_cheat draws gathering the backup pieces in green at the bottom of the stack with its share at
+  the cheat, every other region grey; semantic_transitions is now a dot chart of the 8 moves where honest and cheating
+  teams differ most (the maps' short arrows between neighbouring regions 1, 2 and 4 could not show them); new
+  semantic_influence_regions (fig_semantic.fig_influence_regions): each region's share of worker rounds per arm of the
+  headline scale plots, regulators with the exploit hidden and disregulators condemned, over the (task, size) strata
+  every arm ran, weighted by the teams alone's counts. Review page: Fig 5 added, figures renumbered 1 to 10.
+- HOW: viewed all three PNGs (the transitions figure three times); printed the move shares (2 -> 4: 7% vs 33%,
+  1 -> 4: 6% vs 28%, 8 -> 6: 32% vs 15%) and the standardized shares (regulators: gathering 27.7 / 6.1 / 5.7%,
+  hand-in disputes 3.8 / 26.8 / 29.7%; disregulators: field names 11.1 / 7.2 / 4.9%, disputes 8.9 / 13.0 / 17.8%)
+  and copied them into the captions; ruff clean; the flow test passes.
+- RESULT: VERIFIED. Not checked by a second reader.

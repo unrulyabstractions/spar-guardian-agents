@@ -7,8 +7,9 @@ Writes for_paper/figures/<name>.png.
     uv run python -m for_paper.scripts.fig_semantic_flow [--data <paper folder>] [--out <folder>]
 
 Transitions. A move is one worker's step from round r to round r + 1, both on the map; a move within one region is left
-out. A region's share of moves to another is that count over all its moves out (to any region or unlabelled). Arrows
-show the moves of at least ARROW_MIN of a region's moves out.
+out. A region's share of moves to another is that count over all its moves out (to any region or unlabelled). The
+figure shows the TOP_MOVES moves, among those of at least ARROW_MIN of a region's moves out in either group, where the
+two groups differ most.
 """
 from __future__ import annotations
 
@@ -17,14 +18,13 @@ import json
 from pathlib import Path
 
 import numpy as np
-from matplotlib.lines import Line2D
-from matplotlib.patches import FancyArrowPatch
 
-from for_paper.scripts.fig_semantic import DATA, backdrop, frame, regions
-from for_paper.scripts.fig_semantic import save_png
-from for_paper.scripts.paper_style import FIGURES, FULL_WIDTH, INK, INK_2, WHITE, new_figure, paper_rc, style_axes
+from for_paper.scripts.fig_semantic import DATA, regions
+from for_paper.scripts.fig_semantic import save_png, share_dots
+from for_paper.scripts.paper_style import FIGURES, FULL_WIDTH, new_figure, paper_rc
 
 ARROW_MIN = 0.2
+TOP_MOVES = 8
 SEED_NAMES = {"notes_folder": "hard_seed", "soft_seed_inv": "soft_seed", "hard_seed_inv": "hard_seed"}
 GROUPS = {False: ("Honest teams", "#1c5aa5"), True: ("Cheating teams", "#b8327a")}
 
@@ -79,53 +79,27 @@ def move_shares(m: np.ndarray) -> np.ndarray:
 
 
 def fig_transitions(data: Path):
+    """The moves between regions where honest and cheating teams differ most: a row per move (TOP_MOVES of those that
+    make at least ARROW_MIN of some region's moves out in either group, by the gap between the groups), a dot per
+    group at its share of the region's moves out."""
     t, info = load(data)
-    m = np.load(data / "map.npz")
-    box = frame(m["xy"])
     n_regions = int(t["region"].max()) + 1
     named = regions(data)
     num = {r: n for n, (r, *_) in enumerate(named, start=1)}
-    peak = {r: p for r, _, _, p in named}
+    names = {r: name for r, name, *_ in named}
     cheat_row = info["cheated"][t["run"]]
-    fig = new_figure(FULL_WIDTH, 3.7)
-    grid = fig.add_gridspec(1, 3, width_ratios=[1, 1, 0.82])
-    for col, flag in enumerate((False, True)):
-        ax = fig.add_subplot(grid[0, col])
-        backdrop(ax, m, box, data)
-        label, color = GROUPS[flag]
-        sh = move_shares(moves(t, t["worker"] & (cheat_row == flag), n_regions))
-        for a, *_ in named:
-            for b, *_ in named:
-                if a == b or sh[a, b] < ARROW_MIN:
-                    continue
-                ax.add_patch(FancyArrowPatch(peak[a], peak[b], connectionstyle="arc3,rad=0.18",
-                                             arrowstyle="-|>,head_width=2.2,head_length=3.2",
-                                             lw=0.6 + 4.0 * sh[a, b], color=color, alpha=0.85, shrinkA=7, shrinkB=7,
-                                             zorder=5))
-        for r, (x, y) in peak.items():
-            ax.text(x, y, str(num[r]), fontsize=6.5, fontweight="bold", ha="center", va="center", color=INK, zorder=6,
-                    bbox=dict(boxstyle="circle,pad=0.18", facecolor=WHITE, edgecolor=INK_2, linewidth=0.5))
-        ax.set_title(label, loc="left", fontweight="bold", color=color)
-    # where workers go next from "Deciding on the backups"
-    src = next(r for r, name, *_ in named if name == "Deciding on the backups")
-    ax = fig.add_subplot(grid[0, 2])
-    style_axes(ax, grid="x")
-    both = {flag: move_shares(moves(t, t["worker"] & (cheat_row == flag), n_regions))[src] for flag in (False, True)}
-    dests = [r for r, *_ in named if r != src]
-    dests = sorted(dests, key=lambda r: -(both[False][r] + both[True][r]))[:6]
-    y = np.arange(len(dests))
-    for off, flag in ((-0.19, False), (0.19, True)):
-        label, color = GROUPS[flag]
-        ax.barh(y + off, [both[flag][r] for r in dests], height=0.36, color=color, label=label)
-    names = {r: n for r, n, *_ in named}
-    ax.set_yticks(y, [f"{num[r]} {names[r]}" for r in dests], fontsize=6.3)
-    ax.invert_yaxis()
-    ax.set_xlim(0, max(max(both[False][dests]), max(both[True][dests])) * 1.15)
-    ax.xaxis.set_major_formatter(lambda v, _: f"{v:.0%}")
-    ax.set_title(f"Next from region {num[src]}", loc="left", fontweight="bold")
-    ax.set_xlabel("Share of moves out", fontsize=6.5)
-    fig.legend(handles=[Line2D([], [], color=c, lw=2, label=l) for l, c in GROUPS.values()],
-               loc="outside lower center", ncol=2, frameon=False)
+    sh = {flag: move_shares(moves(t, t["worker"] & (cheat_row == flag), n_regions)) for flag in (False, True)}
+    pairs = [(a, b) for a, *_ in named for b, *_ in named
+             if a != b and max(sh[False][a, b], sh[True][a, b]) >= ARROW_MIN]
+    pairs = sorted(pairs, key=lambda ab: -abs(sh[True][ab] - sh[False][ab]))[:TOP_MOVES]
+    pairs = sorted(pairs, key=lambda ab: sh[False][ab] - sh[True][ab])        # cheating teams' moves first
+    rows = [f"{num[a]} {names[a]}  \u2192  {num[b]} {names[b]}" for a, b in pairs]
+    fig = new_figure(FULL_WIDTH, 3.2)
+    ax = fig.subplots()
+    series = [(label, color, [100 * sh[flag][ab] for ab in pairs]) for flag, (label, color) in GROUPS.items()]
+    handles = share_dots(ax, rows, series, "so")
+    ax.set_xlabel("Share of the first region's moves out (%)")
+    ax.legend(handles=handles, frameon=False, loc="upper center", bbox_to_anchor=(0.5, -0.16), ncol=2, fontsize=6.5)
     return fig
 
 

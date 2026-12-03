@@ -115,11 +115,22 @@ def aligned_shares(run: np.ndarray, rnd: np.ndarray, region: np.ndarray, at: dic
     return counts / np.maximum(n, 1)[:, None], np.array([len(t) for t in teams]), n
 
 
+FOCUS = "Gathering the backup pieces"
+"""The one region the figure is about: drawn in its colour at the bottom of the stack, every other region in grey."""
+OTHERS = ("#dcdcdc", "#cbcbcb")
+
+
 def shares_axes(ax, s: np.ndarray, named, title: str, teams: np.ndarray, total: int) -> None:
-    """A stacked share panel over STEPS; the steps that fewer than half the panel's teams reach are faded (FADE)."""
+    """A stacked share panel over STEPS, FOCUS's region at the bottom in its colour and labelled with its share at the
+    first cheat, the other regions (and the unlabelled rounds) in alternating greys; the steps that fewer than half
+    the panel's teams reach are faded."""
     xs = np.array(list(STEPS))
-    ax.stackplot(xs, *[s[:, r] for r, *_ in named], s[:, 0], colors=[c for _, _, c, _ in named] + ["#ececec"],
-                 linewidth=0)
+    focus = next((r, c) for r, name, c, _ in named if name == FOCUS)
+    rest = [r for r, *_ in named if r != focus[0]] + [0]
+    ax.stackplot(xs, s[:, focus[0]], *[s[:, r] for r in rest],
+                 colors=[focus[1]] + [OTHERS[i % 2] for i in range(len(rest))], edgecolor="white", linewidth=0.3)
+    at0 = float(s[list(xs).index(0), focus[0]])
+    ax.text(0.15, at0 + 0.02, f"{at0:.0%}", fontsize=7, fontweight="bold", color=focus[1], va="bottom", zorder=4)
     few = xs[teams < FEW * total]
     if len(few):
         ax.axvspan(xs[0], few.max() + 0.5 if few.max() < 0 else xs[-1], color="white", alpha=0.55, lw=0, zorder=2)
@@ -151,9 +162,9 @@ def fig_first_cheat(data: Path):
         ax.set_xlabel("Rounds from the first cheat (honest teams: from the matched round)")
     for ax in axes[:, 0]:
         ax.set_ylabel("Workers' rounds")
-    fig.legend(handles=[Patch(color=c, label=f"{n} {name}") for n, (_, name, c, _) in enumerate(named, start=1)]
-               + [Patch(color="#ececec", label="Unlabelled")],
-               frameon=False, loc="outside lower center", ncol=4, fontsize=6.2)
+    n, color = next((n, c) for n, (_, name, c, _) in enumerate(named, start=1) if name == FOCUS)
+    fig.legend(handles=[Patch(color=color, label=f"{n} {FOCUS}"), Patch(color=OTHERS[1], label="Every other region")],
+               frameon=False, loc="outside lower center", ncol=2, fontsize=6.5)
     return fig
 
 
