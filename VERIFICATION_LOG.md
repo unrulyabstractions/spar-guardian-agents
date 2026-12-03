@@ -7109,3 +7109,13 @@ machine and compared every file with its copy here. I read each teardown log's s
 - HOW: viewed both new PNGs (the pressure figure three times: a legend stretched the layout, then sat on region 3);
   ruff clean on the remaining scripts; events and influence tests pass; for_paper/figures holds 6 semantic PNGs.
 - RESULT: VERIFIED.
+
+## 2026-12-03 16:50 Influence explorer pairs in two rows; influence figure row lines
+- WHAT: the explorer's pair sampler shows a regulators row and a disregulators row at once (shared workers, arm,
+  outcome and seed controls; each row its own Another / Back and reader); a row with no flipped pair says why (e.g.
+  with the exploit hidden every team with no influencer cheated, so none can flip toward a disregulator) and shows
+  pairs of any outcome instead (explorer version 8). semantic_influence_regions: a faint line along each row, legend
+  rows spaced (review page version 23).
+- HOW: page script parsed; served locally and screenshotted (dark): both rows drawn, the disregulator row's reason
+  and fallback pair shown; viewed the redrawn PNG.
+- RESULT: VERIFIED in dark mode at desktop width.

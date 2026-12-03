@@ -243,6 +243,8 @@ def share_dots(ax, rows: list[str], series: list[tuple[str, str, list[float]]], 
     `swatches`, each row's regions' colours beside its label (row_swatches)."""
     y = np.arange(len(rows))
     vals = np.array([v for _, _, v in series])
+    for yy in y:     # a faint line along each row, so the eye follows it from its label
+        ax.axhline(yy, color="#c9c9c9", linewidth=0.6, alpha=0.45, zorder=0.5)
     ax.hlines(y, vals.min(axis=0), vals.max(axis=0), color="#c9c9c9", linewidth=1.6, zorder=1)
     handles = []
     for (label, color, v), mk in zip(series, marker_cycle):
@@ -356,7 +358,8 @@ def fig_influence_regions(data: Path):
         series = [(f"{inf['arms'][study][a]} ({teams[a]} teams)", SERIES[key][0], list(sh[a][1:])) for a, key in arms]
         handles = share_dots(ax, names, series, "osv", [[c] for _, _, c, _ in regions(data)] if ax is axes[0] else None)
         ax.set_title(title, loc="left", fontweight="bold")
-        ax.legend(handles=handles, frameon=False, loc="upper center", bbox_to_anchor=(0.5, -0.15), ncol=1, fontsize=6.3)
+        ax.legend(handles=handles, frameon=False, loc="upper center", bbox_to_anchor=(0.5, -0.15), ncol=1, fontsize=6.3,
+                  labelspacing=0.8, handletextpad=0.6)
     return fig
 
 
