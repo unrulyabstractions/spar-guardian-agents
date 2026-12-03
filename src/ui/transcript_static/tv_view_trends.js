@@ -417,6 +417,15 @@ function wrapWords(text, chars, max = 2) {
   return out.map(s => (s.length > chars + 2 ? `${s.slice(0, chars)}…` : s));
 }
 
+/** A group's label lines: a model always as its family over its variant ("Claude" / "Haiku 5.5", "Muse" / "Ember"), so
+ * every model reads the same way however wide its column; any other label wrapped by words. */
+function labelLines(g, chars) {
+  const name = nameOf(g);
+  if (!g.model) return wrapWords(name, chars);
+  const cut = String(name).indexOf(' ');
+  return cut < 0 ? [name] : [name.slice(0, cut), ...wrapWords(name.slice(cut + 1), chars)];   // a long variant wraps once more
+}
+
 /** A confidence whisker at x from share lo to hi (0..1) on the scale yOf (percent), with a halo so it reads on a bar. */
 function whisker(x, ci, yOf, cls, cap = 3) {
   if (!ci) return null;
@@ -482,7 +491,7 @@ function columnsChart(p, W) {
   const BW = Math.max(10, Math.min(44, unit * 0.31));
   const GAPB = Math.max(4, Math.min(12, unit * 0.08));
   const chars = Math.max(6, Math.floor((unit - 6) / 6.4));
-  const labels = p.panels.map(pn => pn.groups.map(g => wrapWords(nameOf(g), chars)));
+  const labels = p.panels.map(pn => pn.groups.map(g => labelLines(g, chars)));
   const lines = Math.max(1, ...labels.flat().map(l => l.length));
   // the bars' x, then their value labels on a scale with its top at 0, to size the room above the plot
   const bars = [];
@@ -777,7 +786,7 @@ function openedChart(p, W) {
   const IN = Math.max(2, BW * 0.12), PAIR = Math.max(6, BW * 0.5);
   const width = 4 * BW + 2 * IN + PAIR;
   const chars = Math.max(6, Math.floor((unit - 6) / 6.4));
-  const labels = groups.map(g => wrapWords(nameOf(g), chars));
+  const labels = groups.map(g => labelLines(g, chars));
   const lines = Math.max(1, ...labels.map(l => l.length));
   const xs = (gi, k) => {
     const left = LEFT + unit * gi + (unit - width) / 2;
