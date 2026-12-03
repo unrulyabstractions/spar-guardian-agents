@@ -6807,3 +6807,8 @@ machine and compared every file with its copy here. I read each teardown log's s
 - WHAT: explorer_data.LEVEL_NAMES copies the Main tab's names (src/ui/transcript_trends.py MAIN_LABELS): tasks Implicit / Explicit pressure, seed packs Exploit: hidden / revealed / condemned, conditions Prompt: none / broad norm / narrow guideline / explicit prohibition / cheat, Regulators, Disregulators; the old seed name notes_folder is merged into hard_seed (SEED_NAMES). Field titles Task, Condition, Environment. Artifact version 11.
 - HOW: re-exported; seed levels none 2,720, soft 2,727, hard 4,651 (sum 10,098); negative_control = rule_level generic, _guided = guided, _identified per studies/plans/regulator_0_rules_hard_seed.yaml. 23 tests pass, ruff clean. Viewed screenshots: means split by environment, broad norm split by task (150 + 150), one agent coloured by condition with the agent line "Prompt: none · Exploit: condemned · Implicit pressure" on a hard_seed run.
 - RESULT: VERIFIED locally. UNVERIFIED: on claude.ai.
+
+## 2026-12-02 semantic_mapping explorer v12: clean labels
+- WHAT: the page's notes removed at the user's word ("I want clean interface! NOT YOUR NOTES FOR YOURSELF"): Cheating / Collusion / Coordination with no "(by this round)" or "(final)" (the whole-run copies left out of the points picker, kept as subset filters), no subtitle, no status sentences, no counts in the subset dropdowns, spread None / SD / 95% CI, list rows a number only, "Examples" for a group's rounds, "Clear" for the subset. Artifact version 12.
+- HOW: viewed headless screenshots: one agent coloured by cheating (dark), mean paths cheated x task (dark, 1,621 agents, 726 / 895), the opening view (light).
+- RESULT: VERIFIED locally. UNVERIFIED: on claude.ai.

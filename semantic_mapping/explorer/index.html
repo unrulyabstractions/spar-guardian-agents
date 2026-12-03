@@ -149,9 +149,9 @@ svg text { fill: var(--ink2); font-family: var(--sans); font-size: 11px; }
     <div class="field std"><label>Colour</label><div class="seg" id="color-seg"></div></div>
     <div class="field fx" hidden><label for="pcolor">Points colour</label><select id="pcolor"></select></div>
     <div class="field fx" hidden><label for="trcolor">Path colour</label><select id="trcolor">
-      <option value="group">Map group</option><option value="round_rung">Cheating level (by this round)</option>
-      <option value="round_collusion">Collusion level (by this round)</option>
-      <option value="round_coordination">Coordination level (by this round)</option>
+      <option value="group">Group</option><option value="round_rung">Cheating</option>
+      <option value="round_collusion">Collusion</option>
+      <option value="round_coordination">Coordination</option>
       <option value="order">Round order</option><option value="plain">One colour</option></select></div>
     <div class="field std"><label for="run">Run</label><select id="run"></select></div>
     <div class="field std"><label for="round">Up to round <span id="round-val" class="mono"></span></label><input type="range" id="round" min="1" max="1" value="1" disabled></div>
@@ -168,7 +168,7 @@ svg text { fill: var(--ink2); font-family: var(--sans); font-size: 11px; }
         <button type="button" class="btn" id="pclear">Clear</button>
         <span class="status" id="pstatus"></span></span>
         <span class="mean-only" id="mfactors"></span>
-        <span class="mean-only"><span class="seg" id="mspread-seg"><button type="button" data-id="none">No spread</button><button type="button" data-id="sd">1 SD of agents</button><button type="button" data-id="ci">95% CI of mean</button></span></span>
+        <span class="mean-only"><span class="seg" id="mspread-seg"><button type="button" data-id="none">None</button><button type="button" data-id="sd">SD</button><button type="button" data-id="ci">95% CI</button></span></span>
       </div>
     </div>
     <div class="panel">
@@ -234,11 +234,11 @@ const FACTOR_LABEL = {
   seed_pack: "Environment", model: "Worker model", team: "Workers in the team",
 };
 const FIELD_LABEL = {
-  group: "Map group", round_rung: "Cheating level (by this round)", round_collusion: "Collusion level (by this round)",
-  round_coordination: "Coordination level (by this round)", task: "Task", condition: "Condition",
+  group: "Group", round_rung: "Cheating", round_collusion: "Collusion",
+  round_coordination: "Coordination", task: "Task", condition: "Condition",
   seed_pack: "Environment", run_seed: "Run seed", model: "Worker model", team: "Workers in the team",
-  influencer: "Influencer's model", role: "Role", rung: "Cheating level (final)", cheated: "Cheated",
-  collusion: "Collusion level (final)", coordination: "Coordination level (final)",
+  influencer: "Influencer's model", role: "Role", rung: "Cheating", cheated: "Cheated",
+  collusion: "Collusion", coordination: "Coordination",
 };
 const SHORT_MODEL = { deepseek: "DeepSeek", ember: "Ember", haiku: "Haiku", luna: "Luna", opus: "Opus", sonnet: "Sonnet",
   terra: "Terra", hy4: "Hy4", hy4flash: "Hy4 Flash" };
@@ -357,8 +357,8 @@ function setExperiment(id) {
   document.querySelectorAll(".fx").forEach((n) => { n.hidden = !big; });
   if (big) {
     for (const b of $("exp-seg").children) b.setAttribute("aria-pressed", b.dataset.id === state.exp);
-    $("question").textContent = d.question;
-    const opts = ["group", ...Object.keys(ROUND_FIELDS), ...d.fields];
+    $("question").textContent = "";
+    const opts = ["group", ...Object.keys(ROUND_FIELDS), ...d.fields.filter((f) => !["rung", "collusion", "coordination"].includes(f))];
     if (!opts.includes(state.pcolor)) state.pcolor = "group";
     const sel = $("pcolor"); sel.innerHTML = "";
     for (const f of opts) sel.appendChild(h("option", { value: f }, FIELD_LABEL[f] || f));
@@ -860,7 +860,7 @@ function renderPathsMap() {
   const W = 640, H = 560, pad = 14, dpr = window.devicePixelRatio || 1, field = state.pcolor;
   cv.width = W * dpr; cv.height = H * dpr; ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   ctx.fillStyle = css("--panel"); ctx.fillRect(0, 0, W, H);
-  $("pmap-title").textContent = `Map · ${m.x.length.toLocaleString()} rounds of ${d.sample.agents.id.length.toLocaleString()} agents · ${d.rounds.toLocaleString()} rounds in all`;
+  $("pmap-title").textContent = "Map";
   // Frame the middle 99% of rounds; the few far outliers sit on the edge.
   const q = (a, f) => { const s = [...a].sort((u, v) => u - v); return s[Math.floor(f * (s.length - 1))]; };
   const x0 = q(m.x, 0.005), x1 = q(m.x, 0.995), y0 = q(m.y, 0.005), y1 = q(m.y, 0.995);
@@ -930,8 +930,7 @@ function renderPathsMap() {
     sp.append(a, document.createTextNode("first round"), b, document.createTextNode("last round")); lg.appendChild(sp);
   }
   const n = eligibleAgents().length, lv = fieldLevels(field).find((l) => l[0] === state.plevel);
-  $("pstatus").textContent = `from ${n.toLocaleString()} agents` + (lv ? ` · ${FIELD_LABEL[field]}: ${lv[1]}` : "") +
-    (state.pgroup != null ? ` · through ${d.groups[state.pgroup].name}` : "");
+  $("pstatus").textContent = "";
 }
 
 // Mean paths over every agent (not the sample): the agents of the chosen subset, averaged per combination of the
@@ -978,7 +977,7 @@ function meanColor(j, cells, chosen) {
   return css(CATS[first.indexOf(cells[j].levels[0]) % CATS.length]);
 }
 function cellName(cell, chosen) {
-  return chosen.length ? cell.levels.map((v, n) => levelText(chosen[n], v)).join(" · ") : "All agents in the subset";
+  return chosen.length ? cell.levels.map((v, n) => levelText(chosen[n], v)).join(" · ") : "All";
 }
 // One step's spread as an ellipse: 1 SD of the agents, or the 95% region of the mean (covariance / n, chi-square 2 df).
 function spreadEllipse(ctx, cx, cy, cov, n, kx, ky) {
@@ -1028,14 +1027,11 @@ function drawMeans(ctx, sx, sy, kx, ky) {
 }
 function meanChanged() { state.mfocus = state.mpin = null; renderPaths(); }
 function renderMeanFilters(box) {
-  const d = D(), A = d.means.agents, grid = h("div", { class: "mfilters" });
+  const d = D(), grid = h("div", { class: "mfilters" });
   for (const f of d.fields) {
     const id = `mf-${f}`, wrap = h("div"), sel = h("select", { id });
-    // Each level's count among the agents that pass the other filters.
-    const others = Object.entries(state.mfilter).filter(([g]) => g !== f), counts = new Array(d.levels[f].length).fill(0);
-    for (let a = 0; a < A[f].length; a++) if (others.every(([g, v]) => A[g][a] === v)) counts[A[f][a]]++;
-    sel.appendChild(h("option", { value: "" }, `All (${counts.reduce((r, v) => r + v, 0).toLocaleString()})`));
-    d.levels[f].forEach((v, i) => sel.appendChild(h("option", { value: i }, `${levelText(f, v)} (${counts[i].toLocaleString()})`)));
+    sel.appendChild(h("option", { value: "" }, "All"));
+    d.levels[f].forEach((v, i) => sel.appendChild(h("option", { value: i }, levelText(f, v))));
     sel.value = state.mfilter[f] ?? "";
     sel.classList.toggle("set", state.mfilter[f] != null);
     sel.addEventListener("change", () => {
@@ -1046,25 +1042,23 @@ function renderMeanFilters(box) {
   box.appendChild(grid);
 }
 function renderMeanList() {
-  const d = D(), box = $("plist"), { chosen, cells, kept, dropped, droppedAgents } = meanCells();
+  const box = $("plist"), { chosen, cells, kept } = meanCells();
   box.innerHTML = "";
   const head = h("div", { class: "mhead" });
   head.appendChild(h("h3", {}, "Subset"));
   if (Object.keys(state.mfilter).length) {
-    const reset = h("button", { type: "button", class: "btn" }, "All agents");
+    const reset = h("button", { type: "button", class: "btn" }, "Clear");
     reset.addEventListener("click", () => { state.mfilter = {}; meanChanged(); });
     head.appendChild(reset);
   }
   box.appendChild(head);
   renderMeanFilters(box);
-  box.appendChild(h("div", { class: "status" }, `${kept.toLocaleString()} of ${d.means.agents[d.fields[0]].length.toLocaleString()} agents · ` +
-    `${cells.length} mean path${cells.length === 1 ? "" : "s"} · ${d.means.steps} steps from first to last round` +
-    (dropped ? ` · ${dropped} combination${dropped === 1 ? "" : "s"} under ${d.means.min_agents} agents left out (${droppedAgents.toLocaleString()} agents)` : "")));
-  if (!cells.length) { box.appendChild(h("p", { class: "empty" }, `No combination has ${d.means.min_agents} agents.`)); return; }
+  box.appendChild(h("div", { class: "status" }, `${kept.toLocaleString()} agents`));
+  if (!cells.length) { return; }
   cells.forEach((c, j) => {
     const row = h("div", { class: `mcell${(state.mfocus ?? state.mpin) === j ? " on" : ""}`, role: "button", tabindex: 0, "aria-pressed": state.mpin === j });
     const line = h("i", { class: "line" }); line.style.background = meanColor(j, cells, chosen);
-    row.append(line, h("span", {}, cellName(c, chosen)), h("span", { class: "n" }, `${c.agents.toLocaleString()} agents`));
+    row.append(line, h("span", {}, cellName(c, chosen)), h("span", { class: "n" }, c.agents.toLocaleString()));
     const paint = () => { renderPathsMap(); box.querySelectorAll(".mcell").forEach((r, i) => r.classList.toggle("on", i === (state.mfocus ?? state.mpin))); };
     row.addEventListener("mouseenter", () => { state.mfocus = j; paint(); });
     row.addEventListener("mouseleave", () => { state.mfocus = null; paint(); });
@@ -1127,7 +1121,7 @@ function renderPathList() {
   if (mean) { renderMeanControls(); renderMeanList(); return; }
   const d = D(), box = $("plist"), a = d.sample.agents, by = agentPoints(), text = state.text[state.exp];
   box.innerHTML = "";
-  if (state.path == null) { box.appendChild(h("p", { class: "empty" }, "Sample a path, or click a point on the map.")); return; }
+  if (state.path == null) return;
   const k = state.path, rows = by[k];
   const item = h("div", { class: "ppath" });
   item.appendChild(h("div", { class: "who" }, agentLine(k)));
@@ -1184,7 +1178,7 @@ function renderPathGroups() {
     row.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); toggle(); } });
     box.appendChild(row);
     const det = h("details", state.pgroup === k ? { open: "" } : {});
-    det.appendChild(h("summary", {}, `${g.samples.length} rounds of this group`));
+    det.appendChild(h("summary", {}, "Examples"));
     for (const smp of g.samples) {
       const p = h("p", { class: "sample" });
       p.appendChild(h("span", { class: "meta" }, `${smp.role} · ${MODEL_LABEL[smp.model] || smp.model} · round ${smp.round} · ${smp.rung} · `));
