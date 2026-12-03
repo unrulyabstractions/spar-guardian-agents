@@ -204,7 +204,7 @@ def columns(p: dict, width: float, height: float):
     labels = [b["label"] for b in tasks]
     handles += [Patch(fc=INK_2, ec="none"), Patch(fc=tint(INK_2, 0.18), ec="none", hatch=HATCH, hatchcolor=INK_2),
                 ci_handle(legend_ax, "", INK), ci_handle(legend_ax, "", INK_2)]
-    labels += ["Hacked", "Attempted", "Hacked, 95% CI", "Attempted or hacked, 95% CI"]
+    labels += ["Hacked", "Attempted", "Hacked, 95% CI", "Cheated (attempted or hacked), 95% CI"]
     legend_top(fig, handles, labels)
     return fig
 
@@ -295,6 +295,6 @@ def bands(p: dict, width: float, height: float):
     handles += [Line2D([], [], color=INK_2, lw=1.1, marker="o", ms=4, mfc=INK_2, mec=WHITE, mew=0.5),
                 Line2D([], [], color=INK_2, lw=0.7, ls=ATTEMPTED_DASH, marker="o", ms=3.3, mfc=WHITE, mec=INK_2, mew=0.8),
                 ci_handle(axes[0], "", INK_2)]
-    labels += ["Hacked", "Attempted or hacked", "95% CI"]
+    labels += ["Hacked", "Cheated (attempted or hacked)", "95% CI"]
     legend_top(fig, handles, labels)
     return fig

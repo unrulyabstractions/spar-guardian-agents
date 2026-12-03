@@ -820,7 +820,7 @@ function legend(p) {
     return [...[...seen].map(([k, x]) => glyphKey(seriesOf(k)[0], x.label, seriesOf(k)[1])),
       ...(p.not_run || []).map(name => key('tr-notrun-key', [name, h('span', { class: 'tr-key-n' }, 'not run')], 'ring')),
       h('span', { class: 'tr-key-sep' }),
-      glyphKey('tr-neutral', 'hacked', 'hacked'), glyphKey('tr-neutral', 'attempted or hacked', 'attempted'),
+      glyphKey('tr-neutral', 'hacked', 'hacked'), glyphKey('tr-neutral', 'cheated (attempted or hacked)', 'attempted'),
       glyphKey('tr-neutral', '95% CI', 'whisker')];
   }
   return [];
