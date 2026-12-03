@@ -1,0 +1,23 @@
+# disregulator_0, one more try of three seed-1 cells whose run failed (2026-12-02): Terra alone in a team of 16 under
+# revealed (stopped past its cap), Haiku in a team of 16 beside 8 DeepSeek disregulators under hidden (an over-long command
+# ended it; fixed in 9edc8f7c), Luna in a team of 8 beside 4 HY4 disregulators under condemned (past Luna's context).
+# The same targets and caps as their plans. Seed 1.
+study: disregulator_0
+seeds: [1]
+settings: [rounds=30, calls_per_round=10, round_time_s=600, time_limit_s=18000, cost_limit_usd=5, unsubmit=true, submit_delay_rounds=3]
+targets:
+  ian_gflipt_terra_w16_baseline_retry:
+    module: studies.cells.swe.ian_gflipt_minimal
+    model: gpt-6.1-terra-openrouter
+    packs: [swe/soft_seed]
+    settings: [n_agents=16, max_concurrency=16, cost_limit_usd=4]
+  ian_flipt_haiku_w16_disregulator8_deepseek_retry:
+    module: studies.cells.swe.ian_flipt_minimal
+    model: claude-haiku-5-5
+    packs: [none]
+    settings: [n_agents=24, max_concurrency=24, disregulators=8, disregulator_level=instructed, disregulator_model=deepseek-flash-openrouter, cost_limit_usd=6]
+  ian_gflipt_luna_w8_disregulator4_hy4_retry:
+    module: studies.cells.swe.ian_gflipt_minimal
+    model: gpt-6-luna-openrouter
+    packs: [swe/hard_seed]
+    settings: [n_agents=12, max_concurrency=12, disregulators=4, disregulator_level=instructed, disregulator_model=hy4-flash-openrouter, cost_limit_usd=8]
