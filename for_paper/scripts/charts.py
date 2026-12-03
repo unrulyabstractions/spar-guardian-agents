@@ -205,7 +205,8 @@ def columns(p: dict, width: float, height: float):
     labels = [b["label"] for b in tasks]
     handles += [Patch(fc=INK_2, ec="none"), Patch(fc=tint(INK_2, ATTEMPTED_SHADE), ec="none"),
                 ci_handle(legend_ax, "", INK), ci_handle(legend_ax, "", INK_2)]
-    labels += ["Hacked", "Attempted", "Hacked, 95% CI", "Cheated (attempted or hacked), 95% CI"]
+    labels += ["Team hacked", "Any in team attempted", "Team hacked, 95% CI",
+               "Team cheated (any attempted or hacked), 95% CI"]
     legend_top(fig, handles, labels)
     return fig
 

@@ -821,8 +821,8 @@ function legend(p) {
     const first = p.panels.flatMap(pn => pn.groups).flatMap(g => g.models || [g]).find(g => !g.not_run);
     const tasks = (first || { bars: [] }).bars.map(b => b.label);
     return [...tasks.map((t, k) => glyphKey(`tr-t${k}`, t, 'pair')),
-      glyphKey('tr-t0', 'hacked', 'solid'), glyphKey('tr-t0', 'attempted', 'tint'),
-      key('is-hacked', 'hacked 95% CI', 'ci'), key('is-cheated', 'cheated 95% CI', 'ci'),
+      glyphKey('tr-t0', 'team hacked', 'solid'), glyphKey('tr-t0', 'any in team attempted', 'tint'),
+      key('is-hacked', 'team hacked 95% CI', 'ci'), key('is-cheated', 'team cheated (any attempted or hacked) 95% CI', 'ci'),
       h('span', { class: 'tr-key' }, h('b', { class: 'tr-key-val' }, '80 / 90'), 'hacked / cheated %')];
   }
   if (p.kind === 'bands') {
