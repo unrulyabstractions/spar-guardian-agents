@@ -6935,3 +6935,11 @@ machine and compared every file with its copy here. I read each teardown log's s
   every reference run hacked (narrow guideline and explicit prohibition, exploit hidden, 40 vs 97 runs), the
   Sato-Greenland-Robins interval has zero width ([-100, -100]). The interval method predates this change. Light mode
   was not screenshotted.
+
+## 2026-12-03 12:25 semantic_mapping/paper_rounds.py: the per-round table for the event figures
+- WHAT: out/trajectories_2/paper/rounds.npz (328,838 rounds in the map's order) and agents.json (22,347 agents, 2,883
+  runs).
+- HOW: built it and read it back: array lengths equal the map's; 64 rounds belong to no path (agents under 3 rounds);
+  rung 0..3 (a round's rung never reaches hacked, as documented); 1,358 teams cheated, 1,083 hacked; posts in 137,088
+  rounds (workers 111,169, regulators 15,037, disregulators 10,829); conditions and models counted per run.
+- RESULT: VERIFIED.
