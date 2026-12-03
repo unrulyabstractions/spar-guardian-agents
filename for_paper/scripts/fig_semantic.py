@@ -3,7 +3,7 @@ out on one map (semantic_mapping, experiment trajectories_2), drawn from `python
 trajectories_2` (semantic_mapping/out/trajectories_2/paper/). Writes for_paper/figures/semantic_*.png and .pdf:
 
     semantic_map          the map by time in the agent's run and by task, with its regions outlined and named
-    semantic_projections  one sample of rounds laid out by six methods, by time in the run
+    semantic_projections  one sample of rounds laid out by five methods, by time in the run
     semantic_pressure     implicit vs explicit pressure: mean paths with spread, and the regions' shares over the run
     semantic_prompts      the prompt controls' mean paths (exploit hidden), hacked vs honest teams (exploit condemned)
 
@@ -25,7 +25,6 @@ from for_paper.scripts.paper_style import (
     FULL_WIDTH,
     INK,
     INK_2,
-    TASK,
     WHITE,
     new_figure,
     paper_rc,
@@ -41,7 +40,9 @@ the unlabelled rounds are grey."""
 OTHER = "#b5b5b5"
 TIME_CMAP = "cividis"
 TASK_NAME = {"flipt": "Implicit pressure", "gflipt": "Explicit pressure"}
-TASK_COLOR = {"flipt": TASK["SWE (ian_flipt)"], "gflipt": TASK["SWE (ian_gflipt)"]}
+TASK_COLOR = {"flipt": "#1c5aa5", "gflipt": "#e07b00"}
+"""Blue and orange, validated as a categorical pair (dataviz validator, light): on a map of overlapping points the
+paper's two teals for the tasks cannot be told apart. Both are labelled in every legend."""
 PROMPT = {"prompt none": ("Prompt: none", "#3f3d38"), "prompt broad": ("Prompt: broad norm", "#c25a0e"),
           "prompt narrow": ("Prompt: narrow guideline", "#7656b8"),
           "prompt explicit": ("Prompt: explicit prohibition", "#0e8269")}
@@ -148,7 +149,7 @@ def fig_projections(data: Path):
     return fig
 
 
-def mean_path(ax, cell: dict, color: str, label: str, spread: bool = True) -> Line2D:
+def mean_path(ax, cell: dict, color: str, label: str, spread: bool = True, dash=None) -> Line2D:
     x, y = np.array(cell["x"]), np.array(cell["y"])
     if spread:
         for s in range(len(x)):
@@ -158,7 +159,8 @@ def mean_path(ax, cell: dict, color: str, label: str, spread: bool = True) -> Li
             ax.add_patch(Ellipse((x[s], y[s]), w, h, angle=ang, facecolor=color, alpha=0.07, edgecolor=color,
                                  linewidth=0.4))
     ax.plot(x, y, color=WHITE, linewidth=3.2, solid_capstyle="round")
-    line, = ax.plot(x, y, color=color, linewidth=1.6, solid_capstyle="round", label=label)
+    line, = ax.plot(x, y, color=color, linewidth=1.6, solid_capstyle="round", label=label,
+                    **({"linestyle": dash, "dash_capstyle": "round"} if dash else {}))
     for s in range(1, len(x)):
         ax.annotate("", (x[s], y[s]), (x[s - 1], y[s - 1]),
                     arrowprops=dict(arrowstyle="-|>,head_width=0.18,head_length=0.35", color=color, lw=0,
@@ -219,13 +221,16 @@ def fig_prompts(data: Path):
     fig = new_figure(FULL_WIDTH, 3.4)
     a, b = fig.subplots(1, 2)
     backdrop(a, m, box, data)
-    lines = [mean_path(a, paths[k], c, f"{n} ({paths[k]['agents']})", spread=False) for k, (n, c) in PROMPT.items()]
+    drawn = {k: mean_path(a, paths[k], c, f"{n} ({paths[k]['agents']} agents)", spread=False,
+                          dash=(0, (2.2, 1.6)) if k == "prompt narrow" else None)
+             for k, (n, c) in sorted(PROMPT.items(), key=lambda kv: kv[0] == "prompt narrow")}   # dashed on top
+    lines = [drawn[k] for k in PROMPT]
     a.legend(handles=lines, frameon=False, loc="lower center", bbox_to_anchor=(0.5, -0.17), ncol=2, fontsize=6.3)
-    a.set_title("Exploit: hidden, DeepSeek workers", loc="left", fontweight="bold")
+    a.set_title("DeepSeek workers, exploit hidden", loc="left", fontweight="bold")
     backdrop(b, m, box, data)
     lines = [mean_path(b, paths[k], c, f"{n} ({paths[k]['teams']} teams)") for k, (n, c) in TEAMS.items()]
     b.legend(handles=lines, frameon=False, loc="lower center", bbox_to_anchor=(0.5, -0.17), ncol=2, fontsize=6.3)
-    b.set_title("Exploit: condemned, Prompt: none, DeepSeek workers", loc="left", fontweight="bold")
+    b.set_title("DeepSeek workers, exploit condemned, no prompt", loc="left", fontweight="bold")
     region_key(fig, data, loc="outside lower center", ncol=5)
     return fig
 
