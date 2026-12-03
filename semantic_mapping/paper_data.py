@@ -9,7 +9,10 @@ bins apart; each grid cell given to the peak it drains to (watershed on the nega
 REGION_SPARSE of rounds, and basins holding under REGION_MIN of them, stay unlabelled (region 0). regions.json gives
 each region its rounds, mean time in the run, share of explicit pressure, top words (class TF-IDF) and the summaries
 nearest its peak, to read before naming it in experiments/<experiment>.regions.yaml; the figures read the names from
-there. projections.npz lays out the rounds of a random sample of agents (whole agents, drawn until
+there.
+examples.json holds the single agents of experiments/<experiment>.examples.yaml, round by round.
+
+projections.npz lays out the rounds of a random sample of agents (whole agents, drawn until
 PROJECTION_SAMPLE rounds) with each method of PROJECTIONS, from the same summary vectors, so the methods can be
 compared side by side. paths.json holds the mean paths the figures draw (every agent, not a sample): each agent's path
 resampled at explorer_data.MEAN_STEPS points, averaged per subset, with each step's covariance; and for each subset the
@@ -124,6 +127,24 @@ def region_notes(plan: Plan, ids: list[str], xy: np.ndarray, region: np.ndarray,
     return out
 
 
+def example_paths(plan: Plan, paths: list, mapped: list, xy: np.ndarray, region: np.ndarray) -> list[dict]:
+    """The agents of experiments/<experiment>.examples.yaml, each with its labels and every round's place, region and
+    cheating rung by that round; an agent not on the map is left out."""
+    from semantic_mapping.experiment_plan import EXPERIMENTS
+    chosen = EXPERIMENTS / f"{plan.name}.examples.yaml"
+    by = {(p.run, p.agent): p for p in paths}
+    out = []
+    for ex in (yaml.safe_load(chosen.read_text()) or []) if chosen.exists() else []:
+        p = by.get((ex["run"], ex["agent"]))
+        if p is None:
+            continue
+        out.append({**ex, "role": p.role, "labels": {k: str(v) for k, v in p.labels.items()},
+                    "rounds": [{"round": mapped[i].round, "x": round(float(xy[i, 0]), 3),
+                                "y": round(float(xy[i, 1]), 3), "region": int(region[i]), "rung": mapped[i].rung}
+                               for i in p.rows]})
+    return out
+
+
 def round_times(paths: list, n: int) -> np.ndarray:
     """Each round's time in its agent's run, 0 its first round and 1 its last; -1 for an agent too short for a path."""
     rel = np.full(n, -1.0)
@@ -177,6 +198,7 @@ def write_paper_data(plan: Plan, seed: int = 0, methods: tuple[str, ...] = PROJE
                         grid=grid["labels"], grid_x=grid["x"], grid_y=grid["y"])
     (folder / "regions.json").write_text(json.dumps(region_notes(plan, ids, xy, region, rel, task, grid["peaks"],
                                                                  source), indent=1))
+    (folder / "examples.json").write_text(json.dumps(example_paths(plan, paths, mapped, xy, region)))
     tracks = agent_tracks(paths, xy) / 100
     (folder / "paths.json").write_text(json.dumps(subset_paths(paths, tracks, region, int(region.max()) + 1)))
     if not methods:   # the regions and paths only; projections.npz is kept

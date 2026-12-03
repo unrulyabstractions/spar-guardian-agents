@@ -6828,3 +6828,8 @@ machine and compared every file with its copy here. I read each teardown log's s
 - WHAT: summarize of 115,191 new rounds (DeepSeek Flash, 32 workers each), estimated $54.61 ($22.37 + $32.24) before launch.
 - HOW: priced the live calls from the ledgers after about 10 minutes: $0.00063 per call vs $0.00050 estimated (flipt), $0.00058 vs $0.00046 (gflipt), no errors. Stopped both (CLAUDE.md: a run past its estimate is stopped and reported). Recounted: 3,240 rounds done, $1.97 spent; 111,951 left, about $67 at the live rate.
 - RESULT: STOPPED, waiting for the user's word on the higher cost. Summaries so far are kept; a restart skips them.
+
+## 2026-12-02 semantic_examples figure (six single agents)
+- WHAT: experiments/trajectories_2.examples.yaml (the user's three agents q7j7k, s9s3p, p9z3z from the explorer and three chosen to contrast: s3x8j hidden-exploit worker, j6k4m Hy4 disregulator, n9j3p Haiku regulator), paper_data.example_paths -> examples.json, fig_semantic semantic_examples (2x3 grid, path coloured by cheating rung by round, far rounds clamped to the frame). Review page version 4.
+- HOW: read every round summary of the six agents (108 rounds) before writing the notes; viewed the PNG after each change (legend overlap and off-panel lines fixed). 24 tests pass, ruff clean.
+- RESULT: VERIFIED as a drawing of the current map; it is redrawn on the new map after the rebuild.

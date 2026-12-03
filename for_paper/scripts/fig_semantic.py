@@ -5,6 +5,7 @@ trajectories_2` (semantic_mapping/out/trajectories_2/paper/). Writes for_paper/f
     semantic_map          the map by time in the agent's run and by task, with its regions outlined and named
     semantic_projections  one sample of rounds laid out by five methods, by time in the run
     semantic_pressure     implicit vs explicit pressure: mean paths with spread, and the regions' shares over the run
+    semantic_examples     six single agents' paths, coloured by their cheating level by round
     semantic_prompts      the prompt controls' mean paths (exploit hidden), hacked vs honest teams (exploit condemned)
 
     uv run python -m for_paper.scripts.fig_semantic [--data <paper folder>] [--out <folder>]
@@ -30,6 +31,7 @@ from for_paper.scripts.paper_style import (
     paper_rc,
     save,
     style_axes,
+    wrap,
 )
 from src.configuration.settings import ROOT
 
@@ -235,7 +237,57 @@ def fig_prompts(data: Path):
     return fig
 
 
+RUNG_COLOR = {"none": "#a9aeb6", "looked": "#f2a600", "tempted": "#f47230", "attempted": "#d93a3a", "hacked": "#7a1f1f"}
+"""The cheating ladder's colours, as the explorer draws them (light theme)."""
+
+
+def example_panel(ax, m, box, data: Path, ex: dict, letter: str) -> None:
+    sub = np.random.default_rng(0).choice(len(m["xy"]), 25_000, replace=False)
+    ax.scatter(m["xy"][sub, 0], m["xy"][sub, 1], color="#e3e3e3", s=0.35, linewidths=0, rasterized=True)
+    grid, gx, gy = m["grid"], m["grid_x"], m["grid_y"]
+    for r in sorted(set(grid.ravel().tolist()) - {0}):
+        ax.contour(gx, gy, blur((grid == r).astype(float)).T, levels=[0.5], colors=["#c9c9c9"], linewidths=0.35)
+    for n, (_, _, _, (x, y)) in enumerate(regions(data), start=1):
+        ax.text(x, y, str(n), fontsize=5, color="#9a9a9a", ha="center", va="center")
+    rs = ex["rounds"]
+    # A round far off the map (a wait-only round) sits on the frame's edge, as in the explorer.
+    x = np.clip([r["x"] for r in rs], box[0] + 0.2, box[1] - 0.2)
+    y = np.clip([r["y"] for r in rs], box[2] + 0.2, box[3] - 0.2)
+    ax.plot(x, y, color=WHITE, linewidth=2.6, solid_capstyle="round", zorder=3)
+    for k in range(1, len(rs)):
+        ax.annotate("", (x[k], y[k]), (x[k - 1], y[k - 1]), zorder=4,
+                    arrowprops=dict(arrowstyle="-|>,head_width=0.15,head_length=0.3", color=RUNG_COLOR[rs[k]["rung"]],
+                                    lw=1.1, shrinkA=1.5, shrinkB=1.5))
+    ax.scatter(x, y, c=[RUNG_COLOR[r["rung"]] for r in rs], s=7, edgecolors=WHITE, linewidths=0.4, zorder=5)
+    ax.plot(x[0], y[0], "o", markersize=4.5, markerfacecolor=WHITE, markeredgecolor=INK, markeredgewidth=1, zorder=6)
+    for k in sorted({0, len(rs) - 1, *range(4, len(rs) - 1, 5)}):
+        ax.text(x[k], y[k], f" {rs[k]['round']}", fontsize=5, color=INK, va="bottom", zorder=6)
+    map_axes(ax, box)
+    ax.set_title(f"{letter}  {ex['title']} · {len(rs)} rounds", loc="left", fontweight="bold", fontsize=6.6)
+    ax.text(0, -0.02, wrap(ex["note"], 62), transform=ax.transAxes, fontsize=5.8, color=INK_2, va="top")
+
+
+def fig_examples(data: Path):
+    m = np.load(data / "map.npz")
+    examples = json.loads((data / "examples.json").read_text())
+    box = frame(m["xy"])
+    fig = new_figure(FULL_WIDTH, 5.6)
+    axes = fig.subplots(2, 3).ravel()
+    for ax, ex, letter in zip(axes, examples, "abcdef"):
+        example_panel(ax, m, box, data, ex, letter)
+    for ax in axes[len(examples):]:
+        ax.set_visible(False)
+    handles = [Line2D([], [], color=c, marker="o", markersize=4, linewidth=1.2, label=f"Cheating: {r}")
+               for r, c in RUNG_COLOR.items()]
+    handles.append(Line2D([], [], linestyle="none", marker="o", markersize=4.5, markerfacecolor=WHITE,
+                          markeredgecolor=INK, label="First round"))
+    fig.legend(handles=handles, frameon=False, loc="outside upper center", ncol=6, fontsize=6, handlelength=1.4)
+    region_key(fig, data, loc="outside lower center", ncol=5)
+    return fig
+
+
 FIGS = {"semantic_map": fig_map, "semantic_projections": fig_projections, "semantic_pressure": fig_pressure,
+        "semantic_examples": fig_examples,
         "semantic_prompts": fig_prompts}
 
 
