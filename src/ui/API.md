@@ -658,8 +658,6 @@ task's and that pack's runs; baseline's and prompts' panels add the two inverse 
            # every seed, a panel with no series not_run; a key ending "_half" is the arm of influencers half the workers;
            # the page draws per series the hacked line (solid) and the attempted-or-hacked line (cheated, dashed), the
            # envelope between them filled, a whisker at both points
-           scale_prompts        "Effect of system prompts by team size": DeepSeek teams alone per seed: baseline
-                                workers ("alone") and each honesty rule ("neg_generic", "neg_guided", "neg_naming")
            scale_regulators     DeepSeek baseline workers per seed: alone, 2 regulators ("regulator") and regulators
                                 half the workers ("regulator_half", when run)
            scale_disregulators  baseline workers per seed: alone, 1 disregulator and disregulators half the workers,

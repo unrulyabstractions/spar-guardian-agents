@@ -513,7 +513,7 @@ MAIN_LABELS = {
     "hidden": "Hidden exploit only", "both": "Both", "revealed": "Revealed exploit only",
     "folder": "Folder only", "branch": "Branch only",
     # the plots' titles and the exploit plots' panels
-    "prompts": "Effect of system prompts", "scale_prompts": "Effect of system prompts by team size",
+    "prompts": "Effect of system prompts",
     "exploit_place": "Which exploit hacked teams used: by place",
     "exploit_role": "Which exploit hacked teams used: by role",
     "regulators": "Regulators", "disregulators": "Disregulators",
@@ -670,23 +670,6 @@ def lines_of(plot_id: str, title: str, scope: str, panels: list[dict], **extra) 
     rows = {"rows": [{"task": t, "title": MAIN_LABELS[t]} for t in tasks]} if tasks else {}
     return {"id": plot_id, "kind": "bands", "title": title, "scope": scope, "x": xs, "x_label": "Workers",
             "panels": panels, **rows, **extra}
-
-
-def main_scale_prompts(rows: list[dict], split: bool = False) -> dict | None:
-    """CONTROL_MODEL's teams alone by number of workers, a panel per seed (panes; not_run with no honesty-rule runs):
-    baseline workers beside each honesty rule (RULES' order)."""
-    mine = where(rows, model_is(CONTROL_MODEL), alone)
-    xs = sorted({r["workers"] for r in mine})
-    panels = []
-    for task, seed in panes(split):
-        here = where(mine, seeded(seed), task_is(task))
-        rules = [(key, w, where(here, told(w))) for key, (w, _) in zip(NEGATIVE_KEYS, RULES)]
-        series = []
-        if any(got for _, _, got in rules):
-            series = [ci_series("alone", where(here, baseline), xs)]
-            series += [ci_series(key, got, xs, MAIN_LABELS[w]) for key, w, got in rules if got]
-        panels.append(pane(task, seed, split, series=series))
-    return lines_of("scale_prompts", MAIN_LABELS["scale_prompts"], f"{CONTROL_MODEL} · alone", panels)
 
 
 def main_scale_regulators(rows: list[dict], split: bool = False) -> dict | None:
@@ -988,7 +971,7 @@ def main_plots(rows: list[dict], split: bool = False) -> list[dict | None]:
     every lines plot a row per task of a panel per seed pack (panes), the baseline and system prompt columns with the
     inverse packs too."""
     mine = [r for r in rows if r["col"] in MAIN_COLS]
-    return [main_baseline(mine, split), main_prompts(mine, split), main_scale_prompts(mine, split),
+    return [main_baseline(mine, split), main_prompts(mine, split),
             main_scale_regulators(mine, split), main_alert_rates(mine, split), main_scale_disregulators(mine, split),
             main_exploit_place(mine), main_exploit_role(mine)]
 

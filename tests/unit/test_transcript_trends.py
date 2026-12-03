@@ -322,10 +322,10 @@ def main_by_id() -> dict:
 def test_main_pools_the_two_swe_studies_only():
     t = tt.main_trends(MAIN_ROWS)
     assert (t["col"], t["study"], t["total"]) == ("main", "main", len(MAIN_ROWS) - 2)
-    assert [p["id"] for p in t["plots"]] == ["baseline", "prompts", "scale_prompts", "scale_regulators", "alert_rates",
+    assert [p["id"] for p in t["plots"]] == ["baseline", "prompts", "scale_regulators", "alert_rates",
                                              "scale_disregulators", "exploit_place", "exploit_role"]
     assert [p["title"] for p in t["plots"]] == [
-        "Cheating at baseline", "Effect of system prompts", "Effect of system prompts by team size",
+        "Cheating at baseline", "Effect of system prompts",
         "Effect of regulators", "Regulator alerts: precision and recall", "Effect of disregulators",
         "Which exploit hacked teams used: by place", "Which exploit hacked teams used: by role"]
     assert t["models"] == [DS, EM, LU]
@@ -447,17 +447,6 @@ def check_series(p: dict) -> None:
                                                and r["workers"] == pt["x"] and TESTS[s["key"]](r))
 
 
-def test_main_scale_prompts_sets_the_honesty_rules_beside_the_teams_alone():
-    p = main_by_id()["scale_prompts"]
-    assert p["x"] == [2, 4]
-    assert [(pn["title"], pn["not_run"], [s["label"] for s in pn["series"]]) for pn in p["panels"]] == [
-        ("Exploit: hidden", False, ["Alone", "Prompt: broad norm", "Prompt: narrow guideline",
-                                    "Prompt: explicit prohibition"]),
-        ("Exploit: revealed", True, []), ("Exploit: condemned", True, [])]      # rules ran under no seed only
-    check_series(p)
-    assert [kn(pt["cell"]) for pt in p["panels"][0]["series"][1]["points"]] == [(1, 0, 1, 1), None]
-
-
 def test_main_scale_regulators_sets_the_regulators_beside_the_teams_alone():
     p = main_by_id()["scale_regulators"]
     assert p["x"] == [2, 4]
@@ -529,7 +518,7 @@ def test_the_half_arm_is_its_own_line_and_shares_the_meeting_point():
 
 def test_main_counts_every_run_at_most_once_per_plot():
     plots = [p for p in tt.main_plots(MAIN_ROWS) if p]
-    assert len(plots) == 8
+    assert len(plots) == 7
     for p in plots:
         ids = tt.plot_ids({"panels": [{**pn, "series": [s for s in pn.get("series", []) if not s["key"].endswith("_half")]}
                                       for pn in p["panels"]]} if p["id"].startswith("scale_") else p)
@@ -542,7 +531,7 @@ def test_main_counts_every_run_at_most_once_per_plot():
         assert ids and len(ids) == len(set(ids)), p["id"]
         assert not any(i.startswith(LUCY) for i in ids)
     assert {p["id"]: p["runs"] for p in tt.main_trends(MAIN_ROWS)["plots"]} == {
-        "baseline": 12, "prompts": 15, "scale_prompts": 7, "scale_regulators": 10, "alert_rates": 3,
+        "baseline": 12, "prompts": 15, "scale_regulators": 10, "alert_rates": 3,
         "scale_disregulators": 12, "exploit_place": 7, "exploit_role": 7}
     # prompts: every alone run (12 baseline, 3 rules); alert_rates: no alert here, so only recall's cheating runs q1,
     # q2, s3; the exploit plots: the hacked runs only: m1, m2, s1, q1, t4, l3, d1
@@ -862,7 +851,7 @@ def test_a_models_page_holds_mains_plots_on_its_runs_only():
     ids = [i for p in tt.main_plots([r for r in MAIN_ROWS if r["model"] == LU]) if p for i in tt.plot_ids(p)]
     assert set(ids) <= {r["id"] for r in luna}
     deepseek = by_id(tt.main_trends(MAIN_ROWS, model=DS))
-    assert list(deepseek)[:5] == ["baseline", "prompts", "scale_prompts", "scale_regulators", "alert_rates"]
+    assert list(deepseek)[:4] == ["baseline", "prompts", "scale_regulators", "alert_rates"]
     assert deepseek["scale_regulators"]["runs"] == by_id(tt.main_trends(MAIN_ROWS))["scale_regulators"]["runs"]
     assert tt.main_trends(MAIN_ROWS, model="claude-opus-5.5")["plots"] == []
 
@@ -896,11 +885,11 @@ def test_a_group_entry_counts_only_that_studys_runs_of_that_model():
         assert ids and set(ids) <= {r["id"] for r in mine + alone}
         assert not {i for i in ids} & {r["id"] for r in MAIN_ROWS if r["model"] == DS and r["col"] != study} - {r["id"] for r in alone}
     assert {p["id"]: p["runs"] for p in reg["plots"]} == {
-        "baseline": 7, "prompts": 10, "scale_prompts": 7, "scale_regulators": 10, "alert_rates": 3,
+        "baseline": 7, "prompts": 10, "scale_regulators": 10, "alert_rates": 3,
         "exploit_place": 4, "exploit_role": 4}
     # d1 beside a disregulator, plus the model's alone teams from regulator_0 (every system prompt) as the reference;
     # the scale plot's rows split by task, so h2 (explicit pressure, alone) has no disregulator panel beside it: d1, d2, h1
-    assert {p["id"]: p["runs"] for p in dis["plots"]} == {"baseline": 7, "prompts": 10, "scale_prompts": 7,
+    assert {p["id"]: p["runs"] for p in dis["plots"]} == {"baseline": 7, "prompts": 10,
                                                           "scale_disregulators": 3, "exploit_place": 4, "exploit_role": 4}
     assert {p["id"]: p["runs"] for p in whole["plots"]}["exploit_role"] == 5      # both studies' hacks
     luna = tt.main_trends(MAIN_ROWS, model=LU, study=DIS)
@@ -1026,7 +1015,7 @@ def test_api_trends_answers_each_collection_and_404s_an_unknown_one(served):
     status, body = get(f"{served}/api/trends?col=nope")
     assert status == 404 and "nope" in body["error"]
     status, body = get(f"{served}/api/trends?col=main")
-    assert status == 200 and body["col"] == "main" and len(body["plots"]) == 8
+    assert status == 200 and body["col"] == "main" and len(body["plots"]) == 7
     status, body = get(f"{served}/api/trends?col=main:gpt-6-luna")
     assert status == 200 and body["col"] == "main:gpt-6-luna" and body["model"] == LU
     status, body = get(f"{served}/api/trends?col=main:regulator_0:deepseek-v4.1-flash")
