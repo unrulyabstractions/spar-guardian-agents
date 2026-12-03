@@ -53,7 +53,7 @@ def test_a_capped_key_with_enough_left_passes_and_is_never_printed(box, capsys):
     ({}, {"limit": 50.0, "limit_remaining": 50.0}, "no box key"),
     ({"BOX_OPENROUTER_API_KEY": MAIN}, {"limit": 650.0, "limit_remaining": 157.0}, "is the main key"),
     ({"BOX_OPENROUTER_API_KEY": BOX}, {"limit": None, "limit_remaining": None}, "no credit limit"),
-    ({"BOX_OPENROUTER_API_KEY": BOX}, {"limit": 50.0, "limit_remaining": 12.0}, "$12.00 left, less than the $30.00"),
+    ({"BOX_OPENROUTER_API_KEY": BOX}, {"limit": 50.0, "limit_remaining": 12.0}, "$12.00 left, less than the $15.00 reserved (50% of the $30.00"),
 ])
 def test_an_uncapped_or_short_key_is_refused(box, capsys, env, data, reason):
     for name, value in env.items():
@@ -75,7 +75,7 @@ def test_a_key_openrouter_cannot_describe_is_refused(box, capsys):
 @pytest.mark.parametrize("data, code, said", [
     ({"limit": 650.0, "limit_remaining": 157.0}, 0, "== OPENROUTER_API_KEY: limit $650.00, $157.00 left"),
     ({"limit": None, "limit_remaining": None}, 1, "no credit limit"),
-    ({"limit": 650.0, "limit_remaining": 12.0}, 1, "$12.00 left, less than the $30.00"),
+    ({"limit": 650.0, "limit_remaining": 12.0}, 1, "$12.00 left, less than the $15.00 reserved (50% of the $30.00"),
 ])
 def test_the_main_key_flag_checks_the_main_key_and_keeps_the_limit_checks(box, capsys, data, code, said):
     def opener(request, timeout):
@@ -154,7 +154,7 @@ def test_two_boxes_on_the_main_key_may_not_need_more_than_it_has_left(monkeypatc
     monkeypatch.setenv("OPENROUTER_API_KEY", MAIN)
 
     def opener(request, timeout):
-        return io.BytesIO(json.dumps({"data": {"limit": 300.0, "limit_remaining": 50.0}}).encode())
+        return io.BytesIO(json.dumps({"data": {"limit": 300.0, "limit_remaining": 40.0}}).encode())
 
     assert box_key.main(["check", "OPENROUTER_API_KEY", "--box-id", "1", "--main-key"], opener=opener) == 0
     out = capsys.readouterr().out
@@ -164,7 +164,7 @@ def test_two_boxes_on_the_main_key_may_not_need_more_than_it_has_left(monkeypatc
     box_key.fleet_registry.load_registry()["boxes"][0]["key_sent"] = "OPENROUTER_API_KEY"
     assert box_key.main(["check", "OPENROUTER_API_KEY", "--box-id", "2", "--main-key"], opener=opener) == 1
     out = capsys.readouterr().out
-    assert "$50.00 left, less than the $90.00 the runs of the boxes that hold it may spend" in out
+    assert "$40.00 left, less than the $45.00 reserved (50% of the $90.00 the runs of the boxes that hold it may spend" in out
     assert "box 2: 5 runs may spend $45.00" in out and "box 1: 5 runs may spend $45.00" in out
     assert len(updates) == 1
 

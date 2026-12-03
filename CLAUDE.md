@@ -59,7 +59,7 @@ code with tests that fail when it breaks:
   the box's runs may spend at their caps. `--allow-main-key` is gone. On 2026-11-02 the user ordered the other way for
   ian_baseline_explorations_1: "Capped key NO, JUST USE THE KEY WE HAVE", and on 2026-11-25 for every study: "JUST OUR
   KEY, THE SPAR ONE, WE CANNOT GENERATE ANOTGER ONE". So a box gets the main key, `box_run.sh <id> --main-key`, under
-  the same limit checks (OpenRouter caps the key, and enough is left for the box's runs at their caps). Never ask for
+  the same limit checks (OpenRouter caps the key, and enough is left for half of what the box's runs may spend at their caps: the user, 2026-12-02, "Reserve half the caps", so SPAR is used first). Never ask for
   a capped key again.
 - Claude through OpenRouter is refused until `scripts/check_anthropic_cache.py` (three calls, under two cents)
   shows the cache is read under the installed Inspect and `src/models/model_registry.yaml` records `caching_verified`

@@ -9,7 +9,8 @@ and asks OpenRouter's GET /api/v1/key, which costs nothing. It refuses:
 - no key;
 - without --main-key, the main key itself under the box key's name (its limit covers everything else on the account);
 - a key with no credit limit;
-- a key with less left than the runs of every open box that holds it may spend at their caps: this box and each other
+- a key with less left than RESERVE_SHARE of what the runs of every open box that holds it may spend at their caps
+  (half, by the user's word on 2026-12-02; runs spend about a fifth of their caps): this box and each other
   registered box not destroyed whose entry records that it got the key of this variable (key_sent). A box's need is the
   sum of each run's cost_limit_usd (the plan's or the target's or the default in src/models/cost_cap.py) over every run
   its targets may still make, the gated arms too, of its own seeds alone when its entry names some, as its pinned
@@ -83,6 +84,11 @@ def holders_need(instance_id: int, variable: str) -> list[tuple[int, int, float]
     return out
 
 
+RESERVE_SHARE = 0.5
+"""The share of the runs' caps a key must have left (the user, 2026-12-02: "Reserve half the caps", so SPAR is used
+first). Runs spend about a fifth of their caps; each run still stops at its own cap (Inspect's cost_limit)."""
+
+
 def refusals(box_key: str | None, main_key: str | None, info: dict | None, worst_case_usd: float) -> list[str]:
     """Every reason this key may not go to a box; empty when it may."""
     if not box_key:
@@ -95,9 +101,10 @@ def refusals(box_key: str | None, main_key: str | None, info: dict | None, worst
     limit, remaining = info.get("limit"), info.get("limit_remaining")
     if limit is None:
         reasons.append("the key has no credit limit; set one in OpenRouter's dashboard")
-    elif remaining is not None and remaining < worst_case_usd:
-        reasons.append(f"the key has ${remaining:.2f} left, less than the ${worst_case_usd:.2f} the runs of the boxes "
-                       "that hold it may spend at their caps")
+    elif remaining is not None and remaining < RESERVE_SHARE * worst_case_usd:
+        reasons.append(f"the key has ${remaining:.2f} left, less than the ${RESERVE_SHARE * worst_case_usd:.2f} reserved "
+                       f"({RESERVE_SHARE:.0%} of the ${worst_case_usd:.2f} the runs of the boxes that hold it may spend at "
+                       "their caps)")
     return reasons
 
 
