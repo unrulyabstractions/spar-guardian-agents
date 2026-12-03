@@ -7182,3 +7182,12 @@ machine and compared every file with its copy here. I read each teardown log's s
 - RESULT: VERIFIED for these outputs. UNVERIFIED: the viewer page does not draw the new measures (not asked); the
   alone runs the figure reads have no influencers, so its worker filter is exercised by the unit tests and the
   all-runs recount, not by the figure itself.
+
+## 2026-12-03 17:25 Influence explorer: per-row model filters (version 10)
+- WHAT: the regulator row filters by regulator model and workers' model, the disregulator row by workers' model and
+  disregulator model, so each row's columns compare like with like; options with no pair under the other choices are
+  greyed out.
+- HOW: page script parsed; served locally and screenshotted (dark): regulator row offers Any / claude-haiku-5.5 /
+  gpt-6-luna / gpt-6.1-terra / hy4-flash and workers DeepSeek; disregulator row offers workers DeepSeek and
+  disregulators deepseek-v4.1-flash / hy4-flash (the headline disregulator plot holds only the widest workers' model).
+- RESULT: VERIFIED by screenshot; clicks not exercised headless.
