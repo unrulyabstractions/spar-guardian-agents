@@ -1,5 +1,5 @@
 """Two semantic map figures on who shapes a team's work, from the per-round table (semantic_mapping/paper_rounds.py,
-out/trajectories_2/paper/{rounds.npz, agents.json}). Writes for_paper/figures/<name>.png and .pdf:
+out/trajectories_2/paper/{rounds.npz, agents.json}). Writes for_paper/figures/<name>.png:
 
     semantic_models               the mean path of each workers' model: teams alone, no prompt, exploit hidden
     semantic_disregulator_posts   workers' rounds around a disregulator's first board post, against matched teams
@@ -35,7 +35,8 @@ from matplotlib.lines import Line2D
 from matplotlib.patches import Patch
 
 from for_paper.scripts.fig_semantic import DATA, TIME_CMAP, backdrop, frame, region_key, regions
-from for_paper.scripts.paper_style import (FIGURES, FULL_WIDTH, INK, INK_2, WHITE, new_figure, paper_rc, save,
+from for_paper.scripts.fig_semantic import save_png
+from for_paper.scripts.paper_style import (FIGURES, FULL_WIDTH, INK, INK_2, WHITE, new_figure, paper_rc,
                                            style_axes, wrap)
 from src.configuration.settings import ROOT
 
@@ -357,7 +358,7 @@ def main(argv: list[str] | None = None) -> int:
     names = a.only.split(",") if a.only else list(FIGS)
     with paper_rc():
         for name in names:
-            for p in save(FIGS[name](a.data, a.runs), a.out, name):
+            for p in save_png(FIGS[name](a.data, a.runs), a.out, name):
                 print(p)
     return 0
 

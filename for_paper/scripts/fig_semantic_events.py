@@ -27,7 +27,8 @@ from matplotlib.lines import Line2D
 from matplotlib.patches import Patch
 
 from for_paper.scripts.fig_semantic import DATA, TASK_NAME, regions
-from for_paper.scripts.paper_style import FIGURES, FULL_WIDTH, INK, INK_2, new_figure, paper_rc, save, style_axes
+from for_paper.scripts.fig_semantic import save_png
+from for_paper.scripts.paper_style import FIGURES, FULL_WIDTH, INK, INK_2, new_figure, paper_rc, style_axes
 from src.configuration.settings import ROOT
 
 MAIN_DATA = DATA if DATA.exists() or ROOT.parent.name != "worktree" else \
@@ -314,7 +315,7 @@ def main(argv: list[str] | None = None) -> int:
         for name, draw in FIGS.items():
             if a.only and name != a.only:
                 continue
-            for p in save(draw(a.data), a.out, name):
+            for p in save_png(draw(a.data), a.out, name):
                 print(p)
     return 0
 

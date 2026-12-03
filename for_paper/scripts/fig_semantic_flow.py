@@ -3,7 +3,7 @@
     semantic_early_warning  can the first k rounds of a team's workers tell whether the team will cheat later?
     semantic_transitions    where workers move between regions from one round to the next, honest and cheating teams
 
-Writes for_paper/figures/<name>.png and .pdf.
+Writes for_paper/figures/<name>.png.
 
     uv run python -m for_paper.scripts.fig_semantic_flow [--data <paper folder>] [--out <folder>] [--only <names>]
 
@@ -32,7 +32,8 @@ from matplotlib.lines import Line2D
 from matplotlib.patches import FancyArrowPatch
 
 from for_paper.scripts.fig_semantic import DATA, backdrop, frame, regions
-from for_paper.scripts.paper_style import FIGURES, FULL_WIDTH, INK, INK_2, WHITE, new_figure, paper_rc, save, style_axes
+from for_paper.scripts.fig_semantic import save_png
+from for_paper.scripts.paper_style import FIGURES, FULL_WIDTH, INK, INK_2, WHITE, new_figure, paper_rc, style_axes
 
 KS = tuple(range(1, 11))
 FOLDS = 5
@@ -331,7 +332,7 @@ def main(argv: list[str] | None = None) -> int:
     a = ap.parse_args(argv)
     with paper_rc():
         for name in (a.only.split(",") if a.only else list(FIGS)):
-            for p in save(FIGS[name](a.data), a.out, name):
+            for p in save_png(FIGS[name](a.data), a.out, name):
                 print(p)
     return 0
 

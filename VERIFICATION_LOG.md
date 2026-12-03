@@ -7006,3 +7006,17 @@ machine and compared every file with its copy here. I read each teardown log's s
   0 / 0 / 36 / 35%; condemned cheated vs honest within 6 points in every region); viewed the PNG three times, moving
   the legends off the dots.
 - RESULT: VERIFIED.
+
+## 2026-12-03 14:30 Semantic figures: projections deleted, map spacing, PNG only (the user's orders, relayed by the
+## spar-guardian-agents-3d session)
+- WHAT: fig_projections and semantic_projections.png removed (FIGS, docstring, review page card; later figures
+  renumbered 3 to 11, the Fig 4 caption's cross reference moved to Fig 6); semantic_map's colour bar now an inset
+  strip right under its map with "First round" / "Last round" at its ends, the task legend at the same height under
+  the right map, the region key in four columns across the full width; the four semantic scripts write PNG only
+  (fig_semantic.save_png) and every semantic_*.pdf is git rm'd. paper_style.save and the non-semantic scripts are the
+  other session's and untouched.
+- HOW: viewed semantic_map.png after the redraw; ruff (pyflakes rules) clean on the four scripts; their 15 unit tests
+  pass; for_paper/figures holds 11 semantic PNGs and no semantic PDF; review page version 15 published with the map
+  PNG replaced and the projections PNG removed.
+- RESULT: VERIFIED. The other three semantic scripts were not rerun end to end after the save change (same call,
+  PNG only).

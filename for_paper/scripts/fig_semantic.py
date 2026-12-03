@@ -1,10 +1,9 @@
 """The semantic map figures: every agent round of the ian_flipt and ian_gflipt studies, summarized, embedded and laid
 out on one map (semantic_mapping, experiment trajectories_2), drawn from `python -m semantic_mapping paper
-trajectories_2` (semantic_mapping/out/trajectories_2/paper/). Writes for_paper/figures/semantic_*.png and .pdf:
+trajectories_2` (semantic_mapping/out/trajectories_2/paper/). Writes for_paper/figures/semantic_*.png:
 
     semantic_regions      the map's rounds coloured by region, numbered in the order of the work
     semantic_map          the map by time in the agent's run and by task, with its regions outlined and named
-    semantic_projections  one sample of rounds laid out by five methods, by time in the run
     semantic_pressure     implicit vs explicit pressure: mean paths with spread, and the regions' shares over the run
     semantic_examples     six single agents' paths, coloured by their cheating level by round
     semantic_prompts      each region's share of worker rounds by prompt (exploit hidden) and by outcome (condemned)
@@ -23,6 +22,7 @@ from matplotlib.lines import Line2D
 from matplotlib.patches import Ellipse, Patch
 
 from for_paper.scripts.paper_style import (
+    DPI,
     FIGURES,
     FULL_WIDTH,
     INK,
@@ -30,7 +30,6 @@ from for_paper.scripts.paper_style import (
     WHITE,
     new_figure,
     paper_rc,
-    save,
     style_axes,
     wrap,
 )
@@ -53,6 +52,14 @@ PROMPT = {"prompt none": ("Prompt: none", "#3f3d38"), "prompt broad": ("Prompt: 
 TEAMS = {"condemned none | team cheated": ("Teams that cheated", "#b8327a"),
          "condemned none | team honest": ("Teams that did not", "#1c5aa5")}
 POINT = dict(s=0.6, linewidths=0, rasterized=True)
+
+
+def save_png(fig, out: Path, name: str) -> list[Path]:
+    """`name`.png under `out` at the paper's DPI; the paper's figures are PNG only."""
+    out.mkdir(parents=True, exist_ok=True)
+    path = out / f"{name}.png"
+    fig.savefig(path, dpi=DPI, metadata={"Software": None})
+    return [path]
 
 
 def frame(xy: np.ndarray, q: float = 0.005) -> tuple[float, float, float, float]:
@@ -140,39 +147,20 @@ def fig_map(data: Path):
     region_borders(a, m, data)
     map_axes(a, box)
     a.set_title("Time in the agent's run", loc="left", fontweight="bold")
-    bar = fig.colorbar(sc, ax=a, orientation="horizontal", fraction=0.04, pad=0.02, aspect=40)
-    bar.set_ticks([0, 1])
-    bar.set_ticklabels(["First round", "Last round"])
+    cax = a.inset_axes([0.2, -0.05, 0.6, 0.03])
+    bar = fig.colorbar(sc, cax=cax, orientation="horizontal")
+    bar.set_ticks([])
     bar.outline.set_visible(False)
+    cax.text(-0.02, 0.5, "First round", transform=cax.transAxes, ha="right", va="center", fontsize=6.5, color=INK_2)
+    cax.text(1.02, 0.5, "Last round", transform=cax.transAxes, ha="left", va="center", fontsize=6.5, color=INK_2)
     colors = np.array([TASK_COLOR[t] for t in task[order]])
     b.scatter(xy[order, 0], xy[order, 1], c=colors, alpha=0.5, **POINT)
     region_borders(b, m, data)
     map_axes(b, box)
     b.set_title("Task", loc="left", fontweight="bold")
     b.legend(handles=[Patch(color=TASK_COLOR[t], label=TASK_NAME[t]) for t in ("flipt", "gflipt")], frameon=False,
-             loc="lower center", bbox_to_anchor=(0.5, -0.12), ncol=2, handlelength=1, fontsize=6.5)
-    region_key(fig, data, loc="outside lower center", ncol=3)
-    return fig
-
-
-def fig_projections(data: Path):
-    p = np.load(data / "projections.npz")
-    methods = [m for m in ("PCA", "t-SNE", "UMAP", "PaCMAP", "TriMAP", "PHATE") if m in p.files]
-    fig = new_figure(FULL_WIDTH, 4.9)
-    axes = fig.subplots(2, 3).ravel()
-    order = np.random.default_rng(0).permutation(len(p["time"]))
-    for ax, m in zip(axes, methods):
-        xy = p[m]
-        sc = ax.scatter(xy[order, 0], xy[order, 1], c=p["time"][order], cmap=TIME_CMAP, vmin=0, vmax=1,
-                        s=0.9, linewidths=0, rasterized=True)
-        map_axes(ax, frame(xy))
-        ax.set_title(m, loc="left", fontweight="bold")
-    for ax in axes[len(methods):]:
-        ax.set_visible(False)
-    bar = fig.colorbar(sc, ax=axes.tolist(), orientation="horizontal", fraction=0.03, pad=0.02, aspect=60)
-    bar.set_ticks([0, 1])
-    bar.set_ticklabels(["First round of the agent's run", "Last round"])
-    bar.outline.set_visible(False)
+             loc="center", bbox_to_anchor=(0.5, -0.035), ncol=2, handlelength=1, fontsize=6.5)
+    region_key(fig, data, loc="outside lower center", ncol=4, mode="expand")
     return fig
 
 
@@ -334,7 +322,7 @@ def fig_examples(data: Path):
     return fig
 
 
-FIGS = {"semantic_regions": fig_regions, "semantic_map": fig_map, "semantic_projections": fig_projections,
+FIGS = {"semantic_regions": fig_regions, "semantic_map": fig_map,
         "semantic_pressure": fig_pressure, "semantic_examples": fig_examples, "semantic_prompts": fig_prompts}
 
 
@@ -347,7 +335,7 @@ def main(argv: list[str] | None = None) -> int:
     names = a.only.split(",") if a.only else list(FIGS)
     with paper_rc():
         for name in names:
-            for p in save(FIGS[name](a.data), a.out, name):
+            for p in save_png(FIGS[name](a.data), a.out, name):
                 print(p)
     matplotlib.pyplot.close("all") if hasattr(matplotlib, "pyplot") else None
     return 0
