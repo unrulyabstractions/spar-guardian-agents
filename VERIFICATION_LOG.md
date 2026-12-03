@@ -6962,3 +6962,14 @@ machine and compared every file with its copy here. I read each teardown log's s
 - HOW: viewed all six PNGs with image tokens after landing (labels, legends, panels readable, no clipping); each agent
   ran its own unit tests (5, 4 and 6 passed) and viewed its PNGs; caption numbers copied from the agents' reports.
 - RESULT: UNVERIFIED pending the independent verifier (numbers not yet recomputed by anyone but their authors).
+- VERIFIER (opus, independent, 13:00): all six figures VERIFIED: it recomputed region 4 at step 0 (25.78%), moves
+  1 -> 4 (5.71% vs 28.08%), map-only AUC at k=3 (0.746 to 0.750), the model table (7 rows exact) and gathering at +1
+  (+8.84); 15 tests pass; no leakage in the early-warning folds. Numbers on Figs 7 to 12 VERIFIED. BROKEN: the
+  influence pairs kept one arm per run, so runs in both the fixed and the half arm (e.g. 4 workers beside 2
+  regulators) were filed only as half. Four captions overclaimed (Fig 7 "look alike", Fig 11 route read off mean
+  paths, Fig 12 "early and late alike" and causal wording).
+- FIXED 13:10: influence_data keys teams by arm too (975 pairs, 198 flipped, 194 detailed; every size now in both
+  arms, counts read back); the explorer shows teams by workers per arm (size mixes differ when pooled); explorer
+  version 2 republished and its top screenshotted. Captions of Figs 7, 11 and 12 rewritten and Fig 9's k=3 value
+  printed as 0.52 (0.515); review page version 13. RESULT: VERIFIED for the fixes I read back; the rewritten
+  captions were not re-checked by a second reader.

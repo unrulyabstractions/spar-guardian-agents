@@ -126,7 +126,7 @@ def build(out: Path) -> Path:
     runs_meta = meta["runs"]
 
     strata: dict[str, dict] = {}
-    teams: dict[tuple[str, str, str], dict] = {}
+    teams: dict[tuple[str, str, str, str], dict] = {}  # by arm too: a run in both arms is a team of each
     rng = np.random.default_rng(0)
     missing = 0
     for study, seed, arm, r in chosen:
@@ -165,7 +165,7 @@ def build(out: Path) -> Path:
             tenth = np.minimum((np.arange(len(rows_)) * TENTHS) // len(rows_), TENTHS - 1)
             np.add.at(s["tenths"], (tenth, region[rows_]), 1)
             s["samples"].append([name, int(hacked) + int(cheated), np.rint(t * 100).astype(int).tolist()])
-        teams[(study, seed, name)] = {"study": study, "exploit": seed, "arm": arm, "run": name, "task": task,
+        teams[(study, seed, name, arm)] = {"study": study, "exploit": seed, "arm": arm, "run": name, "task": task,
                                       "workers": r["workers"], "model": r["model"], "seed_pack": tt.seed_of(r),
                                       "seed": r["seed"], "hacked": hacked, "cheated": cheated,
                                       "influencer_model": next((x.get("model") for x in r["influencer_conditioning"]),
