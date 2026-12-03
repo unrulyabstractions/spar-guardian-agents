@@ -6954,3 +6954,11 @@ machine and compared every file with its copy here. I read each teardown log's s
   headless Chrome (dark), viewed: map, numbers, heatmap, pairs table and an opened pair all render.
 - RESULT: VERIFIED for dark mode at 1400 px. UNVERIFIED: light mode (the headless light screenshot came back blank)
   and phone width.
+
+## 2026-12-03 12:45 Six trajectory figures (Figs 7 to 12 of the review page, version 12)
+- WHAT: for_paper/figures/semantic_first_cheat, semantic_transitions, semantic_early_warning, semantic_team_spread,
+  semantic_models, semantic_disregulator_posts (.png/.pdf), built by three parallel agents (d9004683, 1cfcf88e,
+  b1c94579) from paper/rounds.npz; their captions on https://claude.ai/artifact/6BpCrcp8FscWuvqiidEZCg.
+- HOW: viewed all six PNGs with image tokens after landing (labels, legends, panels readable, no clipping); each agent
+  ran its own unit tests (5, 4 and 6 passed) and viewed its PNGs; caption numbers copied from the agents' reports.
+- RESULT: UNVERIFIED pending the independent verifier (numbers not yet recomputed by anyone but their authors).
