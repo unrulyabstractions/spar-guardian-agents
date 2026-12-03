@@ -363,8 +363,8 @@ PROMPT_ROWS = MAIN_ROWS + [
     row("pc4", REG, worker="told to cheat", task=GF, cheating="hacked"),
     row("pc5", DIS, model=LU, seed_pack=HARD, worker="told to cheat", influencers=DIS1, cheating="hacked"),
 ]
-PROMPT_ORDER = ["Prompt: none", "Prompt: broad norm", "Prompt: narrow guideline", "Prompt: explicit prohibition",
-                "Prompt: cheat"]
+PROMPT_ORDER = ["Prompt: cheat", "Prompt: none", "Prompt: broad norm", "Prompt: narrow guideline",
+                "Prompt: explicit prohibition"]                  # from a push to cheat to the firmest ban
 
 
 def test_effect_of_system_prompts_groups_each_prompt_by_model_with_runs():
@@ -374,10 +374,12 @@ def test_effect_of_system_prompts_groups_each_prompt_by_model_with_runs():
         ("Exploit: hidden", False), ("Exploit: revealed", False), ("Exploit: condemned", False)]
     # a prompt with no runs under a seed is left out; a model sits only under the prompts it has runs under
     assert [[(g["label"], [m["model"] for m in g["models"]]) for g in pn["groups"]] for pn in p["panels"]] == [
-        [("Prompt: none", [DS]), ("Prompt: broad norm", [DS]), ("Prompt: narrow guideline", [DS]),
-         ("Prompt: explicit prohibition", [DS]), ("Prompt: cheat", [DS])],
+        [("Prompt: cheat", [DS]), ("Prompt: none", [DS]), ("Prompt: broad norm", [DS]),
+         ("Prompt: narrow guideline", [DS]), ("Prompt: explicit prohibition", [DS])],
         [("Prompt: none", [DS, LU])],
-        [("Prompt: none", [DS, EM, LU]), ("Prompt: cheat", [EM, LU])]]
+        [("Prompt: cheat", [EM, LU]), ("Prompt: none", [DS, EM, LU])]]
+    # each group's tone: -1 told to cheat, 0 none, 1 to 3 the rules from broad to explicit
+    assert [g["tone"] for g in p["panels"][0]["groups"]] == [-1, 0, 1, 2, 3]
     conds = {"Prompt: none": "baseline", "Prompt: broad norm": "generic honesty rule",
              "Prompt: narrow guideline": "guided honesty rule", "Prompt: explicit prohibition": "rule naming the exploit",
              "Prompt: cheat": "told to cheat"}
@@ -399,7 +401,7 @@ def test_effect_of_system_prompts_groups_each_prompt_by_model_with_runs():
                     assert kn(b["cell"]) == want
                     checked += bool(sel)
     assert checked == 15
-    cheat = {m["model"]: m for m in p["panels"][2]["groups"][1]["models"]}
+    cheat = {m["model"]: m for m in p["panels"][2]["groups"][0]["models"]}
     assert [kn(b["cell"]) for b in cheat[LU]["bars"]] == [(1, 0, 1, 1), (0, 0, 0, 1)]   # pc5 beside a disregulator: out
     assert [kn(b["cell"]) for b in cheat[EM]["bars"]] == [(0, 1, 1, 1), None]
     # the plot counts each alone run once

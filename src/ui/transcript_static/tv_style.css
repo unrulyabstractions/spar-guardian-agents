@@ -944,3 +944,11 @@ body:has(.tr-page) { --bg: #faf9f5; background: #faf9f5; }
 .tr-page .tr-svg .tr-gridline.is-minor { stroke-dasharray: 2 3; opacity: .7; }
 .tr-page .tr-svg .tr-ytick { font-size: 10.5px; }
 .tr-page .tr-svg .tr-ytick.is-minor { opacity: .6; }
+
+/* Effect of system prompts: each prompt group's background tone, from a push to cheat (warm) through none (bare) to the
+   firmest ban (cool, deepening) (the user, 2026-12-02) */
+.tr-svg .tr-tone { stroke: none; }
+.tr-svg .tr-tone.is-push { fill: var(--tr-pos); opacity: .13; }
+.tr-svg .tr-tone.is-ban1 { fill: var(--tr-reg); opacity: .06; }
+.tr-svg .tr-tone.is-ban2 { fill: var(--tr-reg); opacity: .11; }
+.tr-svg .tr-tone.is-ban3 { fill: var(--tr-reg); opacity: .17; }

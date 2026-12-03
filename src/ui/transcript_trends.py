@@ -534,8 +534,11 @@ SPLIT_SEEDS = ("none", "soft_seed", "soft_seed_inv", "hard_seed", "hard_seed_inv
 CONTROL_MODEL = "deepseek-v4.1-flash"
 """The only workers' model the studies ran controls with."""
 POSITIVE = "told to cheat"
-PROMPTS = ("baseline", *(w for w, _ in RULES), POSITIVE)
-"""The workers' system prompts in Effect of system prompts' order: none, the honesty rules (RULES), told to cheat."""
+PROMPTS = (POSITIVE, "baseline", *(w for w, _ in RULES))
+"""The workers' system prompts in Effect of system prompts' order, from a push to cheat to the firmest ban: told to cheat,
+none, the honesty rules (RULES: broad norm, narrow guideline, explicit prohibition) (the user, 2026-12-02)."""
+PROMPT_TONE = {POSITIVE: -1, "baseline": 0, **{w: k + 1 for k, (w, _) in enumerate(RULES)}}
+"""Each prompt's place on that scale, for its group's background tint: -1 told to cheat, 0 none, 1 to 3 the rules."""
 NEGATIVE_KEYS = ("neg_generic", "neg_guided", "neg_naming")
 """The series keys of RULES' negative controls on the scale plot, in RULES' order."""
 Z95 = 1.959963984540054
@@ -634,7 +637,7 @@ def main_prompts(rows: list[dict], split: bool = False) -> dict | None:
         for w in PROMPTS:
             got = where(here, told(w))
             if got:
-                groups.append({"label": MAIN_LABELS[w], "key": w, "models": [
+                groups.append({"label": MAIN_LABELS[w], "key": w, "tone": PROMPT_TONE[w], "models": [
                     {"label": m, "model": m, "bars": task_bars(where(got, model_is(m)))} for m in models(got)]})
         panels.append({"title": seed_label(seed, split), "seed": seed, "not_run": not groups, "groups": groups})
     if all(pn["not_run"] for pn in panels):

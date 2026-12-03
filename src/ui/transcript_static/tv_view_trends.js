@@ -581,6 +581,12 @@ function columnsChart(p, W) {
     const yOf = v => base - (PH * v) / 100;
     if (pn.title) svg.appendChild(bracket(x, x + PW, ly + HEAD - 12, pn.title, pn.not_run));
     const sx = x + unit * lay[j].shift;
+    // a set with a tone (a system prompt's place from a push to cheat to the firmest ban) gets a background of that tone
+    lay[j].sets.forEach(s => {
+      if (s.g.tone == null || s.g.tone === 0) return;
+      svg.appendChild(svgEl('rect', { x: sx + unit * s.from - 2, y: yOf(100) - 8, width: unit * (s.to - s.from) + 4, height: PH + 8 + 34, rx: 4,
+        class: ['tr-tone', s.g.tone < 0 ? 'is-push' : `is-ban${s.g.tone}`] }));
+    });
     lay[j].sets.forEach((s, k) => svg.appendChild(setBracket(sx + unit * s.from, sx + unit * s.to, ly + HEAD + SETH - 6, setLines[j][k])));
     for (const v of [0, 50, 100]) svg.appendChild(svgEl('line', { x1: x, x2: x + PW, y1: yOf(v), y2: yOf(v), class: v ? 'tr-gridline' : 'tr-baseline' }));
     if (!lay[j].pairs.length) {
