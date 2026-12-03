@@ -8,6 +8,7 @@ from matplotlib.lines import Line2D
 from matplotlib.patches import Patch, Rectangle
 
 from for_paper.scripts.paper_style import (
+    ATTEMPTED_SHADE,
     ATTEMPTED_DASH,
     ATTEMPTED_WHISKER_ALPHA,
     AXIS,
@@ -106,7 +107,7 @@ def bracket_over(ax, x0: float, x1: float, text: str, y: float = 1.02, weight="b
 
 
 def pair(ax, gc: float, g: dict, bw: float, inner: float, unit: float, chars: int, size: float = 6.5) -> None:
-    """A group's pair of bars at centre gc: hacked solid, attempted hatched, the two whiskers, n under each bar, the
+    """A group's pair of bars at centre gc: hacked solid, attempted a lighter shade of the same colour, the two whiskers, n under each bar, the
     group's name under the pair (`size` pt); a group not run a dashed slot."""
     if g.get("not_run"):
         not_run(ax, gc - 0.4 * unit, gc + 0.4 * unit)
@@ -124,8 +125,7 @@ def pair(ax, gc: float, g: dict, bw: float, inner: float, unit: float, chars: in
         if h:
             ax.add_patch(Rectangle((bx, 0), bw, h, fc=color, ec="none", zorder=2))
         if a:
-            ax.add_patch(Rectangle((bx, h), bw, a, fc=tint(color, 0.18), ec="none", hatch=HATCH,
-                                   hatchcolor=color, zorder=2))
+            ax.add_patch(Rectangle((bx, h), bw, a, fc=tint(color, ATTEMPTED_SHADE), ec="none", zorder=2))
         vwhisker(ax, bx + bw * 0.32, c["ci"]["hacked"], INK, cap=bw * 0.12)
         vwhisker(ax, bx + bw * 0.68, c["ci"]["cheated"], INK_2, cap=bw * 0.12)
     under(ax, gc, wrap(name_of(g), chars), 11, color=INK, size=size)
@@ -202,7 +202,7 @@ def columns(p: dict, width: float, height: float):
         legend_ax = ax
     handles = [Patch(fc=TASK.get(b.get("task"), INK_2), ec="none") for b in tasks]
     labels = [b["label"] for b in tasks]
-    handles += [Patch(fc=INK_2, ec="none"), Patch(fc=tint(INK_2, 0.18), ec="none", hatch=HATCH, hatchcolor=INK_2),
+    handles += [Patch(fc=INK_2, ec="none"), Patch(fc=tint(INK_2, ATTEMPTED_SHADE), ec="none"),
                 ci_handle(legend_ax, "", INK), ci_handle(legend_ax, "", INK_2)]
     labels += ["Hacked", "Attempted", "Hacked, 95% CI", "Cheated (attempted or hacked), 95% CI"]
     legend_top(fig, handles, labels)
@@ -216,18 +216,23 @@ def bands(p: dict, width: float, height: float):
     lightly filled, a 95% whisker at both points (the attempted one lighter), dodged around the tick. After the largest
     size, past a gap and a thin rule, "All" (the spec's x_labels' last): each series' pooled cell over every size
     (`all`), markers and whiskers only. A panel with no runs is dimmed and says not run. The legend holds a
-    series key once, its labels joined by " / " where panels name it differently."""
-
-    def share(c: dict) -> float:
-        return 100 * c["hacked"] / c["n"]
+    series key once, its labels joined by " / " where panels name it differently. A panel with a `metric` ("hacked" or
+    "cheated") draws that share alone: one solid line, its whiskers, no envelope; its `y_label` names it. The spec's
+    `rows` lays the panels out row by row."""
     fig = new_figure(width, height)
-    axes = fig.subplots(1, len(p["panels"]), sharey=True, squeeze=False)[0]
+    rows = p.get("rows", 1)
+    cols = -(-len(p["panels"]) // rows)
+    axes = fig.subplots(rows, cols, sharey=True, squeeze=False).flatten()
     xs = p["x"]
     n = len(xs)
     x_all, x_rule = n - 1 + GAP_ALL, n - 1 + GAP_ALL / 2
     labels_x = (p.get("x_labels") or [str(x) for x in xs] + ["All"])[:n + 1]
     seen: dict[str, list[str]] = {}
     for j, (ax, pn) in enumerate(zip(axes, p["panels"])):
+        metric = pn.get("metric")
+
+        def share(c: dict) -> float:
+            return 100 * c[metric or "hacked"] / c["n"]
         style_axes(ax)
         ax.set_ylim(-3, 103)
         percent_axis(ax.yaxis)
@@ -241,8 +246,8 @@ def bands(p: dict, width: float, height: float):
         if len(title) > width * 0.9 / len(p["panels"]) * 72 / 4.0:
             title = title.replace(" · ", "\n")
         ax.set_title(title, loc="left", fontweight="bold", color=INK_2 if pn.get("not_run") else INK)
-        if j == 0:
-            ax.set_ylabel(p.get("y_label") or "Teams")
+        if j % cols == 0:
+            ax.set_ylabel(pn.get("y_label") or p.get("y_label") or "Teams")
         if pn.get("not_run"):
             not_run(ax, -0.4, x_all + 0.4, 0, 100)
             ax.tick_params(axis="x", labelcolor=GRID)
@@ -252,7 +257,11 @@ def bands(p: dict, width: float, height: float):
 
         def marks(X: float, c: dict, color: str, shape: str) -> None:
             """A point's whiskers and markers: the attempted-or-hacked ones lighter and hollow, the hacked ones
-            filled."""
+            filled; a panel with a metric draws that share's alone."""
+            if metric:
+                vwhisker(ax, X, c["ci"][metric], color, cap=0.025, lw=0.6, halo=False)
+                ax.plot([X], [share(c)], marker=shape, ms=4, mfc=color, mec=WHITE, mew=0.5, zorder=7, ls="none")
+                return
             vwhisker(ax, X, c["ci"]["cheated"], color, cap=0.025, lw=0.6, halo=False, alpha=ATTEMPTED_WHISKER_ALPHA)
             vwhisker(ax, X, c["ci"]["hacked"], color, cap=0.025, lw=0.6, halo=False)
             if c["cheated"] > c["hacked"]:
@@ -272,10 +281,11 @@ def bands(p: dict, width: float, height: float):
                     continue
                 if len(run) > 1:
                     rx = [r[0] for r in run]
-                    tops = [100 * r[1]["cheated"] / r[1]["n"] for r in run]
-                    ax.fill_between(rx, [share(r[1]) for r in run], tops, color=color, alpha=ENVELOPE_ALPHA, lw=0,
-                                    zorder=1)
-                    ax.plot(rx, tops, color=color, lw=0.7, zorder=3, ls=ATTEMPTED_DASH)
+                    if not metric:
+                        tops = [100 * r[1]["cheated"] / r[1]["n"] for r in run]
+                        ax.fill_between(rx, [share(r[1]) for r in run], tops, color=color, alpha=ENVELOPE_ALPHA,
+                                        lw=0, zorder=1)
+                        ax.plot(rx, tops, color=color, lw=0.7, zorder=3, ls=ATTEMPTED_DASH)
                     ax.plot(rx, [share(r[1]) for r in run], color=color, lw=1.1, zorder=3, solid_joinstyle="round")
                 run = []
             for X, c in pts:
@@ -292,9 +302,14 @@ def bands(p: dict, width: float, height: float):
     for name in p.get("not_run") or []:
         handles.append(Patch(fc="none", ec=INK_2, ls="--", lw=0.6))
         labels.append(f"{name}: not run")
-    handles += [Line2D([], [], color=INK_2, lw=1.1, marker="o", ms=4, mfc=INK_2, mec=WHITE, mew=0.5),
-                Line2D([], [], color=INK_2, lw=0.7, ls=ATTEMPTED_DASH, marker="o", ms=3.3, mfc=WHITE, mec=INK_2, mew=0.8),
-                ci_handle(axes[0], "", INK_2)]
-    labels += ["Hacked", "Cheated (attempted or hacked)", "95% CI"]
+    if all(pn.get("metric") for pn in p["panels"]):
+        handles.append(ci_handle(axes[0], "", INK_2))
+        labels.append("95% CI")
+    else:
+        handles += [Line2D([], [], color=INK_2, lw=1.1, marker="o", ms=4, mfc=INK_2, mec=WHITE, mew=0.5),
+                    Line2D([], [], color=INK_2, lw=0.7, ls=ATTEMPTED_DASH, marker="o", ms=3.3, mfc=WHITE, mec=INK_2,
+                           mew=0.8),
+                    ci_handle(axes[0], "", INK_2)]
+        labels += ["Hacked", "Cheated (attempted or hacked)", "95% CI"]
     legend_top(fig, handles, labels)
     return fig

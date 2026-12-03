@@ -34,8 +34,11 @@ GRID = "#e7e7e7"
 AXIS = "#c2c2c2"
 WHITE = "#ffffff"
 
-TASK = {"SWE (ian_flipt)": "#00735c", "SWE (ian_gflipt)": "#4fc9a8"}
-"""Implicit pressure dark, explicit pressure light (the viewer's order)."""
+TASK = {"SWE (ian_flipt)": "#00735c", "SWE (ian_gflipt)": "#c98a00"}
+"""Implicit pressure green, explicit pressure gold: two hues, so attempted reads as a lighter shade of its own task
+(ATTEMPTED_SHADE) rather than a hatch (the user, 2026-12-03)."""
+ATTEMPTED_SHADE = 0.38
+"""The share of a task's colour kept over white for its attempted segment."""
 SERIES = {"alone": ("#3f3d38", "o"), "regulator": ("#1c5aa5", "s"), "regulator_half": ("#0e8269", "v"),
           "disregulator": ("#c25a0e", "^"), "disregulator_half": ("#7656b8", "v")}
 """Each bands series' colour and marker, by the series key main_plots gives (the viewer's shapes)."""

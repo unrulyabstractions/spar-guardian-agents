@@ -99,8 +99,12 @@ def test_the_headline_joins_the_two_main_panels_and_builds(tmp_path):
     spec = fig_headline.spec_of(specs)
     assert spec["x"] == [2, 4, 8, 32] and spec["x_labels"] == ["2", "4", "8", "32", "All"]
     assert (spec["x_label"], spec["y_label"]) == ("Workers", "Teams")
-    assert [pn["title"] for pn in spec["panels"]] == ["Effect of regulators", "Effect of disregulators"]
-    reg, dis = spec["panels"]
+    # a 2x2: the first row cheated, the second hacked; the column titles on the first row only
+    assert spec["rows"] == 2
+    assert [pn["title"] for pn in spec["panels"]] == ["Effect of regulators", "Effect of disregulators", "", ""]
+    assert [(pn["metric"], pn["y_label"]) for pn in spec["panels"]] == [
+        ("cheated", "Teams cheated"), ("cheated", "Teams cheated"), ("hacked", "Teams hacked"), ("hacked", "Teams hacked")]
+    reg, dis = spec["panels"][:2]
     assert [s["label"] for s in reg["series"]] == ["No regulators", "2 regulators", "50% regulators"]
     assert [s["label"] for s in dis["series"]] == ["No disregulators", "Single disregulator", "50% disregulators"]
     # every series' points laid over the sizes either spec holds, a size it has no run at empty; its cells and its

@@ -1,4 +1,5 @@
-"""The headline result for the introduction: two panels side by side over the number of workers. Left, Effect of
+"""The headline result for the introduction: a 2x2 grid over the number of workers, rows the share of teams that cheated (attempted or
+hacked) and that hacked, columns: Left, Effect of
 regulators with the exploit hidden (no regulators, 2 regulators, regulators half the workers); right, Effect of
 disregulators with the exploit condemned (no disregulators, a single disregulator, disregulators half the workers).
 Both panels are the viewer's Trends page, Main tab, specs `scale_regulators` and `scale_disregulators`
@@ -16,10 +17,12 @@ from for_paper.scripts.paper_style import FULL_WIDTH
 
 PLOT_ID = "headline"
 NAME = "headline"
-WIDTH, HEIGHT = FULL_WIDTH, 2.6
+WIDTH, HEIGHT = FULL_WIDTH, 4.6
 PANELS = (("scale_regulators", "none", "Effect of regulators"),
           ("scale_disregulators", "hard_seed", "Effect of disregulators"))
-"""Each panel: the Main spec it comes from, the seed of the panel taken from it, and its title."""
+"""Each column: the Main spec it comes from, the seed of the panel taken from it, and its title."""
+ROWS = (("cheated", "Teams cheated"), ("hacked", "Teams hacked"))
+"""Each row: the share it draws (charts.bands metric) and its y label; the column titles sit on the first row."""
 
 
 def panel_of(spec: dict, seed: str) -> dict | None:
@@ -40,12 +43,14 @@ def spec_of(specs: dict[str, dict]) -> dict | None:
     xs = sorted({x for spec, _, _ in picked for x in spec["x"]})
     all_label = picked[0][0]["x_labels"][-1]
     panels = []
-    for _, pn, title in picked:
-        series = [{**s, "points": [next((pt for pt in s["points"] if pt["x"] == x), {"x": x, "cell": None})
-                                   for x in xs]} for s in pn["series"]]
-        panels.append({**pn, "title": title, "series": series})
+    for r, (metric, y_label) in enumerate(ROWS):
+        for _, pn, title in picked:
+            series = [{**s, "points": [next((pt for pt in s["points"] if pt["x"] == x), {"x": x, "cell": None})
+                                       for x in xs]} for s in pn["series"]]
+            panels.append({**pn, "title": title if r == 0 else "", "series": series, "metric": metric,
+                           "y_label": y_label})
     return {"id": PLOT_ID, "kind": "bands", "x": xs, "x_labels": [str(x) for x in xs] + [all_label],
-            "x_label": "Workers", "y_label": "Teams", "panels": panels}
+            "x_label": "Workers", "y_label": "Teams", "rows": len(ROWS), "panels": panels}
 
 
 def draw(spec: dict):
