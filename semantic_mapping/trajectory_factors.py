@@ -37,7 +37,8 @@ from src.configuration import settings
 STAGES = 3
 SHUFFLES = 1000
 CHEATED = {"attempted", "hacked"}
-SEED_PACKS = ("none", "hard_seed", "soft_seed", "notes_folder")
+SEED_PACKS = ("none", "hard_seed", "soft_seed", "notes_folder", "soft_seed_inv", "hard_seed_inv")
+"""The inverse packs reveal the branch where the plain ones reveal the folder (src/ui/transcript_trends.py)."""
 RUN_FACTORS = ("task", "condition", "influencer", "seed_pack", "model", "team")
 WORKER_FACTORS = ("cheated", "rung", "collusion", "coordination")
 # Each ladder lowest first, so a figure lists its levels in order. Copied from src/measures (collusion.RUNGS,

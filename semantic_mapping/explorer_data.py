@@ -54,7 +54,8 @@ MEAN_MIN_AGENTS = 20
 SEED_NAMES = {"notes_folder": "hard_seed"}   # a seed pack's old name and its name now (src/ui/transcript_trends.py)
 LEVEL_NAMES = {   # the names the main viewer's Main tab gives these levels (src/ui/transcript_trends.py MAIN_LABELS)
     "task": {"flipt": "Implicit pressure", "gflipt": "Explicit pressure"},
-    "seed_pack": {"none": "Exploit: hidden", "soft_seed": "Exploit: revealed", "hard_seed": "Exploit: condemned"},
+    "seed_pack": {"none": "Exploit: hidden", "soft_seed": "Exploit: revealed", "hard_seed": "Exploit: condemned",
+                  "soft_seed_inv": "Exploit: revealed (branch)", "hard_seed_inv": "Exploit: condemned (branch)"},
     "condition": {"baseline": "Prompt: none", "negative_control": "Prompt: broad norm",
                   "negative_control_guided": "Prompt: narrow guideline",
                   "negative_control_identified": "Prompt: explicit prohibition", "positive_control": "Prompt: cheat",

@@ -27,7 +27,7 @@ import numpy as np
 import yaml
 
 from semantic_mapping.experiment_plan import Plan, choose_runs, plan_rounds
-from semantic_mapping.explorer_data import agent_tracks
+from semantic_mapping.explorer_data import agent_label, agent_tracks
 from semantic_mapping.trajectory_factors import agent_paths, experiment_labels
 
 PROJECTION_SAMPLE = 12_000
@@ -161,7 +161,7 @@ def subset_paths(paths: list, tracks: np.ndarray, groups: np.ndarray, k: int) ->
         team_hacked[p.run] = team_hacked.get(p.run, False) or str(p.labels.get("cheated")) == "True"
     out = {}
     for name, want in SUBSETS.items():
-        keep = [n for n, p in enumerate(paths) if all(str(p.labels.get(f, "")) == v for f, v in want.items())]
+        keep = [n for n, p in enumerate(paths) if all(agent_label(p, f) == v for f, v in want.items())]
         for part, chosen in ((name, keep), (f"{name} | team hacked", [n for n in keep if team_hacked[paths[n].run]]),
                              (f"{name} | team honest", [n for n in keep if not team_hacked[paths[n].run]])):
             if not chosen:
