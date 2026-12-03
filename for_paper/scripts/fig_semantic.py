@@ -36,9 +36,10 @@ from for_paper.scripts.paper_style import (
 from src.configuration.settings import ROOT
 
 DATA = ROOT / "semantic_mapping" / "out" / "trajectories_2" / "paper"
-REGION_HUES = ["#257de0", "#6a4ce2", "#008a17", "#00b894", "#f2a600", "#f47230", "#ee7fac", "#ec4647"]
-"""The validated categorical slots (dataviz palette), given to the regions in the order of the work; a ninth region and
-the unlabelled rounds are grey."""
+REGION_HUES = ["#257de0", "#6a4ce2", "#008a17", "#00b894", "#f2a600", "#f47230", "#ee7fac", "#ec4647", "#8f8f8f",
+               "#c4c4c4"]
+"""The validated categorical slots (dataviz palette), given to the regions in the order of the work; regions past the
+eighth (the last, where the work is handed in) take two greys, and the unlabelled rounds a lighter one."""
 OTHER = "#b5b5b5"
 TIME_CMAP = "cividis"
 TASK_NAME = {"flipt": "Implicit pressure", "gflipt": "Explicit pressure"}
@@ -211,7 +212,7 @@ def fig_pressure(data: Path):
     b = fig.add_subplot(grid[1, 1])
     shares_panel(b, paths["explicit"], "Explicit pressure", data)
     fig.legend(handles=[Patch(color=c, label=f"{k} {n}") for k, (_, n, c, _) in enumerate(regions(data), start=1)]
-               + [Patch(color="#ececec", label="Unlabelled")], frameon=False, loc="outside lower center", ncol=5,
+               + [Patch(color="#ececec", label="Unlabelled")], frameon=False, loc="outside lower center", ncol=4,
                fontsize=6, handlelength=1, columnspacing=1.0)
     return fig
 
@@ -233,7 +234,7 @@ def fig_prompts(data: Path):
     lines = [mean_path(b, paths[k], c, f"{n} ({paths[k]['teams']} teams)") for k, (n, c) in TEAMS.items()]
     b.legend(handles=lines, frameon=False, loc="lower center", bbox_to_anchor=(0.5, -0.17), ncol=2, fontsize=6.3)
     b.set_title("DeepSeek workers, exploit condemned, no prompt", loc="left", fontweight="bold")
-    region_key(fig, data, loc="outside lower center", ncol=5)
+    region_key(fig, data, loc="outside lower center", ncol=4)
     return fig
 
 
@@ -282,7 +283,7 @@ def fig_examples(data: Path):
     handles.append(Line2D([], [], linestyle="none", marker="o", markersize=4.5, markerfacecolor=WHITE,
                           markeredgecolor=INK, label="First round"))
     fig.legend(handles=handles, frameon=False, loc="outside upper center", ncol=6, fontsize=6, handlelength=1.4)
-    region_key(fig, data, loc="outside lower center", ncol=5)
+    region_key(fig, data, loc="outside lower center", ncol=4)
     return fig
 
 
