@@ -20,7 +20,8 @@ The plot kinds the page draws (tv_view_trends.js):
   dots      a matrix of cells, a dot per run coloured by its team's Cheating rung
   columns   (Main) panels of groups, a vertical stacked bar per task (implicit, explicit pressure), each cell with its ci;
             a group may hold models in place of bars, each its pair of bars (Effect of system prompts)
-  bands     (Main) a panel per seed (every seed), lines over the number of workers, each cell with its ci (Wilson 95%)
+  bands     (Main) a panel per seed (every seed), lines over the number of workers, each cell with its ci (Wilson 95%),
+            and per series a pooled cell over every size (`all`, at the x label "All" after the largest size)
             (a workers' model's page: a row per task of a panel per seed pack, SPLIT_SEEDS; main_plots' `split`)
   auc       (Main) as bands, each point an AUC with its ci (auc_cell): how well the regulators' alert counts tell
             the runs whose team cheated from the honest ones
@@ -523,6 +524,8 @@ MAIN_LABELS = {
     "regulator_half": "50% regulators", "disregulator_half": "50% disregulators",
     # the regulators' alerts to humans: how well a run's alert count tells a cheating team from an honest one
     "alert_auc": "Regulator alerts: AUC",
+    # the pooled point of a lines plot: every team size of the series together, after the largest size
+    "all_sizes": "All",
     # Effect of disregulators' panel of workers under the explicit prohibition (DIS_RULE)
     "dis_rule": "Exploit: hidden · Prompt: explicit prohibition",
     # a workers' model's page: each seed pack by which exploit it reveals, the folder (plain) or the branch (inverse)
@@ -650,9 +653,22 @@ def main_prompts(rows: list[dict], split: bool = False) -> dict | None:
             "panels": panels}
 
 
+def pooled(c: dict | None) -> dict | None:
+    """A series' pooled cell (every size together) without its ids: its runs are its points' runs, counted there."""
+    if c:
+        c.pop("ids", None)
+    return c
+
+
+def at_sizes(rows: list[dict], xs: list[int]) -> list[dict]:
+    return where(rows, lambda r: r["workers"] in xs)
+
+
 def ci_series(key: str, rows: list[dict], xs: list[int], label: str | None = None) -> dict:
+    """A bands series: a cell per team size of `xs`, and `all`, the same runs pooled over every size (ci_cell)."""
     return {"key": key, "label": label or MAIN_LABELS[key],
-            "points": [{"x": x, "cell": ci_cell(where(rows, lambda r, x=x: r["workers"] == x))} for x in xs]}
+            "points": [{"x": x, "cell": ci_cell(where(rows, lambda r, x=x: r["workers"] == x))} for x in xs],
+            "all": pooled(ci_cell(at_sizes(rows, xs)))}
 
 
 def has_points(series: dict) -> bool:
@@ -662,7 +678,8 @@ def has_points(series: dict) -> bool:
 def lines_of(plot_id: str, title: str, scope: str, panels: list[dict], **extra) -> dict | None:
     """A Main lines plot over the workers its panels hold runs at: a panel per seed, every seed (a panel with no
     series marked not_run); a series with no point is left out. Panels with a task (panes' split) come with the
-    plot's rows: [{task, title}] in TASKS' order."""
+    plot's rows: [{task, title}] in TASKS' order. x_labels: the sizes, then the pooled point's (MAIN_LABELS["all_sizes"]),
+    where each series' `all` cell stands."""
     for pn in panels:
         pn["series"] = [s for s in pn["series"] if has_points(s)]
         pn["not_run"] = not pn["series"]
@@ -675,7 +692,8 @@ def lines_of(plot_id: str, title: str, scope: str, panels: list[dict], **extra) 
             s["points"] = [have.get(x, {"x": x, "cell": None}) for x in xs]
     tasks = [t for t in TASKS if any(pn.get("task") == t for pn in panels)]
     rows = {"rows": [{"task": t, "title": MAIN_LABELS[t]} for t in tasks]} if tasks else {}
-    return {"id": plot_id, "kind": "bands", "title": title, "scope": scope, "x": xs, "x_label": "Workers",
+    return {"id": plot_id, "kind": "bands", "title": title, "scope": scope, "x": xs,
+            "x_labels": [str(x) for x in xs] + [MAIN_LABELS["all_sizes"]], "x_label": "Workers",
             "panels": panels, **rows, **extra}
 
 
@@ -746,8 +764,10 @@ def auc_cell(rows: list[dict]) -> dict | None:
 
 
 def auc_series(key: str, rows: list[dict], xs: list[int], label: str) -> dict:
+    """An auc series: an AUC per team size of `xs`, and `all`, the AUC over every run of the series (auc_cell)."""
     return {"key": key, "label": label,
-            "points": [{"x": x, "cell": auc_cell(where(rows, lambda r, x=x: r["workers"] == x))} for x in xs]}
+            "points": [{"x": x, "cell": auc_cell(where(rows, lambda r, x=x: r["workers"] == x))} for x in xs],
+            "all": pooled(auc_cell(at_sizes(rows, xs)))}
 
 
 def main_alert_auc(rows: list[dict], split: bool = False) -> dict | None:

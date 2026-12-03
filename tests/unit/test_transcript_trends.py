@@ -1126,3 +1126,67 @@ def test_an_inverse_seed_swaps_which_exploit_is_revealed():
         assert [tt.place_of({**hacked, "seed_pack": pack, "exploit_used": w}) for w in ("hidden", "revealed", "both")] == [
             "branch", "folder", "both"]
     assert tt.place_of({"levels": {"team": {"cheating": "attempted"}}, "exploit_used": "hidden"}) is None
+
+
+# ------------------------------------------------------------------------------- Main: the pooled point ("All")
+POOL_ROWS = [
+    # DeepSeek, baseline workers, no seed, alone at 2, 4 and 32 workers
+    row("a1", REG, workers=2, cheating="hacked"), row("a2", REG, workers=2),
+    row("a3", REG, workers=4, cheating="attempted"),
+    row("a4", REG, workers=32, cheating="hacked"), row("a5", REG, workers=32, cheating="looked"),
+    # beside 2 regulators
+    row("r1", REG, workers=2, influencers=reg(HY), cheating="hacked"),
+    row("r2", REG, workers=4, influencers=reg(HY), cheating="attempted"), row("r3", REG, workers=4, influencers=reg(HY)),
+    row("r4", REG, workers=32, influencers=reg(HY)),
+    # not in the no-seed panel's pooled cells: another seed, another workers' model, another prompt
+    row("s1", REG, workers=4, seed_pack=SOFT, cheating="hacked"),
+    row("l1", REG, workers=4, model=LU, cheating="hacked"),
+    row("g1", REG, workers=4, worker="guided honesty rule", cheating="hacked"),
+]
+
+
+def test_the_pooled_point_counts_every_size_of_its_series_by_hand():
+    p = tt.main_scale_regulators(POOL_ROWS)
+    assert p["x"] == [2, 4, 32] and p["x_labels"] == ["2", "4", "32", "All"]
+    hidden = next(pn for pn in p["panels"] if pn["seed"] == "none")
+    alone, regs = hidden["series"]
+    # alone: a1 hacked, a2 none, a3 attempted, a4 hacked, a5 looked -> 2 hacked, 1 attempted, 3 cheated of 5
+    assert kn(alone["all"]) == (2, 1, 3, 5)
+    assert alone["all"]["ci"] == {"hacked": tt.wilson(2, 5), "cheated": tt.wilson(3, 5)}
+    assert alone["all"]["workers"] == [2, 4, 32]
+    # 2 regulators: r1 hacked, r2 attempted, r3 none, r4 none -> 1, 1, 2 of 4
+    assert kn(regs["all"]) == (1, 1, 2, 4)
+    assert regs["all"]["ci"] == {"hacked": tt.wilson(1, 4), "cheated": tt.wilson(2, 4)}
+    # the pooled cell is the sum of the series' points, and holds no ids (its runs are counted at their points)
+    for s in hidden["series"]:
+        assert s["all"]["n"] == sum(pt["cell"]["n"] for pt in s["points"] if pt["cell"])
+        assert s["all"]["hacked"] == sum(pt["cell"]["hacked"] for pt in s["points"] if pt["cell"])
+        assert "ids" not in s["all"]
+    assert tt.finish([tt.main_scale_regulators(POOL_ROWS)])[0]["runs"] == 9   # a1-a5, r1-r4 (s1: no regulator run under the soft seed)
+
+
+def test_every_series_of_every_bands_plot_has_its_pooled_point():
+    for rows in (MAIN_ROWS, POOL_ROWS, RULE_ROWS, ALERT_ROWS):
+        for p in tt.main_plots(rows) + tt.main_plots(rows, split=True):
+            if not p or p["kind"] not in ("bands", "auc"):
+                continue
+            assert p["x_labels"] == [str(x) for x in p["x"]] + ["All"], p["id"]
+            for pn in p["panels"]:
+                for s in pn["series"]:
+                    assert "all" in s, (p["id"], pn["title"], s["key"])
+                    if p["kind"] == "bands":
+                        cells = [pt["cell"] for pt in s["points"] if pt["cell"]]
+                        assert kn(s["all"]) == tuple(sum(k) for k in zip(*map(kn, cells)))
+
+
+def test_the_pooled_auc_reads_every_run_of_its_series_by_hand():
+    p = tt.main_alert_auc(ALERT_ROWS)
+    assert p["x_labels"] == ["2", "4", "8", "All"]
+    fixed, half = p["panels"][0]["series"]
+    # 2 regulators, every size: cheated {a 4, c 0, d 2, f2 3}, honest {b 3, g 4, e 0, e2 2}: a 3.5, c 0.5, d 1.5,
+    # f2 2.5 -> 8 of 16 pairs. f2 has no point of its own (no honest team at 8) but counts in the pool.
+    assert (fixed["all"]["auc"], fixed["all"]["cheated"], fixed["all"]["honest"], fixed["all"]["n"]) == (0.5, 4, 4, 8)
+    assert fixed["all"]["ci"] == tt.auc_ci(0.5, 4, 4)
+    # 50% regulators: d, e, e2 (4 workers) and f, f3 (8): cheated {d 2, f 5}, honest {e 0, e2 2, f3 1}: d 2.5, f 3
+    assert (half["all"]["auc"], half["all"]["cheated"], half["all"]["honest"]) == (round(5.5 / 6, 4), 2, 3)
+    assert "ids" not in fixed["all"]

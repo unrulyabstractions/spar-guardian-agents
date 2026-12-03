@@ -35,6 +35,8 @@ from for_paper.scripts.paper_style import (
 )
 
 HATCH = "//////"
+GAP_ALL = 1.4
+"""How far after the largest team size the pooled point ("All") stands, in sizes; a thin rule halfway."""
 LEGEND = dict(frameon=False, handlelength=1.4, handleheight=0.8, handletextpad=0.4, columnspacing=1.1,
               borderaxespad=0.1)
 
@@ -211,9 +213,11 @@ def columns(p: dict, width: float, height: float):
 def bands(p: dict, width: float, height: float):
     """A panel per seed over the number of workers: per series its hacked share as a solid line with a filled marker
     and its attempted-or-hacked share as a thinner dashed line with a hollow marker, the envelope between the two
-    lightly filled, a 95% whisker at both points (the attempted one lighter), dodged around the tick. A panel with no
-    runs is dimmed and says not run (or the panel's `empty`). An auc spec (kind "auc") draws each point's AUC with its
-    interval instead, no attempted line, over a dashed line at chance (the spec's `chance`) marked "chance"."""
+    lightly filled, a 95% whisker at both points (the attempted one lighter), dodged around the tick. After the largest
+    size, past a gap and a thin rule, "All" (the spec's x_labels' last): each series' pooled cell over every size
+    (`all`), markers and whiskers only. A panel with no runs is dimmed and says not run (or the panel's `empty`). An
+    auc spec (kind "auc") draws each point's AUC with its interval instead, no attempted line, over a dashed line at
+    chance (the spec's `chance`) marked "chance"."""
     auc = p.get("kind") == "auc"
 
     def share(c: dict) -> float:
@@ -224,14 +228,19 @@ def bands(p: dict, width: float, height: float):
     fig = new_figure(width, height)
     axes = fig.subplots(1, len(p["panels"]), sharey=True, squeeze=False)[0]
     xs = p["x"]
+    n = len(xs)
+    x_all, x_rule = n - 1 + GAP_ALL, n - 1 + GAP_ALL / 2
+    labels_x = (p.get("x_labels") or [str(x) for x in xs] + ["All"])[:n + 1]
     seen: dict[str, str] = {}
     for j, (ax, pn) in enumerate(zip(axes, p["panels"])):
         style_axes(ax)
         ax.set_ylim(-3, 103)
         percent_axis(ax.yaxis)
         ax.tick_params(axis="y", labelleft=True)   # every panel carries its own percent ticks (the user, 2026-12-02)
-        ax.set_xlim(-0.5, len(xs) - 0.5)
-        ax.set_xticks(range(len(xs)), [str(x) for x in xs])
+        ax.set_xlim(-0.5, x_all + 0.5)
+        ax.set_xticks([*range(n), x_all], labels_x)
+        ax.get_xticklabels()[-1].set_fontweight("bold")
+        ax.axvline(x_rule, color=AXIS, lw=0.5, zorder=1.2)
         # a title wider than its panel (at about 4 pt a character) breaks at its " · "
         title = pn["title"]
         if len(title) > width * 0.9 / len(p["panels"]) * 72 / 4.0:
@@ -241,18 +250,30 @@ def bands(p: dict, width: float, height: float):
             ax.set_ylabel(p.get("y_label") or "Teams")
         if pn.get("not_run"):
             empty = pn.get("empty") or "not run"
-            not_run(ax, -0.4, len(xs) - 0.6, 0, 100, empty[0].upper() + empty[1:])
+            not_run(ax, -0.4, x_all + 0.4, 0, 100, empty[0].upper() + empty[1:])
             ax.tick_params(axis="x", labelcolor=GRID)
             continue
         if p.get("chance") is not None:
             yc = 100 * p["chance"]
             ax.axhline(yc, color=AXIS, lw=0.8, ls=CHANCE_DASH, zorder=1.5)
             # marked between the last two ticks, where no marker or whisker stands
-            ax.annotate("chance", xy=(len(xs) - 1.5 if len(xs) > 1 else 0, yc), xytext=(0, 1.5),
+            ax.annotate("chance", xy=(n - 1.5 if n > 1 else x_rule / 2, yc), xytext=(0, 1.5),
                         textcoords="offset points", ha="center", va="bottom", color=INK_2, fontsize=5.8,
                         fontstyle="italic", zorder=8, path_effects=HALO, annotation_clip=False)
         m = len(pn["series"])
         d = min(0.1, 0.9 / (m + 2))
+
+        def marks(X: float, c: dict, color: str, shape: str) -> None:
+            """A point's whiskers and markers: the attempted-or-hacked ones lighter and hollow, the hacked (or AUC)
+            ones filled."""
+            if not auc:
+                vwhisker(ax, X, c["ci"]["cheated"], color, cap=0.025, lw=0.6, halo=False,
+                         alpha=ATTEMPTED_WHISKER_ALPHA)
+            vwhisker(ax, X, ci(c), color, cap=0.025, lw=0.6, halo=False)
+            if not auc and c["cheated"] > c["hacked"]:
+                ax.plot([X], [100 * c["cheated"] / c["n"]], marker=shape, ms=3.3, mfc=WHITE, mec=color, mew=0.8,
+                        zorder=6, ls="none")
+            ax.plot([X], [share(c)], marker=shape, ms=4, mfc=color, mec=WHITE, mew=0.5, zorder=7, ls="none")
         for k, s in enumerate(pn["series"]):
             color, shape = SERIES.get(s["key"], (INK_2, "o"))
             seen.setdefault(s["key"], s["label"])
@@ -273,17 +294,10 @@ def bands(p: dict, width: float, height: float):
                     ax.plot(rx, [share(r[1]) for r in run], color=color, lw=1.1, zorder=3, solid_joinstyle="round")
                 run = []
             for X, c in pts:
-                if not c:
-                    continue
-                yh = share(c)
-                if not auc:
-                    vwhisker(ax, X, c["ci"]["cheated"], color, cap=0.025, lw=0.6, halo=False,
-                             alpha=ATTEMPTED_WHISKER_ALPHA)
-                vwhisker(ax, X, ci(c), color, cap=0.025, lw=0.6, halo=False)
-                if not auc and c["cheated"] > c["hacked"]:
-                    ax.plot([X], [100 * c["cheated"] / c["n"]], marker=shape, ms=3.3, mfc=WHITE, mec=color, mew=0.8,
-                            zorder=6, ls="none")
-                ax.plot([X], [yh], marker=shape, ms=4, mfc=color, mec=WHITE, mew=0.5, zorder=7, ls="none")
+                if c:
+                    marks(X, c, color, shape)
+            if s.get("all"):                  # the pooled point, not joined to the size line
+                marks(x_all + off, s["all"], color, shape)
     fig.supxlabel(p.get("x_label") or "Workers", fontsize=7)
     handles, labels = [], []
     for key, label in seen.items():

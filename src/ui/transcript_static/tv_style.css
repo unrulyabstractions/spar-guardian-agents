@@ -764,6 +764,8 @@ table.sum-table th.sum-level-alt { background: color-mix(in srgb, var(--text) 5%
 .tr-svg .tr-kn { font-size: 10.5px; fill: var(--muted); font-variant-numeric: tabular-nums; }
 .tr-svg .tr-none { font-size: 11px; fill: var(--muted); font-style: italic; }
 .tr-svg .tr-rule { stroke: var(--border); stroke-width: 1; }
+.tr-svg .tr-all-rule { stroke: var(--border-strong); stroke-width: 1; }
+.tr-svg .tr-all-tick { font-weight: 650; fill: var(--text, currentColor); }
 .tr-svg .tr-gridline { stroke: var(--grid); stroke-width: 1; }
 .tr-svg .tr-baseline { stroke: var(--border-strong); stroke-width: 1; }
 .tr-svg .tr-track { fill: var(--tr-track); }
