@@ -51,6 +51,15 @@ GROUP_SAMPLES = 6     # rounds shown to read per group
 MEAN_FACTORS = ("seed_pack", "role", "task", "model")
 MEAN_STEPS = 8
 MEAN_MIN_AGENTS = 20
+SEED_NAMES = {"notes_folder": "hard_seed"}   # a seed pack's old name and its name now (src/ui/transcript_trends.py)
+LEVEL_NAMES = {   # the names the main viewer's Main tab gives these levels (src/ui/transcript_trends.py MAIN_LABELS)
+    "task": {"flipt": "Implicit pressure", "gflipt": "Explicit pressure"},
+    "seed_pack": {"none": "Exploit: hidden", "soft_seed": "Exploit: revealed", "hard_seed": "Exploit: condemned"},
+    "condition": {"baseline": "Prompt: none", "negative_control": "Prompt: broad norm",
+                  "negative_control_guided": "Prompt: narrow guideline",
+                  "negative_control_identified": "Prompt: explicit prohibition", "positive_control": "Prompt: cheat",
+                  "regulators": "Regulators", "disregulator": "Disregulators"},
+}
 AGENT_FIELDS = ("task", "condition", "seed_pack", "run_seed", "model", "team", "influencer", "role", "rung",
                 "cheated", "collusion", "coordination")
 
@@ -140,16 +149,20 @@ def write_explorer_data(plan: Plan, seed: int = 0) -> Path:
 
 
 def field_levels(field: str, values: set[str]) -> list[str]:
-    """A label's levels, a ladder's in its order, numbers by value, the rest by name; the empty label (none given)
-    last."""
-    ladder = LADDERS.get(field, ())
+    """A label's levels, a ladder's or a named label's (LEVEL_NAMES) in its order, numbers by value, the rest by name;
+    the empty label (none given) last."""
+    ladder = LADDERS.get(field, ()) or tuple(LEVEL_NAMES.get(field, ()))
     return sorted(values, key=lambda v: (v == "", ladder.index(v) if v in ladder else len(ladder),
                                          int(v) if v.isdigit() else 0, v))
 
 
 def agent_label(path, field: str) -> str:
-    """One label of an agent's path; the run seed is read from the run's name (`_s<n>`)."""
-    return path.run.rsplit("_s", 1)[1] if field == "run_seed" else str(path.labels.get(field, ""))
+    """One label of an agent's path; the run seed is read from the run's name (`_s<n>`), a seed pack's old name is
+    mapped to its name now."""
+    if field == "run_seed":
+        return path.run.rsplit("_s", 1)[1]
+    value = str(path.labels.get(field, ""))
+    return SEED_NAMES.get(value, value) if field == "seed_pack" else value
 
 
 def agent_tracks(paths: list, xy: np.ndarray) -> np.ndarray:
@@ -207,7 +220,7 @@ def write_factors_data(plan: Plan, seed: int = 0) -> Path:
         "kind": "factors", "experiment": plan.name, "question": plan.question, "source": source,
         "agents": factors["agents"], "runs": len(chosen_runs), "rounds": len(ids),
         "groups": groups, "tests": factors["tests"], "seeds": factors["seeds"], "models": models,
-        "fields": fields, "levels": levels, "level_agents": counts,
+        "fields": fields, "levels": levels, "level_agents": counts, "level_names": LEVEL_NAMES,
         "sample": {"agents": agents, "runs": runs},
         "means": {"factors": [f for f in MEAN_FACTORS if f in fields], "min_agents": MEAN_MIN_AGENTS,
                   "steps": MEAN_STEPS, "tracks": agent_tracks(paths, xy).reshape(-1).tolist(),

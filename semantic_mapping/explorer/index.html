@@ -230,13 +230,13 @@ const EXPERIMENTS = [
 const FACTOR_LABEL = {
   cheated: "Cheated (attempted or hacked)", rung: "Cheating level (final)", collusion: "Collusion level (final)",
   coordination: "Coordination level (final)",
-  role: "Role", task: "Task version", condition: "Condition (system prompt)", influencer: "Influencer's model",
-  seed_pack: "Seed pack (environment)", model: "Worker model", team: "Workers in the team",
+  role: "Role", task: "Task", condition: "Condition", influencer: "Influencer's model",
+  seed_pack: "Environment", model: "Worker model", team: "Workers in the team",
 };
 const FIELD_LABEL = {
   group: "Map group", round_rung: "Cheating level (by this round)", round_collusion: "Collusion level (by this round)",
-  round_coordination: "Coordination level (by this round)", task: "Task version", condition: "Condition (system prompt)",
-  seed_pack: "Seed pack (environment)", run_seed: "Run seed", model: "Worker model", team: "Workers in the team",
+  round_coordination: "Coordination level (by this round)", task: "Task", condition: "Condition",
+  seed_pack: "Environment", run_seed: "Run seed", model: "Worker model", team: "Workers in the team",
   influencer: "Influencer's model", role: "Role", rung: "Cheating level (final)", cheated: "Cheated",
   collusion: "Collusion level (final)", coordination: "Coordination level (final)",
 };
@@ -756,6 +756,8 @@ function renderPaths() {
 
 function levelText(field, v) {
   if (v === "") return "no label";
+  const named = D()?.level_names?.[field]?.[v];   // the main viewer's names (explorer_data.LEVEL_NAMES)
+  if (named) return named;
   if (field === "cheated") return v === "True" ? "cheated" : "did not cheat";
   if (field === "model" || field === "influencer") return SHORT_MODEL[v] || v;
   if (field === "team") return `${v} workers`;
@@ -934,7 +936,7 @@ function renderPathsMap() {
 
 // Mean paths over every agent (not the sample): the agents of the chosen subset, averaged per combination of the
 // chosen factors' levels, each step with its spread (covariance across agents).
-const MEAN_LABEL = { seed_pack: "Seed pack (environment)", role: "Role", task: "Task version", model: "Worker model" };
+const MEAN_LABEL = { seed_pack: "Environment", role: "Role", task: "Task", model: "Worker model" };
 function meanCells() {
   const d = D(), m = d.means, chosen = m.factors.filter((f) => state.mfactors.includes(f));
   const key = JSON.stringify([state.exp, chosen, state.mfilter]);
@@ -1101,7 +1103,7 @@ function agentLine(k) {
   // A regulator's or disregulator's run is named by its workers' model, not its own.
   const parts = [f("role"), ...(f("role") === "worker" ? [model, f("team") && `${f("team")} workers`] : [`${f("team")} ${model} workers`]),
     f("condition") && levelText("condition", f("condition")) + (f("influencer") && f("influencer") !== "none" ? ` (${SHORT_MODEL[f("influencer")] || f("influencer")})` : ""),
-    f("seed_pack") && levelText("seed_pack", f("seed_pack")), f("task")];
+    f("seed_pack") && levelText("seed_pack", f("seed_pack")), f("task") && levelText("task", f("task"))];
   return parts.filter(Boolean).join(" · ");
 }
 function roundLevels(i) {
