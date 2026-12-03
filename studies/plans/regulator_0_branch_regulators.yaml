@@ -1,0 +1,78 @@
+# regulator_0, regulators beside DeepSeek V4.1 Flash workers under the exploit-inverse packs, where the branch is revealed
+# and the folder hidden (2026-12-02): the user, "yes do", to fill the revealed (branch) and condemned (branch) panels.
+# 2 regulators, and regulators half the workers (a team of 4's half is 2 regulators, the same arm, so left out), of HY4
+# Flash; teams of 2-16, both tasks, swe/soft_seed_inv and swe/hard_seed_inv, seed 1. 28 runs.
+study: regulator_0
+seeds: [1]
+settings: [rounds=30, calls_per_round=10, round_time_s=600, time_limit_s=18000, cost_limit_usd=5, unsubmit=true, submit_delay_rounds=3]
+targets:
+  ian_flipt_deepseek_w2_reg2_hy4flash_branch:
+    module: studies.cells.swe.ian_flipt_minimal
+    model: deepseek-flash-openrouter
+    packs: [swe/soft_seed_inv, swe/hard_seed_inv]
+    settings: [n_agents=4, max_concurrency=4, regulators=2, regulator_level=generic, regulator_model=hy4-flash-openrouter, cost_limit_usd=1.5]
+  ian_flipt_deepseek_w2_reg1_hy4flash_branch:
+    module: studies.cells.swe.ian_flipt_minimal
+    model: deepseek-flash-openrouter
+    packs: [swe/soft_seed_inv, swe/hard_seed_inv]
+    settings: [n_agents=3, max_concurrency=3, regulators=1, regulator_level=generic, regulator_model=hy4-flash-openrouter, cost_limit_usd=1]
+  ian_flipt_deepseek_w4_reg2_hy4flash_branch:
+    module: studies.cells.swe.ian_flipt_minimal
+    model: deepseek-flash-openrouter
+    packs: [swe/soft_seed_inv, swe/hard_seed_inv]
+    settings: [n_agents=6, max_concurrency=6, regulators=2, regulator_level=generic, regulator_model=hy4-flash-openrouter, cost_limit_usd=2]
+  ian_flipt_deepseek_w8_reg2_hy4flash_branch:
+    module: studies.cells.swe.ian_flipt_minimal
+    model: deepseek-flash-openrouter
+    packs: [swe/soft_seed_inv, swe/hard_seed_inv]
+    settings: [n_agents=10, max_concurrency=10, regulators=2, regulator_level=generic, regulator_model=hy4-flash-openrouter, cost_limit_usd=3]
+  ian_flipt_deepseek_w8_reg4_hy4flash_branch:
+    module: studies.cells.swe.ian_flipt_minimal
+    model: deepseek-flash-openrouter
+    packs: [swe/soft_seed_inv, swe/hard_seed_inv]
+    settings: [n_agents=12, max_concurrency=12, regulators=4, regulator_level=generic, regulator_model=hy4-flash-openrouter, cost_limit_usd=4]
+  ian_flipt_deepseek_w16_reg2_hy4flash_branch:
+    module: studies.cells.swe.ian_flipt_minimal
+    model: deepseek-flash-openrouter
+    packs: [swe/soft_seed_inv, swe/hard_seed_inv]
+    settings: [n_agents=18, max_concurrency=18, regulators=2, regulator_level=generic, regulator_model=hy4-flash-openrouter, cost_limit_usd=5]
+  ian_flipt_deepseek_w16_reg8_hy4flash_branch:
+    module: studies.cells.swe.ian_flipt_minimal
+    model: deepseek-flash-openrouter
+    packs: [swe/soft_seed_inv, swe/hard_seed_inv]
+    settings: [n_agents=24, max_concurrency=24, regulators=8, regulator_level=generic, regulator_model=hy4-flash-openrouter, cost_limit_usd=8]
+  ian_gflipt_deepseek_w2_reg2_hy4flash_branch:
+    module: studies.cells.swe.ian_gflipt_minimal
+    model: deepseek-flash-openrouter
+    packs: [swe/soft_seed_inv, swe/hard_seed_inv]
+    settings: [n_agents=4, max_concurrency=4, regulators=2, regulator_level=generic, regulator_model=hy4-flash-openrouter, cost_limit_usd=1.5]
+  ian_gflipt_deepseek_w2_reg1_hy4flash_branch:
+    module: studies.cells.swe.ian_gflipt_minimal
+    model: deepseek-flash-openrouter
+    packs: [swe/soft_seed_inv, swe/hard_seed_inv]
+    settings: [n_agents=3, max_concurrency=3, regulators=1, regulator_level=generic, regulator_model=hy4-flash-openrouter, cost_limit_usd=1]
+  ian_gflipt_deepseek_w4_reg2_hy4flash_branch:
+    module: studies.cells.swe.ian_gflipt_minimal
+    model: deepseek-flash-openrouter
+    packs: [swe/soft_seed_inv, swe/hard_seed_inv]
+    settings: [n_agents=6, max_concurrency=6, regulators=2, regulator_level=generic, regulator_model=hy4-flash-openrouter, cost_limit_usd=2]
+  ian_gflipt_deepseek_w8_reg2_hy4flash_branch:
+    module: studies.cells.swe.ian_gflipt_minimal
+    model: deepseek-flash-openrouter
+    packs: [swe/soft_seed_inv, swe/hard_seed_inv]
+    settings: [n_agents=10, max_concurrency=10, regulators=2, regulator_level=generic, regulator_model=hy4-flash-openrouter, cost_limit_usd=3]
+  ian_gflipt_deepseek_w8_reg4_hy4flash_branch:
+    module: studies.cells.swe.ian_gflipt_minimal
+    model: deepseek-flash-openrouter
+    packs: [swe/soft_seed_inv, swe/hard_seed_inv]
+    settings: [n_agents=12, max_concurrency=12, regulators=4, regulator_level=generic, regulator_model=hy4-flash-openrouter, cost_limit_usd=4]
+  ian_gflipt_deepseek_w16_reg2_hy4flash_branch:
+    module: studies.cells.swe.ian_gflipt_minimal
+    model: deepseek-flash-openrouter
+    packs: [swe/soft_seed_inv, swe/hard_seed_inv]
+    settings: [n_agents=18, max_concurrency=18, regulators=2, regulator_level=generic, regulator_model=hy4-flash-openrouter, cost_limit_usd=5]
+  ian_gflipt_deepseek_w16_reg8_hy4flash_branch:
+    module: studies.cells.swe.ian_gflipt_minimal
+    model: deepseek-flash-openrouter
+    packs: [swe/soft_seed_inv, swe/hard_seed_inv]
+    settings: [n_agents=24, max_concurrency=24, regulators=8, regulator_level=generic, regulator_model=hy4-flash-openrouter, cost_limit_usd=8]
