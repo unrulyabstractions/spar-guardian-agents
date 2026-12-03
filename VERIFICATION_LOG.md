@@ -6918,3 +6918,14 @@ machine and compared every file with its copy here. I read each teardown log's s
   examples; projections has no names and was not redrawn); grep of the page for the stale words (none left); the
   explorer data's group 0 name read back.
 - RESULT: VERIFIED.
+
+## 2026-12-03 12:00 Effect size: a block per role, its controls under its influencers
+- WHAT: src/ui/transcript_trends.py (EFFECT_ARMS gains the negative controls under the regulators and the positive
+  control under the disregulators; x label "Points vs teams alone, no prompt"), the viewer's effectsChart
+  (tv_view_trends.js, tv_style.css), the paper's charts.effects and for_paper/figures/effects.png, API.md, tests.
+- HOW: computed the spec from the real runs (8 rows x 4 panels; e.g. All: told to cheat +38.1 hacked, explicit
+  prohibition -77.1, 2 regulators -47.1 unchanged from before); a second viewer on port 8791 screenshotted with
+  headless Chrome and viewed (two blocks, dashed rule before the controls, controls in the alone ink); effects.png
+  viewed with image tokens; tests/unit/test_transcript_trends.py, test_for_paper_figures.py, test_paper_scripts.py:
+  72 passed, with a new test for the controls' strata and the changed run counts (r1, r3 added) worked by hand.
+- RESULT: VERIFIED. The user's viewer on port 8770 still serves the old chart until it is restarted.

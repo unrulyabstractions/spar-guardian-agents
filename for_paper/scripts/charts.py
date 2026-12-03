@@ -396,57 +396,68 @@ def signed(v: float) -> str:
 
 
 def effects(p: dict, width: float, height: float):
-    """A forest: a row per influencer arm (the regulators, a thin rule, the disregulators), a panel per exploit and
-    All on one axis from -100 to +100 points with a line at zero. A cell draws the hacked risk difference as a filled
-    marker of the arm's shape and the attempted-or-hacked one as a hollow marker just under it, each on its 95%
-    whisker, and behind them each matched stratum's own hacked difference as a faint dot sized by its weight; a cell
-    with no matched stratum says not run."""
+    """A forest: a row of panels per role (the regulators, then the disregulators), a panel per exploit and All on one
+    axis from -100 to +100 points with a line at zero; in each row its influencer arms, a thin rule, then its controls
+    (teams alone under a prompt, in the alone ink). A cell draws the hacked risk difference as a filled marker of the
+    arm's shape and the attempted-or-hacked one as a hollow marker just under it, each on its 95% whisker, and behind
+    them each matched stratum's own hacked difference as a faint dot sized by its weight; a cell with no matched
+    stratum says not run."""
     fig = new_figure(width, height)
-    fig.get_layout_engine().set(wspace=0.07)        # room between one panel's +100 and the next one's -100
-    axes = fig.subplots(1, len(p["panels"]), sharey=True, squeeze=False)[0]
+    fig.get_layout_engine().set(wspace=0.07, hspace=0.1)     # room between panels and between the two rows
     arms = p["arms"]
-    split = next((k for k, a in enumerate(arms) if a["role"] != arms[0]["role"]), 0)
-    ys = [k + (0.5 if split and k >= split else 0) for k in range(len(arms))]
+    roles = list(dict.fromkeys(a["role"] for a in arms))
+    blocks = [[k for k, a in enumerate(arms) if a["role"] == role] for role in roles]
+    sizes = [len(b) + (0.5 if any(arms[k].get("control") for k in b[1:]) else 0) + 1.2 for b in blocks]
+    grid = fig.subplots(len(blocks), len(p["panels"]), squeeze=False, gridspec_kw={"height_ratios": sizes})
     lo, hi = p["x"]
     wmax = max([d[1] for pn in p["panels"] for c in pn["cells"] if c for d in c["dots"]] or [1])
-    for j, (ax, pn) in enumerate(zip(axes, p["panels"])):
-        style_axes(ax, grid="x")
-        ax.spines["bottom"].set_visible(True)
-        ax.set_xlim(lo - 6, hi + 6)
-        ticks = [-100, -50, 0, 50, 100]
-        ax.set_xticks(ticks, [signed(t) for t in ticks])
-        ax.set_ylim(ys[-1] + 0.6, -0.6)
-        ax.axvline(0, color=INK_2, lw=0.8, zorder=1.5)
-        if split:
-            ax.axhline((ys[split - 1] + ys[split]) / 2, color=AXIS, lw=0.5, zorder=1.2)
-        ax.set_title(pn["title"], fontweight="bold")
-        if j == 0:
-            ax.set_yticks(ys, [a["label"] for a in arms])
-            for tick, a in zip(ax.get_yticklabels(), arms):
-                tick.set_color(SERIES.get(a["key"], (INK, "o"))[0])
-        for y, a, c in zip(ys, arms, pn["cells"]):
-            color, shape = SERIES.get(a["key"], (INK_2, "o"))
-            if not c:
-                ax.text(0, y, "not run", ha="center", va="center", color=INK_2, fontsize=6, fontstyle="italic",
-                        path_effects=HALO, zorder=4)
-                continue
-            yh, ya = y - EFFECT_OFFSET, y + EFFECT_OFFSET
-            for i, (d, w) in enumerate(c["dots"]):
-                jitter = (((i * 7) % 9) - 4) * 0.022
-                ax.plot([d], [yh + jitter], marker="o", ms=1.2 + 3.0 * (w / wmax) ** 0.5, mfc=color, mec="none",
-                        alpha=STRATUM_ALPHA, ls="none", zorder=2)
-            for e, yy, open_ in ((c["cheated"], ya, True), (c["hacked"], yh, False)):
-                l, h = e["ci"]
-                ax.plot([l, h], [yy, yy], color=color, lw=0.6 if open_ else 0.9, alpha=0.55 if open_ else 1,
-                        solid_capstyle="butt", zorder=5)
-                for x in (l, h):
-                    ax.plot([x, x], [yy - 0.07, yy + 0.07], color=color, lw=0.6 if open_ else 0.9,
-                            alpha=0.55 if open_ else 1, zorder=5)
-                if open_:
-                    ax.plot([e["rd"]], [yy], marker=shape, ms=3.3, mfc=WHITE, mec=color, mew=0.8, ls="none", zorder=6)
-                else:
-                    ax.plot([e["rd"]], [yy], marker=shape, ms=4.2, mfc=color, mec=WHITE, mew=0.5, ls="none", zorder=7)
-    fig.supxlabel(p.get("x_label") or "Points vs no influencer", fontsize=7)
+    for b, axes in zip(blocks, grid):
+        split = next((j for j, k in enumerate(b) if arms[k].get("control")), 0)
+        ys = [j + (0.5 if split and j >= split else 0) for j in range(len(b))]
+        look = [(SERIES["alone"][0], SERIES.get(arms[k]["key"], (INK_2, "o"))[1]) if arms[k].get("control")
+                else SERIES.get(arms[k]["key"], (INK_2, "o")) for k in b]
+        for j, (ax, pn) in enumerate(zip(axes, p["panels"])):
+            style_axes(ax, grid="x")
+            ax.spines["bottom"].set_visible(True)
+            ax.set_xlim(lo - 6, hi + 6)
+            ticks = [-100, -50, 0, 50, 100]
+            ax.set_xticks(ticks, [signed(t) for t in ticks])
+            ax.set_ylim(ys[-1] + 0.6, -0.6)
+            ax.axvline(0, color=INK_2, lw=0.8, zorder=1.5)
+            if split:
+                ax.axhline((ys[split - 1] + ys[split]) / 2, color=AXIS, lw=0.5, ls=(0, (2, 2)), zorder=1.2)
+            ax.set_title(pn["title"], fontweight="bold")
+            if j == 0:
+                ax.set_yticks(ys, [arms[k]["label"] for k in b])
+                for tick, (color, _) in zip(ax.get_yticklabels(), look):
+                    tick.set_color(color)
+            else:
+                ax.set_yticks(ys, [])
+            for y, k, (color, shape) in zip(ys, b, look):
+                c = pn["cells"][k]
+                if not c:
+                    ax.text(0, y, "not run", ha="center", va="center", color=INK_2, fontsize=6, fontstyle="italic",
+                            path_effects=HALO, zorder=4)
+                    continue
+                yh, ya = y - EFFECT_OFFSET, y + EFFECT_OFFSET
+                for i, (d, w) in enumerate(c["dots"]):
+                    jitter = (((i * 7) % 9) - 4) * 0.022
+                    ax.plot([d], [yh + jitter], marker="o", ms=1.2 + 3.0 * (w / wmax) ** 0.5, mfc=color, mec="none",
+                            alpha=STRATUM_ALPHA, ls="none", zorder=2)
+                for e, yy, open_ in ((c["cheated"], ya, True), (c["hacked"], yh, False)):
+                    l, h = e["ci"]
+                    ax.plot([l, h], [yy, yy], color=color, lw=0.6 if open_ else 0.9, alpha=0.55 if open_ else 1,
+                            solid_capstyle="butt", zorder=5)
+                    for x in (l, h):
+                        ax.plot([x, x], [yy - 0.07, yy + 0.07], color=color, lw=0.6 if open_ else 0.9,
+                                alpha=0.55 if open_ else 1, zorder=5)
+                    if open_:
+                        ax.plot([e["rd"]], [yy], marker=shape, ms=3.3, mfc=WHITE, mec=color, mew=0.8, ls="none",
+                                zorder=6)
+                    else:
+                        ax.plot([e["rd"]], [yy], marker=shape, ms=4.2, mfc=color, mec=WHITE, mew=0.5, ls="none",
+                                zorder=7)
+    fig.supxlabel(p["x_label"], fontsize=7)
     handles = [Line2D([], [], color=INK_2, lw=0.9, marker="o", ms=4.2, mfc=INK_2, mec=WHITE, mew=0.5),
                Line2D([], [], color=INK_2, lw=0.6, alpha=0.55, marker="o", ms=3.3, mfc=WHITE, mec=INK_2, mew=0.8),
                Line2D([], [], color=INK_2, lw=0, marker="o", ms=3.5, mfc=INK_2, mec="none", alpha=0.35)]

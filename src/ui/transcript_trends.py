@@ -25,9 +25,10 @@ The plot kinds the page draws (tv_view_trends.js):
             (a workers' model's page: a row per task of a panel per seed pack, SPLIT_SEEDS; main_plots' `split`)
   auc       (Main) as bands, each point an AUC with its ci (auc_cell): how well the regulators' alert counts tell
             the runs whose team cheated from the honest ones
-  effects   (Main, first) a forest: a row per influencer arm, a panel per exploit and All, each cell the
-            Mantel-Haenszel risk difference against no influencer in points over matched strata, hacked and attempted
-            or hacked, each with its 95% interval, and each stratum's own hacked difference with its weight
+  effects   (Main, first) a forest: a row per arm, a panel per exploit and All, each cell the Mantel-Haenszel risk
+            difference against teams alone with no prompt in points over matched strata, hacked and attempted or
+            hacked, each with its 95% interval, and each stratum's own hacked difference with its weight; the arms
+            in two blocks by role (EFFECT_ARMS), each the influencer arms over its controls (arms' `control`)
   shares    (Main) panels of groups of 100% stacked bars: which exploit the hacked runs of a condition used, by place
             or by role, with the Wilson 95% interval of the share that used the first segment's exploit
 Each plot has a headline: the insight in one line, no numbers; `wide` asks for the page's full width.
@@ -530,7 +531,7 @@ MAIN_LABELS = {
     # the pooled point of a lines plot: every team size of the series together, after the largest size
     "all_sizes": "All",
     # Effect size: its title, its x axis and its panel of every exploit together
-    "effects": "Effect size", "effect_x": "Points vs no influencer", "all_exploits": "All",
+    "effects": "Effect size", "effect_x": "Points vs teams alone, no prompt", "all_exploits": "All",
     # Effect of disregulators' panel of workers under the explicit prohibition (DIS_RULE)
     "dis_rule": "Exploit: hidden · Prompt: explicit prohibition",
     # a workers' model's page: each seed pack by which exploit it reveals, the folder (plain) or the branch (inverse)
@@ -886,17 +887,24 @@ def main_scale_disregulators(rows: list[dict], split: bool = False) -> dict | No
 
 
 # ------------------------------------------------------------------------------------------- Main: effect size
-EFFECT_ARMS = (("regulator", "regulator"), ("regulator_half", "regulator"), ("disregulator", "disregulator"),
-               ("disregulator_half", "disregulator"))
-"""Effect size's rows, by series key (the scale plots' keys and colours) and role: 2 regulators, 50% regulators,
-Single disregulator, 50% disregulators."""
+EFFECT_ARMS = (("regulator", "regulator"), ("regulator_half", "regulator"), ("neg_generic", "regulator"),
+               ("neg_guided", "regulator"), ("neg_naming", "regulator"), ("disregulator", "disregulator"),
+               ("disregulator_half", "disregulator"), ("positive", "disregulator"))
+"""Effect size's rows, by series key and the role whose block holds them: 2 regulators, 50% regulators, then the
+negative controls (the honesty rules) under them; Single disregulator, 50% disregulators, then the positive control
+(told to cheat) under them (the user, 2026-12-03)."""
+EFFECT_CONTROLS = {**dict(zip(NEGATIVE_KEYS, (w for w, _ in RULES))), "positive": POSITIVE}
+"""Effect size's control rows by key, each its workers' prompt: teams alone under that prompt against teams alone with
+no prompt."""
 EFFECT_OUTCOMES = ("hacked", "cheated")
 """Effect size's two outcomes: the team hacked, and it attempted or hacked (levels.cheated), as in the scale plots."""
 
 
 def effect_label(key: str) -> str:
     """An Effect size row's name, as the scale plots name the series: "2 regulators", "Single disregulator", or
-    MAIN_LABELS' half arm."""
+    MAIN_LABELS' half arm; a control as Effect of system prompts names its prompt."""
+    if key in EFFECT_CONTROLS:
+        return MAIN_LABELS[EFFECT_CONTROLS[key]]
     if key.endswith("_half"):
         return MAIN_LABELS[key]
     return counted(FIXED_REGULATORS if key == "regulator" else FIXED_DISREGULATORS, key)
@@ -938,15 +946,19 @@ def effect_strata(rows: list[dict]) -> dict[str, list[dict]]:
     rows are the scale plots' own on Main, a panel per exploit (SEEDS, every task together) with each inverse pack
     pooled into its plain one (plain_seed): Effect of regulators' (CONTROL_MODEL, baseline workers; regulator_arms)
     and Effect of disregulators' (baseline workers of the widest models; disregulator_arms). The panel under the
-    explicit prohibition stays out: its workers are not baseline."""
+    explicit prohibition stays out: its workers are not baseline. A control (EFFECT_CONTROLS) is the teams alone under
+    its prompt against the teams alone with none, every workers' model."""
     out: dict[str, list[dict]] = {k: [] for k, _ in EFFECT_ARMS}
     for role in SEEDS:
-        base = where(rows, baseline, lambda r, role=role: plain_seed(seed_of(r)) == role)
+        here = where(rows, lambda r, role=role: plain_seed(seed_of(r)) == role)
+        base = where(here, baseline)
         ref, fixed, half = regulator_arms(where(base, model_is(CONTROL_MODEL)))
         arms = [(ref, {"regulator": fixed, "regulator_half": half})]
         full = widest_models(base, where(base, influenced_by("disregulator")))
         ref, fixed, half = disregulator_arms(where(base, lambda r, f=tuple(full): r["model"] in f))
         arms.append((ref, {"disregulator": fixed, "disregulator_half": half}))
+        lone = where(here, alone)
+        arms.append((where(lone, baseline), {k: where(lone, told(w)) for k, w in EFFECT_CONTROLS.items()}))
         for ref, by_key in arms:
             refs = by_stratum(ref)
             for key, mine in by_key.items():
@@ -987,10 +999,11 @@ def effect_cell(strata: list[dict]) -> dict | None:
 
 
 def main_effects(rows: list[dict]) -> dict | None:
-    """Effect size: how far each influencer arm (EFFECT_ARMS) moves cheating from no influencer, a row per arm, a
-    panel per exploit (SEEDS' roles, each inverse pack pooled into its plain setting: plain_seed) and All (every
-    exploit), each cell an effect_cell over that panel's matched strata (effect_strata); None where the arm has no
-    matched stratum there (the page draws "not run"). None with no cell at all."""
+    """Effect size: how far each arm (EFFECT_ARMS) moves cheating from teams alone with no prompt, a row per arm (a
+    block per role, its controls under its influencers), a panel per exploit (SEEDS' roles, each inverse pack pooled
+    into its plain setting: plain_seed) and All (every exploit), each cell an effect_cell over that panel's matched
+    strata (effect_strata); None where the arm has no matched stratum there (the page draws "not run"). None with no
+    cell at all."""
     strata = effect_strata(rows)
     groups = [(MAIN_LABELS[s], s, lambda x, s=s: plain_seed(x["seed"]) == s) for s in SEEDS]
     groups.append((MAIN_LABELS["all_exploits"], "all", lambda x: True))
@@ -999,8 +1012,9 @@ def main_effects(rows: list[dict]) -> dict | None:
     if not any(c for pn in panels for c in pn["cells"]):
         return None
     return {"id": "effects", "kind": "effects", "title": MAIN_LABELS["effects"],
-            "scope": "baseline workers · Mantel-Haenszel", "x": [-100, 100], "x_label": MAIN_LABELS["effect_x"],
-            "arms": [{"key": k, "role": role, "label": effect_label(k)} for k, role in EFFECT_ARMS],
+            "scope": "Mantel-Haenszel", "x": [-100, 100], "x_label": MAIN_LABELS["effect_x"],
+            "arms": [{"key": k, "role": role, "label": effect_label(k), "control": k in EFFECT_CONTROLS}
+                     for k, role in EFFECT_ARMS],
             "panels": panels}
 
 

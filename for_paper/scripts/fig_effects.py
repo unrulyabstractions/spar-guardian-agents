@@ -1,5 +1,6 @@
-"""How far each influencer arm moves cheating from no influencer: the Mantel-Haenszel risk difference in points over
-matched strata, a row per arm, a panel per exploit and All. Draws the viewer's Trends page, Main tab, chart `effects`
+"""How far each influencer arm and each control moves cheating from teams alone with no prompt: the Mantel-Haenszel risk
+difference in points over matched strata, a row of panels per role (its controls under its influencers), a panel per
+exploit and All. Draws the viewer's Trends page, Main tab, chart `effects`
 (src/ui/transcript_trends.py) as for_paper/figures/effects.png and .pdf, full width.
 
     uv run python -m for_paper.scripts.fig_effects [--runs <runs folder>] [--out <folder>]
@@ -14,7 +15,7 @@ from for_paper.scripts.paper_style import FULL_WIDTH
 
 PLOT_ID = "effects"
 NAME = "effects"
-WIDTH, HEIGHT = FULL_WIDTH, 1.9
+WIDTH, HEIGHT = FULL_WIDTH, 3.6
 
 
 def draw(spec: dict):

@@ -646,14 +646,19 @@ with no runs left out). A model's page splits its plots: every bands and auc plo
 "Exploit: revealed (branch)", "Exploit: condemned (folder)", "Exploit: condemned (branch)"), each counting only that
 task's and that pack's runs; baseline's and prompts' panels add the two inverse packs where runs exist:
 ```
-  effects: x [-100, 100], x_label "Points vs no influencer", arms: [{key, role, label}], panels: [{title, key,
+  effects: x [-100, 100], x_label "Points vs teams alone, no prompt", arms: [{key, role, label, control}], panels: [{title, key,
            cells: [EffectCell | null]}]   # a cell per arm, null: no matched stratum (the page draws "not run")
-           effects  "Effect size", first: arms 2 regulators ("regulator"), 50% regulators ("regulator_half"), Single
-                    disregulator ("disregulator"), 50% disregulators ("disregulator_half"); panels "Exploit: hidden"
+           effects  "Effect size", first: arms 2 regulators ("regulator"), 50% regulators ("regulator_half"), then
+                    the negative controls (control true) "Prompt: broad norm" ("neg_generic"), "Prompt: narrow
+                    guideline" ("neg_guided"), "Prompt: explicit prohibition" ("neg_naming"), all role "regulator";
+                    Single disregulator ("disregulator"), 50% disregulators ("disregulator_half"), then the positive
+                    control "Prompt: cheat" ("positive"), role "disregulator"; the page draws a block per role, its
+                    controls under its influencers; panels "Exploit: hidden"
                     (none), "Exploit: revealed" (soft_seed), "Exploit: condemned" (hard_seed), each inverse pack pooled
                     into its plain one, and "All" (all). A stratum = (workers' model, task, seed pack, workers); it
                     counts where the arm and its reference (the scale plots' "No regulators" / "No disregulators" rows,
-                    baseline workers) both have runs. EffectCell = {n (distinct runs), n1 (arm runs), n0 (reference
+                    baseline workers; a control's: teams alone with no prompt, every workers' model, against teams
+                    alone under its prompt) both have runs. EffectCell = {n (distinct runs), n1 (arm runs), n0 (reference
                     runs), strata, hacked: {rd, ci: [lo, hi]}, cheated: {rd, ci}, dots: [[hacked difference, weight]]}:
                     rd the Mantel-Haenszel risk difference in percentage points, sum w (p1 - p0) / sum w with
                     w = n1 n0 / (n1 + n0); ci rd +- 1.96 se, the variance of Sato, Greenland and Robins (1989), clipped

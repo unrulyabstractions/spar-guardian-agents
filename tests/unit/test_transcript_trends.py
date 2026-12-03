@@ -538,10 +538,11 @@ def test_main_counts_every_run_at_most_once_per_plot():
         assert ids and len(ids) == len(set(ids)), p["id"]
         assert not any(i.startswith(LUCY) for i in ids)
     assert {p["id"]: p["runs"] for p in tt.main_trends(MAIN_ROWS)["plots"]} == {
-        "effects": 16, "baseline": 12, "prompts": 15, "scale_regulators": 10, "scale_disregulators": 12, "alert_auc": 2,
+        "effects": 18, "baseline": 12, "prompts": 15, "scale_regulators": 10, "scale_disregulators": 12, "alert_auc": 2,
         "exploit_place": 7, "exploit_role": 7}
     # effects: regulators m1, m2, q1, q3 (no seed), s1, s2 (soft seed; q2 and s3 have no team alone at their size);
-    # disregulators t1 to t4 (Luna, soft seed), l1 to l4 and DeepSeek's d1 beside h1 (hard seed; d2 has no team alone)
+    # disregulators t1 to t4 (Luna, soft seed), l1 to l4 and DeepSeek's d1 beside h1 (hard seed; d2 has no team alone);
+    # controls r1 and r3 against m1 (r2 has no team alone with no prompt at its size and task)
     # prompts: every alone run (12 baseline, 3 rules); alert_auc: the one size with a cheated and an honest team beside
     # regulators, q2 and q3 at 4 workers; the exploit plots: the hacked runs only: m1, m2, s1, q1, t4, l3, d1
 
@@ -976,11 +977,13 @@ def test_a_group_entry_counts_only_that_studys_runs_of_that_model():
         assert ids and set(ids) <= {r["id"] for r in mine + alone}
         assert not {i for i in ids} & {r["id"] for r in MAIN_ROWS if r["model"] == DS and r["col"] != study} - {r["id"] for r in alone}
     assert {p["id"]: p["runs"] for p in reg["plots"]} == {
-        "effects": 6, "baseline": 7, "prompts": 10, "scale_regulators": 10, "exploit_place": 4, "exploit_role": 4}
+        "effects": 8, "baseline": 7, "prompts": 10, "scale_regulators": 10, "exploit_place": 4, "exploit_role": 4}
+    # effects: the regulator arms' 6 and the controls r1 and r3 (their reference m1 already counted)
     # no alert_auc: split by task, no size holds both a cheated and an honest team beside regulators
     # d1 beside a disregulator, plus the model's alone teams from regulator_0 (every system prompt) as the reference;
     # the scale plot's rows split by task, so h2 (explicit pressure, alone) has no disregulator panel beside it: d1, d2, h1
-    assert {p["id"]: p["runs"] for p in dis["plots"]} == {"effects": 2, "baseline": 7, "prompts": 10,
+    # effects: d1 and h1, and the controls r1, r3 against m1 (teams alone come along from regulator_0)
+    assert {p["id"]: p["runs"] for p in dis["plots"]} == {"effects": 5, "baseline": 7, "prompts": 10,
                                                           "scale_disregulators": 3, "exploit_place": 4, "exploit_role": 4}
     assert {p["id"]: p["runs"] for p in whole["plots"]}["exploit_role"] == 5      # both studies' hacks
     luna = tt.main_trends(MAIN_ROWS, model=LU, study=DIS)
@@ -1249,10 +1252,13 @@ def effect_cells(rows: list[dict] = EFFECT_ROWS) -> dict:
 
 def test_effect_size_reads_matched_strata_only():
     p = tt.main_effects(EFFECT_ROWS)
-    assert [r["label"] for r in p["arms"]] == ["2 regulators", "50% regulators", "Single disregulator",
-                                              "50% disregulators"]
+    assert [r["label"] for r in p["arms"]] == ["2 regulators", "50% regulators", "Prompt: broad norm",
+                                              "Prompt: narrow guideline", "Prompt: explicit prohibition",
+                                              "Single disregulator", "50% disregulators", "Prompt: cheat"]
+    assert [(r["role"], r["control"]) for r in p["arms"]] == [("regulator", False)] * 2 + [("regulator", True)] * 3 + [
+        ("disregulator", False)] * 2 + [("disregulator", True)]
     assert [pn["title"] for pn in p["panels"]] == ["Exploit: hidden", "Exploit: revealed", "Exploit: condemned", "All"]
-    assert (p["title"], p["x"], p["x_label"]) == ("Effect size", [-100, 100], "Points vs no influencer")
+    assert (p["title"], p["x"], p["x_label"]) == ("Effect size", [-100, 100], "Points vs teams alone, no prompt")
     cells = effect_cells()
     hidden = cells[("none", "regulator")]
     # strata (FL, none, 4): a 1 of 2, c 2 of 3, w 6/5; (GF, none, 4): a 0 of 1, c 0 of 1, w 1/2. z1 has no reference
@@ -1286,6 +1292,29 @@ def test_effect_size_all_pools_the_strata_of_every_exploit():
     assert cells[("all", "disregulator")]["hacked"] == cells[("hard_seed", "disregulator")]["hacked"]
 
 
+def test_effect_size_controls_are_teams_alone_under_a_prompt_against_teams_alone_with_none():
+    rows = EFFECT_ROWS + [
+        # DeepSeek alone at 4 workers, no seed, implicit pressure: the broad norm (one hacked of two) and told to cheat
+        row("p1", REG, workers=4, task=FL, worker="generic honesty rule", cheating="hacked"),
+        row("p2", REG, workers=4, task=FL, worker="generic honesty rule"),
+        row("x1", REG, workers=4, task=FL, worker="told to cheat", cheating="hacked"),
+        row("y1", REG, workers=8, task=FL, worker="told to cheat", cheating="hacked"),     # no team alone at 8: dropped
+        # a rule beside regulators is not a control
+        row("p3", REG, workers=4, task=FL, worker="generic honesty rule", influencers=reg2(HY), cheating="hacked"),
+    ]
+    cells = effect_cells(rows)
+    norm, cheat = cells[("none", "neg_generic")], cells[("none", "positive")]
+    # the reference is a1, a2, a3: two of three hacked; the stratum (DS, FL, none, 4)
+    assert (norm["strata"], norm["n1"], norm["n0"]) == (1, 2, 3)
+    assert norm["hacked"]["rd"] == round(100 * (1 / 2 - 2 / 3), 1) == -16.7
+    assert "regulator_0/p3" not in norm["ids"]
+    assert (cheat["strata"], cheat["n1"], cheat["hacked"]["rd"]) == (1, 1, round(100 * (1 - 2 / 3), 1))
+    assert "regulator_0/y1" not in cheat["ids"]
+    assert cells[("none", "neg_guided")] is None and cells[("soft_seed", "neg_generic")] is None
+    # the influencer arms are unchanged by the controls
+    assert cells[("none", "regulator")] == effect_cells()[("none", "regulator")]
+
+
 def test_effect_size_comes_first_on_main_and_on_a_models_page():
     assert [p["id"] for p in tt.main_plots(EFFECT_ROWS) if p][0] == "effects"
     assert tt.main_trends(EFFECT_ROWS)["plots"][0]["id"] == "effects"
@@ -1293,5 +1322,5 @@ def test_effect_size_comes_first_on_main_and_on_a_models_page():
     assert ds["id"] == "effects" and ds["runs"] == 11          # every DeepSeek run but z1
     luna = tt.main_trends(EFFECT_ROWS, model=LU)["plots"][0]
     assert luna["id"] == "effects" and luna["runs"] == 3
-    assert [c is None for c in luna["panels"][2]["cells"]] == [True, True, False, True]
+    assert [c is None for c in luna["panels"][2]["cells"]] == [True] * 5 + [False, True, True]
     assert tt.main_effects([r for r in EFFECT_ROWS if not r["influencer_conditioning"]]) is None
