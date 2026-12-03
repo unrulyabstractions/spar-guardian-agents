@@ -104,15 +104,15 @@ class Path:
 
 def agent_paths(rounds: list[AgentRound], groups: np.ndarray, xy: np.ndarray, labels: dict[tuple[str, str], dict],
                 cells: dict[str, str]) -> list[Path]:
-    """One Path per agent with at least STAGES rounds; labels[(run, agent)] holds its agent labels, cells[run] its
-    cell."""
+    """One Path per agent with at least STAGES rounds of a run in cells; labels[(run, agent)] holds its agent labels,
+    cells[run] its cell."""
     k = int(groups.max()) + 1
     by_agent: dict[tuple[str, str], list[int]] = defaultdict(list)
     for i, r in enumerate(rounds):
         by_agent[(r.run, r.agent)].append(i)
     paths = []
     for (run, agent), rows in by_agent.items():
-        if len(rows) < STAGES:
+        if len(rows) < STAGES or run not in cells:
             continue
         rows.sort(key=lambda i: rounds[i].round)
         shares = np.zeros((STAGES, k))
@@ -202,7 +202,9 @@ def factor_tests(paths: list[Path], shuffles: int = SHUFFLES) -> list[dict]:
 
 
 def experiment_labels(chosen: list[dict]) -> tuple[dict[str, str], dict[tuple[str, str], dict]]:
-    """The cell of each chosen run (by run name) and each agent's labels from its run's analysis/labels/."""
+    """The cell of each chosen run (by run name) and each agent's labels from its run's analysis/labels/. A run whose
+    labels are gone (deleted to be run again while the map is built) is left out, and agent_paths skips its rounds."""
+    chosen = [run for run in chosen if (settings.ROOT / run["run"] / "analysis" / "labels" / "cheating.json").exists()]
     cells = {run["run"].rsplit("/", 1)[1]: run["cell"] for run in chosen}
     labels = {(run["run"].rsplit("/", 1)[1], agent): row for run in chosen
               for agent, row in run_labels(run["run"]).items()}
