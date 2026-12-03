@@ -853,13 +853,12 @@ table.sum-table th.sum-level-alt { background: color-mix(in srgb, var(--text) 5%
 .tr-svg .tr-whisker.tr-swhisker .tr-whisker-halo { stroke-width: 3; opacity: .25; }
 .tr-svg .tr-whisker.tr-swhisker .tr-whisker-line { stroke: var(--c); stroke-width: 1.1; opacity: .38; }
 .tr-svg .tr-mline, .tr-glyph .tr-mline { fill: none; stroke: var(--c); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
-/* a bands series' attempted-or-hacked line: thinner, dashed, its whisker lighter; the envelope down to the hacked line
-   a light fill of the series' colour */
-.tr-svg .tr-mline.is-attempted, .tr-glyph .tr-mline.is-attempted { stroke-width: 1.3; stroke-dasharray: 4 3; }
-.tr-svg .tr-envelope { fill: var(--c); fill-opacity: .11; stroke: none; pointer-events: none; }
-.tr-svg .tr-whisker.tr-swhisker.is-attempted .tr-whisker-line { opacity: .2; }
+/* a bands row's gap between the teams alone and an influenced series: a light fill of the series' colour on its
+   expected side, its hatch (the polygon's inline fill) on the other */
+.tr-svg .tr-gap { fill: var(--c); fill-opacity: .14; stroke: none; pointer-events: none; }
+.tr-svg .tr-gap.is-hatched { fill-opacity: 1; }
+.tr-svg .tr-gap-hatch { fill: var(--c); opacity: .5; }
 .tr-svg .tr-mark, .tr-glyph .tr-mark { fill: var(--c); stroke: var(--panel); stroke-width: 1.2; }
-.tr-svg .tr-mark.is-open, .tr-glyph .tr-mark.is-open { fill: var(--panel); stroke: var(--c); stroke-width: 1.5; }
 
 /* ---------- the Trends page as camera-ready figures (after transformer-circuits.pub): a warm off-white page, no card
    frames or pill chips, figure titles in one accent, quiet small-caps scope lines, inline legends, hairline grids and

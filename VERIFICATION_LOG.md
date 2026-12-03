@@ -7149,3 +7149,19 @@ machine and compared every file with its copy here. I read each teardown log's s
   CI, agents cheated with bootstrap CI).
 - RESULT: VERIFIED for these outputs. UNVERIFIED: the workers' model pages of the viewer beyond one screenshot
   (deepseek page taken, not inspected point by point); dark mode not looked at.
+
+## 2026-12-03 Trends bands as two rows with shaded gaps (worktree viewer-rows)
+
+- WHAT: the viewer's bands charts (Effect of regulators, Effect of disregulators; Main and the workers' model pages)
+  in src/ui/transcript_static/tv_view_trends.js and tv_style.css, matched to for_paper/scripts/charts.py split_rows and
+  bands with a metric: agents cheated row above (bootstrap whiskers), teams hacked row below (Wilson whiskers), one
+  solid line per series, the gap to the teams alone shaded, hatched on the unexpected side, split at the crossing;
+  legend of series and 95% CI only.
+- HOW: tests 160 passed (-k "trends or viewer"), including two new ones (gapPieces run under node on five cases with
+  hand-computed crossings; the source's rows, legend and tooltips). Served on port 8774 from the worktree; screenshotted
+  Main and main:disregulator_0:deepseek-v4.1-flash at 1600, dark and light, and viewed both bands cards on each and two
+  full-page crops (dark); checked crossings by eye on revealed (branch) and condemned (branch). In the browser: 15 gap
+  polygons in Effect of regulators, 10 hatched in Effect of disregulators, one pattern per influenced colour; hovered a
+  point and read teams hacked and agents cheated with their CIs. Effect of system prompts unchanged on screen.
+- RESULT: VERIFIED for these outputs. UNVERIFIED: other workers' model pages and widths other than 1600; the
+  screenshot script's overflow and clash lines for the rotated y labels are getBBox before rotation (not seen on screen).
