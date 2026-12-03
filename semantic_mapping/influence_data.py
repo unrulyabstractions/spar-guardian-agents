@@ -38,7 +38,9 @@ SUMMARIES = ROOT / "semantic_mapping" / "out" / "trajectories_2" / "summaries" /
 OUT = ROOT / "semantic_mapping" / "out" / "trajectories_2" / "influence"
 TENTHS, SAMPLES, DETAILED, DETAIL_MAX_WORKERS, DENSITY_BINS = 10, 24, 10, 8, 160
 MEAN_STEPS = 8
-SHARDS = 180
+SHARDS = 240
+ALL_SETTINGS = True
+"""Every team of every setting goes to the page (the page samples pairs from them); False keeps only `chosen`."""
 """The teams' rounds are packed into SHARDS files by a hash of the run name: an artifact holds at most 511 files."""
 """As explorer_data.MEAN_STEPS (not imported: that module needs scikit-learn, which the root venv lacks)."""
 ARM_LABELS = {"regulators": {"alone": "No regulators", "fixed": "2 regulators", "half": "50% regulators"},
@@ -224,7 +226,7 @@ def build(out: Path) -> Path:
     members: dict[str, dict[str, dict]] = defaultdict(dict)
     for t in teams.values():
         key = setting_key(t)
-        if key not in chosen:
+        if not ALL_SETTINGS and key not in chosen:
             continue
         team = members[key].setdefault(t["run"], {k: t[k] for k in ("run", "task", "workers", "model", "seed_pack",
                                                                     "seed", "hacked", "cheated", "influencer_model",

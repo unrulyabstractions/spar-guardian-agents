@@ -6986,3 +6986,14 @@ machine and compared every file with its copy here. I read each teardown log's s
   179 present.
 - RESULT: VERIFIED in dark mode at desktop width; the dashed second influencer and the isolate click were not
   screenshotted. The old data/pairs/ files of version 2 stay on the artifact, unused.
+
+## 2026-12-03 13:55 Influence explorer version 7: a pair sampler
+- WHAT: the pair view samples a pair at random, the team with no influencer always on the left and an influenced team
+  of the same setting on the right, under the page's influence, exploit and pressure and the sampler's workers (sizes
+  with no pair disabled), influence arm, outcome (flipped by default) and seed (any by default), with Back; every team
+  of every setting is now on the page (37 settings, 1,066 teams, 239 shards, 102 MB).
+- HOW: page script parsed; served locally and screenshotted (dark), viewed: the sampler's controls and counts, a
+  flipped pair (2 workers, hidden, explicit; no regulators hacked vs 2 Haiku regulators honest) drawn with both
+  regulators; every team in teams.json has its shard file, and the first two teams of every setting were found in
+  theirs; versions 6 and 7 uploaded the page, the index files and shards 0 to 239.
+- RESULT: VERIFIED in dark mode at desktop width. Back and the "same seed" option were not exercised in a screenshot.
