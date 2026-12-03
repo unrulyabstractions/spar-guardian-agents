@@ -7042,3 +7042,17 @@ machine and compared every file with its copy here. I read each teardown log's s
   /api/trends?col=main answers the three plots in order, Main and main:deepseek-v4.1-flash screenshotted at 1600 light
   and viewed (three charts each, no JS error, the one 404 is favicon.ico).
 - RESULT: VERIFIED. The global verifier agent was not run on this change.
+
+## 2026-12-03 15:40 Headline paper figure (fig_headline.py, headline.png), first in build_all
+- WHAT: for_paper/scripts/fig_headline.py: two panels of the Main specs as served, Effect of regulators' "Exploit:
+  hidden" panel and Effect of disregulators' "Exploit: condemned" panel, laid over the sizes either holds (2 to 32) with
+  the pooled "All" point, drawn by charts.bands at full width; cli.spec_for lets a figure compose its spec (spec_of);
+  bands' legend holds a series key once with its labels joined ("No regulators / No disregulators"); build_all lists it
+  first; two tests on a synthetic spec (joins the panels and builds a PNG of the set size; left out without either
+  panel). prompts.png and scale_regulators.png rebuilt from runs/ that were being processed while I worked.
+- HOW: pytest -k "trends or viewer or for_paper or semantic": 173 passed; make paper-figs wrote headline, prompts,
+  scale_regulators, scale_disregulators and no PDF; viewed headline.png (two titled panels, one legend on top with the
+  five series and Hacked / Attempted or hacked / 95% CI, x Workers, y Teams, nothing overlapping but markers that
+  meet at 100% at 32 workers); drew the three Main figures with this branch's code and main's from one load of the
+  rows: byte-identical.
+- RESULT: VERIFIED. The global verifier agent was not run.

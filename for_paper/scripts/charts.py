@@ -215,7 +215,8 @@ def bands(p: dict, width: float, height: float):
     and its attempted-or-hacked share as a thinner dashed line with a hollow marker, the envelope between the two
     lightly filled, a 95% whisker at both points (the attempted one lighter), dodged around the tick. After the largest
     size, past a gap and a thin rule, "All" (the spec's x_labels' last): each series' pooled cell over every size
-    (`all`), markers and whiskers only. A panel with no runs is dimmed and says not run."""
+    (`all`), markers and whiskers only. A panel with no runs is dimmed and says not run. The legend holds a
+    series key once, its labels joined by " / " where panels name it differently."""
 
     def share(c: dict) -> float:
         return 100 * c["hacked"] / c["n"]
@@ -225,7 +226,7 @@ def bands(p: dict, width: float, height: float):
     n = len(xs)
     x_all, x_rule = n - 1 + GAP_ALL, n - 1 + GAP_ALL / 2
     labels_x = (p.get("x_labels") or [str(x) for x in xs] + ["All"])[:n + 1]
-    seen: dict[str, str] = {}
+    seen: dict[str, list[str]] = {}
     for j, (ax, pn) in enumerate(zip(axes, p["panels"])):
         style_axes(ax)
         ax.set_ylim(-3, 103)
@@ -260,7 +261,8 @@ def bands(p: dict, width: float, height: float):
             ax.plot([X], [share(c)], marker=shape, ms=4, mfc=color, mec=WHITE, mew=0.5, zorder=7, ls="none")
         for k, s in enumerate(pn["series"]):
             color, shape = SERIES.get(s["key"], (INK_2, "o"))
-            seen.setdefault(s["key"], s["label"])
+            if s["label"] not in seen.setdefault(s["key"], []):
+                seen[s["key"]].append(s["label"])
             off = (k - (m - 1) / 2) * d
             pts = [(i + off, pt["cell"]) for i, pt in enumerate(s["points"])]
             run: list = []
@@ -283,10 +285,10 @@ def bands(p: dict, width: float, height: float):
                 marks(x_all + off, s["all"], color, shape)
     fig.supxlabel(p.get("x_label") or "Workers", fontsize=7)
     handles, labels = [], []
-    for key, label in seen.items():
+    for key, names in seen.items():
         color, shape = SERIES.get(key, (INK_2, "o"))
         handles.append(Line2D([], [], color=color, lw=1.1, marker=shape, ms=4, mfc=color, mec=WHITE, mew=0.5))
-        labels.append(label)
+        labels.append(" / ".join(names))
     for name in p.get("not_run") or []:
         handles.append(Patch(fc="none", ec=INK_2, ls="--", lw=0.6))
         labels.append(f"{name}: not run")

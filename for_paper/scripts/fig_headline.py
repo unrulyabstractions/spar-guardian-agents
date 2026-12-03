@@ -1,0 +1,60 @@
+"""The headline result for the introduction: two panels side by side over the number of workers. Left, Effect of
+regulators with the exploit hidden (no regulators, 2 regulators, regulators half the workers); right, Effect of
+disregulators with the exploit condemned (no disregulators, a single disregulator, disregulators half the workers).
+Both panels are the viewer's Trends page, Main tab, specs `scale_regulators` and `scale_disregulators`
+(src/ui/transcript_trends.py), taken as served, drawn by charts.bands as for_paper/figures/headline.png, full width.
+
+    uv run python -m for_paper.scripts.fig_headline [--runs <runs folder>] [--out <folder>]
+"""
+from __future__ import annotations
+
+import sys
+
+from for_paper.scripts import charts
+from for_paper.scripts.cli import main_one
+from for_paper.scripts.paper_style import FULL_WIDTH
+
+PLOT_ID = "headline"
+NAME = "headline"
+WIDTH, HEIGHT = FULL_WIDTH, 2.6
+PANELS = (("scale_regulators", "none", "Effect of regulators · Exploit: hidden"),
+          ("scale_disregulators", "hard_seed", "Effect of disregulators · Exploit: condemned"))
+"""Each panel: the Main spec it comes from, the seed of the panel taken from it, and its title."""
+
+
+def panel_of(spec: dict, seed: str) -> dict | None:
+    """The spec's panel of `seed` with runs, its own prompt panels left out; None when there is none."""
+    return next((pn for pn in spec["panels"] if pn.get("seed") == seed and not pn.get("prompt")
+                 and not pn.get("not_run")), None)
+
+
+def spec_of(specs: dict[str, dict]) -> dict | None:
+    """One bands spec of the two panels (PANELS), their points laid over the team sizes either holds; None when either
+    panel has no runs."""
+    picked = []
+    for plot_id, seed, title in PANELS:
+        pn = panel_of(specs[plot_id], seed) if plot_id in specs else None
+        if pn is None:
+            return None
+        picked.append((specs[plot_id], pn, title))
+    xs = sorted({x for spec, _, _ in picked for x in spec["x"]})
+    all_label = picked[0][0]["x_labels"][-1]
+    panels = []
+    for _, pn, title in picked:
+        series = [{**s, "points": [next((pt for pt in s["points"] if pt["x"] == x), {"x": x, "cell": None})
+                                   for x in xs]} for s in pn["series"]]
+        panels.append({**pn, "title": title, "series": series})
+    return {"id": PLOT_ID, "kind": "bands", "x": xs, "x_labels": [str(x) for x in xs] + [all_label],
+            "x_label": "Workers", "y_label": "Teams", "panels": panels}
+
+
+def draw(spec: dict):
+    return charts.bands(spec, WIDTH, HEIGHT)
+
+
+def main(argv: list[str] | None = None) -> int:
+    return main_one(sys.modules[__name__], argv)
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

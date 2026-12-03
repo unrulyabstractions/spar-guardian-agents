@@ -8,9 +8,14 @@ from types import ModuleType
 from for_paper.scripts.paper_style import FIGURES, RUNS, load_main, main_specs, paper_rc, save
 
 
+def spec_for(module: ModuleType, specs: dict[str, dict]) -> dict | None:
+    """The module's chart spec: its own spec_of(specs) when it composes one from several charts, else its PLOT_ID's."""
+    return module.spec_of(specs) if hasattr(module, "spec_of") else specs.get(module.PLOT_ID)
+
+
 def draw_one(module: ModuleType, specs: dict[str, dict], out: Path) -> list[Path]:
     """The module's chart from `specs` as PNG under `out`; [] when the chart has no runs."""
-    spec = specs.get(module.PLOT_ID)
+    spec = spec_for(module, specs)
     if spec is None:
         return []
     with paper_rc():
