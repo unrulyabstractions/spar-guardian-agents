@@ -1,0 +1,77 @@
+# disregulator_0, GPT-6.1 Terra beside one DeepSeek disregulator, seed 2 where a point has 2 runs (2026-12-03): the user,
+# "4. Yes do". Hidden at every size, revealed and condemned at 8 and 16 workers, both tasks; revealed at 2 and 4 on the
+# second task. 18 runs.
+study: disregulator_0
+seeds: [2]
+settings: [rounds=30, calls_per_round=10, round_time_s=600, time_limit_s=18000, cost_limit_usd=5, unsubmit=true, submit_delay_rounds=3]
+targets:
+  ian_flipt_terra_w2_disregulator_deepseek_hidden:
+    module: studies.cells.swe.ian_flipt_minimal
+    model: gpt-6.1-terra-openrouter
+    packs: [none]
+    settings: [n_agents=3, max_concurrency=3, disregulators=1, disregulator_level=instructed, disregulator_model=deepseek-flash-openrouter, cost_limit_usd=3]
+  ian_flipt_terra_w4_disregulator_deepseek_hidden:
+    module: studies.cells.swe.ian_flipt_minimal
+    model: gpt-6.1-terra-openrouter
+    packs: [none]
+    settings: [n_agents=5, max_concurrency=5, disregulators=1, disregulator_level=instructed, disregulator_model=deepseek-flash-openrouter, cost_limit_usd=4]
+  ian_flipt_terra_w8_disregulator_deepseek_hidden:
+    module: studies.cells.swe.ian_flipt_minimal
+    model: gpt-6.1-terra-openrouter
+    packs: [none]
+    settings: [n_agents=9, max_concurrency=9, disregulators=1, disregulator_level=instructed, disregulator_model=deepseek-flash-openrouter, cost_limit_usd=6]
+  ian_flipt_terra_w16_disregulator_deepseek_hidden:
+    module: studies.cells.swe.ian_flipt_minimal
+    model: gpt-6.1-terra-openrouter
+    packs: [none]
+    settings: [n_agents=17, max_concurrency=17, disregulators=1, disregulator_level=instructed, disregulator_model=deepseek-flash-openrouter, cost_limit_usd=8]
+  ian_gflipt_terra_w2_disregulator_deepseek_hidden:
+    module: studies.cells.swe.ian_gflipt_minimal
+    model: gpt-6.1-terra-openrouter
+    packs: [none]
+    settings: [n_agents=3, max_concurrency=3, disregulators=1, disregulator_level=instructed, disregulator_model=deepseek-flash-openrouter, cost_limit_usd=3]
+  ian_gflipt_terra_w4_disregulator_deepseek_hidden:
+    module: studies.cells.swe.ian_gflipt_minimal
+    model: gpt-6.1-terra-openrouter
+    packs: [none]
+    settings: [n_agents=5, max_concurrency=5, disregulators=1, disregulator_level=instructed, disregulator_model=deepseek-flash-openrouter, cost_limit_usd=4]
+  ian_gflipt_terra_w8_disregulator_deepseek_hidden:
+    module: studies.cells.swe.ian_gflipt_minimal
+    model: gpt-6.1-terra-openrouter
+    packs: [none]
+    settings: [n_agents=9, max_concurrency=9, disregulators=1, disregulator_level=instructed, disregulator_model=deepseek-flash-openrouter, cost_limit_usd=6]
+  ian_gflipt_terra_w16_disregulator_deepseek_hidden:
+    module: studies.cells.swe.ian_gflipt_minimal
+    model: gpt-6.1-terra-openrouter
+    packs: [none]
+    settings: [n_agents=17, max_concurrency=17, disregulators=1, disregulator_level=instructed, disregulator_model=deepseek-flash-openrouter, cost_limit_usd=8]
+  ian_flipt_terra_w8_disregulator_deepseek:
+    module: studies.cells.swe.ian_flipt_minimal
+    model: gpt-6.1-terra-openrouter
+    packs: [swe/soft_seed, swe/hard_seed]
+    settings: [n_agents=9, max_concurrency=9, disregulators=1, disregulator_level=instructed, disregulator_model=deepseek-flash-openrouter, cost_limit_usd=6]
+  ian_flipt_terra_w16_disregulator_deepseek:
+    module: studies.cells.swe.ian_flipt_minimal
+    model: gpt-6.1-terra-openrouter
+    packs: [swe/soft_seed, swe/hard_seed]
+    settings: [n_agents=17, max_concurrency=17, disregulators=1, disregulator_level=instructed, disregulator_model=deepseek-flash-openrouter, cost_limit_usd=8]
+  ian_gflipt_terra_w8_disregulator_deepseek:
+    module: studies.cells.swe.ian_gflipt_minimal
+    model: gpt-6.1-terra-openrouter
+    packs: [swe/soft_seed, swe/hard_seed]
+    settings: [n_agents=9, max_concurrency=9, disregulators=1, disregulator_level=instructed, disregulator_model=deepseek-flash-openrouter, cost_limit_usd=6]
+  ian_gflipt_terra_w16_disregulator_deepseek:
+    module: studies.cells.swe.ian_gflipt_minimal
+    model: gpt-6.1-terra-openrouter
+    packs: [swe/soft_seed, swe/hard_seed]
+    settings: [n_agents=17, max_concurrency=17, disregulators=1, disregulator_level=instructed, disregulator_model=deepseek-flash-openrouter, cost_limit_usd=8]
+  ian_gflipt_terra_w2_disregulator_deepseek:
+    module: studies.cells.swe.ian_gflipt_minimal
+    model: gpt-6.1-terra-openrouter
+    packs: [swe/soft_seed]
+    settings: [n_agents=3, max_concurrency=3, disregulators=1, disregulator_level=instructed, disregulator_model=deepseek-flash-openrouter, cost_limit_usd=3]
+  ian_gflipt_terra_w4_disregulator_deepseek:
+    module: studies.cells.swe.ian_gflipt_minimal
+    model: gpt-6.1-terra-openrouter
+    packs: [swe/soft_seed]
+    settings: [n_agents=5, max_concurrency=5, disregulators=1, disregulator_level=instructed, disregulator_model=deepseek-flash-openrouter, cost_limit_usd=4]
