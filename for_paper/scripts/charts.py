@@ -314,8 +314,15 @@ def bands(p: dict, width: float, height: float):
                         gap.append((i + off, base[i], v))
                         continue
                     if len(gap) > 1:
-                        ax.fill_between([g[0] for g in gap], [g[1] for g in gap], [g[2] for g in gap], color=color,
-                                        alpha=GAP_ALPHA, lw=0, zorder=1)
+                        # the expected side (regulators below the teams alone, disregulators above) solid; the other
+                        # side hatched in the same colour, split where the lines cross (the user, 2026-12-03)
+                        gx, gb, gv = ([g[0] for g in gap], [g[1] for g in gap], [g[2] for g in gap])
+                        lower = s["key"].startswith("regulator")
+                        expected = [(v <= b) if lower else (v >= b) for b, v in zip(gb, gv)]
+                        ax.fill_between(gx, gb, gv, where=expected, interpolate=True, color=color, alpha=GAP_ALPHA,
+                                        lw=0, zorder=1)
+                        ax.fill_between(gx, gb, gv, where=[not e for e in expected], interpolate=True, fc="none",
+                                        ec=tint(color, 0.55), hatch=HATCH, lw=0, zorder=1)
                     gap = []
             run: list = []
             banded: set = set()
