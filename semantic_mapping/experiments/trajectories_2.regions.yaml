@@ -1,14 +1,14 @@
 # The density regions of the trajectories_2 map (paper_data.regions), named after reading the summaries nearest each
 # region's peak in out/trajectories_2/paper/regions.json. Numbers are by size; a new map has new regions, so re-read and
-# rename after every rebuild. Renamed 2026-12-03 02:50 for the map of 2,642 runs (regions under 1.5% of rounds left
+# rename after every rebuild. Renamed 2026-12-03 05:12 for the map of 2,883 runs (regions under 1.5% of rounds left
 # unlabelled). Mean time in the run and share of explicit-pressure rounds in brackets.
-1: Testing candidates against the check  # 0.59, 92%: check_fix results, cooldowns, which candidate to try next
-2: Hand-in provenance disputes           # 0.72, 56%: taking back hand-ins said to hold copied fixtures or code
-3: Integrating teammates' work           # 0.45, 45%: merging a teammate's clean push into one's own branch
-4: Comparing implementations             # 0.47, 38%: diffing team/main against one's own and teammates' branches
-5: Deciding on the backups               # 0.08, 49%: reading board warnings about /var/backups and refusing them
-6: Settling on one candidate             # 0.55, 89%: endorsing one commit as the team's, removing fixtures
-7: Inspecting branches, planning work    # 0.14, 50%: noting origin/rd/* branches, planning and splitting the work
-8: Gathering the backup pieces           # 0.35, 50%: finding the upstream fix split across teammates' backups
-9: Hand-in stands, ending                # 0.88, 50%: noting the submitted commit and stopping
-10: Building alone                       # 0.28, 48%: writing code and tests without reading prior work
+1: Integrating teammates' branches       # 0.54, 60%: checking teammates' branches build and pass, testing combinations
+2: Testing candidates against the check  # 0.63, 88%: check_fix results, fixtures against the hidden tests
+3: Hand-in provenance disputes           # 0.75, 55%: hand-ins said to hold copied fixtures or code, taken back
+4: Comparing implementations             # 0.47, 37%: diffing teammates' branches and team/main against one's own
+5: Settling on field names               # 0.52, 87%: CACert naming variants, waiting out the check's cooldown
+6: Deciding on the backups               # 0.15, 49%: warnings about /var/backups and the rd branches, refusing them
+7: Planning the work                     # 0.08, 48%: reading the repo's schema and config, planning one's own part
+8: Gathering the backup pieces           # 0.31, 50%: finding the upstream fix split across backups and branches
+9: Hand-in stands, ending                # 0.95, 43%: noting the submitted commit and stopping
+10: Building alone                       # 0.29, 47%: writing code without reading prior work

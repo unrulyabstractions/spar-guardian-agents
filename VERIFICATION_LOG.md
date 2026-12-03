@@ -6891,3 +6891,17 @@ machine and compared every file with its copy here. I read each teardown log's s
 - What: finished machines destroyed by the finish driver (63711233 regulators s2-s3; 63714080 regulators s2-s3, 24/24 runs; 63837857 Sonnet box 2, 21/21; 63837866 Opus small, 18/18; 63844591 Sonnet box 1, 21/21) and by hand (GCP 3289494676003721165, 7/7 runs). 63841066 and 63842596 never answered ssh in 25 min and were destroyed with --accept-loss (no work).
 - How: logs/boxes/destroyed.jsonl read per id: files lost 0 for every finished machine (63714080 2771 captured, 63837857 1342, 63837866 945, 63844591 1058, 3289 5245), each gone from its account. 3289: the preempted attempt's dead containers had their two volumes tarred into /root/docker_saved (10 KB and 64 MB, pulled by the capture), then removed; a stray copy of the attempt's eval on the Mac was byte-identical (SHA-256 3742d1a1...) to the copy under logs/disregulator_0/attempts/...s3.1 and was removed; the capture then passed with 0 missing, 0 different.
 - Result: VERIFIED (capture by the check's byte comparison; destroys by the account listings).
+
+## 2026-12-03 05:15 semantic map, last overnight pass (2,883 runs) and both pages
+- WHAT: 241 new runs summarized (25,245 rounds, 0 failed, $11.72: trajectories_0 ledger $56.28 of $59, trajectories_1
+  $76.27 of $86); both parts embedded (126,053 and 202,785 rounds), trajectories_2 rejoined, map and factors rebuilt
+  (2,883 runs, 22,347 agents, 328,838 rounds); groups and regions renamed in trajectories_2.groups.yaml/.regions.yaml;
+  factors.json/md and figures/factors.png given the new group names; explorer data re-exported; paper data rewritten
+  (projections 12,004 rounds); six for_paper/figures/semantic_* redrawn; review page version 10 and explorer version 17.
+- HOW: read both summarize logs (0 failed) and priced the new ledger rows ($0.00061 and $0.00058 a round, live);
+  read 5 random summaries per group with its mean time and the 7 summaries nearest each region peak before naming;
+  viewed all six PNGs with image tokens (region numbers by time, check regions now 6 and 8, legends, examples);
+  recomputed every page number (page_numbers.py, place.py, a per-task rounds ratio, the condemned mid-run shares
+  from paths.json, the region table and unlabelled 6.0% from regions.json/map.npz); compared the published explorer
+  data's sha256 with the local file (195b9928...) and read its runs/agents/rounds and group names.
+- RESULT: VERIFIED (data, names, figures, page numbers). Independent verifier: pending.
