@@ -6823,3 +6823,8 @@ machine and compared every file with its copy here. I read each teardown log's s
 - WHAT: relayed by session spar-guardian-agents-3d with the user's words ("seems models could re ordered differently here?", "can we have button that changes the metric from cheating -> collusion or coordination?"): groups ordered by their sampled rounds' mean time in the run in the map legend, path legend and groups panel; the path legend lists every level of its colouring, those the path does not visit faded; a Group / Cheating / Collusion / Coordination / Round order switch at the top of the path, synced with the Path colour picker. Artifact KwHU3LDSkWAbd9aSi8ej5h version 13.
 - HOW: viewed headless screenshots of one path by group and by collusion (dark).
 - RESULT: VERIFIED locally. UNVERIFIED: on claude.ai with real clicks.
+
+## 2026-12-02 trajectories_0/_1 summaries of the 978 runs finished since this morning: stopped past estimate
+- WHAT: summarize of 115,191 new rounds (DeepSeek Flash, 32 workers each), estimated $54.61 ($22.37 + $32.24) before launch.
+- HOW: priced the live calls from the ledgers after about 10 minutes: $0.00063 per call vs $0.00050 estimated (flipt), $0.00058 vs $0.00046 (gflipt), no errors. Stopped both (CLAUDE.md: a run past its estimate is stopped and reported). Recounted: 3,240 rounds done, $1.97 spent; 111,951 left, about $67 at the live rate.
+- RESULT: STOPPED, waiting for the user's word on the higher cost. Summaries so far are kept; a restart skips them.
