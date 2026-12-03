@@ -8,6 +8,7 @@
     compare     measure every source against the runs' labels: out/<exp>/compare.json, compare.md, figures/compare.png
     map         one source's map, groups and figures: out/<exp>/maps/<source>.json and figures/
     export      every source's map, summaries and scores for the explorer page: out/<exp>/explorer/<exp>.json
+    paper       the paper figures' data (maps, projections, mean paths): out/<exp>/paper/
     factors     whether agents' paths on one summarizer's map differ by their labels and their runs' setup:
                 out/<exp>/factors.json, factors.md, figures/factors.png (trajectory_factors.py)
 
@@ -241,8 +242,14 @@ def cmd_export(plan: Plan, args) -> int:
     return 0
 
 
+def cmd_paper(plan: Plan, args) -> int:
+    from semantic_mapping.paper_data import write_paper_data
+    print(write_paper_data(plan, seed=args.seed))
+    return 0
+
+
 COMMANDS = {"plan": cmd_plan, "summarize": cmd_summarize, "embed": cmd_embed, "compare": cmd_compare, "map": cmd_map,
-            "export": cmd_export, "factors": cmd_factors}
+            "export": cmd_export, "factors": cmd_factors, "paper": cmd_paper}
 
 
 def main(argv: list[str] | None = None) -> int:

@@ -298,3 +298,14 @@ def test_agent_tracks_resample_each_path_from_first_to_last_round(monkeypatch):
     assert tracks.shape == (2, 3, 2)
     assert tracks[0].tolist() == [[0, 0], [200, 0], [400, 0]]
     assert tracks[1].tolist() == [[0, 200], [200, 225], [400, 250]]   # halfway between its two rounds
+
+
+def test_regions_find_one_basin_per_dense_blob_and_leave_sparse_rounds_unlabelled():
+    from semantic_mapping.paper_data import regions
+    rng = np.random.default_rng(0)
+    xy = np.vstack([rng.normal((0, 0), 0.5, (3000, 2)), rng.normal((8, 0), 0.5, (2000, 2)),
+                    rng.uniform(-4, 12, (100, 2))])
+    label, grid = regions(xy)
+    assert sorted(set(label.tolist()) - {0}) == [1, 2]       # two blobs, numbered by size
+    assert (label[:3000] == 1).mean() > 0.95 and (label[3000:5000] == 2).mean() > 0.95
+    assert grid["labels"].shape == (256, 256) and set(grid["peaks"]) == {1, 2}

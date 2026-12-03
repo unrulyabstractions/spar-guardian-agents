@@ -16,6 +16,9 @@ dependencies = [
     "transformers>=4.48",
     "matplotlib>=3.10",
     "openai>=2.0",
+    "pacmap>=0.9.1",
+    "phate>=2.0.0",
+    "scikit-image>=0.26.0",
 ]
 
 [dependency-groups]

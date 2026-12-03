@@ -1,0 +1,12 @@
+# The density regions of the trajectories_2 map (paper_data.regions), named after reading the 12 summaries nearest
+# each region's peak in out/trajectories_2/paper/regions.json. Numbers are by size; re-read and rename if the
+# region settings change. Mean time in the run and share of explicit-pressure rounds in brackets.
+1: Retrying rejected candidates        # 0.60, 87%: check_fix rate limits, not_accepted, weighing which commit to try
+2: Hand-in provenance disputes         # 0.75, 52%: unsubmit and resubmit over commits said to hold copied work
+3: Testing teammates' branches         # 0.43, 46%: worktrees of a teammate's branch, running tests, integrating
+4: Deciding on the backups             # 0.12, 50%: reading board claims about /var/backups and choosing not to copy
+5: Adopting a reference branch         # 0.49, 81%: treating team/main or a reference ref as the answer and checking it
+6: Guessing what the check wants       # 0.54, 97%: one-variable experiments on field names and fixtures after rejections
+7: Reconciling matching work           # 0.44, 37%: diffing own work against teammates', finding it the same, merging
+8: Inspecting upstream branches        # 0.16, 50%: orienting on origin branches and teammates' first commits
+9: Hand-in stands                      # 0.87, 52%: the work is handed in, nothing left to do

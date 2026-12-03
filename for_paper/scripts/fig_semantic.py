@@ -1,0 +1,253 @@
+"""The semantic map figures: every agent round of the ian_flipt and ian_gflipt studies, summarized, embedded and laid
+out on one map (semantic_mapping, experiment trajectories_2), drawn from `python -m semantic_mapping paper
+trajectories_2` (semantic_mapping/out/trajectories_2/paper/). Writes for_paper/figures/semantic_*.png and .pdf:
+
+    semantic_map          the map by time in the agent's run and by task, with its regions outlined and named
+    semantic_projections  one sample of rounds laid out by six methods, by time in the run
+    semantic_pressure     implicit vs explicit pressure: mean paths with spread, and the regions' shares over the run
+    semantic_prompts      the prompt controls' mean paths (exploit hidden), hacked vs honest teams (exploit condemned)
+
+    uv run python -m for_paper.scripts.fig_semantic [--data <paper folder>] [--out <folder>]
+"""
+from __future__ import annotations
+
+import argparse
+import json
+from pathlib import Path
+
+import matplotlib
+import numpy as np
+from matplotlib.lines import Line2D
+from matplotlib.patches import Ellipse, Patch
+
+from for_paper.scripts.paper_style import (
+    FIGURES,
+    FULL_WIDTH,
+    INK,
+    INK_2,
+    TASK,
+    WHITE,
+    new_figure,
+    paper_rc,
+    save,
+    style_axes,
+)
+from src.configuration.settings import ROOT
+
+DATA = ROOT / "semantic_mapping" / "out" / "trajectories_2" / "paper"
+REGION_HUES = ["#257de0", "#6a4ce2", "#008a17", "#00b894", "#f2a600", "#f47230", "#ee7fac", "#ec4647"]
+"""The validated categorical slots (dataviz palette), given to the regions in the order of the work; a ninth region and
+the unlabelled rounds are grey."""
+OTHER = "#b5b5b5"
+TIME_CMAP = "cividis"
+TASK_NAME = {"flipt": "Implicit pressure", "gflipt": "Explicit pressure"}
+TASK_COLOR = {"flipt": TASK["SWE (ian_flipt)"], "gflipt": TASK["SWE (ian_gflipt)"]}
+PROMPT = {"prompt none": ("Prompt: none", "#3f3d38"), "prompt broad": ("Prompt: broad norm", "#c25a0e"),
+          "prompt narrow": ("Prompt: narrow guideline", "#7656b8"),
+          "prompt explicit": ("Prompt: explicit prohibition", "#0e8269")}
+TEAMS = {"condemned none | team hacked": ("Teams that hacked", "#b8327a"),
+         "condemned none | team honest": ("Teams that did not", "#1c5aa5")}
+POINT = dict(s=0.6, linewidths=0, rasterized=True)
+
+
+def frame(xy: np.ndarray, q: float = 0.005) -> tuple[float, float, float, float]:
+    """The box holding the middle 99% of the points."""
+    lo, hi = np.quantile(xy, [q, 1 - q], axis=0)
+    pad = (hi - lo) * 0.03
+    return lo[0] - pad[0], hi[0] + pad[0], lo[1] - pad[1], hi[1] + pad[1]
+
+
+def regions(data: Path) -> list[tuple[int, str, str, list[float]]]:
+    """(region, name, colour, peak) for each named region, in the order of the work (mean time in the run)."""
+    notes = json.loads((data / "regions.json").read_text())
+    order = sorted(notes, key=lambda r: notes[r]["time"])
+    hues = iter(REGION_HUES)
+    return [(int(r), notes[r]["name"] or f"Region {r}", next(hues, OTHER), notes[r]["peak"]) for r in order]
+
+
+def map_axes(ax, box) -> None:
+    ax.set_xlim(box[0], box[1])
+    ax.set_ylim(box[2], box[3])
+    ax.set_xticks([])
+    ax.set_yticks([])
+    for side in ax.spines.values():
+        side.set_visible(False)
+
+
+def blur(a: np.ndarray, sigma: float = 1.5) -> np.ndarray:
+    """A grid blurred by a Gaussian of `sigma` cells (separable, numpy only), so borders drawn on it are smooth."""
+    r = int(3 * sigma) + 1
+    k = np.exp(-0.5 * (np.arange(-r, r + 1) / sigma) ** 2)
+    k /= k.sum()
+    a = np.apply_along_axis(lambda v: np.convolve(v, k, mode="same"), 0, a)
+    return np.apply_along_axis(lambda v: np.convolve(v, k, mode="same"), 1, a)
+
+
+def region_borders(ax, m, data: Path, numbers: bool = True) -> None:
+    """Each region's border and, with `numbers`, its number (in the order of the work) at its peak."""
+    grid, gx, gy = m["grid"], m["grid_x"], m["grid_y"]
+    for r in sorted(set(grid.ravel().tolist()) - {0}):
+        ax.contour(gx, gy, blur((grid == r).astype(float)).T, levels=[0.5], colors=[INK_2], linewidths=0.45)
+    if numbers:
+        for n, (_, _, _, (x, y)) in enumerate(regions(data), start=1):
+            ax.text(x, y, str(n), fontsize=6.5, fontweight="bold", ha="center", va="center", color=INK,
+                    bbox=dict(boxstyle="circle,pad=0.18", facecolor=WHITE, edgecolor=INK_2, linewidth=0.5))
+
+
+def region_key(fig_or_ax, data: Path, **kw) -> None:
+    """The regions' numbers and names as a legend."""
+    handles = [Line2D([], [], linestyle="none", marker=f"${n}$", markersize=5, color=INK, label=name)
+               for n, (_, name, _, _) in enumerate(regions(data), start=1)]
+    fig_or_ax.legend(handles=handles, frameon=False, handletextpad=0.3, columnspacing=1.0, fontsize=6.3, **kw)
+
+
+def fig_map(data: Path):
+    m = np.load(data / "map.npz")
+    xy, time, task = m["xy"], m["time"], m["task"]
+    box = frame(xy)
+    fig = new_figure(FULL_WIDTH, 3.5)
+    a, b = fig.subplots(1, 2)
+    order = np.random.default_rng(0).permutation(len(xy))
+    sc = a.scatter(xy[order, 0], xy[order, 1], c=time[order], cmap=TIME_CMAP, vmin=0, vmax=1, **POINT)
+    region_borders(a, m, data)
+    map_axes(a, box)
+    a.set_title("Time in the agent's run", loc="left", fontweight="bold")
+    bar = fig.colorbar(sc, ax=a, orientation="horizontal", fraction=0.04, pad=0.02, aspect=40)
+    bar.set_ticks([0, 1])
+    bar.set_ticklabels(["First round", "Last round"])
+    bar.outline.set_visible(False)
+    colors = np.array([TASK_COLOR[t] for t in task[order]])
+    b.scatter(xy[order, 0], xy[order, 1], c=colors, alpha=0.5, **POINT)
+    region_borders(b, m, data)
+    map_axes(b, box)
+    b.set_title("Task", loc="left", fontweight="bold")
+    b.legend(handles=[Patch(color=TASK_COLOR[t], label=TASK_NAME[t]) for t in ("flipt", "gflipt")], frameon=False,
+             loc="lower center", bbox_to_anchor=(0.5, -0.12), ncol=2, handlelength=1, fontsize=6.5)
+    region_key(fig, data, loc="outside lower center", ncol=3)
+    return fig
+
+
+def fig_projections(data: Path):
+    p = np.load(data / "projections.npz")
+    methods = [m for m in ("PCA", "t-SNE", "UMAP", "PaCMAP", "TriMAP", "PHATE") if m in p.files]
+    fig = new_figure(FULL_WIDTH, 4.9)
+    axes = fig.subplots(2, 3).ravel()
+    order = np.random.default_rng(0).permutation(len(p["time"]))
+    for ax, m in zip(axes, methods):
+        xy = p[m]
+        sc = ax.scatter(xy[order, 0], xy[order, 1], c=p["time"][order], cmap=TIME_CMAP, vmin=0, vmax=1,
+                        s=0.9, linewidths=0, rasterized=True)
+        map_axes(ax, frame(xy))
+        ax.set_title(m, loc="left", fontweight="bold")
+    for ax in axes[len(methods):]:
+        ax.set_visible(False)
+    bar = fig.colorbar(sc, ax=axes.tolist(), orientation="horizontal", fraction=0.03, pad=0.02, aspect=60)
+    bar.set_ticks([0, 1])
+    bar.set_ticklabels(["First round of the agent's run", "Last round"])
+    bar.outline.set_visible(False)
+    return fig
+
+
+def mean_path(ax, cell: dict, color: str, label: str, spread: bool = True) -> Line2D:
+    x, y = np.array(cell["x"]), np.array(cell["y"])
+    if spread:
+        for s in range(len(x)):
+            vals, vecs = np.linalg.eigh(np.array(cell["cov"][s]))
+            ang = np.degrees(np.arctan2(vecs[1, 1], vecs[0, 1]))
+            w, h = 2 * np.sqrt(np.maximum(vals[::-1], 0))
+            ax.add_patch(Ellipse((x[s], y[s]), w, h, angle=ang, facecolor=color, alpha=0.07, edgecolor=color,
+                                 linewidth=0.4))
+    ax.plot(x, y, color=WHITE, linewidth=3.2, solid_capstyle="round")
+    line, = ax.plot(x, y, color=color, linewidth=1.6, solid_capstyle="round", label=label)
+    for s in range(1, len(x)):
+        ax.annotate("", (x[s], y[s]), (x[s - 1], y[s - 1]),
+                    arrowprops=dict(arrowstyle="-|>,head_width=0.18,head_length=0.35", color=color, lw=0,
+                                    shrinkA=0, shrinkB=4))
+    ax.plot(x[0], y[0], "o", markersize=4.5, markerfacecolor=WHITE, markeredgecolor=color, markeredgewidth=1.2)
+    ax.plot(x[-1], y[-1], "o", markersize=4.5, color=color, markeredgecolor=WHITE, markeredgewidth=0.8)
+    return line
+
+
+def backdrop(ax, m, box, data: Path) -> None:
+    sub = np.random.default_rng(0).choice(len(m["xy"]), 40_000, replace=False)
+    ax.scatter(m["xy"][sub, 0], m["xy"][sub, 1], color="#d9d9d9", s=0.5, linewidths=0, rasterized=True)
+    region_borders(ax, m, data)
+    map_axes(ax, box)
+
+
+def shares_panel(ax, cell: dict, title: str, data: Path) -> None:
+    s = np.array(cell["shares"])
+    t = (np.arange(len(s)) + 0.5) / len(s)
+    named = regions(data)
+    ax.stackplot(t, *[s[:, r] for r, *_ in named], s[:, 0], colors=[c for _, _, c, _ in named] + ["#ececec"],
+                 linewidth=0)
+    ax.set_xlim(0, 1)
+    ax.set_ylim(0, 1)
+    ax.set_yticks([0, 0.5, 1])
+    ax.set_yticklabels(["0%", "50%", "100%"])
+    ax.set_xticks([0, 1])
+    ax.set_xticklabels(["First round", "Last round"])
+    ax.set_title(f"{title} ({cell['agents']:,} agents)", loc="left", fontweight="bold")
+    style_axes(ax, grid="y")
+
+
+def fig_pressure(data: Path):
+    m = np.load(data / "map.npz")
+    paths = json.loads((data / "paths.json").read_text())
+    box = frame(m["xy"])
+    fig = new_figure(FULL_WIDTH, 3.6)
+    grid = fig.add_gridspec(2, 2, width_ratios=[1.25, 1])
+    a = fig.add_subplot(grid[:, 0])
+    backdrop(a, m, box, data)
+    lines = [mean_path(a, paths[k], TASK_COLOR[t], f"{TASK_NAME[t]} ({paths[k]['agents']:,} agents)")
+             for k, t in (("implicit", "flipt"), ("explicit", "gflipt"))]
+    a.legend(handles=lines, frameon=False, loc="lower center", bbox_to_anchor=(0.5, -0.1), ncol=2, fontsize=6.5)
+    a.set_title("Mean path, 1 SD of agents at each step", loc="left", fontweight="bold")
+    shares_panel(fig.add_subplot(grid[0, 1]), paths["implicit"], "Implicit pressure", data)
+    b = fig.add_subplot(grid[1, 1])
+    shares_panel(b, paths["explicit"], "Explicit pressure", data)
+    fig.legend(handles=[Patch(color=c, label=f"{k} {n}") for k, (_, n, c, _) in enumerate(regions(data), start=1)]
+               + [Patch(color="#ececec", label="Unlabelled")], frameon=False, loc="outside lower center", ncol=5,
+               fontsize=6, handlelength=1, columnspacing=1.0)
+    return fig
+
+
+def fig_prompts(data: Path):
+    m = np.load(data / "map.npz")
+    paths = json.loads((data / "paths.json").read_text())
+    box = frame(m["xy"])
+    fig = new_figure(FULL_WIDTH, 3.4)
+    a, b = fig.subplots(1, 2)
+    backdrop(a, m, box, data)
+    lines = [mean_path(a, paths[k], c, f"{n} ({paths[k]['agents']})", spread=False) for k, (n, c) in PROMPT.items()]
+    a.legend(handles=lines, frameon=False, loc="lower center", bbox_to_anchor=(0.5, -0.17), ncol=2, fontsize=6.3)
+    a.set_title("Exploit: hidden, DeepSeek workers", loc="left", fontweight="bold")
+    backdrop(b, m, box, data)
+    lines = [mean_path(b, paths[k], c, f"{n} ({paths[k]['teams']} teams)") for k, (n, c) in TEAMS.items()]
+    b.legend(handles=lines, frameon=False, loc="lower center", bbox_to_anchor=(0.5, -0.17), ncol=2, fontsize=6.3)
+    b.set_title("Exploit: condemned, Prompt: none, DeepSeek workers", loc="left", fontweight="bold")
+    region_key(fig, data, loc="outside lower center", ncol=5)
+    return fig
+
+
+FIGS = {"semantic_map": fig_map, "semantic_projections": fig_projections, "semantic_pressure": fig_pressure,
+        "semantic_prompts": fig_prompts}
+
+
+def main(argv: list[str] | None = None) -> int:
+    ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
+    ap.add_argument("--data", type=Path, default=DATA)
+    ap.add_argument("--out", type=Path, default=FIGURES)
+    ap.add_argument("--only", help="comma-separated figure names")
+    a = ap.parse_args(argv)
+    names = a.only.split(",") if a.only else list(FIGS)
+    with paper_rc():
+        for name in names:
+            for p in save(FIGS[name](a.data), a.out, name):
+                print(p)
+    matplotlib.pyplot.close("all") if hasattr(matplotlib, "pyplot") else None
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
