@@ -1,13 +1,12 @@
-# Names for trajectories_2's map groups, written after reading 7 random rounds of each and its words. Renamed on
-# 2026-12-03 for the map of 2,410 runs (the groups of a new map are new: a number names nothing across maps).
-# Group 6 renamed after the verifier's reading (a quarter of its rounds are waits mid-run).
-# Groups 1 and 5 are mostly ian_gflipt rounds (85% and 94%): they turn on check_fix, which ian_flipt does not have.
+# Names for trajectories_2's map groups, written after reading 5 random rounds of each and its words. Renamed on
+# 2026-12-03 02:50 for the map of 2,642 runs (the groups of a new map are new: a number names nothing across maps).
+# Group 2 is 96% ian_gflipt rounds: it turns on check_fix, which ian_flipt does not have.
 deepseek-flash-openrouter:
-  0: Reading the board and the upstream branches
-  1: Testing candidates against the check and the reference
-  2: Hand-in disputes over copied commits
-  3: Integrating teammates' work on main
-  4: Verifying and merging teammates' branches
-  5: Waiting on the check, settling on one candidate
-  6: Waiting, or the hand-in stands
-  7: Deciding on the backups
+  0: Hand-in disputes over copied commits
+  1: Weighing teammates' claims and candidates
+  2: Testing candidates against the check
+  3: Deciding on the backups
+  4: Comparing teammates' branches
+  5: Settling on names and fixtures
+  6: Little new work, the hand-in stands
+  7: Empty rounds, only waiting

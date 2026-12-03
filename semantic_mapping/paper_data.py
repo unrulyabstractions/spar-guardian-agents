@@ -33,7 +33,7 @@ from semantic_mapping.trajectory_factors import agent_paths, experiment_labels
 PROJECTION_SAMPLE = 12_000
 PROJECTIONS = ("PCA", "t-SNE", "UMAP", "PaCMAP", "PHATE")
 TENTHS = 10
-REGION_BINS, REGION_SIGMA, REGION_PEAK_GAP, REGION_SPARSE, REGION_MIN = 256, 5, 12, 0.05, 0.01
+REGION_BINS, REGION_SIGMA, REGION_PEAK_GAP, REGION_SPARSE, REGION_MIN = 256, 5, 12, 0.05, 0.015
 REGION_SAMPLES = 12
 DS_WORKER = {"model": "deepseek", "role": "worker"}
 SUBSETS = {

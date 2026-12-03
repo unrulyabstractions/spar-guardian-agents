@@ -6880,3 +6880,8 @@ machine and compared every file with its copy here. I read each teardown log's s
 - WHAT: at the user's word ("we are missing one of just the regions"): for_paper/figures/semantic_regions (the map's rounds coloured by region alone, numbered in the order of the work, key below); the two late regions take darker greys, unlabelled the lightest. Review page version 7 opens with it and carries the regions table there.
 - HOW: viewed semantic_regions.png and the redrawn pressure figure with image tokens.
 - RESULT: VERIFIED.
+
+## 2026-12-03 02:15 integration pass: 2,642 runs (20,436 agents, 303,593 rounds)
+- WHAT: 232 more runs summarized ($7.64: trajectories_0 $4.35, _1 $3.29; overnight total $53.41), embedded, rejoined, new map; factors (cheated p 0.75, task 0.305 vs 0.019); groups renamed; regions 10 (REGION_MIN raised to 1.5% so the palette covers them; 7.7% unlabelled) renamed; explorer v16, review page v8 with every table recomputed (page_numbers.py, place.py).
+- HOW: viewed all six PNGs and an explorer screenshot; projections rows match map.npz; route result holds (with regulators 0.21-0.31 vs noise 0.55-0.69; regulators vs none 1.70-2.20 vs 0.50-0.92).
+- RESULT: VERIFIED locally; independent verifier pending.
