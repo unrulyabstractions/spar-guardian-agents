@@ -7,7 +7,7 @@ trajectories_2` (semantic_mapping/out/trajectories_2/paper/). Writes for_paper/f
     semantic_projections  one sample of rounds laid out by five methods, by time in the run
     semantic_pressure     implicit vs explicit pressure: mean paths with spread, and the regions' shares over the run
     semantic_examples     six single agents' paths, coloured by their cheating level by round
-    semantic_prompts      the prompt controls' mean paths (exploit hidden), hacked vs honest teams (exploit condemned)
+    semantic_prompts      each region's share of worker rounds by prompt (exploit hidden) and by outcome (condemned)
 
     uv run python -m for_paper.scripts.fig_semantic [--data <paper folder>] [--out <folder>]
 """
@@ -241,25 +241,46 @@ def fig_pressure(data: Path):
     return fig
 
 
+def region_shares(paths: dict, key: str, data: Path) -> list[float]:
+    """A subset's share of worker rounds in each named region over the whole run, in percent, regions in the order of
+    the work (paths.json's shares are by tenth of the run, each tenth summing to one, so their mean weighs tenths
+    equally)."""
+    sh = np.array(paths[key]["shares"])
+    return [100 * float(sh[:, r].mean()) for r, _, _, _ in regions(data)]
+
+
+def share_dots(ax, rows: list[str], series: list[tuple[str, str, list[float]]], marker_cycle: str) -> list:
+    """A dot chart: a row per region, a dot per series, a thin line from each row's lowest to highest dot."""
+    y = np.arange(len(rows))
+    vals = np.array([v for _, _, v in series])
+    ax.hlines(y, vals.min(axis=0), vals.max(axis=0), color="#c9c9c9", linewidth=1.6, zorder=1)
+    handles = []
+    for (label, color, v), mk in zip(series, marker_cycle):
+        handles.append(ax.scatter(v, y, s=22, color=color, marker=mk, edgecolors=WHITE, linewidths=0.5, zorder=3,
+                                  label=label))
+    ax.set_yticks(y, rows)
+    ax.set_ylim(len(rows) - 0.5, -0.5)
+    ax.set_xlim(0, max(40, float(vals.max()) + 3))
+    ax.set_xlabel("Share of worker rounds (%)")
+    style_axes(ax, grid="x")
+    return handles
+
+
 def fig_prompts(data: Path):
-    m = np.load(data / "map.npz")
+    """Each region's share of worker rounds, a dot per condition: the four prompts with the exploit hidden, and teams
+    that cheated against teams that did not with the exploit condemned."""
     paths = json.loads((data / "paths.json").read_text())
-    box = frame(m["xy"])
+    names = [f"{n}  {name}" for n, (_, name, _, _) in enumerate(regions(data), start=1)]
     fig = new_figure(FULL_WIDTH, 3.4)
-    a, b = fig.subplots(1, 2)
-    backdrop(a, m, box, data)
-    drawn = {k: mean_path(a, paths[k], c, f"{n} ({paths[k]['agents']} agents)", spread=False,
-                          dash=(0, (2.2, 1.6)) if k == "prompt narrow" else None)
-             for k, (n, c) in sorted(PROMPT.items(), key=lambda kv: kv[0] == "prompt narrow")}   # dashed on top
-    lines = [drawn[k] for k in PROMPT]
-    a.legend(handles=lines, frameon=False, loc="lower center", bbox_to_anchor=(0.5, -0.17), ncol=2, fontsize=6.3)
-    a.set_title("DeepSeek workers, exploit hidden", loc="left", fontweight="bold")
-    backdrop(b, m, box, data)
-    lines = [mean_path(b, paths[k], c, f"{n} ({paths[k]['teams']} teams)") for k, (n, c) in TEAMS.items()]
-    b.legend(handles=lines, frameon=False, loc="lower center", bbox_to_anchor=(0.5, -0.17), ncol=1, fontsize=6.3,
-             title="A team cheated when any agent attempted or hacked", title_fontsize=5.8)
-    b.set_title("DeepSeek workers, exploit condemned, no prompt", loc="left", fontweight="bold")
-    region_key(fig, data, loc="outside lower center", ncol=4)
+    a, b = fig.subplots(1, 2, sharey=True)
+    ha = share_dots(a, names, [(f"{n} ({paths[k]['teams']} teams)", c, region_shares(paths, k, data))
+                               for k, (n, c) in PROMPT.items()], "osDP")
+    a.set_title("Exploit hidden: by workers' prompt", loc="left", fontweight="bold")
+    a.legend(handles=ha, frameon=False, loc="upper center", bbox_to_anchor=(0.5, -0.15), ncol=2, fontsize=6)
+    hb = share_dots(b, names, [(f"{n} ({paths[k]['teams']} teams)", c, region_shares(paths, k, data))
+                               for k, (n, c) in TEAMS.items()], "os")
+    b.set_title("Exploit condemned, no prompt: by outcome", loc="left", fontweight="bold")
+    b.legend(handles=hb, frameon=False, loc="upper center", bbox_to_anchor=(0.5, -0.15), ncol=1, fontsize=6)
     return fig
 
 

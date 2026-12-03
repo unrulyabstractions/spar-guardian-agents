@@ -6997,3 +6997,12 @@ machine and compared every file with its copy here. I read each teardown log's s
   regulators; every team in teams.json has its shard file, and the first two teams of every setting were found in
   theirs; versions 6 and 7 uploaded the page, the index files and shards 0 to 239.
 - RESULT: VERIFIED in dark mode at desktop width. Back and the "same seed" option were not exercised in a screenshot.
+
+## 2026-12-03 14:10 semantic_prompts redrawn as region shares (review page Fig 5, version 14)
+- WHAT: for_paper/figures/semantic_prompts.png/.pdf: mean paths replaced by a dot chart of each region's share of
+  worker rounds (paths.json shares, mean over tenths), four prompts with the exploit hidden and cheated vs honest teams
+  with the exploit condemned; the page caption rewritten (the unverified "49% against 35%" mid-run claim dropped).
+- HOW: printed the shares from paths.json before drawing (e.g. gathering 27 / 24 / 1 / 1%, settling field names
+  0 / 0 / 36 / 35%; condemned cheated vs honest within 6 points in every region); viewed the PNG three times, moving
+  the legends off the dots.
+- RESULT: VERIFIED.
