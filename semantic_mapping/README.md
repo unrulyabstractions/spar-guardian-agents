@@ -126,7 +126,7 @@ task version, condition, seed pack, run seed, worker model, team size, influence
 on a legend entry keeps that level. In "One agent" the sampler draws one of those agents' paths, coloured by group, by
 the levels by round or by round order, with its rounds and their summaries beside the map (read from a second file,
 `<experiment>.text.json`, when first needed). In "Mean paths" the page averages every agent, not only the sample: the
-agents of a chosen subset (one level of any label), split by seed pack, role, task version and worker model, each path
+agents of a chosen subset (one level of any label), by default one mean path, optionally split by seed pack, role, task version and worker model, each path
 resampled at 8 steps from first to last round. Each step's spread is an ellipse of one standard deviation of the
 agents, or the 95% region of the mean. Below sit the named groups with six rounds of each to read.
 

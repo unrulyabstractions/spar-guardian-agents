@@ -303,7 +303,7 @@ function runLabel(run) {
 
 const state = { data: {}, exp: null, source: null, color: "rung", run: "", round: 99, selected: null, group: null, agent: null,
   factor: "cheated", pcolor: "group", pgroup: null, plevel: null, path: null, trcolor: "group", phover: null, text: {}, pxy: null,
-  pmode: "one", mfactors: ["task", "role"], mfocus: null, mpin: null, mfilter: {}, mspread: "sd", mcache: null };
+  pmode: "one", mfactors: [], mfocus: null, mpin: null, mfilter: {}, mspread: "sd", mcache: null };
 
 async function load() {
   const results = await Promise.allSettled(EXPERIMENTS.map((e) => fetch(`data/${e.id}.json`).then((r) => {
@@ -990,10 +990,10 @@ function drawMeans(ctx, sx, sy, kx, ky) {
   const { chosen, cells } = meanCells(), panel = css("--panel"), focusJ = state.mfocus ?? state.mpin;
   const order = cells.map((_, j) => j).sort((a, b) => (a === focusJ) - (b === focusJ));
   ctx.lineJoin = "round"; ctx.lineCap = "round";
-  if (state.mspread !== "none") {   // spreads under every line; with a cell in focus, only its own
+  if (state.mspread !== "none") {   // the spread of the one path, or of the path in focus
     for (const j of order) {
-      if (focusJ != null && j !== focusJ) continue;
-      const c = cells[j], col = meanColor(j, cells, chosen), one = focusJ != null || cells.length <= 3;
+      if (focusJ != null ? j !== focusJ : cells.length > 1) continue;
+      const c = cells[j], col = meanColor(j, cells, chosen), one = true;
       c.x.forEach((x, t) => {
         spreadEllipse(ctx, sx(x), sy(c.y[t]), c.cov[t], c.agents, kx, ky);
         ctx.globalAlpha = one ? 0.10 : 0.04; ctx.fillStyle = col; ctx.fill();
