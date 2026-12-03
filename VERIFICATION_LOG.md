@@ -7126,3 +7126,11 @@ machine and compared every file with its copy here. I read each teardown log's s
   without disregulators, 50% cheat" (the teams alone in the strata every arm ran: 73 all hacked; 33 of 66 cheated).
 - HOW: viewed the PNG and a crop of the titles (the first wording ran to the edge and was shortened).
 - RESULT: VERIFIED.
+
+## 2026-12-03 17:10 Influence explorer: each side of a pair sampled on its own (version 9)
+- WHAT: an "Another (n)" button on each side of each row's pair draws another team for that side only, among the
+  pairs in the row's draw whose other side is the current other team (same setting, size, and the seed and outcome
+  rules); n is how many such teams there are.
+- HOW: page script parsed; served locally and screenshotted (dark): both sides carry their button with counts
+  (9 and 8 in the regulator row).
+- RESULT: VERIFIED by screenshot; a click was not exercised headless.
