@@ -16,5 +16,5 @@ reference: null
 embedder: Alibaba-NLP/gte-modernbert-base
 # Silhouette picks 3 groups here, which only follow the phases of the work; 8 is the most the palette tells apart.
 groups: 8
-cap_usd: 76   # 2026-12-02: raised for the runs finished since (new rounds expected $32.24)
+cap_usd: 86   # 2026-12-02: the runs finished since; live rate $0.00058 per round, 69,243 left, about $40
 max_chars: 24000
