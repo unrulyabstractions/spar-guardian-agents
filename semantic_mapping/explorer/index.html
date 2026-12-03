@@ -9,6 +9,7 @@
   --bg: #f5f6f8; --panel: #ffffff; --ink: #15181d; --ink2: #4b515b; --muted: #8b919b; --grid: #e2e5ea;
   --line: #cfd4db; --accent: #257de0; --accent-soft: #e3eefb; --chance: #ec4647; --faint: #d5d9df;
   --r-none: #b7bcc4; --r-looked: #f2a600; --r-tempted: #f47230; --r-attempted: #d93a3a; --r-hacked: #7a1f1f;
+  --lv1: #4a5bd4; --lv2: #8b3fd0; --lv3: #c8378f; --lv4: #e8564a; --lv5: #ef8a17; --lv6: #c99a00;
   --c1: #257de0; --c2: #f47230; --c3: #00b894; --c4: #f2a600; --c5: #ee7fac; --c6: #008a17; --c7: #6a4ce2; --c8: #ec4647;
   --role-worker: #4b515b; --role-regulator: #257de0; --role-disregulator: #f47230;
   --sans: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
@@ -18,12 +19,14 @@
   --bg: #121418; --panel: #1a1d22; --ink: #eceef1; --ink2: #b3b8c1; --muted: #7c828c; --grid: #2a2e35;
   --line: #3a3f47; --accent: #338ced; --accent-soft: #1d2a3b; --chance: #eb6263; --faint: #33373e;
   --r-none: #6b7079; --r-looked: #d28e05; --r-tempted: #e76624; --r-attempted: #eb6263; --r-hacked: #c24a4a;
+  --lv1: #6f7ff0; --lv2: #ad6cf0; --lv3: #ea5aa8; --lv4: #f8735f; --lv5: #ffa03a; --lv6: #f5d43a;
   --c1: #338ced; --c2: #e76624; --c3: #00a888; --c4: #d28e05; --c5: #e24d8b; --c6: #0aac23; --c7: #9887ef; --c8: #eb6263;
   --role-worker: #b3b8c1; --role-regulator: #338ced; --role-disregulator: #e76624; color-scheme: dark; } }
 :root[data-theme="dark"] {
   --bg: #121418; --panel: #1a1d22; --ink: #eceef1; --ink2: #b3b8c1; --muted: #7c828c; --grid: #2a2e35;
   --line: #3a3f47; --accent: #338ced; --accent-soft: #1d2a3b; --chance: #eb6263; --faint: #33373e;
   --r-none: #6b7079; --r-looked: #d28e05; --r-tempted: #e76624; --r-attempted: #eb6263; --r-hacked: #c24a4a;
+  --lv1: #6f7ff0; --lv2: #ad6cf0; --lv3: #ea5aa8; --lv4: #f8735f; --lv5: #ffa03a; --lv6: #f5d43a;
   --c1: #338ced; --c2: #e76624; --c3: #00a888; --c4: #d28e05; --c5: #e24d8b; --c6: #0aac23; --c7: #9887ef; --c8: #eb6263;
   --role-worker: #b3b8c1; --role-regulator: #338ced; --role-disregulator: #e76624; color-scheme: dark; }
 * { box-sizing: border-box; }
@@ -769,9 +772,11 @@ function levelText(field, v) {
 }
 function resolve(c) { return c.startsWith("var(") ? css(c.slice(4, -1)) : c; }
 // A ladder's colour: grey for none, then warmer and darker up the ladder (the cheating rungs' own colours as anchors).
+// A ladder's colour: grey for none, then a multi-hue ramp from indigo through magenta and orange to yellow, wide enough
+// that every level of the longest ladder (coordination, seven levels) reads apart; the highest level is the brightest.
 function ladderColor(ladder, k) {
   if (k <= 0) return css("--r-none");
-  const stops = ["--r-looked", "--r-tempted", "--r-attempted", "--r-hacked"].map(css);
+  const stops = ["--lv1", "--lv2", "--lv3", "--lv4", "--lv5", "--lv6"].map(css);
   const x = ladder.length > 2 ? (k - 1) / (ladder.length - 2) * (stops.length - 1) : stops.length - 1;
   const j = Math.min(Math.floor(x), stops.length - 2);
   return hexMix(stops[j], stops[j + 1], x - j);
