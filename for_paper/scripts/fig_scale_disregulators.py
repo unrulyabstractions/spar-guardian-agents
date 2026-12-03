@@ -18,7 +18,7 @@ WIDTH, HEIGHT = FULL_WIDTH, 2.25
 
 
 def draw(spec: dict):
-    return charts.bands(spec, WIDTH, HEIGHT)
+    return charts.bands(charts.split_rows(spec), WIDTH, 2 * HEIGHT)
 
 
 def main(argv: list[str] | None = None) -> int:

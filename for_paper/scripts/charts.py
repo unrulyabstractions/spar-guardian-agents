@@ -224,6 +224,15 @@ def share_of(c: dict, metric: str) -> float | None:
     return 100 * c[metric] / c["n"]
 
 
+def split_rows(p: dict) -> dict:
+    """A bands spec as two rows of the same panels: agents cheated (AGENT) on top with the panel titles, teams hacked
+    below (the user, 2026-12-03: "separate these also by avg agent cheat and hacked rows")."""
+    rows = (("agent_cheated", "Agents cheated"), ("hacked", "Teams hacked"))
+    panels = [{**pn, "title": pn["title"] if r == 0 else "", "metric": metric, "y_label": y_label}
+              for r, (metric, y_label) in enumerate(rows) for pn in p["panels"]]
+    return {**p, "rows": len(rows), "panels": panels}
+
+
 def bands(p: dict, width: float, height: float):
     """A panel per seed over the number of workers: per series its teams' hacked share as a solid line with a filled
     marker and its 95% whisker (Wilson), and its agents' cheated share (AGENT) as a thinner dashed line with a hollow
