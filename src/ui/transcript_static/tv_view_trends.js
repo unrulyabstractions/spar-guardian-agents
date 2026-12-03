@@ -379,7 +379,19 @@ function dotsChart(p, W) {
  * a disregulator, down a half arm; each honesty rule its own). */
 const SERIES = { alone: ['tr-alone', 'circle'], regulator: ['tr-reg', 'square'], disregulator: ['tr-dis', 'triangle'],
   regulator_half: ['tr-reg-half', 'down'], disregulator_half: ['tr-dis-half', 'down'] };
-const seriesOf = k => SERIES[k] || ['tr-reg', 'circle'];
+/** Each regulator model's stable colour on the regulator study's pages, where a series per regulator model has the key
+ * "regulator:<model>" (the fixed arm) or "regulator_half:<model>" (the half arm: class suffix -half, the same colour
+ * on a dashed line); a model not listed keeps the pooled arms' colours. */
+const REG_MODEL_CLASS = { 'hy4-flash': 'tr-rm0', 'gpt-6-luna': 'tr-rm1', 'claude-haiku-5.5': 'tr-rm2', 'gpt-6.1-terra': 'tr-rm3' };
+function seriesOf(k) {
+  const at = k.indexOf(':');
+  const base = at < 0 ? k : k.slice(0, at), model = at < 0 ? null : k.slice(at + 1);
+  const [cls, shape] = SERIES[base] || ['tr-reg', 'circle'];
+  const own = model && REG_MODEL_CLASS[model];
+  return [own ? `${own}${base.endsWith('_half') ? '-half' : ''}` : cls, shape];
+}
+/** A series' name: its label, then its regulators' model by name when it has one ("2 regulators · HY4 Flash"). */
+const seriesLabel = s => (s.model ? `${s.label} · ${modelLabel({ model: s.model })}` : s.label);
 const ciText = ci => (ci ? `95% CI ${Math.round(100 * ci[0])}–${Math.round(100 * ci[1])}%` : '');
 /** "hacked 13 of 40 · 33% (95% CI 20–48%)" */
 const shareLine = (c, m) => `${m} ${c[m]} of ${c.n} · ${pct(c[m], c.n)}%${c.ci && c.ci[m] ? ` (${ciText(c.ci[m])})` : ''}`;
@@ -663,7 +675,7 @@ function gapPieces(pts, lower) {
 // end gap pieces
 
 /** A bands series' tooltip line: teams hacked (k of n, Wilson 95%) and agents cheated (mean share, bootstrap 95%). */
-const bandLine = (s, c) => `${s.label} · n ${c.n} · teams hacked ${c.hacked} (${pct(c.hacked, c.n)}%, ${ciText(c.ci.hacked)})`
+const bandLine = (s, c) => `${seriesLabel(s)} · n ${c.n} · teams hacked ${c.hacked} (${pct(c.hacked, c.n)}%, ${ciText(c.ci.hacked)})`
   + (c.agent_cheated != null ? ` · agents cheated ${Math.round(100 * c.agent_cheated)}% (${ciText(c.ci.agent_cheated)}${c.agent_n < c.n ? `, n ${c.agent_n}` : ''})` : '');
 
 let bandsCount = 0;
@@ -761,6 +773,9 @@ function bandsChart(p, W) {
         layers.dot.push(marker(shape, x, yOf(value(c)), 4.4, ['tr-mark', cls]));
       };
       const alone = pn.series.find(s => s.key === 'alone');
+      // gaps that overlap: past two influenced series (a series per regulator model), each gap fainter, so the
+      // panel's shading together stays as light as two series' would
+      const fade = Math.min(1, 2 / Math.max(1, pn.series.length - (alone ? 1 : 0)));
       pn.series.forEach((s, k) => {
         const [cls, shape] = seriesOf(s.key);
         const X = i => xOf(i) + off(k);
@@ -771,7 +786,7 @@ function bandsChart(p, W) {
             for (const piece of gapPieces(run, s.key.startsWith('regulator'))) {
               const pts = [...piece.pts.map(([x, , v]) => `${x},${yOf(v)}`), ...[...piece.pts].reverse().map(([x, b]) => `${x},${yOf(b)}`)];
               layers.gap.push(svgEl('polygon', { points: pts.join(' '), class: ['tr-gap', !piece.expected && 'is-hatched', cls],
-                style: piece.expected ? null : `fill: url(#${uid}-${cls})` }));
+                style: [!piece.expected && `fill: url(#${uid}-${cls})`, fade < 1 && `opacity: ${fade.toFixed(3)}`].filter(Boolean).join('; ') || null }));
             }
             run = [];
           };
@@ -796,7 +811,7 @@ function bandsChart(p, W) {
           `${where} · ${p.x_label.toLowerCase()} ${x}`,
           ...pn.series.map(s => {
             const c = s.points[i].cell;
-            if (!c) return `${s.label}: no runs`;
+            if (!c) return `${seriesLabel(s)}: no runs`;
             return bandLine(s, c);
           }),
           pn.models ? `${role}: ${pn.models.map(mm => modelLabel({ model: mm })).join(', ')}` : null]));
@@ -805,7 +820,7 @@ function bandsChart(p, W) {
         `${where} · ${allLabel}${nx ? ` (${p.x_label.toLowerCase()} ${p.x.join(', ')})` : ''}`,
         ...pn.series.map(s => {
           const c = s.all;
-          if (!c) return `${s.label}: no runs`;
+          if (!c) return `${seriesLabel(s)}: no runs`;
           return bandLine(s, c);
         })]));
     });
@@ -872,7 +887,7 @@ function legend(p) {
   }
   if (p.kind === 'bands') {
     const seen = new Map();
-    p.panels.forEach(pn => pn.series.forEach(s => { if (!seen.has(s.key)) seen.set(s.key, { label: s.label }); }));
+    p.panels.forEach(pn => pn.series.forEach(s => { if (!seen.has(s.key)) seen.set(s.key, { label: seriesLabel(s) }); }));
     return [...[...seen].map(([k, x]) => glyphKey(seriesOf(k)[0], x.label, seriesOf(k)[1])),
       ...(p.not_run || []).map(name => key('tr-notrun-key', [name, h('span', { class: 'tr-key-n' }, 'not run')], 'ring')),
       h('span', { class: 'tr-key-sep' }),

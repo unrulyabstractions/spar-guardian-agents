@@ -629,7 +629,8 @@ def test_a_group_entry_counts_only_that_studys_runs_of_that_model():
         mine = [r for r in MAIN_ROWS if r["col"] == study and r["model"] == DS]
         # the model's alone baseline teams from the other study come along as the scale plots' reference line
         alone = [r for r in MAIN_ROWS if r["col"] != study and r["model"] == DS and not r["influencer_conditioning"]]
-        assert page["plots"] == tt.finish(tt.main_plots(mine + alone, split=True))   # a model's page splits
+        # a model's page splits; the regulator study's page splits Effect of regulators by regulator model too
+        assert page["plots"] == tt.finish(tt.main_plots(mine + alone, split=True, by_model=study == REG))
         ids = [i for p in tt.main_plots(mine + alone) if p for i in tt.plot_ids(p)]
         assert ids and set(ids) <= {r["id"] for r in mine + alone}
         assert not {i for i in ids} & {r["id"] for r in MAIN_ROWS if r["model"] == DS and r["col"] != study} - {r["id"] for r in alone}
@@ -694,7 +695,8 @@ def test_a_models_page_draws_each_lines_plot_a_row_per_task_of_five_panels():
         assert pn["not_run"] == (not regs) and (pn["series"] == []) == (not regs)
         for s in pn["series"]:
             want = (lambda r: not r["influencer_conditioning"]) if s["key"] == "alone" else (
-                lambda r: bool(r["influencer_conditioning"]))
+                lambda r, m=s["model"]: bool(r["influencer_conditioning"])
+                and all(x["model"] == m for x in r["influencer_conditioning"]))
             assert [kn(pt["cell"]) for pt in s["points"]] == [
                 split_count(lambda r, x=x: here(r) and want(r) and r["workers"] == x) for x in reg["x"]]
     run = {(pn["task"], pn["seed"]) for pn in reg["panels"] if not pn["not_run"]}
@@ -959,3 +961,71 @@ def test_the_prompts_cells_carry_every_agent_measure_with_its_bootstrap():
     # a bands plot's cell keeps only the cheating measure
     banded = tt.ci_cell(rows)
     assert "agent_coordinated" not in banded and "agent_colluded" not in banded["ci"]
+
+
+# ------------------------------------------------------------------------------------------ the regulator study page
+TWO_MODEL_ROWS = [
+    # DeepSeek in regulator_0 under no seed, implicit pressure: alone, and beside HY4 Flash and Haiku regulators,
+    # each model with its fixed arm (2 regulators) and HY4 Flash with a half arm too (4 regulators for 8 workers)
+    row("a2", REG, workers=2, cheating="hacked"), row("a4", REG, workers=4), row("a8", REG, workers=8, cheating="hacked"),
+    row("y2", REG, workers=2, influencers=reg(HY), cheating="hacked"),
+    row("y4", REG, workers=4, influencers=reg(HY)), row("y4b", REG, workers=4, influencers=reg(HY), cheating="attempted"),
+    row("y8", REG, workers=8, influencers=reg(HY)),
+    row("yh8", REG, workers=8, influencers=reg(HY, 4), cheating="hacked"),
+    row("k2", REG, workers=2, influencers=reg(HA)),
+    row("k8", REG, workers=8, influencers=reg(HA), cheating="hacked"),
+    # the disregulator study: DeepSeek beside a disregulator (its page stays pooled)
+    row("d2", DIS, workers=2, seed_pack=HARD, influencers=dis1(HY), cheating="hacked"),
+    row("d2a", DIS, workers=2, seed_pack=HARD),
+]
+
+
+def hidden_flipt(p: dict) -> dict:
+    return next(pn for pn in p["panels"] if pn["seed"] == "none" and pn.get("task", FL) == FL)
+
+
+def test_the_regulator_study_page_draws_a_series_per_regulator_model():
+    page = by_id(tt.main_trends(TWO_MODEL_ROWS, model=DS, study=REG))["scale_regulators"]
+    pn = hidden_flipt(page)
+    assert page["x"] == [2, 4, 8]
+    assert [(s["key"], s["label"], s.get("model")) for s in pn["series"]] == [
+        ("alone", "No regulators", None),
+        (f"regulator:{HY}", "2 regulators", HY), (f"regulator:{HA}", "2 regulators", HA),   # weakest first
+        (f"regulator_half:{HY}", "50% regulators", HY)]                                     # Haiku ran no half arm
+    # the runs per series and size, from the cells' counts: picked here by hand
+    by = {s["key"]: [kn(pt["cell"]) for pt in s["points"]] for s in pn["series"]}
+    assert by["alone"] == [(1, 0, 1, 1), (0, 0, 0, 1), (1, 0, 1, 1)]
+    assert by[f"regulator:{HY}"] == [(1, 0, 1, 1), (0, 1, 1, 2), (0, 0, 0, 1)]          # y2; y4, y4b; y8
+    assert by[f"regulator:{HA}"] == [(0, 0, 0, 1), None, (1, 0, 1, 1)]                  # k2; none; k8
+    assert by[f"regulator_half:{HY}"] == [None, (0, 1, 1, 2), (1, 0, 1, 1)]             # none (1 for 2); y4, y4b; yh8
+    assert {s["key"]: kn(s["all"]) for s in pn["series"]} == {
+        "alone": (2, 0, 2, 3), f"regulator:{HY}": (1, 1, 2, 4), f"regulator:{HA}": (1, 0, 1, 2),
+        f"regulator_half:{HY}": (1, 1, 2, 3)}
+    assert pn["models"] == [HY, HA]
+    # the run ids of each series, before finish() takes them out
+    raw = tt.main_scale_regulators([r for r in TWO_MODEL_ROWS if r["col"] == REG], split=True, by_model=True)
+    ids = {s["key"]: sorted(i for pt in s["points"] if pt["cell"] for i in pt["cell"]["ids"])
+           for s in hidden_flipt(raw)["series"]}
+    assert ids == {"alone": [f"{REG}/a2", f"{REG}/a4", f"{REG}/a8"],
+                   f"regulator:{HY}": [f"{REG}/y2", f"{REG}/y4", f"{REG}/y4b", f"{REG}/y8"],
+                   f"regulator:{HA}": [f"{REG}/k2", f"{REG}/k8"],
+                   f"regulator_half:{HY}": [f"{REG}/y4", f"{REG}/y4b", f"{REG}/yh8"]}
+
+
+def test_main_and_the_other_pages_keep_the_regulators_pooled():
+    pooled = ["alone", "regulator", "regulator_half"]
+    main = by_id(tt.main_trends(TWO_MODEL_ROWS))["scale_regulators"]
+    assert [s["key"] for s in hidden_flipt(main)["series"]] == pooled
+    assert not any("model" in s for pn in main["panels"] for s in pn["series"])
+    fixed = next(s for s in hidden_flipt(main)["series"] if s["key"] == "regulator")
+    assert [kn(pt["cell"]) for pt in fixed["points"]] == [(1, 0, 1, 2), (0, 1, 1, 2), (1, 0, 1, 2)]   # both models
+    assert main == by_id({"plots": tt.finish(tt.main_plots(TWO_MODEL_ROWS))})["scale_regulators"]
+    # the workers' model page over both studies stays pooled
+    whole = by_id(tt.main_trends(TWO_MODEL_ROWS, model=DS))["scale_regulators"]
+    assert [s["key"] for s in hidden_flipt(whole)["series"]] == pooled
+    # the disregulator study's page: its plots as before, nothing split
+    dis = tt.main_trends(TWO_MODEL_ROWS, model=DS, study=DIS)
+    mine = [r for r in TWO_MODEL_ROWS if r["col"] == DIS]
+    alone = [r for r in TWO_MODEL_ROWS if r["col"] != DIS and not r["influencer_conditioning"]]
+    assert dis["plots"] == tt.finish(tt.main_plots(mine + alone, split=True))
+    assert ":" not in json.dumps([s["key"] for p in dis["plots"] for pn in p["panels"] for s in pn.get("series", [])])

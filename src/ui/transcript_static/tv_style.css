@@ -820,6 +820,20 @@ table.sum-table th.sum-level-alt { background: color-mix(in srgb, var(--text) 5%
     --tr-reg: #5d9de0; --tr-reg-half: #2fb08f; --tr-dis: #e07b39; --tr-dis-half: #a58ad6;
   }
 }
+/* the regulator study's pages: a colour per regulator model (tv_view_trends.js REG_MODEL_CLASS: HY4 Flash, GPT-6 Luna,
+   Claude Haiku 5.5, GPT-6.1 Terra), blue, teal, wine and amber, checked with the dataviz validator, all pairs, against
+   the page (light #faf9f5, dark #1c1b19) and against the alone ink. A model's half arm wears its colour on a dashed
+   line with the down marker. */
+.tr-page { --tr-rm0: #0256a9; --tr-rm1: #109d7b; --tr-rm2: #873761; --tr-rm3: #a36e09; }
+@media (prefers-color-scheme: dark) {
+  .tr-page { --tr-rm0: #468de5; --tr-rm1: #32b08d; --tr-rm2: #b24981; --tr-rm3: #a97416; }
+}
+.tr-page .tr-rm0, .tr-page .tr-rm0-half { --c: var(--tr-rm0); }
+.tr-page .tr-rm1, .tr-page .tr-rm1-half { --c: var(--tr-rm1); }
+.tr-page .tr-rm2, .tr-page .tr-rm2-half { --c: var(--tr-rm2); }
+.tr-page .tr-rm3, .tr-page .tr-rm3-half { --c: var(--tr-rm3); }
+.tr-svg .tr-mline.tr-rm0-half, .tr-svg .tr-mline.tr-rm1-half, .tr-svg .tr-mline.tr-rm2-half,
+.tr-svg .tr-mline.tr-rm3-half { stroke-dasharray: 5 3; }
 .tr-page .tr-reg-half { --c: var(--tr-reg-half); }
 .tr-page .tr-dis-half { --c: var(--tr-dis-half); }
 .tr-page .tr-alone { --c: var(--tr-alone); }

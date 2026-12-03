@@ -718,10 +718,28 @@ def regulator_arms(here: list[dict]) -> tuple[list[dict], list[dict], list[dict]
     return where(here, alone), fixed, half
 
 
-def main_scale_regulators(rows: list[dict], split: bool = False) -> dict | None:
+BY_REGULATOR_MODEL = "regulator_0"
+"""The study whose workers' model pages split Effect of regulators by the regulators' model (the user, 2026-12-03:
+"for the regulator detailed study ui, also disentangle by regulator model")."""
+
+
+def per_regulator_model(regs: list[dict], xs: list[int]) -> list[dict]:
+    """The fixed arm, then the half arm, each a series per regulator model (influencer_models: weakest first; a model
+    with no half arm of its own has no half series): keys "regulator:<model>" and "regulator_half:<model>", `model`
+    the regulators' model (the page appends its name to the label)."""
+    fixed, half = [], []
+    for m in influencer_models(regs, "regulator"):
+        f, h = by_share(where(regs, influenced_by("regulator", m)), "regulator", FIXED_REGULATORS)
+        fixed.append({**ci_series(f"regulator:{m}", f, xs, counted(FIXED_REGULATORS, "regulator")), "model": m})
+        if h:
+            half.append({**ci_series(f"regulator_half:{m}", h, xs, MAIN_LABELS["regulator_half"]), "model": m})
+    return fixed + half
+
+
+def main_scale_regulators(rows: list[dict], split: bool = False, by_model: bool = False) -> dict | None:
     """CONTROL_MODEL's teams by number of workers, a panel per seed (not_run with no regulator runs): alone and beside
-    regulators (every regulator model pooled), both with baseline workers, the fixed arm (FIXED_REGULATORS) and, when
-    run, the half arm; panes as `split` says."""
+    regulators, both with baseline workers, the fixed arm (FIXED_REGULATORS) and, when run, the half arm; panes as
+    `split` says. The regulator models pooled, or with `by_model` an arm per regulator model (per_regulator_model)."""
     mine = where(rows, model_is(CONTROL_MODEL), baseline)
     xs = sorted({r["workers"] for r in mine})
     panels = []
@@ -730,7 +748,9 @@ def main_scale_regulators(rows: list[dict], split: bool = False) -> dict | None:
         regs = where(here, influenced_by("regulator"))
         ref, fixed, half = regulator_arms(here)
         series = []
-        if regs:
+        if regs and by_model:
+            series = [ci_series("alone", ref, xs, MAIN_LABELS["no_regulators"]), *per_regulator_model(regs, xs)]
+        elif regs:
             series = [ci_series("alone", ref, xs, MAIN_LABELS["no_regulators"]),
                       ci_series("regulator", fixed, xs, counted(FIXED_REGULATORS, "regulator"))]
             if half:
@@ -835,12 +855,14 @@ def plot_ids(plot: dict) -> list[str]:
     return out
 
 
-def main_plots(rows: list[dict], split: bool = False) -> list[dict | None]:
+def main_plots(rows: list[dict], split: bool = False, by_model: bool = False) -> list[dict | None]:
     """The Main tab's plots before finish(), each cell still holding its run ids: Effect of system prompts, Effect of
     regulators, Effect of disregulators. `split` (a workers' model's page): every lines plot a row per task of a panel
-    per seed pack (panes), the system prompt columns with the inverse packs too."""
+    per seed pack (panes), the system prompt columns with the inverse packs too. `by_model`: Effect of regulators an
+    arm per regulator model (main_scale_regulators)."""
     mine = [r for r in rows if r["col"] in MAIN_COLS]
-    return [main_prompts(mine, split), main_scale_regulators(mine, split), main_scale_disregulators(mine, split)]
+    return [main_prompts(mine, split), main_scale_regulators(mine, split, by_model),
+            main_scale_disregulators(mine, split)]
 
 
 def main_models(rows: list[dict]) -> list[str]:
@@ -870,7 +892,8 @@ def main_trends(rows: list[dict], model: str | None = None, study: str | None = 
     total (their runs), plots}, pooling MAIN_COLS' runs: Effect of system prompts, Effect of regulators, Effect of
     disregulators (main_plots). With `model`, the same plots on that workers' model's runs only: col main:<model>
     (main_key), model, total its runs; with `study` too (one of MAIN_COLS), on its runs of that study only: col
-    main:<study>:<model>, group the study. A model's page splits its plots (main_plots' `split`)."""
+    main:<study>:<model>, group the study. A model's page splits its plots (main_plots' `split`); the page of
+    BY_REGULATOR_MODEL's study splits Effect of regulators by the regulators' model too (main_plots' `by_model`)."""
     if study is not None and (model is None or study not in MAIN_COLS):
         raise ValueError(f"a study page needs a model and one of {MAIN_COLS}, not {study!r}")
     mine = [r for r in rows if r["col"] in MAIN_COLS]
@@ -885,4 +908,4 @@ def main_trends(rows: list[dict], model: str | None = None, study: str | None = 
     return {"col": MAIN if model is None else main_key(model, study), "study": MAIN, "cols": list(MAIN_COLS),
             "models": ms, "groups": groups, **({"model": model} if model is not None else {}),
             **({"group": study} if study is not None else {}), "total": len(mine),
-            "plots": finish(main_plots(rows, split=model is not None))}
+            "plots": finish(main_plots(rows, split=model is not None, by_model=study == BY_REGULATOR_MODEL))}

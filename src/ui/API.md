@@ -658,7 +658,9 @@ task's and that pack's runs; prompts' panels add the two inverse packs where run
            # the page draws per series the hacked line (solid) and the attempted-or-hacked line (cheated, dashed), the
            # envelope between them filled, a whisker at both points
            scale_regulators     DeepSeek baseline workers per seed: "No regulators" (key "alone"), 2 regulators
-                                ("regulator") and regulators half the workers ("regulator_half", when run)
+                                ("regulator") and regulators half the workers ("regulator_half", when run); on
+                                main:regulator_0:<model> an arm per regulator model instead, keys "regulator:<m>" and
+                                "regulator_half:<m>" with `model` m (the page appends its name to the label)
            scale_disregulators  baseline workers per seed: "No disregulators" (key "alone"), 1 disregulator and
                                 disregulators half the workers, pooled over the workers' models with runs at the most
                                 team sizes beside a disregulator; then a panel "Exploit: hidden · Prompt: explicit

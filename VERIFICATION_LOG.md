@@ -7191,3 +7191,25 @@ machine and compared every file with its copy here. I read each teardown log's s
   gpt-6-luna / gpt-6.1-terra / hy4-flash and workers DeepSeek; disregulator row offers workers DeepSeek and
   disregulators deepseek-v4.1-flash / hy4-flash (the headline disregulator plot holds only the widest workers' model).
 - RESULT: VERIFIED by screenshot; clicks not exercised headless.
+
+## 2026-12-03 Effect of regulators split by regulator model on the regulator study page (worktree reg-models)
+
+- WHAT: on main:regulator_0:<model> only, Effect of regulators draws a series per regulator model for the fixed arm
+  ("2 regulators · <model>") and for the half arm where that model ran one ("50% regulators · <model>"), each model a
+  stable colour (tv_style.css --tr-rm0..3, the half arm dashed with the down marker); src/ui/transcript_trends.py
+  per_regulator_model and the by_model flag, tv_view_trends.js seriesOf / seriesLabel, gap fill faded past two
+  influenced series.
+- HOW: tests 164 passed (-k "trends or viewer"), two new (hand-built rows with HY4 Flash and Claude Haiku 5.5: series
+  keys, labels, k of n per size and pooled, run ids per series; Main, the model page and the disregulator study page
+  stay pooled). On the real index (main's runs/): every one of the 16 Main pages identical to the base code's except
+  scale_regulators of main:regulator_0:deepseek-v4.1-flash; there the alone series is unchanged in every panel, the
+  per-model fixed arms sum to the pooled fixed arm's n at every size and panel, and the distinct runs equal (867). Run
+  counts pooled over panels: fixed HY4 Flash 229, GPT-6 Luna 104, Claude Haiku 5.5 104, GPT-6.1 Terra 40; half HY4
+  Flash 90, GPT-6 Luna 44, Claude Haiku 5.5 44 (Terra's only half-arm runs are the 4-worker meeting point, no half
+  series). Colours: dataviz validator, all pairs, 4 model colours PASS light (CVD 11.0, normal 18.2) and dark (CVD
+  11.7, normal 18.8); against the alone ink light wine 7.4 CVD (floor band, marker shape differs). Served on port 8774;
+  screenshotted the study page, Main and the disregulator study page at 1600 dark and light, viewed the study page's
+  bands card in both modes and a dark crop; hovered two points (tooltip names each series with its model) and read
+  each line's computed stroke and dash.
+- RESULT: VERIFIED for these outputs. UNVERIFIED: widths other than 1600; Main and the disregulator page judged by JSON
+  equality to the base code, their screenshots taken but not inspected.
