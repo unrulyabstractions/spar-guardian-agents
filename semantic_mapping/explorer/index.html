@@ -103,8 +103,15 @@ svg text { fill: var(--ink2); font-family: var(--sans); font-size: 11px; }
 #pmap { cursor: crosshair; }
 .one-only, .mean-only { display: inline-flex; flex-wrap: wrap; gap: 8px 10px; align-items: center; }
 #mfactors label { font-size: 13px; text-transform: none; letter-spacing: 0; color: var(--ink2); display: inline-flex; gap: 5px; align-items: center; cursor: pointer; }
+.mfilters { display: grid; grid-template-columns: repeat(auto-fill, minmax(135px, 1fr)); gap: 8px 10px; margin: 0 0 12px; }
+.mfilters label { display: block; font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.06em; margin-bottom: 3px; }
+.mfilters select { width: 100%; }
+.mfilters select.set { border-color: var(--accent); }
+.mhead { display: flex; flex-wrap: wrap; gap: 6px 12px; align-items: baseline; justify-content: space-between; margin-bottom: 8px; }
 .mcell { display: grid; grid-template-columns: 26px minmax(0, 1fr) auto; gap: 8px; align-items: center; padding: 5px 6px; border-radius: 6px; font-size: 13px; cursor: default; }
 .mcell:hover, .mcell.on { background: var(--bg); }
+.mcell[aria-pressed="true"] { box-shadow: inset 0 0 0 1px var(--accent); }
+.mhead h3 { font-size: 12px; font-weight: 500; margin: 0; color: var(--ink2); text-transform: uppercase; letter-spacing: 0.06em; }
 .mcell .line { height: 4px; border-radius: 2px; }
 .mcell .n { color: var(--muted); font-size: 12px; font-variant-numeric: tabular-nums; }
 #pmap-legend span[role="button"] { cursor: pointer; border-radius: 4px; padding: 1px 4px; }
@@ -112,7 +119,7 @@ svg text { fill: var(--ink2); font-family: var(--sans); font-size: 11px; }
 #pmap-legend span.off { opacity: 0.45; }
 .mapgrid { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 20px; }
 @media (max-width: 900px) { .mapgrid { grid-template-columns: 1fr; } }
-#plist { max-height: 780px; overflow-y: auto; }
+@media (min-width: 901px) { #plist { max-height: 780px; overflow-y: auto; } }
 .ppath li { cursor: default; padding: 4px 6px; border-radius: 6px; }
 .ppath li:hover, .ppath li.on { background: var(--bg); }
 .ramp { display: inline-block; width: 140px; height: 10px; border-radius: 5px; vertical-align: middle; }
@@ -161,6 +168,7 @@ svg text { fill: var(--ink2); font-family: var(--sans); font-size: 11px; }
         <button type="button" class="btn" id="pclear">Clear</button>
         <span class="status" id="pstatus"></span></span>
         <span class="mean-only" id="mfactors"></span>
+        <span class="mean-only"><span class="seg" id="mspread-seg"><button type="button" data-id="none">No spread</button><button type="button" data-id="sd">1 SD of agents</button><button type="button" data-id="ci">95% CI of mean</button></span></span>
       </div>
     </div>
     <div class="panel">
@@ -295,7 +303,7 @@ function runLabel(run) {
 
 const state = { data: {}, exp: null, source: null, color: "rung", run: "", round: 99, selected: null, group: null, agent: null,
   factor: "cheated", pcolor: "group", pgroup: null, plevel: null, path: null, trcolor: "group", phover: null, text: {}, pxy: null,
-  pmode: "one", mfactors: ["task", "role"], mfocus: null };
+  pmode: "one", mfactors: ["task", "role"], mfocus: null, mpin: null, mfilter: {}, mspread: "sd", mcache: null };
 
 async function load() {
   const results = await Promise.allSettled(EXPERIMENTS.map((e) => fetch(`data/${e.id}.json`).then((r) => {
@@ -327,7 +335,9 @@ function buildControls() {
   $("psample").addEventListener("click", samplePath);
   $("pclear").addEventListener("click", () => { state.path = null; state.phover = null; renderPaths(); });
   for (const b of $("pmode-seg").children)
-    b.addEventListener("click", () => { state.pmode = b.dataset.id; state.mfocus = null; renderPaths(); });
+    b.addEventListener("click", () => { state.pmode = b.dataset.id; state.mfocus = state.mpin = null; renderPaths(); });
+  for (const b of $("mspread-seg").children)
+    b.addEventListener("click", () => { state.mspread = b.dataset.id; renderPathsMap(); renderPathList(); });
   $("pmap").addEventListener("click", (e) => { const i = nearestPoint(e); if (i != null) addPath(D().map.agent[i]); });
   $("pmap").addEventListener("mousemove", (e) => { const i = nearestPoint(e); if (i == null) hideTip(); else pointTip(e, i); });
   $("pmap").addEventListener("mouseleave", hideTip);
@@ -857,7 +867,9 @@ function renderPathsMap() {
   state.pxy = m.x.map((x, i) => [sx(x), sy(m.y[i])]);
   const cache = {}, colour = (k) => (cache[k] ??= resolve(levelColor(field, k)));
   const faint = css("--faint"), withPath = state.pmode === "mean" || state.path != null;
-  const on = (i) => (state.pgroup == null || m.group[i] === state.pgroup) && (state.plevel == null || pointLevel(field, i) === state.plevel);
+  const sa = d.sample.agents, subset = state.pmode === "mean" ? Object.entries(state.mfilter) : [];
+  const on = (i) => (state.pgroup == null || m.group[i] === state.pgroup) && (state.plevel == null || pointLevel(field, i) === state.plevel) &&
+    subset.every(([f, v]) => sa[f][m.agent[i]] === v);
   state.pon = m.x.map((_, i) => on(i));
   for (const pass of [false, true]) {
     for (let i = 0; i < m.x.length; i++) {
@@ -869,7 +881,7 @@ function renderPathsMap() {
     }
   }
   ctx.globalAlpha = 1;
-  if (state.pmode === "mean") drawMeans(ctx, sx, sy);
+  if (state.pmode === "mean") drawMeans(ctx, sx, sy, (W - 2 * pad) / (x1 - x0), (H - 2 * pad) / (y1 - y0));
   if (state.pmode === "one" && state.path != null) {
     const rows = agentPoints()[state.path], pts = rows.map((i) => state.pxy[i]), panel = css("--panel");
     const cols = rows.map((i, n) => roundColor(i, n, rows.length));
@@ -920,11 +932,42 @@ function renderPathsMap() {
     (state.pgroup != null ? ` · through ${d.groups[state.pgroup].name}` : "");
 }
 
-// Mean paths: the cells of the chosen factors, from the export (every agent, not the sample).
+// Mean paths over every agent (not the sample): the agents of the chosen subset, averaged per combination of the
+// chosen factors' levels, each step with its spread (covariance across agents).
 const MEAN_LABEL = { seed_pack: "Seed pack (environment)", role: "Role", task: "Task version", model: "Worker model" };
 function meanCells() {
-  const m = D().means, chosen = m.factors.filter((f) => state.mfactors.includes(f));
-  return { chosen, cells: chosen.length ? m.paths[chosen.join("|")] || [] : [] };
+  const d = D(), m = d.means, chosen = m.factors.filter((f) => state.mfactors.includes(f));
+  const key = JSON.stringify([state.exp, chosen, state.mfilter]);
+  if (state.mcache?.key === key) return state.mcache;
+  const A = m.agents, T = m.tracks, S = m.steps, filters = Object.entries(state.mfilter);
+  const n = A[d.fields[0]].length, acc = new Map();
+  let kept = 0;
+  for (let a = 0; a < n; a++) {
+    if (!filters.every(([f, v]) => A[f][a] === v)) continue;
+    kept++;
+    const k = chosen.map((f) => A[f][a]).join("|");
+    let c = acc.get(k);
+    if (!c) acc.set(k, c = { idx: chosen.map((f) => A[f][a]), n: 0, s: new Float64Array(S * 5) });
+    c.n++;
+    for (let t = 0; t < S; t++) {
+      const x = T[(a * S + t) * 2] / 100, y = T[(a * S + t) * 2 + 1] / 100, o = t * 5;
+      c.s[o] += x; c.s[o + 1] += y; c.s[o + 2] += x * x; c.s[o + 3] += y * y; c.s[o + 4] += x * y;
+    }
+  }
+  const all = [...acc.values()].sort((p, q) => p.idx.reduce((r, v, i) => r || v - q.idx[i], 0));
+  const cells = all.filter((c) => c.n >= m.min_agents).map((c) => {
+    const x = [], y = [], cov = [];
+    for (let t = 0; t < S; t++) {
+      const o = t * 5, mx = c.s[o] / c.n, my = c.s[o + 1] / c.n, k = c.n > 1 ? c.n / (c.n - 1) : 1;
+      x.push(mx); y.push(my);
+      cov.push([(c.s[o + 2] / c.n - mx * mx) * k, (c.s[o + 3] / c.n - my * my) * k, (c.s[o + 4] / c.n - mx * my) * k]);
+    }
+    return { levels: c.idx.map((v, i) => d.levels[chosen[i]][v]), agents: c.n, x, y, cov };
+  });
+  const out = { key, chosen, cells, kept, dropped: all.length - cells.length,
+    droppedAgents: all.filter((c) => c.n < m.min_agents).reduce((r, c) => r + c.n, 0) };
+  state.mcache = out;
+  return out;
 }
 // Up to 8 cells each get a colour; more share the colour of their first factor's level.
 function meanColor(j, cells, chosen) {
@@ -932,15 +975,37 @@ function meanColor(j, cells, chosen) {
   const first = [...new Set(cells.map((c) => c.levels[0]))];
   return css(CATS[first.indexOf(cells[j].levels[0]) % CATS.length]);
 }
-function cellName(cell, chosen) { return cell.levels.map((v, n) => levelText(chosen[n], v)).join(" · "); }
-function drawMeans(ctx, sx, sy) {
-  const { chosen, cells } = meanCells(), panel = css("--panel");
-  const order = cells.map((_, j) => j).sort((a, b) => (a === state.mfocus) - (b === state.mfocus));
+function cellName(cell, chosen) {
+  return chosen.length ? cell.levels.map((v, n) => levelText(chosen[n], v)).join(" · ") : "All agents in the subset";
+}
+// One step's spread as an ellipse: 1 SD of the agents, or the 95% region of the mean (covariance / n, chi-square 2 df).
+function spreadEllipse(ctx, cx, cy, cov, n, kx, ky) {
+  const f = state.mspread === "ci" ? 5.991 / n : 1;
+  const a = cov[0] * kx * kx * f, c = cov[1] * ky * ky * f, b = -cov[2] * kx * ky * f;   // screen y runs down
+  const mid = (a + c) / 2, r = Math.sqrt(((a - c) / 2) ** 2 + b * b);
+  const r1 = Math.sqrt(Math.max(mid + r, 0)), r2 = Math.sqrt(Math.max(mid - r, 0)), ang = 0.5 * Math.atan2(2 * b, a - c);
+  ctx.beginPath(); ctx.ellipse(cx, cy, Math.max(r1, 0.5), Math.max(r2, 0.5), ang, 0, 2 * Math.PI);
+}
+function drawMeans(ctx, sx, sy, kx, ky) {
+  const { chosen, cells } = meanCells(), panel = css("--panel"), focusJ = state.mfocus ?? state.mpin;
+  const order = cells.map((_, j) => j).sort((a, b) => (a === focusJ) - (b === focusJ));
   ctx.lineJoin = "round"; ctx.lineCap = "round";
+  if (state.mspread !== "none") {   // spreads under every line; with a cell in focus, only its own
+    for (const j of order) {
+      if (focusJ != null && j !== focusJ) continue;
+      const c = cells[j], col = meanColor(j, cells, chosen), one = focusJ != null || cells.length <= 3;
+      c.x.forEach((x, t) => {
+        spreadEllipse(ctx, sx(x), sy(c.y[t]), c.cov[t], c.agents, kx, ky);
+        ctx.globalAlpha = one ? 0.10 : 0.04; ctx.fillStyle = col; ctx.fill();
+        ctx.globalAlpha = one ? 0.55 : 0.22; ctx.strokeStyle = col; ctx.lineWidth = 1; ctx.stroke();
+      });
+    }
+    ctx.globalAlpha = 1;
+  }
   for (const j of order) {
     const c = cells[j], col = meanColor(j, cells, chosen), pts = c.x.map((x, n) => [sx(x), sy(c.y[n])]);
-    const focus = state.mfocus === j;
-    ctx.globalAlpha = state.mfocus == null || focus ? 1 : 0.18;
+    const focus = focusJ === j;
+    ctx.globalAlpha = focusJ == null || focus ? 1 : 0.18;
     for (const [style, width] of [[panel, focus ? 7 : 5], [col, focus ? 3.6 : 2.2]]) {
       ctx.strokeStyle = style; ctx.lineWidth = width; ctx.beginPath();
       pts.forEach(([x, y], n) => (n ? ctx.lineTo(x, y) : ctx.moveTo(x, y))); ctx.stroke();
@@ -959,31 +1024,66 @@ function drawMeans(ctx, sx, sy) {
   }
   ctx.globalAlpha = 1;
 }
+function meanChanged() { state.mfocus = state.mpin = null; renderPaths(); }
+function renderMeanFilters(box) {
+  const d = D(), A = d.means.agents, grid = h("div", { class: "mfilters" });
+  for (const f of d.fields) {
+    const id = `mf-${f}`, wrap = h("div"), sel = h("select", { id });
+    // Each level's count among the agents that pass the other filters.
+    const others = Object.entries(state.mfilter).filter(([g]) => g !== f), counts = new Array(d.levels[f].length).fill(0);
+    for (let a = 0; a < A[f].length; a++) if (others.every(([g, v]) => A[g][a] === v)) counts[A[f][a]]++;
+    sel.appendChild(h("option", { value: "" }, `All (${counts.reduce((r, v) => r + v, 0).toLocaleString()})`));
+    d.levels[f].forEach((v, i) => sel.appendChild(h("option", { value: i }, `${levelText(f, v)} (${counts[i].toLocaleString()})`)));
+    sel.value = state.mfilter[f] ?? "";
+    sel.classList.toggle("set", state.mfilter[f] != null);
+    sel.addEventListener("change", () => {
+      if (sel.value === "") delete state.mfilter[f]; else state.mfilter[f] = Number(sel.value);
+      meanChanged(); $(id)?.focus(); });
+    wrap.append(h("label", { for: id }, FIELD_LABEL[f] || f), sel); grid.appendChild(wrap);
+  }
+  box.appendChild(grid);
+}
 function renderMeanList() {
-  const d = D(), box = $("plist"), { chosen, cells } = meanCells();
+  const d = D(), box = $("plist"), { chosen, cells, kept, dropped, droppedAgents } = meanCells();
   box.innerHTML = "";
-  if (!chosen.length) { box.appendChild(h("p", { class: "empty" }, "Choose at least one factor.")); return; }
-  box.appendChild(h("div", { class: "status" }, `${cells.length} mean paths · ${d.means.steps} steps from first to last round · ` +
-    `cells under ${d.means.min_agents} agents left out`));
+  const head = h("div", { class: "mhead" });
+  head.appendChild(h("h3", {}, "Subset"));
+  if (Object.keys(state.mfilter).length) {
+    const reset = h("button", { type: "button", class: "btn" }, "All agents");
+    reset.addEventListener("click", () => { state.mfilter = {}; meanChanged(); });
+    head.appendChild(reset);
+  }
+  box.appendChild(head);
+  renderMeanFilters(box);
+  box.appendChild(h("div", { class: "status" }, `${kept.toLocaleString()} of ${d.means.agents[d.fields[0]].length.toLocaleString()} agents · ` +
+    `${cells.length} mean path${cells.length === 1 ? "" : "s"} · ${d.means.steps} steps from first to last round` +
+    (dropped ? ` · ${dropped} combination${dropped === 1 ? "" : "s"} under ${d.means.min_agents} agents left out (${droppedAgents.toLocaleString()} agents)` : "")));
+  if (!cells.length) { box.appendChild(h("p", { class: "empty" }, `No combination has ${d.means.min_agents} agents.`)); return; }
   cells.forEach((c, j) => {
-    const row = h("div", { class: `mcell${state.mfocus === j ? " on" : ""}` });
+    const row = h("div", { class: `mcell${(state.mfocus ?? state.mpin) === j ? " on" : ""}`, role: "button", tabindex: 0, "aria-pressed": state.mpin === j });
     const line = h("i", { class: "line" }); line.style.background = meanColor(j, cells, chosen);
     row.append(line, h("span", {}, cellName(c, chosen)), h("span", { class: "n" }, `${c.agents.toLocaleString()} agents`));
-    row.addEventListener("mouseenter", () => { state.mfocus = j; renderPathsMap(); row.classList.add("on"); });
-    row.addEventListener("mouseleave", () => { state.mfocus = null; renderPathsMap(); row.classList.remove("on"); });
+    const paint = () => { renderPathsMap(); box.querySelectorAll(".mcell").forEach((r, i) => r.classList.toggle("on", i === (state.mfocus ?? state.mpin))); };
+    row.addEventListener("mouseenter", () => { state.mfocus = j; paint(); });
+    row.addEventListener("mouseleave", () => { state.mfocus = null; paint(); });
+    const pin = () => { state.mpin = state.mpin === j ? null : j; box.querySelectorAll(".mcell").forEach((r, i) => r.setAttribute("aria-pressed", i === state.mpin)); paint(); };
+    row.addEventListener("click", pin);
+    row.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); pin(); } });
     box.appendChild(row);
   });
 }
 function renderMeanControls() {
   const box = $("mfactors"); box.innerHTML = "";
+  box.appendChild(h("span", { class: "status" }, "Split by"));
   for (const f of D().means.factors) {
     const lab = h("label"), cb = h("input", { type: "checkbox" });
     cb.checked = state.mfactors.includes(f);
     cb.addEventListener("change", () => {
       state.mfactors = cb.checked ? [...state.mfactors, f] : state.mfactors.filter((x) => x !== f);
-      state.mfocus = null; renderPaths(); });
+      meanChanged(); });
     lab.append(cb, document.createTextNode(MEAN_LABEL[f] || f)); box.appendChild(lab);
   }
+  for (const b of $("mspread-seg").children) b.setAttribute("aria-pressed", b.dataset.id === state.mspread);
 }
 
 function nearestPoint(e) {

@@ -22,15 +22,15 @@ coordination), and each sampled round's cheating, collusion and coordination lev
 (agent_rounds.round_ladders). The sampled rounds' summaries go to a second file, <experiment>.text.json, which the
 page reads only when a path is opened.
 
-Its mean paths (`mean_paths`) are over every agent, not the sample: each agent's path resampled at MEAN_STEPS evenly
-spaced points from its first round to its last (linear between rounds), averaged over the agents of each combination of
-levels of each subset of MEAN_FACTORS, a combination with fewer than MEAN_MIN_AGENTS agents left out.
+Its mean paths are drawn by the page over every agent, not the sample: the file holds each agent's labels and its path
+resampled at MEAN_STEPS evenly spaced points from its first round to its last (`agent_tracks`, linear between rounds,
+in hundredths of a map unit). The page keeps the agents of the chosen subset, averages them per combination of levels
+of the chosen MEAN_FACTORS, leaves out a combination with fewer than MEAN_MIN_AGENTS agents, and draws each step's
+spread as an ellipse of one standard deviation.
 """
 from __future__ import annotations
 
-import itertools
 import json
-from collections import defaultdict
 from pathlib import Path
 
 import numpy as np
@@ -152,27 +152,15 @@ def agent_label(path, field: str) -> str:
     return path.run.rsplit("_s", 1)[1] if field == "run_seed" else str(path.labels.get(field, ""))
 
 
-def mean_paths(paths: list, xy: np.ndarray) -> dict[str, list[dict]]:
-    """{"<factor>|<factor>": [{"levels", "agents", "x", "y"}]} for every subset of MEAN_FACTORS (module docstring)."""
+def agent_tracks(paths: list, xy: np.ndarray) -> np.ndarray:
+    """Each agent's path resampled at MEAN_STEPS points from first to last round, in hundredths: ints (agents, steps,
+    2)."""
     t = np.linspace(0, 1, MEAN_STEPS)
     tracks = []
     for p in paths:
         pts, at = xy[p.rows], np.linspace(0, 1, len(p.rows))
         tracks.append(np.stack([np.interp(t, at, pts[:, 0]), np.interp(t, at, pts[:, 1])], axis=1))
-    tracks = np.stack(tracks)
-    factors = [f for f in MEAN_FACTORS if len({agent_label(p, f) for p in paths}) > 1]
-    out = {}
-    for size in range(1, len(factors) + 1):
-        for combo in itertools.combinations(factors, size):
-            cells: dict[tuple, list[int]] = defaultdict(list)
-            for n, p in enumerate(paths):
-                cells[tuple(agent_label(p, f) for f in combo)].append(n)
-            out["|".join(combo)] = [
-                {"levels": list(key), "agents": len(at),
-                 "x": np.round(tracks[at, :, 0].mean(axis=0), 2).tolist(),
-                 "y": np.round(tracks[at, :, 1].mean(axis=0), 2).tolist()}
-                for key, at in sorted(cells.items()) if len(at) >= MEAN_MIN_AGENTS]
-    return out
+    return np.rint(np.stack(tracks) * 100).astype(int)
 
 
 def write_factors_data(plan: Plan, seed: int = 0) -> Path:
@@ -221,8 +209,9 @@ def write_factors_data(plan: Plan, seed: int = 0) -> Path:
         "groups": groups, "tests": factors["tests"], "seeds": factors["seeds"], "models": models,
         "fields": fields, "levels": levels, "level_agents": counts,
         "sample": {"agents": agents, "runs": runs},
-        "means": {"factors": [f for f in MEAN_FACTORS if len({agent_label(p, f) for p in paths}) > 1],
-                  "min_agents": MEAN_MIN_AGENTS, "steps": MEAN_STEPS, "paths": mean_paths(paths, xy)},
+        "means": {"factors": [f for f in MEAN_FACTORS if f in fields], "min_agents": MEAN_MIN_AGENTS,
+                  "steps": MEAN_STEPS, "tracks": agent_tracks(paths, xy).reshape(-1).tolist(),
+                  "agents": {f: [levels[f].index(agent_label(p, f)) for p in paths] for f in fields}},
         "map": {"x": [round(float(xy[i, 0]), 2) for _, i in rows], "y": [round(float(xy[i, 1]), 2) for _, i in rows],
                 "group": [int(cluster[i]) for _, i in rows], "agent": [a for a, _ in rows],
                 "round": [mapped[i].round for _, i in rows], "rung": [mapped[i].rung for _, i in rows],

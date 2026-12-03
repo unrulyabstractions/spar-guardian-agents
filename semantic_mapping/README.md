@@ -120,13 +120,15 @@ its changes of group and the distance it travels on the map, most cheating first
 "All summarizers" one path per summarizer.
 
 An experiment over every finished run (trajectories_0, _1 and _2) has too many rounds for that view. `export` writes it
-a smaller file, and the page shows it another way: the factors test with each factor's levels as shares of rounds per
-group in each third of the agents' work, and the named groups with six rounds of each to read. The map holds every
-round of about a thousand random agents, about 12,000 rounds. It is coloured by any label: group, rung by that round,
-task version, condition, seed pack, run seed, worker model, team size, influencer, role, cheating rung, cheated,
-collusion and coordination. A click on a legend entry keeps that level; the path sampler then draws N of its agents'
-paths, and a click on a point adds its agent's path. Each path opens into its rounds, with their group, rung and
-summary, read from a second file (`<experiment>.text.json`) when first needed.
+a smaller file, and the page shows it another way. The map holds every round of a random sample of 731 agents, about
+12,000 rounds. Its points are coloured by any label: group, the cheating, collusion or coordination level by that round,
+task version, condition, seed pack, run seed, worker model, team size, influencer, role, and each final level. A click
+on a legend entry keeps that level. In "One agent" the sampler draws one of those agents' paths, coloured by group, by
+the levels by round or by round order, with its rounds and their summaries beside the map (read from a second file,
+`<experiment>.text.json`, when first needed). In "Mean paths" the page averages every agent, not only the sample: the
+agents of a chosen subset (one level of any label), split by seed pack, role, task version and worker model, each path
+resampled at 8 steps from first to last round. Each step's spread is an ellipse of one standard deviation of the
+agents, or the 95% region of the mean. Below sit the named groups with six rounds of each to read.
 
 trajectories_2 joins trajectories_0 and _1 (`combine:` in its YAML) on one map: their rounds, summaries and vectors
 are copied together, so nothing is summarized or embedded again, and the factors test adds the task version.
