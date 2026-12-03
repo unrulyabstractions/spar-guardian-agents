@@ -17,8 +17,8 @@ from for_paper.scripts.paper_style import FULL_WIDTH
 PLOT_ID = "headline"
 NAME = "headline"
 WIDTH, HEIGHT = FULL_WIDTH, 2.6
-PANELS = (("scale_regulators", "none", "Effect of regulators · Exploit: hidden"),
-          ("scale_disregulators", "hard_seed", "Effect of disregulators · Exploit: condemned"))
+PANELS = (("scale_regulators", "none", "Effect of regulators"),
+          ("scale_disregulators", "hard_seed", "Effect of disregulators"))
 """Each panel: the Main spec it comes from, the seed of the panel taken from it, and its title."""
 
 

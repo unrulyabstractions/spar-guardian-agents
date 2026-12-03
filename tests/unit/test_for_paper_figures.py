@@ -99,8 +99,7 @@ def test_the_headline_joins_the_two_main_panels_and_builds(tmp_path):
     spec = fig_headline.spec_of(specs)
     assert spec["x"] == [2, 4, 8, 32] and spec["x_labels"] == ["2", "4", "8", "32", "All"]
     assert (spec["x_label"], spec["y_label"]) == ("Workers", "Teams")
-    assert [pn["title"] for pn in spec["panels"]] == ["Effect of regulators · Exploit: hidden",
-                                                      "Effect of disregulators · Exploit: condemned"]
+    assert [pn["title"] for pn in spec["panels"]] == ["Effect of regulators", "Effect of disregulators"]
     reg, dis = spec["panels"]
     assert [s["label"] for s in reg["series"]] == ["No regulators", "2 regulators", "50% regulators"]
     assert [s["label"] for s in dis["series"]] == ["No disregulators", "Single disregulator", "50% disregulators"]
