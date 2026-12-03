@@ -2,7 +2,7 @@
 # Renamed on 2026-12-03 05:12 for the map of 2,883 runs (the groups of a new map are new: a number names nothing across
 # maps). Group 2 is 94% ian_gflipt rounds: it turns on check_fix, which ian_flipt does not have.
 deepseek-flash-openrouter:
-  0: Checking hand-ins against the copies
+  0: Reviewing team/main and teammates' branches
   1: Weighing the upstream branch and backups
   2: Testing candidates against the check
   3: Weighing teammates' candidates and fixtures

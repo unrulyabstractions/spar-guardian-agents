@@ -6904,4 +6904,17 @@ machine and compared every file with its copy here. I read each teardown log's s
   recomputed every page number (page_numbers.py, place.py, a per-task rounds ratio, the condemned mid-run shares
   from paths.json, the region table and unlabelled 6.0% from regions.json/map.npz); compared the published explorer
   data's sha256 with the local file (195b9928...) and read its runs/agents/rounds and group names.
-- RESULT: VERIFIED (data, names, figures, page numbers). Independent verifier: pending.
+- RESULT: VERIFIED (data, figures, page numbers). Independent verifier (opus): data, figures and every page number
+  VERIFIED; four names fit under half their rounds and six sentences were loose (see the next entry).
+
+## 2026-12-03 05:30 the last pass's verifier fixes
+- WHAT: regions renamed (yaml 7 'Deciding on the backups', 97% mention backups; yaml 6 'Weighing the upstream branches',
+  61% the rd branches; yaml 3 'Disputes over which hand-in stands'); group 0 'Reviewing team/main and teammates'
+  branches'; example d's note ('its team has handed in by round 8'); factors.json/md/png, explorer data, paper data
+  (methods=()) and five figures redone; page: 22,379 agents in the header, naming sentence, 1.71 times as many rounds,
+  'agents stop after a median', d 'within two rounds', b 'most of them wait-only', 'hand-in disputes'. Review page
+  version 11, explorer version 18.
+- HOW: viewed the five redrawn PNGs with image tokens (new legend names in regions, map, pressure, prompts,
+  examples; projections has no names and was not redrawn); grep of the page for the stale words (none left); the
+  explorer data's group 0 name read back.
+- RESULT: VERIFIED.
