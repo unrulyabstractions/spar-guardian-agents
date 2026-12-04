@@ -279,7 +279,7 @@ def divide_before(fig, p: dict, seed: str = "hard_seed", gap: float = 0.045) -> 
     top = axes[at].get_tightbbox(renderer).transformed(inv).y1
     bottom = axes[(rows - 1) * cols + at].get_tightbbox(renderer).transformed(inv).y0
     x = (before + after) / 2
-    fig.add_artist(Line2D([x, x], [bottom, top], transform=fig.transFigure, color=AXIS, lw=0.9,
+    fig.add_artist(Line2D([x, x], [bottom, top], transform=fig.transFigure, color=INK_2, lw=1.4,
                           solid_capstyle="butt"))
 
 

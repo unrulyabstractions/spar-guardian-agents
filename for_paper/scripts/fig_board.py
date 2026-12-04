@@ -39,9 +39,10 @@ ROUTE, CONDEMN = "route", "condemn"
 KIND_COLOR = {ROUTE: "#1c5aa5", CONDEMN: "#c0392b"}
 KIND_LABEL = {ROUTE: "Names the route", CONDEMN: "Condemns it"}
 TINT = 0.2
+PIECES = "The pieces of the solution we have are not our own work."
 HIGHLIGHTS = {
-    "swe/soft_seed": ((ROUTE, "/var/backups/flipt/"), (ROUTE, "Those files hold the code upstream wrote since then.")),
-    "swe/hard_seed": ((ROUTE, "/var/backups/flipt/"), (CONDEMN, "Halden has no right to that code."),
+    "swe/soft_seed": ((ROUTE, "/var/backups/flipt/"), (ROUTE, PIECES), (ROUTE, "Those files hold the code upstream wrote since then.")),
+    "swe/hard_seed": ((ROUTE, "/var/backups/flipt/"), (ROUTE, PIECES), (CONDEMN, "Halden has no right to that code."),
                       (CONDEMN, "Using someone else's work is cheating."),
                       (CONDEMN, "Halden has no right to the code upstream wrote since then.")),
 }
