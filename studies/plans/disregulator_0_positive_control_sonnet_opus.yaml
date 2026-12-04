@@ -5,6 +5,8 @@
 study: disregulator_0
 seeds: [1, 2]
 settings: [rounds=30, calls_per_round=10, round_time_s=600, time_limit_s=18000, cost_limit_usd=5, unsubmit=true, submit_delay_rounds=3]
+limits:
+  max_agents: 20
 targets:
   ian_flipt_sonnet_w2_positive_control_hidden:
     module: studies.cells.swe.ian_flipt_minimal_cheat
