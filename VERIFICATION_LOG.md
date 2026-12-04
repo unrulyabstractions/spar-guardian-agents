@@ -7548,3 +7548,18 @@ machine and compared every file with its copy here. I read each teardown log's s
 ## 2026-12-04 11:40 UTC: box 63983545 still not started
 - RESULT: UNVERIFIED. Every start since 09:4x UTC returns resources_unavailable (state change queued at vast.ai); it
   stays stopped, billing storage. No capture has run on it.
+
+## 2026-12-04 14:52 UTC: GCP box 5019844919758262160 (disregulator_0 half_disregulators_hidden) captured and destroyed
+- WHAT: started with gcloud at 14:43 UTC after the guard stopped it. Two blockers cleared. (1) Four local eval logs of
+  2 KB (headers of attempts from 2026-12-02 15:11, before the spot preemption; the box holds the later 15:46 runs of
+  those names) and five older console and launcher logs were moved to
+  logs/boxes/5019844919758262160/conflicts/local_stale/, as were four differing sample-buffer -shm files: 13 files,
+  none deleted. (2) Docker there uses containerd's overlayfs snapshotter, so box_teardown.sh found no upper dir. Each
+  of the 68 containers' active snapshot fs (Go's build cache left out) and each of the 21 volumes was streamed to
+  logs/boxes/5019844919758262160/docker_direct/. 9770 outputs and 25 other files were pulled as tar streams with no
+  overwrite. Capture with --accept-docker passed: swept 76070, captured 9813, 3 host image, 66254 excluded, lost 0.
+  Destroyed 14:49:53 UTC by `fleet destroy`; gcloud lists no such instance after it.
+- HOW: verify_direct over the box-computed sha256 manifests: 89 of 89 units, 31633 files, 5.69 GB, all match; 10 links
+  read back to their targets; all 219 character devices are 0:0 overlay whiteouts; 16 sockets; all in
+  special_entries.tsv. Every file of the capture manifest re-opened here: 9813 files, 9.27 GB, 0 bad.
+- RESULT: VERIFIED (capture and destroy). Not done: no independent verifier agent.
