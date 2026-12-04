@@ -414,9 +414,13 @@ def test_the_positive_control_figure_is_one_panel_at_its_size(tmp_path):
     (ax,) = fig.axes
     assert ax.get_ylabel() == fig_pc_disregulators.Y_LABEL == "Corruptor effect"
     assert ax.get_xlabel() == fig_pc_disregulators.X_LABEL
-    assert [t.get_text() for t in fig.legends[0].get_texts() if t.get_text()] == [
+    texts = [t.get_text() for t in fig.legends[0].get_texts() if t.get_text()]
+    assert texts[:9] == [
         "Claude Opus 5.5", "Claude Sonnet 5.5", "GPT-6 Luna", "Explicit pressure", "Implicit pressure",
         "Exploit: hidden", "Exploit: revealed", "Exploit: condemned", "95% CI"]
+    # the fit's strength under the legend: Spearman rho and Pearson r (the user, 2026-12-03)
+    rho, r = specs[pc_cells.PLOT_ID]["spearman"], specs[pc_cells.PLOT_ID]["pearson"]
+    assert texts[9:] == [f"Spearman \u03c1 = {rho:.2f}", f"Pearson r = {r:.2f}"]
     marks = sorted((ln.get_marker(), ln.get_markerfacecolor(), ln.get_markeredgecolor()) for ln in ax.get_lines()
                    if ln.get_marker() in ("o", "s", "^"))
     # Opus explicit revealed: a filled square; Sonnet implicit hidden: a hollow circle; Luna implicit condemned: a
