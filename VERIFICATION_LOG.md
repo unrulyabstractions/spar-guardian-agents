@@ -7462,3 +7462,8 @@ machine and compared every file with its copy here. I read each teardown log's s
   too; semantic_mapping/tests 24 pass.
 - RESULT: VERIFIED (by viewing). UNVERIFIED: no independent verifier agent; semantic_mapping/out explorer data keeps
   the old arm names until it is rebuilt; scale_disregulators.png also carries a small change from newer runs on main.
+
+## 2026-12-03 22:40 PST: disk space
+- What: scratchpad study copies (piece_fix 405 GB logical, sent_fix, board_sight, verifier_sh, and another session's old_runs) deleted with the user's yes ("Delete all scratch copies").
+- How: before deleting, checked all 1,428 copied runs exist in runs/ or OLD/ (VERIFIED). 1,093 of 1,498 copied eval logs were larger than the repository's slimmed ones; those extra bytes are lost, as the user accepted.
+- Result: free space went from 1.8 GB to 395 GB (df). VERIFIED.
