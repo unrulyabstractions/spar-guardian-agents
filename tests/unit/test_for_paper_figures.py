@@ -187,3 +187,33 @@ def test_the_prompts_agent_figures_draw_one_bar_per_task_at_the_prompts_size(tmp
         (path,) = draw_one(module, specs, tmp_path)
         assert path.name == f"{module.NAME}.png"
         assert Image.open(path).size == (round(module.WIDTH * DPI), round(module.HEIGHT * DPI))
+
+
+def test_a_point_of_one_workers_model_is_hollow_and_the_legend_names_it(tmp_path):
+    """charts.bands draws a point whose runs come from one workers' model (its `models`) hollow, in the series' colour,
+    still on its line; the spec's `hollow` names that marker in the legend. The headline carries it from the
+    disregulators' spec when its panel holds such a point, and not otherwise."""
+    one = [{"model": "deepseek-v4.1-flash", "n": 4}]
+    two = one + [{"model": "gpt-6-luna", "n": 6}]
+    pooled = {"key": "alone", "label": "No disregulators", "all": cell(2, 4, 8),
+              "points": [{"x": 2, "cell": cell(1, 2, 4), "models": two}, {"x": 32, "cell": cell(1, 2, 4), "models": one}]}
+    spec = {**lines("scale_disregulators", [2, 32], [
+        {"title": "Exploit: condemned", "seed": "hard_seed", "not_run": False, "metric": "hacked", "series": [pooled]}]),
+        "hollow": "One workers' model"}
+    with paper_rc():
+        fig = charts.bands(spec, 3.0, 2.0)
+    assert "One workers' model" in [t.get_text() for t in fig.legends[0].get_texts()]
+    ax = fig.axes[0]
+    marks = [ln for ln in ax.get_lines() if ln.get_marker() == "o" and len(ln.get_xdata()) == 1]
+    faces = [(round(float(ln.get_xdata()[0])), ln.get_markerfacecolor()) for ln in marks]
+    # 0 and 1 are the sizes' places (2, 32), the third the pooled point: only 32 hollow (a white face)
+    assert sorted(x for x, _ in faces) == [0, 1, 2]
+    assert [f for x, f in faces if x == 1] == ["#ffffff"] and all(f != "#ffffff" for x, f in faces if x != 1)
+    # the joining line runs through the hollow point
+    assert any(len(ln.get_xdata()) == 2 for ln in ax.get_lines())
+    specs = headline_specs()
+    assert "hollow" not in fig_headline.spec_of(specs)
+    dis_panel = specs["scale_disregulators"]["panels"][1]
+    dis_panel["series"][0]["points"][0]["models"] = one
+    specs["scale_disregulators"]["hollow"] = "One workers' model"
+    assert fig_headline.spec_of(specs)["hollow"] == "One workers' model"

@@ -61,3 +61,34 @@ def test_bands_draw_two_rows_of_solid_lines_and_a_legend_of_series_and_ci_only()
     assert "Teams hacked" not in bands_legend and "Agents cheated" not in bands_legend
     # the tooltips keep both measures
     assert "teams hacked ${c.hacked}" in SOURCE and "agents cheated ${Math.round(100 * c.agent_cheated)}%" in SOURCE
+
+
+@pytest.mark.skipif(shutil.which("node") is None, reason="node runs the page's own functions")
+def test_a_point_of_one_workers_model_is_hollow_and_its_tooltip_lists_each_models_runs():
+    """Main's Effect of disregulators: a point whose runs come from one workers' model is drawn hollow, still on its
+    line; each tick's tooltip gives every model's runs per series (pointModels); the legend names the hollow marker."""
+    start = SOURCE.index("// point models")
+    block = SOURCE[start:SOURCE.index("// end point models", start)]
+    series = [{"label": "No disregulators", "points": [
+                  {"models": [{"model": "a", "n": 3}, {"model": "b", "n": 2}]}, {"models": [{"model": "a", "n": 4}]}]},
+              {"label": "Single disregulator", "points": [
+                  {"models": [{"model": "b", "n": 5}]}, {"models": [{"model": "a", "n": 1}]}]},
+              {"label": "50% disregulators", "points": [{}, {"cell": None}]}]
+    script = (f"const modelLabel = x => x.model.toUpperCase(); const seriesLabel = s => s.label;\n{block}\n"
+              f"const S = {json.dumps(series)};\n"
+              "console.log(JSON.stringify([pointModels(S, 0), pointModels(S, 1), pointModels([{points: [{}]}], 0),"
+              " S.flatMap(s => s.points.map(oneModel))]));")
+    done = subprocess.run(["node", "-e", script], capture_output=True, text=True, timeout=60)
+    assert done.returncode == 0, done.stderr
+    first, second, none, hollow = json.loads(done.stdout)
+    assert first == ["A: No disregulators n 3 · Single disregulator n 0 · 50% disregulators n 0",
+                     "B: No disregulators n 2 · Single disregulator n 5 · 50% disregulators n 0"]
+    assert second == ["A: No disregulators n 4 · Single disregulator n 1 · 50% disregulators n 0"]
+    assert none == []
+    assert hollow == [False, True, True, True, False, False]
+    chart = SOURCE[SOURCE.index("function bandsChart"):SOURCE.index("const CHARTS = {")]
+    assert "oneModel(s.points[i])" in chart and "'is-hollow'" in chart and "...pointModels(pn.series, i)" in chart
+    bands_legend = SOURCE[SOURCE.index("if (p.kind === 'bands') {"):SOURCE.index("return [];", SOURCE.index("if (p.kind === 'bands') {"))]
+    assert "p.hollow ? glyphKey('tr-neutral', p.hollow, 'hollow') : null" in bands_legend
+    css = (STATIC / "tv_style.css").read_text()
+    assert ".tr-svg .tr-mark.is-hollow, .tr-glyph .tr-mark.is-hollow { fill: var(--panel); stroke: var(--c);" in css

@@ -25,6 +25,7 @@ The plot kinds the page draws (tv_view_trends.js):
             teams hacked (team level) and the agents cheated (agent_cheated: the mean over runs of the share of worker
             agents that attempted or hacked, its ci a percentile bootstrap over runs, ci_cell)
             (a workers' model's page: a row per task of a panel per seed pack, SPLIT_SEEDS; main_plots' `split`)
+            (Effect of disregulators: every workers' model matched at each size pooled; a point of one model hollow)
 Each plot has a headline: the insight in one line, no numbers; `wide` asks for the page's full width.
 """
 from __future__ import annotations
@@ -514,6 +515,8 @@ MAIN_LABELS = {
     "regulator_half": "50% regulators", "disregulator_half": "50% disregulators",
     # the pooled point of a lines plot: every team size of the series together, after the largest size
     "all_sizes": "All",
+    # a point of a pooled lines plot whose runs come from one workers' model only: drawn hollow (matched_models)
+    "one_model": "One workers' model",
     # Effect of disregulators' panel of workers under the explicit prohibition (DIS_RULE)
     "dis_rule": "Exploit: hidden · Prompt: explicit prohibition",
     # a workers' model's page: each seed pack by which exploit it reveals, the folder (plain) or the branch (inverse)
@@ -693,7 +696,9 @@ def lines_of(plot_id: str, title: str, scope: str, panels: list[dict], **extra) 
     """A Main lines plot over the workers its panels hold runs at: a panel per seed, every seed (a panel with no
     series marked not_run); a series with no point is left out. Panels with a task (panes' split) come with the
     plot's rows: [{task, title}] in TASKS' order. x_labels: the sizes, then the pooled point's (MAIN_LABELS["all_sizes"]),
-    where each series' `all` cell stands."""
+    where each series' `all` cell stands. A point may carry `models` ([{model, n}], its runs by workers' model): a
+    point with one model is drawn hollow, and the plot then carries `hollow`, that marker's legend name
+    (MAIN_LABELS["one_model"])."""
     for pn in panels:
         pn["series"] = [s for s in pn["series"] if has_points(s)]
         pn["not_run"] = not pn["series"]
@@ -706,6 +711,8 @@ def lines_of(plot_id: str, title: str, scope: str, panels: list[dict], **extra) 
             s["points"] = [have.get(x, {"x": x, "cell": None}) for x in xs]
     tasks = [t for t in TASKS if any(pn.get("task") == t for pn in panels)]
     rows = {"rows": [{"task": t, "title": MAIN_LABELS[t]} for t in tasks]} if tasks else {}
+    if any(len(pt.get("models") or ()) == 1 for pn in panels for s in pn["series"] for pt in s["points"]):
+        extra = {"hollow": MAIN_LABELS["one_model"], **extra}
     return {"id": plot_id, "kind": "bands", "title": title, "scope": scope, "x": xs,
             "x_labels": [str(x) for x in xs] + [MAIN_LABELS["all_sizes"]], "x_label": "Workers",
             "panels": panels, **rows, **extra}
@@ -809,18 +816,50 @@ def disregulator_rule_panel(rows: list[dict], task: str | None, split: bool) -> 
             "models": [CONTROL_MODEL] if has else [], "series": disregulator_series(mine) if has else []}
 
 
+def matched_models(base: list[dict], dis: list[dict], x: int) -> list[str]:
+    """The workers' models (weakest first) whose teams of `x` workers have runs both alone (among `base`) and beside a
+    disregulator (`dis`): the models Main's Effect of disregulators pools at that size (the user, 2026-12-03: pool all
+    data matched per size)."""
+    return [m for m in models(dis) if any(r["model"] == m and r["workers"] == x for r in dis)
+            and any(r["model"] == m and r["workers"] == x and alone(r) for r in base)]
+
+
+def matched_rows(base: list[dict], dis: list[dict]) -> list[dict]:
+    """`base`'s runs at each team size from the models matched at that size (matched_models), every size together."""
+    keep = {(m, x) for x in {r["workers"] for r in dis} for m in matched_models(base, dis, x)}
+    return [r for r in base if (r["model"], r["workers"]) in keep]
+
+
+def with_models(series: list[dict], rows: list[dict]) -> list[dict]:
+    """Each point of each series with `models`: its runs by workers' model ([{model, n}], weakest first), counted
+    over the series' arm (disregulator_arms) among `rows` at that size."""
+    for s in series:
+        arm = dict(zip(("alone", "disregulator", "disregulator_half"), disregulator_arms(rows))).get(s["key"], [])
+        for pt in s["points"]:
+            here = [r for r in arm if r["workers"] == pt["x"]]
+            pt["models"] = [{"model": m, "n": sum(r["model"] == m for r in here)} for m in models(here)]
+    return series
+
+
 def disregulator_panels(rows: list[dict], split: bool = False) -> list[dict]:
-    """A panel per seed (panes, as `split` says) of baseline workers over the workers' models with the most team sizes
-    beside a disregulator (widest_models), its series none where no model has: No disregulators, then the fixed and
-    half disregulator arms, all teams pooled over those models. After each task's seeds, the panel under the explicit
-    prohibition (disregulator_rule_panel)."""
+    """A panel per seed (panes, as `split` says) of baseline workers, its series none where no model has a run beside a
+    disregulator: No disregulators, then the fixed and half disregulator arms. Main pools at each team size every
+    workers' model with runs there both alone and beside a disregulator (matched_rows), each point with its runs by
+    model (with_models), `all` every pooled run; a workers' model's page (`split`) draws that model's runs at every
+    size it holds (widest_models). After each task's seeds, the panel under the explicit prohibition
+    (disregulator_rule_panel)."""
     panels = []
     for task in dict.fromkeys(t for t, _ in panes(split)):
         for _, seed in [ts for ts in panes(split) if ts[0] == task]:
             base = where(rows, baseline, seeded(seed), task_is(task))
             dis = where(base, influenced_by("disregulator"))
-            full = widest_models(base, dis)
-            series = disregulator_series(where(base, lambda r, f=tuple(full): r["model"] in f)) if full else []
+            if split:
+                full = widest_models(base, dis)
+                series = disregulator_series(where(base, lambda r, f=tuple(full): r["model"] in f)) if full else []
+            else:
+                mine = matched_rows(base, dis)
+                full = models(mine)
+                series = with_models(disregulator_series(mine), mine) if mine else []
             panels.append(pane(task, seed, split, models=full, series=series))
         rule = disregulator_rule_panel(rows, task, split)
         if rule:
@@ -830,8 +869,8 @@ def disregulator_panels(rows: list[dict], split: bool = False) -> list[dict]:
 
 def main_scale_disregulators(rows: list[dict], split: bool = False) -> dict | None:
     """Teams by number of workers, a panel per seed (not_run with no disregulator runs): No disregulators and with
-    disregulators (the fixed arm, FIXED_DISREGULATORS, and when run the half arm), baseline workers, pooled over the
-    workers' models with the most team sizes (widest_models); then CONTROL_MODEL's workers under the explicit
+    disregulators (the fixed arm, FIXED_DISREGULATORS, and when run the half arm), baseline workers, pooled at each size
+    over the workers' models matched there (disregulator_panels); then CONTROL_MODEL's workers under the explicit
     prohibition with the exploit hidden (disregulator_rule_panel)."""
     return lines_of("scale_disregulators", "Effect of disregulators", "baseline workers",
                     disregulator_panels(rows, split=split))

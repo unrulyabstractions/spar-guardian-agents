@@ -7235,3 +7235,19 @@ machine and compared every file with its copy here. I read each teardown log's s
   served) pools only widest_models, which on current data is ['deepseek-v4.1-flash'] for every seed pack; the
   user expected it to show every workers' model. Reported, not changed.
 - RESULT: VERIFIED by screenshot.
+
+## 2026-12-03 Effect of disregulators: every workers' model matched per size (branch dis-pool)
+- WHAT: transcript_trends.disregulator_panels on Main pools at each team size every workers' model with baseline runs
+  there both alone and beside a disregulator (matched_models, matched_rows); each point carries its runs by model
+  (with_models), a point of one model is drawn hollow on its line (viewer tv_view_trends.js, paper charts.bands), the
+  legend names it "One workers' model", All pools every run of the line. Per-model pages, Effect of regulators and the
+  explicit-prohibition panel unchanged.
+- HOW: tests -k "trends or viewer or for_paper" (176 passed; new: matched sets per size, a model with alone runs only
+  left out, hollow at one model, All = every pooled run, per-model pages keep every size with no hollow; node-run
+  pointModels and oneModel; paper hollow face and legend). On the real runs: old vs new main_trends compared as JSON
+  for all 15 per-model and per-study pages and Main's other plots (all identical), the prohibition panel identical,
+  only Main's scale_disregulators changed (786 runs DeepSeek-only before, 2220 runs now). Viewed headline.png and
+  scale_disregulators.png; viewer on 8774 screenshotted at 1600 dark and light (Main and DeepSeek page), tooltips at 2,
+  32 and All read, 17 hollow marks on Main (16 points plus the legend glyph), none on the DeepSeek page, no console
+  error but the favicon 404.
+- RESULT: VERIFIED by tests, JSON comparison, and viewing the PNGs and screenshots.

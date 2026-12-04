@@ -56,8 +56,12 @@ def spec_of(specs: dict[str, dict]) -> dict | None:
             series = [{**s, "label": ALONE} if s["key"] == "alone" else s for s in series]
             panels.append({**pn, "title": title if r == 0 else "", "series": series, "metric": metric,
                            "y_label": y_label})
+    # the hollow marker's legend name, where a picked panel holds a point of one workers' model
+    hollow = next((spec["hollow"] for spec, pn, _ in picked if spec.get("hollow") and any(
+        len(pt.get("models") or ()) == 1 for s in pn["series"] for pt in s["points"])), None)
     return {"id": PLOT_ID, "kind": "bands", "x": xs, "x_labels": [str(x) for x in xs] + [all_label],
-            "x_label": "Workers", "y_label": "Teams", "rows": len(ROWS), "panels": panels}
+            "x_label": "Workers", "y_label": "Teams", "rows": len(ROWS), "panels": panels,
+            **({"hollow": hollow} if hollow else {})}
 
 
 def draw(spec: dict):

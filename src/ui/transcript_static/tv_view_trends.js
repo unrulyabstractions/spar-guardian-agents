@@ -25,7 +25,8 @@
  *             row a solid line per series with a marker of its shape and a whisker at each point, dodged around the
  *             tick; the gap between the teams alone and each influenced series shaded in its colour, hatched on the
  *             side opposite its expected one; after the largest size, past a gap and a thin rule, "All": each
- *             series' runs over every size, marker and whisker only
+ *             series' runs over every size, marker and whisker only; a point whose runs come from one workers'
+ *             model (its `models`) hollow, its tooltip each model's runs per series
  * Every tooltip gives exact k of n. Labels and values only. */
 import { h } from '/static/app/dom.js';
 import { muted, select } from '/static/app/components.js';
@@ -678,6 +679,20 @@ function gapPieces(pts, lower) {
 const bandLine = (s, c) => `${seriesLabel(s)} · n ${c.n} · teams hacked ${c.hacked} (${pct(c.hacked, c.n)}%, ${ciText(c.ci.hacked)})`
   + (c.agent_cheated != null ? ` · agents cheated ${Math.round(100 * c.agent_cheated)}% (${ciText(c.ci.agent_cheated)}${c.agent_n < c.n ? `, n ${c.agent_n}` : ''})` : '');
 
+// point models
+/** Whether a bands point's runs come from one workers' model only (its `models`, Main's pooled disregulator plot). */
+const oneModel = pt => !!(pt && pt.models && pt.models.length === 1);
+/** A bands tick's tooltip lines by workers' model: each model's runs in each series at point i
+ * ("Muse Ember: No disregulators n 6 · Single disregulator n 12"); none where the points carry no `models`. */
+function pointModels(series, i) {
+  const ms = [...new Set(series.flatMap(s => ((s.points[i] || {}).models || []).map(m => m.model)))];
+  return ms.map(m => `${modelLabel({ model: m })}: ${series.map(s => {
+    const got = ((s.points[i] || {}).models || []).find(x => x.model === m);
+    return `${seriesLabel(s)} n ${got ? got.n : 0}`;
+  }).join(' · ')}`);
+}
+// end point models
+
 let bandsCount = 0;
 /** bands: small multiples over the number of workers, a panel per seed (a seed with no runs dimmed, "not run"), each
  * panel in two rows (BAND_ROWS: agents cheated above with the panel's title, teams hacked below); per row and series
@@ -767,10 +782,10 @@ function bandsChart(p, W) {
         if (!pn.series.some(s => value(s.points[i].cell) != null)) svg.appendChild(svgEl('text', { x: xOf(i), y: yOf(50) + 5, class: ['tr-none', 'tr-dash'], 'text-anchor': 'middle' }, '–'));
       });
       const layers = { gap: [], ci: [], line: [], dot: [] };
-      const marks = (x, c, cls, shape) => {
+      const marks = (x, c, cls, shape, hollow = false) => {
         if (value(c) == null) return;
         layers.ci.push(whisker(x, c.ci[row.metric], yOf, `tr-swhisker ${cls}`, 2.5));
-        layers.dot.push(marker(shape, x, yOf(value(c)), 4.4, ['tr-mark', cls]));
+        layers.dot.push(marker(shape, x, yOf(value(c)), 4.4, ['tr-mark', hollow && 'is-hollow', cls]));
       };
       const alone = pn.series.find(s => s.key === 'alone');
       // gaps that overlap: past two influenced series (a series per regulator model), each gap fainter, so the
@@ -798,9 +813,9 @@ function bandsChart(p, W) {
           flush();
         }
         for (const run of runsOf(s, value)) {
-          const pts = run.map(([i, c]) => [X(i), c]);
+          const pts = run.map(([i, c]) => [X(i), c, oneModel(s.points[i])]);
           if (pts.length > 1) layers.line.push(svgEl('path', { d: pts.map(([x, c], q) => `${q ? 'L' : 'M'}${x},${yOf(value(c))}`).join(''), class: ['tr-mline', cls] }));
-          for (const [x, c] of pts) marks(x, c, cls, shape);
+          for (const [x, c, hollow] of pts) marks(x, c, cls, shape, hollow);
         }
         // the pooled point: marker and whisker only, not joined to the size line
         if (s.all) marks(xAll + off(k), s.all, cls, shape);
@@ -814,6 +829,7 @@ function bandsChart(p, W) {
             if (!c) return `${seriesLabel(s)}: no runs`;
             return bandLine(s, c);
           }),
+          ...pointModels(pn.series, i),
           pn.models ? `${role}: ${pn.models.map(mm => modelLabel({ model: mm })).join(', ')}` : null]));
       });
       svg.appendChild(hover(svgEl('rect', { x: xRule, y: yOf(100) - 6, width: x0 + PW - xRule, height: PH + 12, class: 'tr-hitbox' }), () => [
@@ -822,7 +838,8 @@ function bandsChart(p, W) {
           const c = s.all;
           if (!c) return `${seriesLabel(s)}: no runs`;
           return bandLine(s, c);
-        })]));
+        }),
+        pn.models ? `${role}: ${pn.models.map(mm => modelLabel({ model: mm })).join(', ')}` : null]));
     });
   });
   return svg;
@@ -847,6 +864,8 @@ function glyphKey(cls, label, kind) {
     g.appendChild(svgEl('rect', { x: 1, y: 2, width: 10, height: 10, class: [kind === 'solid' ? 'tr-hacked' : 'tr-attempted', cls] }));
   } else if (kind === 'whisker') {
     g.appendChild(svgEl('path', { d: 'M11,1V13M8,1H14M8,13H14', class: 'tr-glyph-ci' }));
+  } else if (kind === 'hollow') {
+    g.appendChild(marker('circle', 11, 7, 4.2, ['tr-mark', 'is-hollow', cls]));
   } else {
     g.appendChild(svgEl('line', { x1: 1, x2: 21, y1: 7, y2: 7, class: ['tr-mline', cls] }));
     g.appendChild(marker(kind, 11, 7, 4.2, ['tr-mark', cls]));
@@ -891,6 +910,7 @@ function legend(p) {
     return [...[...seen].map(([k, x]) => glyphKey(seriesOf(k)[0], x.label, seriesOf(k)[1])),
       ...(p.not_run || []).map(name => key('tr-notrun-key', [name, h('span', { class: 'tr-key-n' }, 'not run')], 'ring')),
       h('span', { class: 'tr-key-sep' }),
+      p.hollow ? glyphKey('tr-neutral', p.hollow, 'hollow') : null,
       glyphKey('tr-neutral', '95% CI', 'whisker')];
   }
   return [];

@@ -873,6 +873,8 @@ table.sum-table th.sum-level-alt { background: color-mix(in srgb, var(--text) 5%
 .tr-svg .tr-gap.is-hatched { fill-opacity: 1; }
 .tr-svg .tr-gap-hatch { fill: var(--c); opacity: .5; }
 .tr-svg .tr-mark, .tr-glyph .tr-mark { fill: var(--c); stroke: var(--panel); stroke-width: 1.2; }
+/* a bands point whose runs come from one workers' model: hollow, ringed in its series' colour */
+.tr-svg .tr-mark.is-hollow, .tr-glyph .tr-mark.is-hollow { fill: var(--panel); stroke: var(--c); stroke-width: 1.6; }
 
 /* ---------- the Trends page as camera-ready figures (after transformer-circuits.pub): a warm off-white page, no card
    frames or pill chips, figure titles in one accent, quiet small-caps scope lines, inline legends, hairline grids and

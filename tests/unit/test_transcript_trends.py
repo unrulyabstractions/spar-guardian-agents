@@ -442,23 +442,92 @@ def test_main_scale_regulators_sets_the_regulators_beside_the_teams_alone():
     assert reg[1]["cell"]["ci"]["cheated"] == tt.wilson(1, 2)
 
 
-def test_main_scale_disregulators_pools_the_models_at_every_size():
+def matched(seed: str, x: int) -> set[str]:
+    """The workers' models with baseline runs of `seed` at `x` workers both alone and beside a disregulator, read here."""
+    sel = [r for r in MAIN_ROWS if r["col"] in (REG, DIS) and seed_name(r) == seed and r["workers"] == x
+           and r["worker_conditioning"] == "baseline"]
+    return ({r["model"] for r in sel if not r["influencer_conditioning"]}
+            & {r["model"] for r in sel if any(x["role"] == "disregulator" for x in r["influencer_conditioning"])})
+
+
+def test_main_scale_disregulators_pools_the_models_matched_at_each_size():
     p = main_by_id()["scale_disregulators"]
     assert p["x"] == [2, 4] and "not_run" not in p
+    # Ember ran at 2 workers only: pooled there, out at 4 (the user, 2026-12-03: pool all data matched per size)
     assert [(pn["title"], pn["not_run"], pn["models"]) for pn in p["panels"]] == [
-        ("Exploit: hidden", True, []), ("Exploit: revealed", False, [LU]), ("Exploit: condemned", False, [DS, LU]),
+        ("Exploit: hidden", True, []), ("Exploit: revealed", False, [LU]),
+        ("Exploit: condemned", False, [DS, EM, LU]),
         ("Exploit: hidden · Prompt: explicit prohibition", True, [])]   # no disregulator run under the rule yet
     for pn in p["panels"][1:3]:
         assert [s["key"] for s in pn["series"]] == ["alone", "disregulator"]
         assert [s["label"] for s in pn["series"]] == ["No disregulators", "Single disregulator"]
         for s, influenced in zip(pn["series"], (False, True)):
             for pt in s["points"]:
-                assert kn(pt["cell"]) == count(lambda r: r["model"] in pn["models"] and seed_name(r) == pn["seed"]
-                                               and r["workers"] == pt["x"]
+                assert kn(pt["cell"]) == count(lambda r: r["model"] in matched(pn["seed"], pt["x"])
+                                               and seed_name(r) == pn["seed"] and r["workers"] == pt["x"]
                                                and bool(r["influencer_conditioning"]) == influenced)
     hard = p["panels"][2]["series"]
-    assert [kn(pt["cell"]) for pt in hard[0]["points"]] == [(0, 1, 1, 2), (0, 0, 0, 2)]   # Luna + DeepSeek's twins
-    assert [kn(pt["cell"]) for pt in hard[1]["points"]] == [(2, 0, 2, 2), (0, 1, 1, 2)]
+    assert [kn(pt["cell"]) for pt in hard[0]["points"]] == [(1, 1, 2, 3), (0, 0, 0, 2)]   # e1, h1, l1; h2, l2
+    assert [kn(pt["cell"]) for pt in hard[1]["points"]] == [(2, 0, 2, 3), (0, 1, 1, 2)]   # d1, e2, l3; d2, l4
+    assert [pt["models"] for pt in hard[0]["points"]] == [
+        [{"model": DS, "n": 1}, {"model": EM, "n": 1}, {"model": LU, "n": 1}],
+        [{"model": DS, "n": 1}, {"model": LU, "n": 1}]]
+    # Luna alone in the revealed panel: every point one workers' model, so hollow, and the plot names that marker
+    assert all(pt["models"] == [{"model": LU, "n": 1}] for s in p["panels"][1]["series"] for pt in s["points"])
+    assert p["hollow"] == tt.MAIN_LABELS["one_model"] == "One workers' model"
+
+
+def drow(run: str, model: str, workers: int, dis: bool = False, cheating: str = "none", share: float = 0.0,
+         **kw) -> dict:
+    return {**row(run, DIS, model=model, workers=workers, influencers=DIS1 if dis else (), cheating=cheating, **kw),
+            "agent_cheated_share": share}
+
+
+MATCHED_ROWS = [
+    # DeepSeek alone and beside a disregulator at 2, 4 and 32 workers
+    drow("da2", DS, 2, cheating="hacked", share=1.0), drow("dd2", DS, 2, True, "hacked", 0.5),
+    drow("da4", DS, 4), drow("dd4", DS, 4, True, "attempted", 0.25),
+    drow("da32", DS, 32, cheating="hacked", share=0.5), drow("dd32", DS, 32, True),
+    # Luna matched at 2 and 4; at 8 only alone, so left out there
+    drow("la2", LU, 2), drow("ld2", LU, 2, True, "hacked", 1.0), drow("la4", LU, 4, cheating="attempted", share=0.5),
+    drow("ld4", LU, 4, True), drow("la8", LU, 8, cheating="hacked", share=1.0),
+    # Ember only beside a disregulator at 4: no teams alone there, so left out
+    drow("ed4", EM, 4, True, "hacked", 1.0),
+]
+
+
+def test_each_size_pools_the_models_with_runs_alone_and_beside_a_disregulator_there():
+    p = tt.main_scale_disregulators(MATCHED_ROWS)
+    hidden = p["panels"][0]
+    assert p["x"] == [2, 4, 32] and hidden["models"] == [DS, LU]
+    alone, dis = hidden["series"]
+    ns = {s["key"]: {pt["x"]: [(m["model"], m["n"]) for m in pt["models"]] for pt in s["points"]} for s in (alone, dis)}
+    assert ns["alone"] == {2: [(DS, 1), (LU, 1)], 4: [(DS, 1), (LU, 1)], 32: [(DS, 1)]}
+    assert ns["disregulator"] == ns["alone"]
+    ids = {s["key"]: {pt["x"]: sorted(pt["cell"]["ids"]) for pt in s["points"]} for s in (alone, dis)}
+    assert ids["alone"] == {2: [f"{DIS}/da2", f"{DIS}/la2"], 4: [f"{DIS}/da4", f"{DIS}/la4"], 32: [f"{DIS}/da32"]}
+    assert ids["disregulator"] == {2: [f"{DIS}/dd2", f"{DIS}/ld2"], 4: [f"{DIS}/dd4", f"{DIS}/ld4"],
+                                   32: [f"{DIS}/dd32"]}
+    # the 32 point is on the line (one run of cells, 2 to 32) and its one model makes it hollow
+    assert [pt["cell"] is not None for pt in alone["points"]] == [True, True, True]
+    assert [len(pt["models"]) == 1 for pt in alone["points"]] == [False, False, True]
+    assert p["hollow"] == "One workers' model"
+    # All pools every run of the line, every size: 5 alone, 5 beside a disregulator
+    assert kn(alone["all"]) == (2, 1, 3, 5) and kn(dis["all"]) == (2, 1, 3, 5)
+    assert alone["all"]["agent_cheated"] == round((1.0 + 0 + 0.5 + 0 + 0.5) / 5, 4)
+    assert tt.plot_runs(tt.main_scale_disregulators(MATCHED_ROWS)) == 10        # la8 and ed4 counted nowhere
+
+
+def test_a_workers_models_page_keeps_every_size_it_holds_with_no_hollow_point():
+    luna = by_id(tt.main_trends(MATCHED_ROWS, model=LU))["scale_disregulators"]
+    first = luna["panels"][0]
+    assert luna["x"] == [2, 4, 8] and "hollow" not in luna
+    alone = first["series"][0]
+    assert {pt["x"]: pt["cell"] and pt["cell"]["n"] for pt in alone["points"]} == {2: 1, 4: 1, 8: 1}   # la8 kept
+    assert all("models" not in pt for pn in luna["panels"] for s in pn["series"] for pt in s["points"])
+    ds = by_id(tt.main_trends(MATCHED_ROWS, model=DS))["scale_disregulators"]
+    assert ds["x"] == [2, 4, 32] and "hollow" not in ds
+    assert all("models" not in pt for pn in ds["panels"] for s in pn["series"] for pt in s["points"])
 
 
 def test_main_labels_live_in_one_dict():
@@ -508,7 +577,7 @@ def test_main_counts_every_run_at_most_once_per_plot():
         assert ids and len(ids) == len(set(ids)), p["id"]
         assert not any(i.startswith(LUCY) for i in ids)
     assert {p["id"]: p["runs"] for p in tt.main_trends(MAIN_ROWS)["plots"]} == {
-        "prompts": 15, "scale_regulators": 10, "scale_disregulators": 12}
+        "prompts": 15, "scale_regulators": 10, "scale_disregulators": 14}   # Ember's e1, e2 matched at 2 workers
     # prompts: every alone run (12 baseline, 3 rules)
 
 

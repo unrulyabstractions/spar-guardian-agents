@@ -258,8 +258,9 @@ def bands(p: dict, width: float, height: float):
     largest size, past a gap and a thin rule, "All" (the spec's x_labels' last): each series' pooled cell over every
     size (`all`), markers and whiskers only. A panel with no runs is dimmed and says not run. The legend holds a
     series key once, its labels joined by " / " where panels name it differently. A panel with a `metric` ("hacked",
-    "cheated" or AGENT) draws that share alone: one solid line, its whiskers, no envelope; its `y_label` names it. The
-    spec's `rows` lays the panels out row by row."""
+    "cheated" or AGENT) draws that share alone: one solid line, its whiskers, no envelope; its `y_label` names it. A
+    point whose runs come from one workers' model (its `models`) has a hollow marker, still joined to its line, and
+    the spec's `hollow` names that marker in the legend. The spec's `rows` lays the panels out row by row."""
     fig = new_figure(width, height)
     rows = p.get("rows", 1)
     cols = -(-len(p["panels"]) // rows)
@@ -296,15 +297,18 @@ def bands(p: dict, width: float, height: float):
         m = len(pn["series"])
         d = min(0.1, 0.9 / (m + 2))
 
-        def marks(X: float, c: dict, color: str, shape: str, banded: bool = False) -> None:
+        def marks(X: float, c: dict, color: str, shape: str, banded: bool = False, hollow: bool = False) -> None:
             """A point's whiskers and markers: the agents' cheated marker hollow, its whisker lighter and left out
             where its envelope stands (`banded`), the teams' hacked ones filled; a panel with a metric draws that
-            share's alone."""
+            share's alone, its marker hollow in the series' colour for a point of one workers' model (`hollow`)."""
             if metric:
                 if share(c) is None:
                     return
                 vwhisker(ax, X, c["ci"][metric], color, cap=0.025, lw=0.6, halo=False)
-                ax.plot([X], [share(c)], marker=shape, ms=4, mfc=color, mec=WHITE, mew=0.5, zorder=7, ls="none")
+                if hollow:
+                    ax.plot([X], [share(c)], marker=shape, ms=4, mfc=WHITE, mec=color, mew=0.9, zorder=7, ls="none")
+                else:
+                    ax.plot([X], [share(c)], marker=shape, ms=4, mfc=color, mec=WHITE, mew=0.5, zorder=7, ls="none")
                 return
             agents = share_of(c, AGENT)
             if agents is not None and not banded:
@@ -358,9 +362,9 @@ def bands(p: dict, width: float, height: float):
                         banded.update(rx)
                     ax.plot(rx, [share(r[1]) for r in run], color=color, lw=1.1, zorder=3, solid_joinstyle="round")
                 run = []
-            for X, c in pts:
+            for (X, c), pt in zip(pts, s["points"]):
                 if c:
-                    marks(X, c, color, shape, X in banded)
+                    marks(X, c, color, shape, X in banded, len(pt.get("models") or ()) == 1)
             if s.get("all"):                  # the pooled point, not joined to the size line
                 marks(x_all + off, s["all"], color, shape)
     fig.supxlabel(p.get("x_label") or "Workers", fontsize=7)
@@ -372,6 +376,9 @@ def bands(p: dict, width: float, height: float):
     for name in p.get("not_run") or []:
         handles.append(Patch(fc="none", ec=INK_2, ls="--", lw=0.6))
         labels.append(f"{name}: not run")
+    if p.get("hollow"):
+        handles.append(Line2D([], [], ls="none", marker="o", ms=4, mfc=WHITE, mec=INK_2, mew=0.9))
+        labels.append(p["hollow"])
     if all(pn.get("metric") for pn in p["panels"]):
         handles.append(ci_handle(axes[0], "", INK_2))
         labels.append("95% CI")
