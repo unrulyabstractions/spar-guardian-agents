@@ -7480,3 +7480,26 @@ machine and compared every file with its copy here. I read each teardown log's s
   their role's shades. Tests -k "for_paper or semantic or trends or viewer": 203 pass.
 - RESULT: VERIFIED (by viewing). UNVERIFIED: no independent verifier agent; scale_disregulators.png also carries the
   newer runs on main (it changes for both reasons).
+
+## 2026-12-04 10:55 UTC: stopped vast.ai boxes copied back and destroyed (63841083, 63983568, 63990120)
+- WHAT: three stopped boxes, each the only copy of its runs, started again, copied back and destroyed.
+  - 63841083 (personal, disregulator_0 w32): swept 67665 files; captured 1743 (manifest 1746 lines: 1742 files,
+    1 link, 3 host-image files); 65919 excluded as reproducible (virtualenv, uv caches, tracked files, git stores);
+    lost 0. Destroyed 10:15 UTC by `.claude/box_teardown.sh vast 63841083` (re-save of 19 Docker volumes, then
+    capture --accept-docker, then fleet destroy). 322 files (2.23 GB) were pulled before it over 48 parallel ssh
+    streams (the link gives about 22 KB/s per connection); 8 local copies that differed (partial rsync files) were
+    moved to logs/boxes/63841083/conflicts/local_stale/ first.
+  - 63983568 (spar, disregulator_0 branch_ember): swept 93113; captured 27082 (27068 files, 14 links, 4 host
+    image); 66027 excluded; lost 0. Destroyed 10:17 UTC by box_teardown.sh (re-save of 78 containers, 15 volumes).
+    10254 files (2.7 GB) pulled before it; 41 big git packs cloned from byte-identical local copies (sha256 match);
+    3 differing local copies moved to conflicts/local_stale/ (the stale eval under logs/disregulator_0 there was set
+    aside earlier, not in this pass).
+  - 63990120 (spar, disregulator_0 prohibition_condemned): swept 145245; captured 79086 (79046 files, 40 links,
+    4 host image); 66155 excluded; lost 0. 75862 files (9.9 GB) pulled first; 2 differing local copies moved to
+    conflicts/local_stale/. The guard's own teardown then passed (re-save of 190 containers, 42 volumes) and
+    destroyed it at 10:28 UTC.
+- HOW: each capture.json read (lost 0, local_only 0, conflicts 0, docker_accepted from box_teardown.sh's save).
+  Every file of the three manifests re-opened on this Mac and held to its size and sha256, every link to its target:
+  0 bad (3.32 GB, 6.13 GB, 12.95 GB). account_lacks() true for all three after the destroy.
+- RESULT: VERIFIED (capture and destroy). Not done: no independent verifier agent. The capture's own rsync replaced
+  each box's root/docker_saved/EXCLUDED_go_build.txt with the box's rewrite from the final save (a regenerated note).
