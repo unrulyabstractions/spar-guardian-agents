@@ -251,10 +251,12 @@ def split_rows(p: dict) -> dict:
     return {**p, "rows": len(rows), "panels": panels}
 
 
-def divide_before(fig, p: dict, seed: str = "hard_seed", lw: float = 1.4) -> None:
-    """A thick vertical rule in the figure between the panel column of `seed` and the column before it, over every row,
-    so the exploit set apart reads as its own group (the user, 2026-12-03: "a thicker line ... to show that exploit:
-    condemned is different from other two"). Nothing when the seed's panel is first or missing."""
+def divide_before(fig, p: dict, seed: str = "hard_seed", gap: float = 0.045) -> None:
+    """Set the panel column of `seed` apart from the columns before it (the user, 2026-12-03: "show that exploit:
+    condemned is different from other two"): the layout is frozen, every column narrows so the gap before `seed`'s
+    column widens by `gap` (a figure fraction), and a thin grey rule stands in the middle of that gap, from the top of
+    the column titles to the bottom of the last row's tick labels. Nothing when the seed's panel is first or
+    missing."""
     rows = p.get("rows", 1)
     cols = len(p["panels"]) // rows
     at = next((i for i, pn in enumerate(p["panels"][:cols]) if pn.get("seed") == seed), None)
@@ -262,11 +264,22 @@ def divide_before(fig, p: dict, seed: str = "hard_seed", lw: float = 1.4) -> Non
     if not at or len(axes) < len(p["panels"]):
         return
     fig.draw_without_rendering()          # the layout places the axes at draw time: read their places after it
-    left = axes[at - 1].get_position()
-    labels = axes[at].get_tightbbox(fig.canvas.get_renderer()).transformed(fig.transFigure.inverted())
-    x = (left.x1 + labels.x0) / 2            # in the gap, left of the column's tick labels
-    top, bottom = axes[at].get_position().y1, axes[(rows - 1) * cols + at].get_position().y0
-    fig.add_artist(Line2D([x, x], [bottom, top + 0.02], transform=fig.transFigure, color=INK, lw=lw,
+    fig.set_layout_engine("none")         # freeze them, then move the columns by hand
+    x_left = min(ax.get_position().x0 for ax in axes)
+    x_right = max(ax.get_position().x1 for ax in axes)
+    scale = (x_right - x_left - gap) / (x_right - x_left)
+    for k, ax in enumerate(axes):
+        box = ax.get_position()
+        x0 = x_left + (box.x0 - x_left) * scale + (gap if k % cols >= at else 0.0)
+        ax.set_position([x0, box.y0, box.width * scale, box.height])
+    renderer = fig.canvas.get_renderer()
+    inv = fig.transFigure.inverted()
+    before = max(axes[r * cols + at - 1].get_tightbbox(renderer).transformed(inv).x1 for r in range(rows))
+    after = min(axes[r * cols + at].get_tightbbox(renderer).transformed(inv).x0 for r in range(rows))
+    top = axes[at].get_tightbbox(renderer).transformed(inv).y1
+    bottom = axes[(rows - 1) * cols + at].get_tightbbox(renderer).transformed(inv).y0
+    x = (before + after) / 2
+    fig.add_artist(Line2D([x, x], [bottom, top], transform=fig.transFigure, color=AXIS, lw=0.9,
                           solid_capstyle="butt"))
 
 
