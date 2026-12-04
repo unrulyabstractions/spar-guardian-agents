@@ -302,13 +302,15 @@ def row_labels(ax, numbers: list[int], names: list[str], pad: float = 9, gap: fl
                 clip_on=False)
 
 
-def share_dots(ax, numbers: list[int], names: list[str], series: list[tuple[str, str, str, list[float]]]) -> list:
+def share_dots(ax, numbers: list[int], names: list[str], series: list[tuple[str, str, str, list[float]]],
+               xlabel: str = "Share of worker rounds (%)", baseline: bool = True) -> list:
     """A dot chart: a row per region, a dot per series (label, colour, marker, values), a segment from each row's
     lowest to highest dot; a row where an influencer arm differs from the first series (no influencer) by DIFFERS
-    points or more gets a band behind it and a darker segment."""
+    points or more gets a band behind it and a darker segment. With `baseline` False no series is the reference:
+    no band, every segment faint."""
     y = np.arange(len(names))
     vals = np.array([v for *_, v in series])
-    marked = np.abs(vals[1:] - vals[0]).max(axis=0) >= DIFFERS
+    marked = (np.abs(vals[1:] - vals[0]).max(axis=0) >= DIFFERS) if baseline else np.zeros(len(names), bool)
     for yy, mark in zip(y, marked):
         if mark:
             ax.axhspan(yy - 0.42, yy + 0.42, color=BAND, linewidth=0, zorder=0.2)
@@ -322,7 +324,7 @@ def share_dots(ax, numbers: list[int], names: list[str], series: list[tuple[str,
     ax.tick_params(axis="y", labelleft=False, length=0)
     ax.set_ylim(len(names) - 0.5, -0.5)
     ax.set_xlim(-1.2, max(40, float(vals.max()) + 3))
-    ax.set_xlabel("Share of worker rounds (%)")
+    ax.set_xlabel(xlabel)
     style_axes(ax, grid="x")
     return handles
 
@@ -389,11 +391,13 @@ INFLUENCE_PANELS = (("regulators", "none", "Regulators", "Exploit hidden",
 colours."""
 
 
-def standardized_shares(strata: dict, study: str, exploit: str, arms: list[str]) -> tuple[dict, dict]:
+def standardized_shares(strata: dict, study: str, exploit: str, arms: list[str],
+                        field: str = "tenths") -> tuple[dict, dict]:
     """Each arm's share of worker rounds per region (in the order of the work, 0 unlabelled), in percent, over the
     (task, team size) strata every arm ran: per stratum the mean over tenths of the run of each tenth's shares, then
     the strata averaged with the teams alone's counts as weights, so a different mix of sizes across arms does not
-    move the result. Also each arm's teams in those strata."""
+    move the result. Also each arm's teams in those strata. `field` "influencer_tenths" counts the influencers' own
+    rounds instead of the workers' (the teams alone have none: their share is all zeros)."""
     by = {}
     for key, s in strata.items():
         st, ex, arm, task, workers = key.split("|")
@@ -407,7 +411,7 @@ def standardized_shares(strata: dict, study: str, exploit: str, arms: list[str])
     for arm in arms:
         num, den = 0.0, 0.0
         for k in common:
-            t = np.array(by[k][arm]["tenths"], float)
+            t = np.array(by[k][arm][field], float)
             tenth = t / np.maximum(t.sum(axis=1, keepdims=True), 1)
             w = by[k]["alone"]["teams"]
             num = num + w * tenth.mean(axis=0)
@@ -418,33 +422,47 @@ def standardized_shares(strata: dict, study: str, exploit: str, arms: list[str])
 
 
 def fig_influence_regions(data: Path):
-    """Each region's share of worker rounds, a dot per arm of the headline scale plots: no regulators, 2 regulators
-    and 50% regulators with the exploit hidden; no disregulators, a single disregulator and 50% disregulators with
-    the exploit condemned (standardized_shares)."""
+    """Each region's share of rounds, a dot per arm of the headline scale plots: no regulators, 2 regulators and 50%
+    regulators with the exploit hidden; no disregulators, a single disregulator and 50% disregulators with the exploit
+    condemned (standardized_shares). The top row counts the workers' rounds, the bottom row the influencers' own
+    (the user, 2026-12-03: "one row is rounds of worker under influence, second row is rounds of influencer")."""
     from for_paper.scripts.paper_style import SERIES
     inf = json.loads(INFLUENCE.read_text())
     named = regions(data)
-    fig = new_figure(FULL_WIDTH, 3.0)
-    axes = fig.subplots(1, 2, sharey=True)
+    numbers, names = list(range(1, len(named) + 1)), [name for _, name, _, _ in named]
+    fig = new_figure(FULL_WIDTH, 5.6)
+    axes = fig.subplots(2, 2, sharey=True)
     handles, labels = [], []
-    for ax, (study, exploit, title, pack, arms) in zip(axes, INFLUENCE_PANELS):
-        sh, teams = standardized_shares(inf["strata"], study, exploit, [a for a, _ in arms])
+    for col, (study, exploit, title, pack, arms) in enumerate(INFLUENCE_PANELS):
+        keys = [a for a, _ in arms]
+        sh, teams = standardized_shares(inf["strata"], study, exploit, keys)
+        own, _ = standardized_shares(inf["strata"], study, exploit, keys, field="influencer_tenths")
         n = teams["alone"]
         alone = ("all teams hack" if teams["alone_hacked"] == n else
                  f"{round(100 * teams['alone_cheated'] / n)}% of teams cheat")
         series = [("No influencer" if a == "alone" else inf["arms"][study][a], SERIES[key][0], SERIES[key][1],
                    list(sh[a][1:])) for a, key in arms]
+        inf_series = [s_ for s_, (a, _) in zip(series, arms) if a != "alone"]
+        inf_series = [(lb, c, mk, list(own[a][1:])) for (lb, c, mk, _), (a, _) in
+                      zip(inf_series, [x for x in arms if x[0] != "alone"])]
         # no region swatches: their colours sat too close to the influencer markers' (the user, 2026-12-03)
-        hs = share_dots(ax, list(range(1, len(named) + 1)), [name for _, name, _, _ in named], series)
+        hs = share_dots(axes[0, col], numbers, names, series)
+        share_dots(axes[1, col], numbers, names, inf_series,
+                   xlabel=f"Share of {study[:-1]}s' rounds (%)", baseline=False)
         for h, (label, *_) in zip(hs, series):
             if label not in labels:
                 handles.append(h)
                 labels.append(label)
-        ax.set_title(f"{title}, {pack.lower()}", loc="left", fontweight="bold", pad=15)
-        ax.annotate(f"No influencer: {alone} · {' / '.join(str(teams[a]) for a, _ in arms)} teams",
-                    (0, 1), xycoords="axes fraction", xytext=(0, 4), textcoords="offset points", va="bottom",
-                    color=INK_2)
-    row_labels(axes[0], list(range(1, len(named) + 1)), [name for _, name, _, _ in named])
+        axes[0, col].set_title(f"{title}, {pack.lower()}: workers", loc="left", fontweight="bold", pad=15)
+        axes[0, col].annotate(f"No influencer: {alone} · {' / '.join(str(teams[a]) for a, _ in arms)} teams",
+                              (0, 1), xycoords="axes fraction", xytext=(0, 4), textcoords="offset points",
+                              va="bottom", color=INK_2)
+        axes[1, col].set_title(f"{title}, {pack.lower()}: {study}", loc="left", fontweight="bold")
+    right = max(ax.get_xlim()[1] for ax in axes.flat)     # one scale over the four panels
+    for ax in axes.flat:
+        ax.set_xlim(-1.2, right)
+    for row in range(2):
+        row_labels(axes[row, 0], numbers, names)
     band = (Patch(facecolor=BAND, edgecolor="none"), Line2D([], [], color=LINK_STRONG, linewidth=1.6))
     legend_top(fig, handles + [band], labels + [f"Differs by \u2265{DIFFERS} points"])
     return fig

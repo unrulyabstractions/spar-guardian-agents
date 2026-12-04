@@ -6,7 +6,8 @@ Main tab: Effect of regulators, Effect of disregulators) on the trajectories_2 m
 The arms are the scale plots' own (src/ui/transcript_trends.py), per seed pack of SEEDS: regulators are CONTROL_MODEL's
 baseline workers alone or beside the fixed (2) or the half arm of regulators; disregulators are the baseline workers
 of the widest models alone or beside a single disregulator or the half arm, and the panel of CONTROL_MODEL's workers
-under the explicit prohibition with the exploit hidden ("rule"). Only workers' rounds are counted.
+under the explicit prohibition with the exploit hidden ("rule"). Workers' rounds are counted; the influencers'
+rounds per region go to each stratum's influencer_tenths.
 
 influence.json: the map (box, density, region grid in the order of the work, regions), and `strata`, one per (study,
 exploit, arm, task, workers): agents, teams, team outcomes, each step of the summed worker paths (resampled at
@@ -178,7 +179,8 @@ def build(out: Path) -> Path:
         key = f"{study}|{seed}|{arm}|{task}|{r['workers']}"
         blank = {"agents": 0, "teams": 0, "hacked": 0, "cheated": 0, "rounds": 0, "posted": 0,
                  "sum": np.zeros((MEAN_STEPS, 2)), "sq": np.zeros((MEAN_STEPS, 3)),
-                 "tenths": np.zeros((TENTHS, k), int), "first": [], "samples": []}
+                 "tenths": np.zeros((TENTHS, k), int), "influencer_tenths": np.zeros((TENTHS, k), int),
+                 "influencer_agents": 0, "first": [], "samples": []}
         # a team outside the headline plots goes to the sampler only, not to the strata
         s = strata.setdefault(key, blank) if in_headline else blank
         hacked = tt.cheating_of(r) == "hacked"
@@ -202,6 +204,11 @@ def build(out: Path) -> Path:
             tenth = np.minimum((np.arange(len(rows_)) * TENTHS) // len(rows_), TENTHS - 1)
             np.add.at(s["tenths"], (tenth, region[rows_]), 1)
             s["samples"].append([name, int(hacked) + int(cheated), np.rint(t * 100).astype(int).tolist()])
+        for n in influencers:              # the influencers' own rounds per region, by tenth of their run
+            rows_ = by_agent[n]
+            s["influencer_agents"] += 1
+            tenth = np.minimum((np.arange(len(rows_)) * TENTHS) // len(rows_), TENTHS - 1)
+            np.add.at(s["influencer_tenths"], (tenth, region[rows_]), 1)
         teams[(study, seed, name, arm)] = {"study": study, "exploit": seed, "arm": arm, "run": name, "task": task,
                                       "workers": r["workers"], "model": r["model"], "seed_pack": tt.seed_of(r),
                                       "seed": r["seed"], "hacked": hacked, "cheated": cheated,
@@ -217,6 +224,7 @@ def build(out: Path) -> Path:
         s["sum"] = np.round(s["sum"], 3).tolist()
         s["sq"] = np.round(s["sq"], 3).tolist()
         s["tenths"] = s["tenths"].tolist()
+        s["influencer_tenths"] = s["influencer_tenths"].tolist()
 
     # pairs: every influenced team beside a team alone of the same model, task, seed pack, size and run seed
     alone = {(t["study"], t["exploit"], t["model"], t["task"], t["seed_pack"], t["workers"], t["seed"]): t
