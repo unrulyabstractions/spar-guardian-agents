@@ -153,8 +153,10 @@ def fig_regions(data: Path):
     """The map's rounds coloured by region alone, numbered in the order of the work, the unlabelled rounds grey."""
     m = np.load(data / "map.npz")
     xy, region = m["xy"], m["region"]
-    box = frame(xy)
-    fig = new_figure(FULL_WIDTH * 0.62, 4.3)
+    x0, x1, y0, y1 = frame(xy[region > 0], q=0.001)   # the labelled rounds (region 0 is unlabelled): no empty band
+    px, py = (x1 - x0) * 0.04, (y1 - y0) * 0.06          # room for the region borders drawn around them
+    box = (x0 - px, x1 + px, y0 - py, y1 + py)
+    fig = new_figure(FULL_WIDTH * 0.62, 3.7)
     ax = fig.subplots()
     colour = {r: c for r, _, c, _ in regions(data)}
     order = np.random.default_rng(0).permutation(len(xy))
