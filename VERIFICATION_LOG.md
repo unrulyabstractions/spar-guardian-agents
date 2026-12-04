@@ -7563,3 +7563,10 @@ machine and compared every file with its copy here. I read each teardown log's s
   read back to their targets; all 219 character devices are 0:0 overlay whiteouts; 16 sockets; all in
   special_entries.tsv. Every file of the capture manifest re-opened here: 9813 files, 9.27 GB, 0 bad.
 - RESULT: VERIFIED (capture and destroy). Not done: no independent verifier agent.
+
+## 2026-12-04 15:45 PST: figures redrawn with every finished run; gallery updated
+- WHAT: for_paper/figures headline, scale_regulators, scale_disregulators, pc_disregulators, prompts, prompts_agents_{cheated,colluded,coordinated} (commit 3507c0f1); gallery https://claude.ai/artifact/Cgdzke3Uj8y74TZDA4Njpw version 1796427398-c415.
+- HOW: viewed each of the eight PNGs at full size; list_files after the publish, each sha256 equal to the local file's.
+- RESULT: VERIFIED. Note: prompts figures show GPT-6 Luna with one run under explicit prohibition, condemned (the stopped branch runs).
+- UNVERIFIED / not redrawn: the semantic figures (their map predates tonight's runs); the 13 Terra fill runs still on machine 64034402.
+- Viewer: a fresh build_index serves regulator_0 1202 and disregulator_0 3082 runs, 0 unprocessed, 0 errors; the running viewer (started 01:42) still serves the older 1186 and 2860.
