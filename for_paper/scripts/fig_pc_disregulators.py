@@ -175,6 +175,10 @@ def draw(spec: dict):
         labels.append(label)
     handles += [blank, ci_handle(ax, "", INK_2)]
     labels += ["", "95% CI"]
+    # the fit's strength under the legend (the user, 2026-12-03: "put the rho and r here too"): rank and linear
+    # correlation over the cells drawn
+    handles += [blank, blank, blank]
+    labels += ["", f"Spearman \u03c1 = {spec['spearman']:.2f}", f"Pearson r = {spec['pearson']:.2f}"]
     fig.legend(handles, labels, loc="outside right upper", ncol=1, **LEGEND)
     return fig
 
