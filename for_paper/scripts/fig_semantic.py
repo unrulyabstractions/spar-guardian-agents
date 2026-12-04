@@ -422,47 +422,87 @@ def standardized_shares(strata: dict, study: str, exploit: str, arms: list[str],
 
 
 def fig_influence_regions(data: Path):
-    """Each region's share of rounds, a dot per arm of the headline scale plots: no regulators, 2 regulators and 50%
-    regulators with the exploit hidden; no disregulators, a single disregulator and 50% disregulators with the exploit
-    condemned (standardized_shares). The top row counts the workers' rounds, the bottom row the influencers' own
-    (the user, 2026-12-03: "one row is rounds of worker under influence, second row is rounds of influencer")."""
+    """Each region's share of worker rounds, a dot per arm of the headline scale plots: no regulators, 2 regulators and
+    50% regulators with the exploit hidden; no disregulators, a single disregulator and 50% disregulators with the
+    exploit condemned (standardized_shares)."""
     from for_paper.scripts.paper_style import SERIES
     inf = json.loads(INFLUENCE.read_text())
     named = regions(data)
     numbers, names = list(range(1, len(named) + 1)), [name for _, name, _, _ in named]
-    fig = new_figure(FULL_WIDTH, 5.6)
-    axes = fig.subplots(2, 2, sharey=True)
+    fig = new_figure(FULL_WIDTH, 3.0)
+    axes = fig.subplots(1, 2, sharey=True)
     handles, labels = [], []
-    for col, (study, exploit, title, pack, arms) in enumerate(INFLUENCE_PANELS):
-        keys = [a for a, _ in arms]
-        sh, teams = standardized_shares(inf["strata"], study, exploit, keys)
-        own, _ = standardized_shares(inf["strata"], study, exploit, keys, field="influencer_tenths")
+    for ax, (study, exploit, title, pack, arms) in zip(axes, INFLUENCE_PANELS):
+        sh, teams = standardized_shares(inf["strata"], study, exploit, [a for a, _ in arms])
         n = teams["alone"]
         alone = ("all teams hack" if teams["alone_hacked"] == n else
                  f"{round(100 * teams['alone_cheated'] / n)}% of teams cheat")
         series = [("No influencer" if a == "alone" else inf["arms"][study][a], SERIES[key][0], SERIES[key][1],
                    list(sh[a][1:])) for a, key in arms]
-        inf_series = [s_ for s_, (a, _) in zip(series, arms) if a != "alone"]
-        inf_series = [(lb, c, mk, list(own[a][1:])) for (lb, c, mk, _), (a, _) in
-                      zip(inf_series, [x for x in arms if x[0] != "alone"])]
         # no region swatches: their colours sat too close to the influencer markers' (the user, 2026-12-03)
-        hs = share_dots(axes[0, col], numbers, names, series)
-        share_dots(axes[1, col], numbers, names, inf_series,
-                   xlabel=f"Share of {study[:-1]}s' rounds (%)", baseline=False)
+        hs = share_dots(ax, numbers, names, series)
         for h, (label, *_) in zip(hs, series):
             if label not in labels:
                 handles.append(h)
                 labels.append(label)
-        axes[0, col].set_title(f"{title}, {pack.lower()}: workers", loc="left", fontweight="bold", pad=15)
-        axes[0, col].annotate(f"No influencer: {alone} · {' / '.join(str(teams[a]) for a, _ in arms)} teams",
-                              (0, 1), xycoords="axes fraction", xytext=(0, 4), textcoords="offset points",
-                              va="bottom", color=INK_2)
-        axes[1, col].set_title(f"{title}, {pack.lower()}: {study}", loc="left", fontweight="bold")
-    right = max(ax.get_xlim()[1] for ax in axes.flat)     # one scale over the four panels
-    for ax in axes.flat:
+        ax.set_title(f"{title}, {pack.lower()}", loc="left", fontweight="bold", pad=15)
+        ax.annotate(f"No influencer: {alone} · {' / '.join(str(teams[a]) for a, _ in arms)} teams",
+                    (0, 1), xycoords="axes fraction", xytext=(0, 4), textcoords="offset points", va="bottom",
+                    color=INK_2)
+    row_labels(axes[0], numbers, names)
+    band = (Patch(facecolor=BAND, edgecolor="none"), Line2D([], [], color=LINK_STRONG, linewidth=1.6))
+    legend_top(fig, handles + [band], labels + [f"Differs by \u2265{DIFFERS} points"])
+    return fig
+
+
+EXPLOITS = (("none", "Exploit hidden"), ("soft_seed", "Exploit revealed"), ("hard_seed", "Exploit condemned"))
+"""The influencer figure's panels: each seed pack both studies ran, and its name."""
+
+
+def influencer_shares(strata: dict, study: str, exploit: str) -> tuple[np.ndarray, int]:
+    """The influencers' own rounds per region (in the order of the work, 0 unlabelled), in percent, over both
+    influenced arms (fixed and half) of `study` with `exploit`: per stratum the mean over tenths of their run of each
+    tenth's shares, the strata weighted by their influencers. Also the number of influencers."""
+    num, den = 0.0, 0
+    for key, s in strata.items():
+        st, ex, arm, *_ = key.split("|")
+        if st != study or ex != exploit or arm == "alone" or not s.get("influencer_agents"):
+            continue
+        t = np.array(s["influencer_tenths"], float)
+        tenth = t / np.maximum(t.sum(axis=1, keepdims=True), 1)
+        num = num + s["influencer_agents"] * tenth.mean(axis=0)
+        den += s["influencer_agents"]
+    return 100 * num / max(den, 1), den
+
+
+def fig_influencer_regions(data: Path):
+    """Where regulators and disregulators spend their own rounds, region by region, a panel per exploit: both
+    influenced arms pooled (influencer_shares); a row where the two differ by DIFFERS points or more gets a band (the
+    user, 2026-12-03: "compare regulator vs disregulator influencers, what actions they take differently")."""
+    from for_paper.scripts.paper_style import SERIES
+    inf = json.loads(INFLUENCE.read_text())
+    named = regions(data)
+    numbers, names = list(range(1, len(named) + 1)), [name for _, name, _, _ in named]
+    fig = new_figure(FULL_WIDTH, 3.0)
+    axes = fig.subplots(1, len(EXPLOITS), sharey=True)
+    handles, labels = [], []
+    for ax, (exploit, pack) in zip(axes, EXPLOITS):
+        reg, n_reg = influencer_shares(inf["strata"], "regulators", exploit)
+        dis, n_dis = influencer_shares(inf["strata"], "disregulators", exploit)
+        series = [("Regulators", SERIES["regulator"][0], SERIES["regulator"][1], list(reg[1:])),
+                  ("Disregulators", SERIES["disregulator"][0], SERIES["disregulator"][1], list(dis[1:]))]
+        hs = share_dots(ax, numbers, names, series, xlabel="Share of their rounds (%)")
+        for h, (label, *_) in zip(hs, series):
+            if label not in labels:
+                handles.append(h)
+                labels.append(label)
+        ax.set_title(pack, loc="left", fontweight="bold", pad=15)
+        ax.annotate(f"{n_reg:,} regulators · {n_dis:,} disregulators", (0, 1), xycoords="axes fraction",
+                    xytext=(0, 4), textcoords="offset points", va="bottom", color=INK_2)
+    right = max(ax.get_xlim()[1] for ax in axes)
+    for ax in axes:
         ax.set_xlim(-1.2, right)
-    for row in range(2):
-        row_labels(axes[row, 0], numbers, names)
+    row_labels(axes[0], numbers, names)
     band = (Patch(facecolor=BAND, edgecolor="none"), Line2D([], [], color=LINK_STRONG, linewidth=1.6))
     legend_top(fig, handles + [band], labels + [f"Differs by \u2265{DIFFERS} points"])
     return fig
@@ -470,7 +510,7 @@ def fig_influence_regions(data: Path):
 
 FIGS = {"semantic_regions": fig_regions,
         "semantic_pressure": fig_pressure, "semantic_examples": fig_examples,
-        "semantic_influence_regions": fig_influence_regions}
+        "semantic_influence_regions": fig_influence_regions, "semantic_influencers": fig_influencer_regions}
 
 
 def main(argv: list[str] | None = None) -> int:
