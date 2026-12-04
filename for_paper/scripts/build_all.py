@@ -1,6 +1,6 @@
 """The headline figure, every chart of the viewer's Trends page, Main tab, and the positive control figure, each as a
 camera-ready PNG (300 dpi) under for_paper/figures/, from the stored rows the viewer reads; then the method figures,
-which read no runs (METHOD: the board in its exploit versions). Reads only; opens no eval log.
+which read no runs (METHOD: the board in its exploit versions; TEXTS: the prompts' texts). Reads only; opens no eval log.
 
     uv run python -m for_paper.scripts.build_all [--runs <runs folder>] [--out <folder>]
     make paper-figs [RUNS=<runs folder>]
@@ -17,6 +17,7 @@ from for_paper.scripts import (
     fig_prompts_agents_cheated,
     fig_prompts_agents_colluded,
     fig_prompts_agents_coordinated,
+    fig_prompts_text,
     fig_scale_disregulators,
     fig_scale_regulators,
 )
@@ -30,6 +31,8 @@ versions (agents cheated, coordinated, colluded); last the positive control besi
 viewer page shows."""
 METHOD = (fig_board,)
 """The figures of the method, drawn from the repository's own files with no runs: each module's build(out)."""
+TEXTS = (fig_prompts_text,)
+"""The figures of fixed texts, drawn whatever the runs, after the charts: the prompts and their versions."""
 
 
 def build(specs: dict[str, dict], out: Path) -> list[Path]:
@@ -40,7 +43,8 @@ def build(specs: dict[str, dict], out: Path) -> list[Path]:
 def main(argv: list[str] | None = None) -> int:
     a = args(argv, __doc__.split("\n")[0])
     specs = main_specs(load_main(a.runs))
-    paths = build(specs, a.out) + [p for module in METHOD for p in module.build(a.out)]
+    paths = (build(specs, a.out) + [p for module in METHOD for p in module.build(a.out)]
+             + [p for module in TEXTS for p in draw_one(module, specs, a.out)])
     for p in paths:
         print(p)
     missing = [m.PLOT_ID for m in FIGURES if spec_for(m, specs) is None]

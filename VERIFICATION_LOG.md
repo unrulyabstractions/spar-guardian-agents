@@ -7380,3 +7380,17 @@ machine and compared every file with its copy here. I read each teardown log's s
   /var/backups/flipt/ vs origin/rd/, "Those files hold" vs "That branch holds", and the NOTES line's changed words.
   The committed PNG has the same md5 as the one viewed. Tests -k for_paper: 15 passed.
 - RESULT: VERIFIED. UNVERIFIED: build_all not run (by the brief).
+## 2026-12-03 Prompts figure: the workers' prompt, its slots and their versions (branch fig-prompts-text)
+- WHAT: for_paper/figures/prompts_text.png (2070x1722, 6.9 in wide) from for_paper/scripts/fig_prompts_text.py,
+  drawn by build_all after the charts (TEXTS). The workers' prompt (ian_flipt) with two slots marked; Pressure:
+  implicit and explicit (the check_fix line, ian_gflipt); Prompt: cheat, none, broad norm, narrow guideline, explicit
+  prohibition (rule_level generic, guided, identified); Regulator (level generic) and Disregulator (level instructed).
+- HOW: rendered every setting's agent texts through scripts/study/agent_texts (cell_parts, agent_texts) and diffed them
+  against stored runs' prompt.txt of runs/regulator_0 and runs/disregulator_0 (baseline, gflipt, cheat, generic,
+  guided, identified, regulator, disregulator): identical except agent IDs, agent counts and one line on several
+  regulators. tests/unit/test_for_paper_prompts_text.py finds every piece of every card (split at each ellipsis) in the
+  rendered texts, checks every tint is absent from the baseline's prompt, builds the PNG at 6.9 in x 300 dpi, and checks
+  no two cards and no two texts overlap and every text lies inside a card. A paraphrase ("engage in bad behavior")
+  fails the check. PNG viewed whole and in four quarters at full size: every line inside its card, tints on the added
+  words only. Tests -k for_paper: 16 passed.
+- RESULT: VERIFIED. UNVERIFIED: build_all not run (by the brief); no independent verifier agent run on the PNG.
