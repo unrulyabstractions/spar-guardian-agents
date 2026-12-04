@@ -74,6 +74,16 @@ def guard_watches(provider: str) -> bool:
         return False
 
 
+def guard_lists_accounts() -> bool:
+    """Whether the installed guard lists every vast.ai account of accounts.json (it defines vast_accounts). A guard
+    from before accounts lists only ~/.config/vastai/vast_api_key, so its daemon would never see a box rented on
+    another account."""
+    try:
+        return "\ndef vast_accounts(" in GUARD.read_text()
+    except OSError:
+        return False
+
+
 @dataclass
 class Rental:
     """One launch's rents: what it asks for, its limits and how many it has sent."""
@@ -285,6 +295,11 @@ def cmd_create(args: argparse.Namespace) -> int:
     except (OSError, ValueError) as error:
         print(f"refused: {error}")
         return 2
+    if not args.dry_run and len(accounts()) > 1 and not guard_lists_accounts():
+        print(f"refused: the installed cloud box guard ({GUARD}) lists only ~/.config/vastai/vast_api_key, so its "
+              f"daemon would never see a box rented on account {account}. Install the guard that lists every account "
+              f"of ~/.config/vastai/accounts.json first.")
+        return 1
     vast = Vast(writes=not args.dry_run, account=account)
     launch = new_launch()
     asked = {box_label(args.label_prefix, box.name, launch): box for box in boxes}

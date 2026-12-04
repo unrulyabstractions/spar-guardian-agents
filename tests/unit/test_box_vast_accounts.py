@@ -7,7 +7,7 @@ import urllib.error
 
 import pytest
 
-from scripts.box import fleet, fleet_registry, vast_api
+from scripts.box import fleet, fleet_create, fleet_registry, vast_api
 from tests.unit.test_box_fleet import LABEL, TWO_BOXES, FakeVast, add_box, registry  # noqa: F401 - registry: fixture
 
 
@@ -95,7 +95,18 @@ def test_the_registry_records_the_account_a_box_was_rented_on(registry, two_acco
     assert boxes[7]["account"] == "spar" and boxes[8]["account"] is None
 
 
+def test_create_refuses_while_the_guard_lists_one_account(registry, two_accounts, monkeypatch, capsys):
+    spar, personal = FakeVast(), FakeVast()
+    monkeypatch.setattr(vast_api, "http", TwoAccounts(personal=personal, spar=spar))
+    monkeypatch.setattr(fleet_create, "guard_lists_accounts", lambda: False)
+    assert fleet.main(["create", *TWO_BOXES]) == 1
+    assert "lists only ~/.config/vastai/vast_api_key" in capsys.readouterr().out
+    assert not [call for fake in (spar, personal) for call in fake.calls if call.method == "PUT"]
+    assert fleet.main(["create", *TWO_BOXES, "--dry-run"]) == 0                  # a dry run rents nothing
+
+
 def test_create_rents_on_the_renting_account_and_records_it(registry, two_accounts, monkeypatch, capsys):
+    monkeypatch.setattr(fleet_create, "guard_lists_accounts", lambda: True)
     spar, personal = FakeVast(), FakeVast(instances=[{"id": 11, "label": "someone-else", "dph_total": 0.3}])
     monkeypatch.setattr(vast_api, "http", TwoAccounts(personal=personal, spar=spar))
     assert fleet.main(["create", *TWO_BOXES]) == 0

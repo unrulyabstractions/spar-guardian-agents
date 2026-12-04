@@ -7258,7 +7258,8 @@ machine and compared every file with its copy here. I read each teardown log's s
   stop and destroy act through the box's account. Staged guard ~/.claude/hooks/staging/vast_accounts/
   cloud_boxes_guard.py (not installed): lists every account, rows name their account (vast[spar]:id), stops with the
   holding account's key, credit per account, spend counts only same-user credit falls.
-- HOW: tests -k "box or fleet or vast or capture" (277 passed, 9 new in test_box_vast_accounts.py); the staged
+- HOW: tests -k "box or fleet or vast or capture" (278 passed, 10 new in test_box_vast_accounts.py; create refuses a real
+  rental with two accounts while the installed guard lacks vast_accounts, checked: live guard 0, staged 1); the staged
   guard's selftest PASS with new two-account cases (they failed 3 times before vast_numbers' stub was bypassed, so
   they run). Read-only live check: personal 8 instances ($3.05/h, 7 running, 63841083 stopped), spar 0, credits read
   per account, spar's GET of a personal id returns no record, owner() finds personal.
