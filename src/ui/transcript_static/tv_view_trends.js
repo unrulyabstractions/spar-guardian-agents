@@ -826,7 +826,7 @@ function bandsChart(p, W) {
           flush();
         }
         for (const run of runsOf(s, value)) {
-          const pts = run.map(([i, c]) => [X(i), c, oneModel(s.points[i])]);
+          const pts = run.map(([i, c]) => [X(i), c, s.key !== 'alone' && oneModel(s.points[i])]);   // the teams alone stay solid
           if (pts.length > 1) layers.line.push(svgEl('path', { d: pts.map(([x, c], q) => `${q ? 'L' : 'M'}${x},${yOf(value(c))}`).join(''), class: ['tr-mline', cls] }));
           for (const [x, c, hollow] of pts) marks(x, c, cls, shape, hollow);
         }

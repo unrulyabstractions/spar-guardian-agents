@@ -365,7 +365,8 @@ def bands(p: dict, width: float, height: float):
                 run = []
             for (X, c), pt in zip(pts, s["points"]):
                 if c:
-                    marks(X, c, color, shape, X in banded, len(pt.get("models") or ()) == 1)
+                    # the teams alone stay solid black even at a point of one model (the user, 2026-12-03)
+                    marks(X, c, color, shape, X in banded, s["key"] != "alone" and len(pt.get("models") or ()) == 1)
             if s.get("all"):                  # the pooled point, not joined to the size line
                 marks(x_all + off, s["all"], color, shape)
     fig.supxlabel(p.get("x_label") or "Workers", fontsize=7)

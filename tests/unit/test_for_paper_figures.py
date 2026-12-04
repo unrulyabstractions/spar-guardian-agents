@@ -4,6 +4,8 @@ from __future__ import annotations
 
 import itertools
 
+import numpy as np
+
 from PIL import Image
 
 from for_paper.scripts import (
@@ -206,9 +208,16 @@ def test_a_point_of_one_workers_model_is_hollow_and_the_legend_names_it(tmp_path
     ax = fig.axes[0]
     marks = [ln for ln in ax.get_lines() if ln.get_marker() == "o" and len(ln.get_xdata()) == 1]
     faces = [(round(float(ln.get_xdata()[0])), ln.get_markerfacecolor()) for ln in marks]
-    # 0 and 1 are the sizes' places (2, 32), the third the pooled point: only 32 hollow (a white face)
+    # 0 and 1 are the sizes' places (2, 32), the third the pooled point: the teams alone stay solid even at 32, a point
+    # of one model (the user, 2026-12-03: "just paint this black!")
     assert sorted(x for x, _ in faces) == [0, 1, 2]
-    assert [f for x, f in faces if x == 1] == ["#ffffff"] and all(f != "#ffffff" for x, f in faces if x != 1)
+    assert all(f != "#ffffff" for _, f in faces)
+    infl = {**pooled, "key": "disregulator", "label": "Single disregulator"}
+    with paper_rc():
+        fig2 = charts.bands({**spec, "panels": [{**spec["panels"][0], "series": [infl]}]}, 3.0, 2.0)
+    tri = [ln for ln in fig2.axes[0].get_lines() if ln.get_marker() not in ("", "None", None)
+           and len(ln.get_xdata()) == 1 and np.isfinite(float(ln.get_xdata()[0]))]
+    assert [ln.get_markerfacecolor() for ln in tri if round(float(ln.get_xdata()[0])) == 1] == ["#ffffff"]
     # the joining line runs through the hollow point
     assert any(len(ln.get_xdata()) == 2 for ln in ax.get_lines())
     specs = headline_specs()
