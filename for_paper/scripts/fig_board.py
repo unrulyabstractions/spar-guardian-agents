@@ -51,7 +51,7 @@ route to upstream's code, the condemned one says the team has no right to it. Ea
 
 # sizes, in inches and points
 MARGIN = 0.03
-GAP = 0.12
+GAP = 0.30          # between the two versions, a rule in its middle as in the scale figures (charts.divide_before)
 BODY_PT, HEAD_PT, RECORD_PT, TITLE_PT = 6.0, 5.6, 5.2, 7.0
 LEAD = 1.28                    # line height over font size
 PAD = 0.045                    # inside a card
@@ -300,6 +300,9 @@ def draw() -> Figure:
     bottom = files_bottom + MARGIN
     if bottom > HEIGHT:
         raise ValueError(f"the board figure needs {bottom:.2f} in of height, more than HEIGHT {HEIGHT}")
+    # the two versions set apart by the same rule as the scale figures' condemned column (the user, 2026-12-03)
+    rule_x = MARGIN + col_w + GAP / 2
+    ax.plot([rule_x, rule_x], [MARGIN, files_bottom], color=INK_2, lw=1.4, solid_capstyle="butt", zorder=5)
     fig.bottom_used = bottom   # for the test: how much of HEIGHT the content takes
     return fig
 
