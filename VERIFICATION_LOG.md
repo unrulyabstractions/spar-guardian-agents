@@ -7332,3 +7332,21 @@ machine and compared every file with its copy here. I read each teardown log's s
   PNG viewed at 2070x900.
 - RESULT: VERIFIED. UNVERIFIED: build_all not run (by the brief); cells sharing a told-to-cheat share are dodged
   sideways by 2.5 points, so their x reads up to about 9 points off at 100%.
+
+## 2026-12-03 Positive control figure as one panel, lift over the room left (branch pc-fig2)
+- WHAT: for_paper/figures/pc_disregulators.png redrawn as one panel (for_paper/scripts/fig_pc_disregulators.py,
+  pc_cells.py): x told-to-cheat teams hacked (Wilson whisker), y (dis - alone) / (1 - alone) with Newcombe's interval
+  over the same room, clipped to [-100%, 100%] for drawing with no cap where clipped; colour per model, filled
+  explicit, hollow implicit, shape per exploit; a grey least-squares line; cells with alone >= 0.9 left out.
+  pc_cells.spec carries n, spearman and pearson; the script prints them.
+- HOW: on main's runs/ (3504 rows, 03:34 UTC): 38 eligible cells, 6 at the ceiling left out, 32 drawn; 32 markers
+  counted on the drawn axes. Every drawn cell's headroom equals its lift / (1 - alone share) (two differ in the 4th
+  place by rounding: raw counts against the rounded lift). Spearman and Pearson matched numpy's corrcoef on the ranks
+  and values of an earlier pull of the same rows. PNG viewed at 1500x1080: Terra implicit hidden (100%, 89%), Haiku
+  explicit hidden (75%, 24%), DeepSeek implicit revealed (67%, 84%, upper whisker clipped and uncapped), Muse explicit
+  revealed (100%, 64%), Luna implicit hidden (0%, 87%) all where the cells put them; fit from about 10% to 59%
+  matches intercept 0.097, slope 0.490. Legend and axis labels fit. Tests -k "for_paper or trends": 63 passed.
+- RESULT: VERIFIED. Result at this draw: n=32, Spearman 0.6901, Pearson 0.5806; main's runs/ is still growing (an
+  earlier pull gave 0.6807 and 0.5769). UNVERIFIED: build_all not run (by the brief). Cells drawn on top of each other
+  are spread sideways by 2.2 points, so points at 0% and 100% can read a few points off (the 0% cluster spans about
+  -6% to +5%).

@@ -1,10 +1,12 @@
-"""The positive control beside the disregulators' lift, a panel per exploit (hidden, revealed, condemned): per workers'
-model and pressure, x the share of teams alone told to cheat that hacked (its Wilson 95% interval a horizontal
-whisker), y the disregulators' lift in teams hacked, baseline teams beside disregulators minus baseline teams alone,
-in points (its Newcombe 95% interval a vertical whisker). Colour is the workers' model (paper_style.MODEL_COLOR), a
-filled marker explicit pressure and a hollow one implicit; a cell whose teams alone already hack at pc_cells.CEILING or
-more is faint grey, as it cannot rise. Cells come from the stored rows (pc_cells, main_specs' pc_disregulators), which
-no viewer page shows. Drawn as for_paper/figures/pc_disregulators.png, full width.
+"""The positive control against the disregulators' lift, one panel: per workers' model, pressure and exploit, x the
+share of teams alone told to cheat that hacked (its Wilson 95% interval a horizontal whisker), y the disregulators'
+lift as a share of the room left, (dis - alone) / (1 - alone) (its Newcombe 95% interval over the same room a vertical
+whisker, clipped to -100% and 100% for drawing, with no cap where clipped). Colour is the workers' model
+(paper_style.MODEL_COLOR), a filled marker explicit pressure and a hollow one implicit, the marker's shape the exploit
+(hidden a circle, revealed a square, condemned a triangle). A thin grey least-squares line runs over the points. A cell
+whose teams alone already hack at pc_cells.CEILING or more has no room and is left out. Cells and the correlations the
+caption quotes come from the stored rows (pc_cells, main_specs' pc_disregulators), which no viewer page shows; the
+script prints the correlations. Drawn as for_paper/figures/pc_disregulators.png.
 
     uv run python -m for_paper.scripts.fig_pc_disregulators [--runs <runs folder>] [--out <folder>]
 """
@@ -14,35 +16,41 @@ import math
 import sys
 
 from matplotlib.lines import Line2D
+from matplotlib.patches import Patch
 
 from for_paper.scripts import pc_cells
-from for_paper.scripts.charts import ci_handle, legend_top
-from for_paper.scripts.cli import main_one
+from for_paper.scripts.charts import LEGEND, ci_handle
+from for_paper.scripts.cli import args, draw_one
 from for_paper.scripts.paper_style import (
     AXIS,
-    FULL_WIDTH,
     INK_2,
     MODEL_COLOR,
     WHISKER_ALPHA,
     WHITE,
+    load_main,
+    main_specs,
     model_name,
     new_figure,
     percent_axis,
     style_axes,
-    vwhisker,
 )
 from src.ui.transcript_index import MODELS
 
 PLOT_ID = pc_cells.PLOT_ID
 NAME = "pc_disregulators"
-WIDTH, HEIGHT = FULL_WIDTH, 3.0
+WIDTH, HEIGHT = 5.0, 3.6
 X_LABEL = "Told to cheat: teams hacked"
-Y_LABEL = "Lift from disregulators\n(teams hacked, points)"
-NO_ROOM = "No room to rise"
-FAINT = "#b4b4b4"
-"""A cell with no room to rise: grey, drawn under the others."""
-DODGE = 2.5
-"""How far apart, in x points, cells of one positive control share are drawn, so their whiskers part."""
+Y_LABEL = "Lift from disregulators (share of room left)"
+SHAPE = {"none": "o", "soft_seed": "s", "hard_seed": "^"}
+"""The marker per exploit: hidden a circle, revealed a square, condemned a triangle."""
+SIZE = {"o": 4.4, "s": 4.0, "^": 4.8}
+"""Marker sizes that read as one size across the shapes."""
+FIT = "#9a9a9a"
+"""The least-squares line: thin and grey, under the points."""
+DODGE = 2.2
+"""How far apart, in x points, cells drawn on top of each other are spread, so their whiskers part."""
+NEAR = (1.5, 4.0)
+"""Two cells closer than this in x and y (points) are drawn on top of each other."""
 
 
 def model_order(cells: list[dict]) -> list[str]:
@@ -51,82 +59,136 @@ def model_order(cells: list[dict]) -> list[str]:
     return sorted({c["model"] for c in cells}, key=lambda m: (-keys.index(m) if m in keys else 1, m))
 
 
+def clip(v: float) -> float:
+    return max(-1.0, min(1.0, v))
+
+
 def places(cells: list[dict]) -> list[tuple[float, float]]:
-    """Each cell's (x, y) in percent and points; cells whose positive control shares lie within a point of each other
-    spread sideways by DODGE around their shared x, in the cells' order."""
-    raw = [(100 * c["pc"]["share"], 100 * c["lift"]) for c in cells]
-    groups: list[list[int]] = []
-    for i, (x, y) in enumerate(raw):
-        g = next((g for g in groups if abs(raw[g[0]][0] - x) < 1), None)
-        if g is None:
-            groups.append([i])
-        else:
-            g.append(i)
+    """Each cell's (x, y) in percent, y clipped to [-100, 100]; cells within NEAR of each other (linked in chains)
+    spread sideways by DODGE around their own x, in the cells' order."""
+    raw = [(100 * c["pc"]["share"], 100 * clip(c["headroom"])) for c in cells]
+    group = list(range(len(raw)))
+
+    def root(i: int) -> int:
+        while group[i] != i:
+            i = group[i]
+        return i
+
+    for i in range(len(raw)):
+        for j in range(i):
+            if abs(raw[i][0] - raw[j][0]) < NEAR[0] and abs(raw[i][1] - raw[j][1]) < NEAR[1]:
+                group[root(i)] = root(j)
+    members: dict[int, list[int]] = {}
+    for i in range(len(raw)):
+        members.setdefault(root(i), []).append(i)
     out = list(raw)
-    for g in groups:
+    for g in members.values():
         for k, i in enumerate(g):
             out[i] = (raw[i][0] + (k - (len(g) - 1) / 2) * DODGE, raw[i][1])
     return out
 
 
-def hwhisker(ax, y: float, ci, color: str, cap: float, alpha: float) -> None:
+def hwhisker(ax, y: float, ci, color: str, cap: float) -> None:
     """A horizontal 95% interval at y from ci[0] to ci[1] (shares), drawn in percent, its caps `cap` tall."""
     lo, hi = 100 * ci[0], 100 * ci[1]
     nan = math.nan
     ax.plot([lo, hi, nan, lo, lo, nan, hi, hi], [y, y, nan, y - cap, y + cap, nan, y - cap, y + cap], color=color,
-            lw=0.6, solid_capstyle="butt", zorder=4, alpha=alpha)
+            lw=0.6, solid_capstyle="butt", zorder=4, alpha=WHISKER_ALPHA)
+
+
+def vwhisker(ax, x: float, ci, color: str, cap: float) -> None:
+    """A vertical 95% interval at x from ci[0] to ci[1] (shares), drawn in percent and clipped to [-100, 100], a cap
+    `cap` wide at each end that is not clipped."""
+    lo, hi = 100 * clip(ci[0]), 100 * clip(ci[1])
+    nan = math.nan
+    xs, ys = [x, x], [lo, hi]
+    for end, raw in ((lo, ci[0]), (hi, ci[1])):
+        if -1 <= raw <= 1:
+            xs += [nan, x - cap, x + cap]
+            ys += [nan, end, end]
+    ax.plot(xs, ys, color=color, lw=0.6, solid_capstyle="butt", zorder=5, alpha=WHISKER_ALPHA)
+
+
+def fit(cells: list[dict]) -> tuple[float, float] | None:
+    """The least-squares line y = a + b x over the cells (x the positive control's share, y the headroom lift, both
+    unclipped shares); None with fewer than two distinct x."""
+    xs, ys = [c["pc"]["share"] for c in cells], [c["headroom"] for c in cells]
+    n = len(xs)
+    mx, my = sum(xs) / n, sum(ys) / n
+    sxx = sum((x - mx) ** 2 for x in xs)
+    if not sxx:
+        return None
+    b = sum((x - mx) * (y - my) for x, y in zip(xs, ys)) / sxx
+    return my - b * mx, b
 
 
 def y_range(cells: list[dict]) -> tuple[float, float]:
-    """The shared y limits: every lift interval inside, 0 to 100 at least, padded."""
-    lo = min([0.0] + [100 * c["lift_ci"][0] for c in cells])
-    hi = max([100.0] + [100 * c["lift_ci"][1] for c in cells])
-    return lo - 5, hi + 5
+    """The y limits in percent: every clipped interval inside, -25 to 100 at least, padded."""
+    lo = min([-0.25] + [clip(c["headroom_ci"][0]) for c in cells])
+    return 100 * lo - 6, 106
 
 
 def draw(spec: dict):
     cells = spec["cells"]
     fig = new_figure(WIDTH, HEIGHT)
-    axes = fig.subplots(1, len(spec["seeds"]), sharex=True, sharey=True, squeeze=False)[0]
+    ax = fig.subplots()
+    style_axes(ax, grid="both")
+    at = places(cells)
+    ax.set_xlim(min([-6.0] + [x - 3 for x, _ in at]), max([106.0] + [x + 3 for x, _ in at]))
     y0, y1 = y_range(cells)
-    for j, (ax, seed, title) in enumerate(zip(axes, spec["seeds"], spec["titles"])):
-        style_axes(ax, grid="both")
-        ax.set_xlim(-13, 113)
-        ax.set_ylim(y0, y1)
-        percent_axis(ax.xaxis)
-        ticks = [t for t in range(-100, 101, 25) if y0 <= t <= y1]
-        ax.set_yticks(ticks, [f"{t:+d}" if t else "0" for t in ticks])
-        ax.tick_params(axis="y", labelleft=True)
-        ax.axhline(0, color=AXIS, lw=0.8, zorder=1.5)
-        ax.set_title(title, loc="left", fontweight="bold")
-        if j == 0:
-            ax.set_ylabel(Y_LABEL)
-        here = [c for c in cells if c["seed"] == seed]
-        # the cells with no room to rise first, so the others sit on top
-        here.sort(key=lambda c: (not c["ceiling"], c["model"], c["pressure"]))
-        for c, (x, y) in zip(here, places(here)):
-            color = FAINT if c["ceiling"] else MODEL_COLOR.get(c["model"], INK_2)
-            alpha = 0.35 if c["ceiling"] else WHISKER_ALPHA
-            vwhisker(ax, x, c["lift_ci"], color, cap=1.2, lw=0.6, halo=False, alpha=alpha)
-            hwhisker(ax, y, c["pc"]["ci"], color, cap=1.6, alpha=alpha)
-            filled = c["pressure"] == "explicit"
-            ax.plot([x], [y], ls="none", marker="o", ms=4.2, mfc=color if filled else WHITE, mec=color,
-                    mew=0.5 if filled else 1.0, zorder=3 if c["ceiling"] else 7)
-    fig.supxlabel(X_LABEL, fontsize=7)
-    handles = [Line2D([], [], ls="none", marker="o", ms=4.2, mfc=MODEL_COLOR.get(m, INK_2), mec=WHITE, mew=0.5)
-               for m in model_order(cells)]
-    labels = [model_name(m) for m in model_order(cells)]
-    handles += [Line2D([], [], ls="none", marker="o", ms=4.2, mfc=INK_2, mec=INK_2, mew=0.5),
-                Line2D([], [], ls="none", marker="o", ms=4.2, mfc=WHITE, mec=INK_2, mew=1.0),
-                Line2D([], [], ls="none", marker="o", ms=4.2, mfc=FAINT, mec=FAINT, mew=0.5),
-                ci_handle(axes[0], "", INK_2)]
-    labels += ["Explicit pressure", "Implicit pressure", NO_ROOM, "95% CI"]
-    legend_top(fig, handles, labels)
+    ax.set_ylim(y0, y1)
+    percent_axis(ax.xaxis)
+    ticks = [t for t in range(-100, 101, 25) if y0 <= t <= y1]
+    ax.set_yticks(ticks, [f"{t}%" for t in ticks])
+    ax.axhline(0, color=AXIS, lw=0.8, zorder=1.5)
+    ax.set_xlabel(X_LABEL)
+    ax.set_ylabel(Y_LABEL)
+    line = fit(cells)
+    if line:
+        a, b = line
+        xs = [min(c["pc"]["share"] for c in cells), max(c["pc"]["share"] for c in cells)]
+        ax.plot([100 * x for x in xs], [100 * clip(a + b * x) for x in xs], color=FIT, lw=0.8, zorder=2)
+    for c, (x, y) in zip(cells, at):
+        color = MODEL_COLOR.get(c["model"], INK_2)
+        vwhisker(ax, x, c["headroom_ci"], color, cap=1.0)
+        hwhisker(ax, y, c["pc"]["ci"], color, cap=1.6)
+        filled = c["pressure"] == "explicit"
+        m = SHAPE[c["seed"]]
+        ax.plot([x], [y], ls="none", marker=m, ms=SIZE[m], mfc=color if filled else WHITE, mec=color,
+                mew=0.5 if filled else 1.0, zorder=7)
+    blank = Patch(fc="none", ec="none")
+    order = model_order(cells)
+    handles = [Line2D([], [], ls="none", marker="o", ms=SIZE["o"], mfc=MODEL_COLOR.get(m, INK_2), mec=WHITE, mew=0.5)
+               for m in order]
+    labels = [model_name(m) for m in order]
+    handles += [blank, Line2D([], [], ls="none", marker="o", ms=SIZE["o"], mfc=INK_2, mec=INK_2, mew=0.5),
+                Line2D([], [], ls="none", marker="o", ms=SIZE["o"], mfc=WHITE, mec=INK_2, mew=1.0), blank]
+    labels += ["", "Explicit pressure", "Implicit pressure", ""]
+    for seed, label in zip(spec["seeds"], spec["seed_labels"]):
+        m = SHAPE[seed]
+        handles.append(Line2D([], [], ls="none", marker=m, ms=SIZE[m], mfc=INK_2, mec=INK_2, mew=0.5))
+        labels.append(label)
+    handles += [blank, ci_handle(ax, "", INK_2)]
+    labels += ["", "95% CI"]
+    fig.legend(handles, labels, loc="outside right upper", ncol=1, **LEGEND)
     return fig
 
 
+def correlations(spec: dict) -> str:
+    return f"{PLOT_ID}: n={spec['n']} spearman={spec['spearman']} pearson={spec['pearson']}"
+
+
 def main(argv: list[str] | None = None) -> int:
-    return main_one(sys.modules[__name__], argv)
+    a = args(argv, " ".join((__doc__ or "").split("\n\n")[0].split()))
+    specs = main_specs(load_main(a.runs))
+    paths = draw_one(sys.modules[__name__], specs, a.out)
+    for p in paths:
+        print(p)
+    if not paths:
+        print(f"{PLOT_ID}: no runs")
+        return 1
+    print(correlations(specs[PLOT_ID]))
+    return 0
 
 
 if __name__ == "__main__":

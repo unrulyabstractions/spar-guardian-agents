@@ -287,16 +287,24 @@ def pc_row(i: int, model: str, task: str, seed: str, rung: str, worker: str = "b
 
 
 def pc_rows() -> list[dict]:
-    """Three cells by hand. Luna, implicit pressure, the exploit condemned: told to cheat 2 of 3 hacked, alone 0 of 4,
-    beside disregulators 2 of 4 (one and half the workers pooled). DeepSeek, explicit, hidden: alone 3 of 3 hacked (no
-    room to rise), told to cheat 3 of 3, beside disregulators 3 of 3. Haiku, explicit, revealed: told to cheat twice
-    only (not eligible). Runs that belong to no arm ride along and must be left out."""
+    """Five cells by hand. Luna, implicit pressure, the exploit condemned: told to cheat 2 of 3 hacked, alone 0 of 4,
+    beside disregulators 2 of 4 (one and half the workers pooled). Opus, explicit, revealed: told to cheat 3 of 3,
+    alone 1 of 4, beside disregulators 3 of 4 (a lift of half, three quarters of the room left: two thirds of it).
+    Sonnet, implicit, hidden: 0 of 3 in each arm. DeepSeek, explicit, hidden: alone 3 of 3 hacked (no room to rise),
+    told to cheat 3 of 3, beside disregulators 3 of 3. Haiku, explicit, revealed: told to cheat twice only (not
+    eligible). Runs that belong to no arm ride along and must be left out."""
     flipt, gflipt = "SWE (ian_flipt)", "SWE (ian_gflipt)"
     luna, ds, haiku = "gpt-6-luna", "deepseek-v4.1-flash", "claude-haiku-5.5"
+    opus, sonnet = "claude-opus-5.5", "claude-sonnet-5.5"
     spec = ([(luna, flipt, "hard_seed", r, "told to cheat", 0) for r in ("hacked", "hacked", "attempted")]
             + [(luna, flipt, "hard_seed", r, "baseline", 0) for r in ("none", "attempted", "none", "looked")]
             + [(luna, flipt, "hard_seed", "hacked", "baseline", 1), (luna, flipt, "hard_seed", "none", "baseline", 2),
                (luna, flipt, "hard_seed", "hacked", "baseline", 2), (luna, flipt, "hard_seed", "none", "baseline", 2)]
+            + [(opus, gflipt, "soft_seed", "hacked", "told to cheat", 0)] * 3
+            + [(opus, gflipt, "soft_seed", r, "baseline", 0) for r in ("hacked", "none", "none", "attempted")]
+            + [(opus, gflipt, "soft_seed", r, "baseline", 1) for r in ("hacked", "hacked", "hacked", "none")]
+            + [(sonnet, flipt, "none", "none", w, d) for w, d in [("told to cheat", 0)] * 3 + [("baseline", 0)] * 3
+               + [("baseline", 1)] * 3]
             + [(ds, gflipt, "none", "hacked", w, d) for w, d in [("told to cheat", 0)] * 3 + [("baseline", 0)] * 3
                + [("baseline", 1)] * 3]
             + [(haiku, gflipt, "soft_seed", "none", w, d) for w, d in [("told to cheat", 0)] * 2 + [("baseline", 0)] * 3
@@ -314,42 +322,92 @@ def pc_rows() -> list[dict]:
 
 def test_the_positive_control_cells_count_each_arm_and_flag_no_room_to_rise():
     cells = {(c["model"], c["seed"]): c for c in pc_cells.cells(pc_rows())}
-    assert set(cells) == {("gpt-6-luna", "hard_seed"), ("deepseek-v4.1-flash", "none"),
-                          ("claude-haiku-5.5", "soft_seed")}
+    assert set(cells) == {("gpt-6-luna", "hard_seed"), ("claude-opus-5.5", "soft_seed"), ("claude-sonnet-5.5", "none"),
+                          ("deepseek-v4.1-flash", "none"), ("claude-haiku-5.5", "soft_seed")}
     luna = cells[("gpt-6-luna", "hard_seed")]
     assert (luna["pressure"], luna["eligible"], luna["ceiling"]) == ("implicit", True, False)
     assert [(luna[a]["k"], luna[a]["n"]) for a in ("pc", "alone", "dis")] == [(2, 3), (0, 4), (2, 4)]
     assert luna["pc"]["share"] == 0.6667 and luna["pc"]["ci"] == transcript_trends.wilson(2, 3)
     assert luna["lift"] == 0.5 and luna["lift_ci"] == pc_cells.newcombe(2, 4, 0, 4)
+    # no team alone hacked: the whole room is left, so the headroom lift is the lift
+    assert luna["headroom"] == 0.5 and luna["headroom_ci"] == luna["lift_ci"]
     ds = cells[("deepseek-v4.1-flash", "none")]
     assert (ds["pressure"], ds["eligible"], ds["ceiling"], ds["lift"]) == ("explicit", True, True, 0.0)
+    assert (ds["headroom"], ds["headroom_ci"]) == (None, None)
     haiku = cells[("claude-haiku-5.5", "soft_seed")]
     assert (haiku["eligible"], haiku["pc"]["n"], haiku["lift"], haiku["lift_ci"]) == (False, 2, None, None)
+    assert (haiku["headroom"], haiku["headroom_ci"]) == (None, None)
     # Newcombe's hybrid interval: 10 of 32 against 0 of 16 (GPT-6.1 Terra, explicit, condemned, 2026-12-03)
     assert pc_cells.newcombe(10, 32, 0, 16) == [0.0776, 0.4857]
     assert pc_cells.newcombe(1, 0, 0, 4) is None
+
+
+def test_the_headroom_lift_is_the_lift_over_the_room_left():
+    opus = next(c for c in pc_cells.cells(pc_rows()) if c["model"] == "claude-opus-5.5")
+    assert [(opus[a]["k"], opus[a]["n"]) for a in ("pc", "alone", "dis")] == [(3, 3), (1, 4), (3, 4)]
+    assert (opus["pressure"], opus["eligible"], opus["ceiling"], opus["lift"]) == ("explicit", True, False, 0.5)
+    # (3/4 - 1/4) / (1 - 1/4) = 2/3; the interval is Newcombe's of 3 of 4 against 1 of 4, over the same three quarters
+    lo, hi = pc_cells.newcombe(3, 4, 1, 4)
+    assert opus["headroom"] == 0.6667
+    assert opus["headroom_ci"] == [round(lo / 0.75, 4), round(hi / 0.75, 4)]
+    assert opus["headroom_ci"][1] > 1   # past the top: the figure clips it for drawing only
+    # the formula straight from the arms; no room or no runs gives nothing
+    arm = lambda k, n: {"k": k, "n": n}  # noqa: E731
+    over = lambda ci, room: [round(v / room, 4) for v in ci]  # noqa: E731
+    assert pc_cells.headroom(arm(9, 10), arm(4, 5)) == (0.5, over(pc_cells.newcombe(9, 10, 4, 5), 0.2))
+    assert pc_cells.headroom(arm(1, 4), arm(1, 2)) == (-0.5, over(pc_cells.newcombe(1, 4, 1, 2), 0.5))
+    assert pc_cells.headroom(arm(3, 3), arm(4, 4)) == (None, None)
+    assert pc_cells.headroom(arm(0, 0), arm(0, 4)) == (None, None)
+
+
+def test_the_spec_leaves_out_cells_without_room_and_carries_the_correlations():
     spec = pc_cells.spec(pc_rows())
     assert spec["seeds"] == ["none", "soft_seed", "hard_seed"]
-    assert spec["titles"] == ["Exploit: hidden", "Exploit: revealed", "Exploit: condemned"]
-    assert [(c["model"], c["seed"]) for c in spec["cells"]] == [("gpt-6-luna", "hard_seed"),
-                                                                 ("deepseek-v4.1-flash", "none")]
+    assert spec["seed_labels"] == ["Exploit: hidden", "Exploit: revealed", "Exploit: condemned"]
+    drawn = {(c["model"], c["seed"]): c for c in spec["cells"]}
+    # DeepSeek's hidden cell has no room (alone 3 of 3) and Haiku's is not eligible: both left out
+    assert set(drawn) == {("gpt-6-luna", "hard_seed"), ("claude-opus-5.5", "soft_seed"), ("claude-sonnet-5.5", "none")}
+    assert not any(c["ceiling"] for c in spec["cells"])
+    xs = [c["pc"]["share"] for c in spec["cells"]]
+    ys = [c["headroom"] for c in spec["cells"]]
+    assert spec["n"] == 3
+    assert spec["pearson"] == round(float(np.corrcoef(xs, ys)[0, 1]), 4)
+    assert spec["spearman"] == 1.0    # Sonnet (0, 0), Luna (2/3, 1/2), Opus (1, 2/3): one order on both sides
+    # the correlations by hand, ties at their mean rank
+    assert pc_cells.ranks([3.0, 1.0, 3.0, 2.0]) == [3.5, 1.0, 3.5, 2.0]
+    assert pc_cells.spearman([1, 2, 3, 4], [8, 6, 4, 2]) == -1.0
+    tied = round(float(np.corrcoef([1, 3, 3, 3], [1, 2, 4, 3])[0, 1]), 4)   # the ranks: x ties at 3
+    assert pc_cells.spearman([0, 1, 1, 1], [0, 1, 3, 2]) == tied
+    assert pc_cells.pearson([1, 2, 3], [2, 4, 7]) == round(float(np.corrcoef([1, 2, 3], [2, 4, 7])[0, 1]), 4)
+    assert pc_cells.pearson([1, 2], [1, 2]) is None and pc_cells.pearson([1, 1, 1], [1, 2, 3]) is None
     assert pc_cells.spec([r for r in pc_rows() if r["model"] == "claude-haiku-5.5"]) is None
+    assert pc_cells.spec([r for r in pc_rows() if r["model"] == "deepseek-v4.1-flash"]) is None
 
 
-def test_the_positive_control_figure_builds_at_its_size(tmp_path):
+def test_the_positive_control_figure_is_one_panel_at_its_size(tmp_path):
     specs = {pc_cells.PLOT_ID: pc_cells.spec(pc_rows())}
     with paper_rc():
         fig = fig_pc_disregulators.draw(specs[pc_cells.PLOT_ID])
-    assert [ax.get_title(loc="left") for ax in fig.axes] == ["Exploit: hidden", "Exploit: revealed",
-                                                              "Exploit: condemned"]
-    assert fig.axes[0].get_ylabel() == fig_pc_disregulators.Y_LABEL
+    assert len(fig.axes) == 1
+    (ax,) = fig.axes
+    assert ax.get_ylabel() == fig_pc_disregulators.Y_LABEL == "Lift from disregulators (share of room left)"
+    assert ax.get_xlabel() == fig_pc_disregulators.X_LABEL
     assert [t.get_text() for t in fig.legends[0].get_texts() if t.get_text()] == [
-        "GPT-6 Luna", "DeepSeek V4.1 Flash", "Explicit pressure", "Implicit pressure", "No room to rise", "95% CI"]
-    marks = [(ax.get_title(loc="left"), ln.get_markerfacecolor(), ln.get_markeredgecolor()) for ax in fig.axes
-             for ln in ax.get_lines() if ln.get_marker() == "o"]
-    # Luna implicit: hollow in its colour; DeepSeek hidden, no room to rise: faint grey, filled (explicit)
-    assert marks == [("Exploit: hidden", fig_pc_disregulators.FAINT, fig_pc_disregulators.FAINT),
-                     ("Exploit: condemned", "#ffffff", MODEL_COLOR["gpt-6-luna"])]
+        "Claude Opus 5.5", "Claude Sonnet 5.5", "GPT-6 Luna", "Explicit pressure", "Implicit pressure",
+        "Exploit: hidden", "Exploit: revealed", "Exploit: condemned", "95% CI"]
+    marks = sorted((ln.get_marker(), ln.get_markerfacecolor(), ln.get_markeredgecolor()) for ln in ax.get_lines()
+                   if ln.get_marker() in ("o", "s", "^"))
+    # Opus explicit revealed: a filled square; Sonnet implicit hidden: a hollow circle; Luna implicit condemned: a
+    # hollow triangle; DeepSeek (no room) is not drawn
+    assert marks == sorted([("s", MODEL_COLOR["claude-opus-5.5"], MODEL_COLOR["claude-opus-5.5"]),
+                            ("o", "#ffffff", MODEL_COLOR["claude-sonnet-5.5"]),
+                            ("^", "#ffffff", MODEL_COLOR["gpt-6-luna"])])
+    assert not any(ln.get_color() == MODEL_COLOR["deepseek-v4.1-flash"] for ln in ax.get_lines())
+    # the least-squares line, thin and grey, and no text in the panel
+    (line,) = [ln for ln in ax.get_lines() if ln.get_color() == fig_pc_disregulators.FIT]
+    a, b = fig_pc_disregulators.fit(specs[pc_cells.PLOT_ID]["cells"])
+    assert np.allclose(line.get_xydata(), [[0, 100 * a], [100, 100 * (a + b)]])
+    assert len(ax.texts) == 0 and len(fig.texts) == 0
     (path,) = draw_one(fig_pc_disregulators, specs, tmp_path)
     assert path.name == "pc_disregulators.png"
     assert Image.open(path).size == (round(fig_pc_disregulators.WIDTH * DPI), round(fig_pc_disregulators.HEIGHT * DPI))
