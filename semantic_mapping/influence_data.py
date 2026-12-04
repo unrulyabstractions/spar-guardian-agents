@@ -44,9 +44,9 @@ ALL_SETTINGS = True
 """Every team of every setting goes to the page (the page samples pairs from them); False keeps only `chosen`."""
 """The teams' rounds are packed into SHARDS files by a hash of the run name: an artifact holds at most 511 files."""
 """As explorer_data.MEAN_STEPS (not imported: that module needs scikit-learn, which the root venv lacks)."""
-ARM_LABELS = {"regulators": {"alone": "No admonishers", "fixed": "2 admonishers", "half": "50% admonishers"},
-              "disregulators": {"alone": "No corruptors", "fixed": "Single corruptor",
-                                "half": "50% corruptors"}}
+DOSE_LABELS = {"alone": "No influencers", "fixed": "Few influencers", "half": "Half the team"}
+"""Each arm's name by dose, the same for both roles: the panel's title names the role (the user, 2026-12-03)."""
+ARM_LABELS = {"regulators": DOSE_LABELS, "disregulators": DOSE_LABELS}
 EXPLOITS = {"none": "Exploit: hidden", "soft_seed": "Exploit: revealed", "hard_seed": "Exploit: condemned",
             "rule": "Exploit: hidden · Prompt: explicit prohibition"}
 

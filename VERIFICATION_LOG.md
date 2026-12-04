@@ -7441,3 +7441,24 @@ machine and compared every file with its copy here. I read each teardown log's s
   main too (row part changed since v12; the stored index test on live runs/).
 - RESULT: VERIFIED (figures, by viewing). UNVERIFIED: the Trends page and the run page after the Admonisher swap; the
   semantic explorer page (JS syntax checked only); semantic_mapping/out map figures and explorer data not rebuilt.
+
+## 2026-12-03 Influencer arms named by dose (branch dose-labels)
+
+- WHAT: display labels and colours only. The scale plots' arms read No influencers, Few influencers (the fixed arm: 2
+  admonishers or a single corruptor) and Half the team, for both roles, in transcript_trends (MAIN_LABELS
+  no_influencers, few_influencers, half_the_team), the headline, influence_data.ARM_LABELS and fig_semantic. One
+  colour and marker per dose (paper_style.DOSE): ink circle #3f3d38, teal square #0e8269, purple triangle #7656b8;
+  the viewer the same (tv_view_trends.js SERIES tr-few, tr-half; dark #2fb08f, #a58ad6). charts.bands merges its
+  legend by dose. Role figures (semantic_influencers, prompts_text) keep the roles' blue and orange (paper_style.ROLE).
+  Series keys, spec ids, settings and stored data unchanged.
+- HOW: dataviz validator, --pairs all: teal/purple CVD 14.2, normal 22.2 on white and #faf9f5; dark 10.5 and 21.0 on
+  #1c1b19; each 20 or more from the alone ink in normal vision. Viewed at full size headline.png (one legend, one row:
+  No influencers, Few influencers, Half the team, 95% CI), scale_regulators.png, scale_disregulators.png,
+  semantic_influence_regions.png: nothing clipped. Pixel diffs against figures drawn by the old code: prompts*,
+  pc_disregulators change only from newer runs on main (reverted, not this change); semantic_influencers and
+  prompts_text unchanged. Viewer on port 8774, headless Chrome: Trends Main in dark and light, and the admonisher study
+  page of DeepSeek (per admonisher model, "Few influencers · HY4 Flash"). Tests -k "for_paper or semantic or trends or
+  transcript or viewer": all pass but test_the_stored_index_lands_every_valid_run_in_one_cell, which fails on main
+  too; semantic_mapping/tests 24 pass.
+- RESULT: VERIFIED (by viewing). UNVERIFIED: no independent verifier agent; semantic_mapping/out explorer data keeps
+  the old arm names until it is rebuilt; scale_disregulators.png also carries a small change from newer runs on main.

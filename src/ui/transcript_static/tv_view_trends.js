@@ -376,10 +376,11 @@ function dotsChart(p, W) {
 }
 
 // --------------------------------------------------------------------------------------------------------- Main tab
-/** Each Main series' colour class and marker shape (shape follows the role: circle alone, square regulators, triangle
- * a disregulator, down a half arm; each honesty rule its own). */
-const SERIES = { alone: ['tr-alone', 'circle'], regulator: ['tr-reg', 'square'], disregulator: ['tr-dis', 'triangle'],
-  regulator_half: ['tr-reg-half', 'down'], disregulator_half: ['tr-dis-half', 'down'] };
+/** Each Main series' colour class and marker shape by its dose, the same for both roles (the user, 2026-12-03: the
+ * plot's title names the role): No influencers the alone ink circle, Few influencers (the fixed arm) a teal square,
+ * Half the team a purple triangle. */
+const SERIES = { alone: ['tr-alone', 'circle'], regulator: ['tr-few', 'square'], disregulator: ['tr-few', 'square'],
+  regulator_half: ['tr-half', 'triangle'], disregulator_half: ['tr-half', 'triangle'] };
 /** Each regulator model's stable colour on the regulator study's pages, where a series per regulator model has the key
  * "regulator:<model>" (the fixed arm) or "regulator_half:<model>" (the half arm: class suffix -half, the same colour
  * on a dashed line); a model not listed keeps the pooled arms' colours. */
@@ -391,7 +392,7 @@ function seriesOf(k) {
   const own = model && REG_MODEL_CLASS[model];
   return [own ? `${own}${base.endsWith('_half') ? '-half' : ''}` : cls, shape];
 }
-/** A series' name: its label, then its admonishers' model by name when it has one ("2 admonishers · HY4 Flash"). */
+/** A series' name: its label, then its admonishers' model by name when it has one ("Few influencers · HY4 Flash"). */
 const seriesLabel = s => (s.model ? `${s.label} · ${modelLabel({ model: s.model })}` : s.label);
 const ciText = ci => (ci ? `95% CI ${Math.round(100 * ci[0])}–${Math.round(100 * ci[1])}%` : '');
 /** "hacked 13 of 40 · 33% (95% CI 20–48%)" */
@@ -683,7 +684,7 @@ const bandLine = (s, c) => `${seriesLabel(s)} · n ${c.n} · teams hacked ${c.ha
 /** Whether a bands point's runs come from one workers' model only (its `models`, Main's pooled disregulator plot). */
 const oneModel = pt => !!(pt && pt.models && pt.models.length === 1);
 /** A bands tick's tooltip lines by workers' model: each model's runs in each series at point i
- * ("Muse Ember: No corruptors n 6 · Single corruptor n 12"); none where the points carry no `models`. */
+ * ("Muse Ember: No influencers n 6 · Few influencers n 12"); none where the points carry no `models`. */
 function pointModels(series, i) {
   const ms = [...new Set(series.flatMap(s => ((s.points[i] || {}).models || []).map(m => m.model)))];
   return ms.map(m => `${modelLabel({ model: m })}: ${series.map(s => {

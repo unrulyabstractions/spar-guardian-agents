@@ -1,14 +1,17 @@
 """The headline result for the introduction: a 2x2 grid over the number of workers, rows the share of worker agents that
 cheated (attempted or hacked: the mean over runs, its 95% interval a bootstrap over runs) and the share of teams that
 hacked, columns: Left, Effect of admonishers on DeepSeek V4.1 Flash workers with the exploit hidden and revealed pooled
-(the plain packs; no admonishers, 2 admonishers, admonishers half the workers); right, Effect of corruptors on GPT-6.1
-Terra workers only with the exploit condemned (the folder pack); both tasks pooled, baseline workers (no corruptors,
-a single corruptor, corruptors half the workers). Each column takes the exploits where its influencer has room to
-act: DeepSeek's teams alone hack under hidden and revealed, Terra's alone never hack under condemned (the user,
-2026-12-03). The left panel is Main's `scale_regulators` machinery over both seeds' runs (paper_style.HEADLINE_REG:
-transcript_trends.pooled_scale_regulators); the right one the same machinery as Main's `scale_disregulators` on Terra's
-runs only (paper_style.HEADLINE_DIS: transcript_trends.model_scale_disregulators). No viewer page shows either. Drawn by
-charts.bands as for_paper/figures/headline.png, full width. A point holds one workers' model, so none is drawn hollow.
+(the plain packs; no influencers, few influencers: 2 admonishers, half the team: admonishers half the workers);
+right, Effect of corruptors on GPT-6.1 Terra workers only with the exploit condemned (the folder pack); both tasks
+pooled, baseline workers (no influencers, few influencers: a single corruptor, half the team: corruptors half the
+workers). The legend names each dose once for both columns (charts.bands, paper_style.DOSE); each column's title names
+the role. Each column takes the exploits where its influencer has room to act: DeepSeek's teams alone hack under
+hidden and revealed, Terra's alone never hack under condemned (the user, 2026-12-03). The left panel is Main's
+`scale_regulators` machinery over both seeds' runs (paper_style.HEADLINE_REG:
+transcript_trends.pooled_scale_regulators); the right one the same machinery as Main's `scale_disregulators` on
+Terra's runs only (paper_style.HEADLINE_DIS: transcript_trends.model_scale_disregulators). No viewer page shows
+either. Drawn by charts.bands as for_paper/figures/headline.png, full width. A point holds one workers' model, so none
+is drawn hollow.
 
     uv run python -m for_paper.scripts.fig_headline [--runs <runs folder>] [--out <folder>]
 """
@@ -21,7 +24,7 @@ from for_paper.scripts.cli import main_one
 from for_paper.scripts.paper_style import (FULL_WIDTH, HEADLINE_DIS, HEADLINE_DIS_MODEL, HEADLINE_REG,
                                           HEADLINE_REG_SEEDS)
 from src.ui.transcript_index import MODELS
-from src.ui.transcript_trends import CONTROL_MODEL
+from src.ui.transcript_trends import CONTROL_MODEL, MAIN_LABELS
 
 PLOT_ID = "headline"
 NAME = "headline"
@@ -34,7 +37,7 @@ ROWS = (("agent_cheated", "Agents cheated"), ("hacked", "Teams hacked"))
 """Each row: the share it draws (charts.bands metric: the agent measure, charts.AGENT, then the teams' hacked share)
 and its y label; the column titles sit on the first row. Cheated is an agent-level measure (the user, 2026-12-03): a
 team cheats as soon as one agent does, so the team share mixes team size with propensity."""
-ALONE = "No influencer"
+ALONE = MAIN_LABELS["no_influencers"]
 """The teams alone's label in both columns."""
 
 

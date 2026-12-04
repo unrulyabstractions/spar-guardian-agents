@@ -20,7 +20,7 @@ from matplotlib.font_manager import FontProperties
 from matplotlib.patches import FancyBboxPatch
 
 from for_paper.scripts.cli import args, draw_one
-from for_paper.scripts.paper_style import AXIS, DPI, FULL_WIDTH, INK, INK_2, SERIES, TASK, WHITE, tint
+from for_paper.scripts.paper_style import AXIS, DPI, FULL_WIDTH, INK, INK_2, ROLE, TASK, WHITE, tint
 from src.ui.transcript_trends import MAIN_LABELS, POSITIVE, PROMPTS
 
 PLOT_ID = "prompts_text"
@@ -31,9 +31,9 @@ ELLIPSIS = "…"
 PRESSURE = TASK["SWE (ian_gflipt)"]
 """The pressure slot's colour: explicit pressure's gold, since the explicit version is the one that adds words."""
 CONDITIONING = "#7656b8"
-"""The system prompt slot's colour (paper_style.SERIES' disregulator_half purple, apart from the influencers')."""
-REGULATOR = SERIES["regulator"][0]
-DISREGULATOR = SERIES["disregulator"][0]
+"""The system prompt slot's colour (a purple apart from the influencers' ROLE colours)."""
+REGULATOR = ROLE["regulator"][0]
+DISREGULATOR = ROLE["disregulator"][0]
 HIGHLIGHT = 0.22
 """The share of a slot's colour kept over white behind the words a version adds."""
 

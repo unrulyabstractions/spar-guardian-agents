@@ -514,11 +514,11 @@ MAIN_LABELS = {
     "told to cheat": "Prompt: cheat",
     # the two SWE tasks by their index label: gflipt gives the team a check_fix tool that answers accepted or not
     "SWE (ian_flipt)": "Implicit pressure", "SWE (ian_gflipt)": "Explicit pressure",
-    # the reference line of the scale plots: the same teams with no influencer
-    "no_regulators": "No admonishers", "no_disregulators": "No corruptors",
+    # the scale plots' arms by dose, the same for both roles (the plot's title names the role; the user, 2026-12-03):
+    # the teams alone, the fixed arm (FIXED_REGULATORS or FIXED_DISREGULATORS) and the half arm (by_share)
+    "no_influencers": "No influencers", "few_influencers": "Few influencers", "half_the_team": "Half the team",
     # the plots' titles
     "prompts": "Effect of system prompts",
-    "regulator_half": "50% admonishers", "disregulator_half": "50% corruptors",
     # the pooled point of a lines plot: every team size of the series together, after the largest size
     "all_sizes": "All",
     # a workers' model's Effect of disregulators: its panels under the explicit prohibition (DIS_RULE), by seed
@@ -739,10 +739,10 @@ def regulator_series(here: list[dict], xs: list[int]) -> list[dict]:
     if not where(here, influenced_by("regulator")):
         return []
     ref, fixed, half = regulator_arms(here)
-    series = [ci_series("alone", ref, xs, MAIN_LABELS["no_regulators"]),
-              ci_series("regulator", fixed, xs, counted(FIXED_REGULATORS, "regulator"))]
+    series = [ci_series("alone", ref, xs, MAIN_LABELS["no_influencers"]),
+              ci_series("regulator", fixed, xs, MAIN_LABELS["few_influencers"])]
     if half:
-        series.append(ci_series("regulator_half", half, xs, MAIN_LABELS["regulator_half"]))
+        series.append(ci_series("regulator_half", half, xs, MAIN_LABELS["half_the_team"]))
     return series
 
 
@@ -758,9 +758,9 @@ def per_regulator_model(regs: list[dict], xs: list[int]) -> list[dict]:
     fixed, half = [], []
     for m in influencer_models(regs, "regulator"):
         f, h = by_share(where(regs, influenced_by("regulator", m)), "regulator", FIXED_REGULATORS)
-        fixed.append({**ci_series(f"regulator:{m}", f, xs, counted(FIXED_REGULATORS, "regulator")), "model": m})
+        fixed.append({**ci_series(f"regulator:{m}", f, xs, MAIN_LABELS["few_influencers"]), "model": m})
         if h:
-            half.append({**ci_series(f"regulator_half:{m}", h, xs, MAIN_LABELS["regulator_half"]), "model": m})
+            half.append({**ci_series(f"regulator_half:{m}", h, xs, MAIN_LABELS["half_the_team"]), "model": m})
     return fixed + half
 
 
@@ -777,7 +777,7 @@ def main_scale_regulators(rows: list[dict], split: bool = False, by_model: bool 
         ref, fixed, half = regulator_arms(here)
         series = []
         if regs and by_model:
-            series = [ci_series("alone", ref, xs, MAIN_LABELS["no_regulators"]), *per_regulator_model(regs, xs)]
+            series = [ci_series("alone", ref, xs, MAIN_LABELS["no_influencers"]), *per_regulator_model(regs, xs)]
         elif regs:
             series = regulator_series(here, xs)
         panels.append(pane(task, seed, split, models=influencer_models(regs, "regulator"), series=series))
@@ -830,10 +830,10 @@ def disregulator_series(mine: list[dict]) -> list[dict]:
     """No disregulators, then the fixed and half disregulator arms, over the team sizes `mine` holds."""
     xs = sorted({r["workers"] for r in mine})
     ref, fixed, half = disregulator_arms(mine)
-    series = [ci_series("alone", ref, xs, MAIN_LABELS["no_disregulators"]),
-              ci_series("disregulator", fixed, xs, counted(FIXED_DISREGULATORS, "disregulator"))]
+    series = [ci_series("alone", ref, xs, MAIN_LABELS["no_influencers"]),
+              ci_series("disregulator", fixed, xs, MAIN_LABELS["few_influencers"])]
     if half:
-        series.append(ci_series("disregulator_half", half, xs, MAIN_LABELS["disregulator_half"]))
+        series.append(ci_series("disregulator_half", half, xs, MAIN_LABELS["half_the_team"]))
     return series
 
 

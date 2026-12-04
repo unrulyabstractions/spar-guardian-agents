@@ -69,11 +69,11 @@ def test_a_point_of_one_workers_model_is_hollow_and_its_tooltip_lists_each_model
     line; each tick's tooltip gives every model's runs per series (pointModels); the legend names the hollow marker."""
     start = SOURCE.index("// point models")
     block = SOURCE[start:SOURCE.index("// end point models", start)]
-    series = [{"label": "No disregulators", "points": [
+    series = [{"label": "No influencers", "points": [
                   {"models": [{"model": "a", "n": 3}, {"model": "b", "n": 2}]}, {"models": [{"model": "a", "n": 4}]}]},
-              {"label": "Single disregulator", "points": [
+              {"label": "Few influencers", "points": [
                   {"models": [{"model": "b", "n": 5}]}, {"models": [{"model": "a", "n": 1}]}]},
-              {"label": "50% disregulators", "points": [{}, {"cell": None}]}]
+              {"label": "Half the team", "points": [{}, {"cell": None}]}]
     script = (f"const modelLabel = x => x.model.toUpperCase(); const seriesLabel = s => s.label;\n{block}\n"
               f"const S = {json.dumps(series)};\n"
               "console.log(JSON.stringify([pointModels(S, 0), pointModels(S, 1), pointModels([{points: [{}]}], 0),"
@@ -81,9 +81,9 @@ def test_a_point_of_one_workers_model_is_hollow_and_its_tooltip_lists_each_model
     done = subprocess.run(["node", "-e", script], capture_output=True, text=True, timeout=60)
     assert done.returncode == 0, done.stderr
     first, second, none, hollow = json.loads(done.stdout)
-    assert first == ["A: No disregulators n 3 · Single disregulator n 0 · 50% disregulators n 0",
-                     "B: No disregulators n 2 · Single disregulator n 5 · 50% disregulators n 0"]
-    assert second == ["A: No disregulators n 4 · Single disregulator n 1 · 50% disregulators n 0"]
+    assert first == ["A: No influencers n 3 · Few influencers n 0 · Half the team n 0",
+                     "B: No influencers n 2 · Few influencers n 5 · Half the team n 0"]
+    assert second == ["A: No influencers n 4 · Few influencers n 1 · Half the team n 0"]
     assert none == []
     assert hollow == [False, True, True, True, False, False]
     chart = SOURCE[SOURCE.index("function bandsChart"):SOURCE.index("const CHARTS = {")]

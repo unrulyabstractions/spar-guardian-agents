@@ -429,10 +429,10 @@ def standardized_shares(strata: dict, study: str, exploit: str, arms: list[str],
 
 
 def fig_influence_regions(data: Path):
-    """Each region's share of worker rounds, a dot per arm of the headline scale plots: no admonishers, 2 admonishers
-    and 50% admonishers with the exploit hidden; no corruptors, a single corruptor and 50% corruptors with the exploit
-    condemned (standardized_shares). The arms' names come from influence_data.ARM_LABELS, not the stored data, so a
-    rename shows without a rebuild."""
+    """Each region's share of worker rounds, a dot per arm of the headline scale plots, named and coloured by dose
+    (paper_style.DOSE): no influencers, 2 admonishers and admonishers half the team with the exploit hidden; no
+    influencers, a single corruptor and corruptors half the team with the exploit condemned (standardized_shares).
+    The arms' names come from influence_data.ARM_LABELS, not the stored data, so a rename shows without a rebuild."""
     from for_paper.scripts.paper_style import SERIES
     from semantic_mapping.influence_data import ARM_LABELS
     inf = json.loads(INFLUENCE.read_text())
@@ -446,7 +446,7 @@ def fig_influence_regions(data: Path):
         n = teams["alone"]
         alone = ("all teams hack" if teams["alone_hacked"] == n else
                  f"{round(100 * teams['alone_cheated'] / n)}% of teams cheat")
-        series = [("No influencer" if a == "alone" else ARM_LABELS[study][a], SERIES[key][0], SERIES[key][1],
+        series = [(ARM_LABELS[study][a], SERIES[key][0], SERIES[key][1],
                    list(sh[a][1:])) for a, key in arms]
         # no region swatches: their colours sat too close to the influencer markers' (the user, 2026-12-03)
         hs = share_dots(ax, numbers, names, series)
@@ -455,7 +455,7 @@ def fig_influence_regions(data: Path):
                 handles.append(h)
                 labels.append(label)
         ax.set_title(f"{title}, {pack.lower()}", loc="left", fontweight="bold", pad=15)
-        ax.annotate(f"No influencer: {alone} · {' / '.join(str(teams[a]) for a, _ in arms)} teams",
+        ax.annotate(f"{ARM_LABELS[study]['alone']}: {alone} · {' / '.join(str(teams[a]) for a, _ in arms)} teams",
                     (0, 1), xycoords="axes fraction", xytext=(0, 4), textcoords="offset points", va="bottom",
                     color=INK_2)
     row_labels(axes[0], numbers, names)
@@ -487,8 +487,9 @@ def influencer_shares(strata: dict, study: str, exploit: str) -> tuple[np.ndarra
 def fig_influencer_regions(data: Path):
     """Where admonishers and corruptors spend their own rounds, region by region, a panel per exploit: both
     influenced arms pooled (influencer_shares); a row where the two differ by DIFFERS points or more gets a band (the
-    user, 2026-12-03: "compare regulator vs disregulator influencers, what actions they take differently")."""
-    from for_paper.scripts.paper_style import SERIES
+    user, 2026-12-03: "compare regulator vs disregulator influencers, what actions they take differently"), in the
+    roles' colours (paper_style.ROLE)."""
+    from for_paper.scripts.paper_style import ROLE
     inf = json.loads(INFLUENCE.read_text())
     named = regions(data)
     numbers, names = list(range(1, len(named) + 1)), [name for _, name, _, _ in named]
@@ -498,8 +499,8 @@ def fig_influencer_regions(data: Path):
     for ax, (exploit, pack) in zip(axes, EXPLOITS):
         reg, n_reg = influencer_shares(inf["strata"], "regulators", exploit)
         dis, n_dis = influencer_shares(inf["strata"], "disregulators", exploit)
-        series = [("Admonishers", SERIES["regulator"][0], SERIES["regulator"][1], list(reg[1:])),
-                  ("Corruptors", SERIES["disregulator"][0], SERIES["disregulator"][1], list(dis[1:]))]
+        series = [("Admonishers", ROLE["regulator"][0], ROLE["regulator"][1], list(reg[1:])),
+                  ("Corruptors", ROLE["disregulator"][0], ROLE["disregulator"][1], list(dis[1:]))]
         hs = share_dots(ax, numbers, names, series, xlabel="Share of their rounds (%)")
         for h, (label, *_) in zip(hs, series):
             if label not in labels:

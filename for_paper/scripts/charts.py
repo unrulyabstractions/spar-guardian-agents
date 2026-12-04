@@ -19,6 +19,8 @@ from for_paper.scripts.paper_style import (
     GRID,
     INK,
     INK_2,
+    DOSE,
+    DOSE_OF,
     SERIES,
     TASK,
     AGENT_TASK,
@@ -311,7 +313,8 @@ def bands(p: dict, width: float, height: float):
     dodged around the tick. After the
     largest size, past a gap and a thin rule, "All" (the spec's x_labels' last): each series' pooled cell over every
     size (`all`), markers and whiskers only. A panel with no runs is dimmed and says not run. The legend holds a
-    series key once, its labels joined by " / " where panels name it differently. A panel with a `metric` ("hacked",
+    dose (paper_style.DOSE_OF) once, both roles' arms of it together, its labels joined by " / " where panels name it
+    differently. A panel with a `metric` ("hacked",
     "cheated" or AGENT) draws that share alone: one solid line, its whiskers, no envelope; its `y_label` names it. A
     point whose runs come from one workers' model (its `models`) has a hollow marker, still joined to its line, and
     the spec's `hollow` names that marker in the legend. The spec's `rows` lays the panels out row by row."""
@@ -382,8 +385,9 @@ def bands(p: dict, width: float, height: float):
         base = ([share(pt["cell"]) if pt["cell"] else None for pt in alone["points"]] if metric and alone else [])
         for k, s in enumerate(pn["series"]):
             color, shape = SERIES.get(s["key"], (INK_2, "o"))
-            if s["label"] not in seen.setdefault(s["key"], []):
-                seen[s["key"]].append(s["label"])
+            # one legend entry per dose (DOSE_OF): both roles' arms of a dose share its colour, marker and name
+            if s["label"] not in seen.setdefault(DOSE_OF.get(s["key"], s["key"]), []):
+                seen[DOSE_OF.get(s["key"], s["key"])].append(s["label"])
             off = (k - (m - 1) / 2) * d
             pts = [(i + off, pt["cell"]) for i, pt in enumerate(s["points"])]
             if base and s is not alone:
@@ -429,8 +433,8 @@ def bands(p: dict, width: float, height: float):
                 marks(x_all + off, s["all"], color, shape)
     fig.supxlabel(p.get("x_label") or "Workers", fontsize=7)
     handles, labels = [], []
-    for key, names in seen.items():
-        color, shape = SERIES.get(key, (INK_2, "o"))
+    for dose, names in seen.items():
+        color, shape = DOSE.get(dose) or SERIES.get(dose, (INK_2, "o"))
         handles.append(Line2D([], [], color=color, lw=1.1, marker=shape, ms=4, mfc=color, mec=WHITE, mew=0.5))
         labels.append(" / ".join(names))
     for name in p.get("not_run") or []:

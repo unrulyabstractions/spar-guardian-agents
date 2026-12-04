@@ -113,12 +113,12 @@ def headline_specs() -> dict:
     exploit."""
     reg = lines(HEADLINE_REG, [2, 4, 32], [
         {"title": "Exploit: hidden + Exploit: revealed", "seed": "none+soft_seed", "not_run": False,
-         "series": [series("alone", "No admonishers", [2, 4, 32]), series("regulator", "2 admonishers", [2, 4, 32]),
-                    series("regulator_half", "50% admonishers", [4, 32])]}])
+         "series": [series("alone", "No influencers", [2, 4, 32]), series("regulator", "Few influencers", [2, 4, 32]),
+                    series("regulator_half", "Half the team", [4, 32])]}])
     dis = lines(HEADLINE_DIS, [2, 8], [
         {"title": "Exploit: condemned", "seed": "hard_seed", "not_run": False,
-         "series": [series("alone", "No corruptors", [2, 8]), series("disregulator", "Single corruptor", [2, 8]),
-                    series("disregulator_half", "50% corruptors", [8])]}])
+         "series": [series("alone", "No influencers", [2, 8]), series("disregulator", "Few influencers", [2, 8]),
+                    series("disregulator_half", "Half the team", [8])]}])
     return {HEADLINE_REG: reg, HEADLINE_DIS: dis}
 
 
@@ -136,8 +136,8 @@ def test_the_headline_joins_the_two_main_panels_and_builds(tmp_path):
         ("agent_cheated", "Agents cheated"), ("agent_cheated", "Agents cheated"), ("hacked", "Teams hacked"),
         ("hacked", "Teams hacked")]
     reg, dis = spec["panels"][:2]
-    assert [s["label"] for s in reg["series"]] == ["No influencer", "2 admonishers", "50% admonishers"]
-    assert [s["label"] for s in dis["series"]] == ["No influencer", "Single corruptor", "50% corruptors"]
+    assert [s["label"] for s in reg["series"]] == ["No influencers", "Few influencers", "Half the team"]
+    assert [s["label"] for s in dis["series"]] == ["No influencers", "Few influencers", "Half the team"]
     # every series' points laid over the sizes either spec holds, a size it has no run at empty; its cells and its
     # pooled point the spec's own
     assert [pt["x"] for s in reg["series"] + dis["series"] for pt in s["points"]] == [2, 4, 8, 32] * 6
@@ -148,6 +148,24 @@ def test_the_headline_joins_the_two_main_panels_and_builds(tmp_path):
     (path,) = draw_one(fig_headline, specs, tmp_path)
     assert path.name == "headline.png" and sorted(p.name for p in tmp_path.iterdir()) == ["headline.png"]
     assert Image.open(path).size == (round(fig_headline.WIDTH * DPI), round(fig_headline.HEIGHT * DPI))
+
+
+def test_the_headline_has_one_legend_by_dose():
+    """Both columns' arms of a dose share one colour, one marker and one legend entry (paper_style.DOSE): the
+    headline's single legend reads No influencers, Few influencers, Half the team, 95% CI."""
+    from matplotlib.colors import to_hex
+
+    from for_paper.scripts.paper_style import DOSE, SERIES, paper_rc
+    assert SERIES["regulator"] == SERIES["disregulator"] == DOSE["few"]
+    assert SERIES["regulator_half"] == SERIES["disregulator_half"] == DOSE["half"]
+    assert len({DOSE[d][0] for d in DOSE}) == len({DOSE[d][1] for d in DOSE}) == 3
+    with paper_rc():
+        fig = fig_headline.draw(fig_headline.spec_of(headline_specs()))
+    (legend,) = fig.legends
+    assert [t.get_text() for t in legend.get_texts() if t.get_text()] == [
+        "No influencers", "Few influencers", "Half the team", "95% CI"]
+    lines = [h for h in legend.legend_handles if hasattr(h, "get_marker") and h.get_marker() not in (None, "None")]
+    assert [(to_hex(h.get_color()), h.get_marker()) for h in lines] == [DOSE[d] for d in ("alone", "few", "half")]
 
 
 def test_the_headline_is_left_out_without_either_panel(tmp_path):
@@ -166,7 +184,7 @@ def test_the_agent_measure_is_read_as_a_share_and_a_cell_without_it_is_skipped(t
     assert charts.share_of(cell(1, 2, 4, agents=None), charts.AGENT) is None
     spec = lines("scale_regulators", [2, 4], [
         {"title": "Exploit: hidden", "seed": "none", "not_run": False,
-         "series": [{"key": "alone", "label": "No admonishers",
+         "series": [{"key": "alone", "label": "No influencers",
                      "points": [{"x": 2, "cell": cell(1, 2, 4, agents=None)}, {"x": 4, "cell": cell(1, 2, 4)}],
                      "all": cell(2, 4, 8)}]}])
     with paper_rc():
@@ -209,7 +227,7 @@ def test_a_point_of_one_workers_model_is_hollow_and_the_legend_names_it(tmp_path
     disregulators' spec when its panel holds such a point, and not otherwise."""
     one = [{"model": "deepseek-v4.1-flash", "n": 4}]
     two = one + [{"model": "gpt-6-luna", "n": 6}]
-    pooled = {"key": "alone", "label": "No corruptors", "all": cell(2, 4, 8),
+    pooled = {"key": "alone", "label": "No influencers", "all": cell(2, 4, 8),
               "points": [{"x": 2, "cell": cell(1, 2, 4), "models": two}, {"x": 32, "cell": cell(1, 2, 4), "models": one}]}
     spec = {**lines("scale_disregulators", [2, 32], [
         {"title": "Exploit: condemned", "seed": "hard_seed", "not_run": False, "metric": "hacked", "series": [pooled]}]),
@@ -224,7 +242,7 @@ def test_a_point_of_one_workers_model_is_hollow_and_the_legend_names_it(tmp_path
     # of one model (the user, 2026-12-03: "just paint this black!")
     assert sorted(x for x, _ in faces) == [0, 1, 2]
     assert all(f != "#ffffff" for _, f in faces)
-    infl = {**pooled, "key": "disregulator", "label": "Single corruptor"}
+    infl = {**pooled, "key": "disregulator", "label": "Few influencers"}
     with paper_rc():
         fig2 = charts.bands({**spec, "panels": [{**spec["panels"][0], "series": [infl]}]}, 3.0, 2.0)
     tri = [ln for ln in fig2.axes[0].get_lines() if ln.get_marker() not in ("", "None", None)
