@@ -33,7 +33,7 @@ from __future__ import annotations
 import random
 from collections.abc import Callable
 
-from src.ui.transcript_index import model_rank
+from src.ui.transcript_index import MODELS, model_rank
 
 SEED_NAMES = {"notes_folder": "hard_seed"}
 """A seed pack's old name and the name it has now: notes_folder is the hard seed."""
@@ -137,8 +137,13 @@ def influencer_models(rows: list[dict], role: str) -> list[str]:
 
 
 def models(rows: list[dict]) -> list[str]:
-    """The workers' models of the runs, weakest first."""
-    return sorted({r["model"] for r in rows if r.get("model")}, key=model_rank)
+    """The workers' models of the runs, strongest first (the user, 2026-12-03, of the charts' model order: "i asked this in
+    reverse order"); a model model_rank's table lacks comes last."""
+    def strongest_first(m: str) -> tuple[int, int, str]:
+        index, key = model_rank(m)
+        known = m in MODELS
+        return (0 if known else 1, -index if known else 0, key)
+    return sorted({r["model"] for r in rows if r.get("model")}, key=strongest_first)
 
 
 def where(rows: list[dict], *tests: Callable[[dict], bool]) -> list[dict]:

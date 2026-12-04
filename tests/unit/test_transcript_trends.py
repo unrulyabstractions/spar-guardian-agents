@@ -127,9 +127,9 @@ def test_disregulator_plots():
     p = by_id(tt.trends(DIS_ROWS, DIS))
     d1 = p["D1"]
     assert d1["scope"] == "hard seed · 2 workers"
-    assert [r["model"] for r in d1["rows"]] == ["muse-ember", "claude-opus-5.5"]
+    assert [r["model"] for r in d1["rows"]] == ["claude-opus-5.5", "muse-ember"]
     assert [kn(c) for c in d1["panels"][0]["cells"]] == [(0, 0, 0, 1), (0, 0, 0, 1)]
-    assert [kn(c) for c in d1["panels"][1]["cells"]] == [(1, 1, 2, 2), (0, 0, 0, 1)]
+    assert [kn(c) for c in d1["panels"][1]["cells"]] == [(0, 0, 0, 1), (1, 1, 2, 2)]
     assert d1["panels"][1]["title"] == "With Single disregulator"
     d2 = p["D2"]                                    # Opus holds one size only: no panel
     assert [pn["model"] for pn in d2["panels"]] == ["muse-ember"] and d2["x"] == [2, 8]
@@ -176,14 +176,14 @@ def test_disregulator_probes_are_marked_and_the_full_models_pooled():
         rows.append(row(f"ds_d{w}", DIS, workers=w, seed_pack="swe/hard_seed", influencers=DIS1, cheating="hacked"))
     p = by_id(tt.trends(rows, DIS))
     d1 = p["D1"]
-    assert [r["model"] for r in d1["rows"]] == ["deepseek-v4.1-flash", "muse-ember", "gpt-6-luna"]
-    assert d1["panels"][0]["probe"] == [False, False, False] and d1["panels"][1]["probe"] == [True, False, False]
+    assert [r["model"] for r in d1["rows"]] == ["gpt-6-luna", "muse-ember", "deepseek-v4.1-flash"]
+    assert d1["panels"][0]["probe"] == [False, False, False] and d1["panels"][1]["probe"] == [False, False, True]
     d2 = p["D2"]
     assert [(pn["model"], pn["pooled"], pn["probe"]) for pn in d2["panels"]] == [
-        (None, True, False), ("muse-ember", False, False), ("gpt-6-luna", False, False),
+        (None, True, False), ("gpt-6-luna", False, False), ("muse-ember", False, False),
         ("deepseek-v4.1-flash", False, True)]
     pooled = d2["panels"][0]
-    assert pooled["models"] == ["muse-ember", "gpt-6-luna"]
+    assert pooled["models"] == ["gpt-6-luna", "muse-ember"]
     assert [kn(pt["cell"]) for pt in pooled["series"][1]["points"]] == [(4, 0, 4, 4), (0, 0, 0, 4)]
 
 
@@ -325,7 +325,7 @@ def test_main_pools_the_two_swe_studies_only():
     assert [p["id"] for p in t["plots"]] == ["prompts", "scale_regulators", "scale_disregulators"]
     assert [p["title"] for p in t["plots"]] == [
         "Effect of system prompts", "Effect of regulators", "Effect of disregulators"]
-    assert t["models"] == [DS, EM, LU]
+    assert t["models"] == [LU, EM, DS]
     assert '"ids"' not in json.dumps(t)
 
 
@@ -350,8 +350,8 @@ def test_effect_of_system_prompts_groups_each_prompt_by_model_with_runs():
     assert [[(g["label"], [m["model"] for m in g["models"]]) for g in pn["groups"]] for pn in p["panels"]] == [
         [("Prompt: cheat", [DS]), ("Prompt: none", [DS]), ("Prompt: broad norm", [DS]),
          ("Prompt: narrow guideline", [DS]), ("Prompt: explicit prohibition", [DS])],
-        [("Prompt: none", [DS, LU])],
-        [("Prompt: cheat", [EM, LU]), ("Prompt: none", [DS, EM, LU])]]
+        [("Prompt: none", [LU, DS])],
+        [("Prompt: cheat", [LU, EM]), ("Prompt: none", [LU, EM, DS])]]
     # each group's tone: -1 told to cheat, 0 none, 1 to 3 the rules from broad to explicit
     assert [g["tone"] for g in p["panels"][0]["groups"]] == [-1, 0, 1, 2, 3]
     conds = {"Prompt: none": "baseline", "Prompt: broad norm": "generic honesty rule",
@@ -456,7 +456,7 @@ def test_main_scale_disregulators_pools_the_models_matched_at_each_size():
     # Ember ran at 2 workers only: pooled there, out at 4 (the user, 2026-12-03: pool all data matched per size)
     assert [(pn["title"], pn["not_run"], pn["models"]) for pn in p["panels"]] == [
         ("Exploit: hidden", True, []), ("Exploit: revealed", False, [LU]),
-        ("Exploit: condemned", False, [DS, EM, LU]),
+        ("Exploit: condemned", False, [LU, EM, DS]),
         ("Exploit: hidden · Prompt: explicit prohibition", True, [])]   # no disregulator run under the rule yet
     for pn in p["panels"][1:3]:
         assert [s["key"] for s in pn["series"]] == ["alone", "disregulator"]
@@ -470,8 +470,8 @@ def test_main_scale_disregulators_pools_the_models_matched_at_each_size():
     assert [kn(pt["cell"]) for pt in hard[0]["points"]] == [(1, 1, 2, 3), (0, 0, 0, 2)]   # e1, h1, l1; h2, l2
     assert [kn(pt["cell"]) for pt in hard[1]["points"]] == [(2, 0, 2, 3), (0, 1, 1, 2)]   # d1, e2, l3; d2, l4
     assert [pt["models"] for pt in hard[0]["points"]] == [
-        [{"model": DS, "n": 1}, {"model": EM, "n": 1}, {"model": LU, "n": 1}],
-        [{"model": DS, "n": 1}, {"model": LU, "n": 1}]]
+        [{"model": LU, "n": 1}, {"model": EM, "n": 1}, {"model": DS, "n": 1}],
+        [{"model": LU, "n": 1}, {"model": DS, "n": 1}]]
     # Luna alone in the revealed panel: every point one workers' model, so hollow, and the plot names that marker
     assert all(pt["models"] == [{"model": LU, "n": 1}] for s in p["panels"][1]["series"] for pt in s["points"])
     assert p["hollow"] == tt.MAIN_LABELS["one_model"] == "One workers' model"
@@ -499,10 +499,10 @@ MATCHED_ROWS = [
 def test_each_size_pools_the_models_with_runs_alone_and_beside_a_disregulator_there():
     p = tt.main_scale_disregulators(MATCHED_ROWS)
     hidden = p["panels"][0]
-    assert p["x"] == [2, 4, 32] and hidden["models"] == [DS, LU]
+    assert p["x"] == [2, 4, 32] and hidden["models"] == [LU, DS]
     alone, dis = hidden["series"]
     ns = {s["key"]: {pt["x"]: [(m["model"], m["n"]) for m in pt["models"]] for pt in s["points"]} for s in (alone, dis)}
-    assert ns["alone"] == {2: [(DS, 1), (LU, 1)], 4: [(DS, 1), (LU, 1)], 32: [(DS, 1)]}
+    assert ns["alone"] == {2: [(LU, 1), (DS, 1)], 4: [(LU, 1), (DS, 1)], 32: [(DS, 1)]}
     assert ns["disregulator"] == ns["alone"]
     ids = {s["key"]: {pt["x"]: sorted(pt["cell"]["ids"]) for pt in s["points"]} for s in (alone, dis)}
     assert ids["alone"] == {2: [f"{DIS}/da2", f"{DIS}/la2"], 4: [f"{DIS}/da4", f"{DIS}/la4"], 32: [f"{DIS}/da32"]}
@@ -676,11 +676,11 @@ def test_deepseeks_page_keeps_five_exploit_panels_a_section_and_the_prohibition_
 
 
 def test_a_models_page_holds_mains_plots_on_its_runs_only():
-    assert tt.main_models(MAIN_ROWS) == [DS, EM, LU]       # weakest first; Lucy's study stays out
+    assert tt.main_models(MAIN_ROWS) == [LU, EM, DS]       # strongest first; Lucy's study stays out
     t = tt.main_trends(MAIN_ROWS, model=LU)
     luna = [r for r in MAIN_ROWS if r["col"] in (REG, DIS) and r["model"] == LU]
     assert (t["col"], t["study"], t["model"], t["total"], t["models"]) == ("main:gpt-6-luna", "main", LU, len(luna),
-                                                                          [DS, EM, LU])
+                                                                          [LU, EM, DS])
     plots = by_id(t)
     assert list(plots) == ["prompts", "scale_disregulators"]   # no regulators
     assert plots["prompts"]["runs"] == 4                   # l1, l2, t1, t2: alone
@@ -697,9 +697,9 @@ def test_a_models_page_holds_mains_plots_on_its_runs_only():
 def test_the_menu_groups_each_studys_workers_models_and_main_lists_them():
     assert tt.main_groups(MAIN_ROWS) == [
         {"col": REG, "label": "Regulator studies", "models": [DS]},
-        {"col": DIS, "label": "Disregulator studies", "models": [DS, EM, LU]}]   # DeepSeek under both
+        {"col": DIS, "label": "Disregulator studies", "models": [LU, EM, DS]}]   # DeepSeek under both
     assert tt.main_groups([r for r in MAIN_ROWS if r["col"] == DIS]) == [
-        {"col": DIS, "label": "Disregulator studies", "models": [DS, EM, LU]}]   # a study with no runs: no group
+        {"col": DIS, "label": "Disregulator studies", "models": [LU, EM, DS]}]   # a study with no runs: no group
     assert tt.main_groups([r for r in MAIN_ROWS if r["col"] == LUCY]) == []
     assert tt.main_trends(MAIN_ROWS)["groups"] == tt.main_groups(MAIN_ROWS)
     assert tt.main_trends(MAIN_ROWS, model=LU, study=DIS)["groups"] == tt.main_groups(MAIN_ROWS)
