@@ -140,7 +140,7 @@ def pair(ax, gc: float, g: dict, bw: float, inner: float, unit: float, chars: in
     if g.get("not_run"):
         not_run(ax, gc - 0.4 * unit, gc + 0.4 * unit)
         under(ax, gc, "–", 2, size=size)
-        under(ax, gc, wrap(name_of(g), chars), 11, color=INK, size=size)
+        under(ax, gc, wrap(name_of(g), chars), 11, color=INK, size=size - 0.4)   # names a touch smaller than n, so neighbours never touch
         return
     for k, b in enumerate(g["bars"]):
         bx = gc - inner / 2 - bw if k == 0 else gc + inner / 2
@@ -163,7 +163,7 @@ def pair(ax, gc: float, g: dict, bw: float, inner: float, unit: float, chars: in
             ax.add_patch(Rectangle((bx, h), bw, a, fc=tint(color, ATTEMPTED_SHADE), ec="none", zorder=2))
         vwhisker(ax, bx + bw * 0.32, c["ci"]["hacked"], INK, cap=bw * 0.12)
         vwhisker(ax, bx + bw * 0.68, c["ci"]["cheated"], INK_2, cap=bw * 0.12)
-    under(ax, gc, wrap(name_of(g), chars), 11, color=INK, size=size)
+    under(ax, gc, wrap(name_of(g), chars), 11, color=INK, size=size - 0.4)   # names a touch smaller than n, so neighbours never touch
 
 
 def column_axes(ax, y_label: str = "Share of runs") -> None:
@@ -190,6 +190,8 @@ def columns(p: dict, width: float, height: float, metric: str | None = None, y_l
     # model's name, "DeepSeek" at 5.8 pt, would touch its neighbour's)
     side_span = sum(s for _, _, s in lay) + pgap * (len(lay) - 1)
     stacked = any(sets for _, sets, _ in lay) or axes_in / side_span < MIN_PAIR_IN
+    if stacked and len(lay) > 1:     # room between the stacked panels' rows (the user, 2026-12-03)
+        fig.get_layout_engine().set(hspace=0.09)
     if stacked:
         axes = fig.subplots(len(p["panels"]), 1, squeeze=False)[:, 0]
         span = max(s for _, _, s in lay)

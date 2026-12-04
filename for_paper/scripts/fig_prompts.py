@@ -14,7 +14,7 @@ from for_paper.scripts.paper_style import FULL_WIDTH
 
 PLOT_ID = "prompts"
 NAME = "prompts"
-WIDTH, HEIGHT = FULL_WIDTH, 6.4
+WIDTH, HEIGHT = FULL_WIDTH, 6.9
 
 
 def draw(spec: dict):
