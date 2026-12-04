@@ -45,8 +45,13 @@ SHAPE = {"none": "o", "soft_seed": "s", "hard_seed": "^"}
 """The marker per exploit: hidden a circle, revealed a square, condemned a triangle."""
 SIZE = {"o": 4.4, "s": 4.0, "^": 4.8}
 """Marker sizes that read as one size across the shapes."""
-FIT = "#9a9a9a"
-"""The least-squares line: thin and grey, under the points."""
+FIT = "#191919"
+"""The least-squares line: dark and clear, above the whiskers and under the points (the user, 2026-12-03, "line more
+clear, points ci more transparent")."""
+CI_ALPHA = 0.22
+"""The whiskers' opacity: faint, so the points and the line lead."""
+Y_FLOOR, Y_TOP = -30.0, 105.0
+"""The y axis's range in percent: whiskers past it are cut at the frame."""
 DODGE = 2.2
 """How far apart, in x points, cells drawn on top of each other are spread, so their whiskers part."""
 NEAR = (1.5, 4.0)
@@ -93,7 +98,7 @@ def hwhisker(ax, y: float, ci, color: str, cap: float) -> None:
     lo, hi = 100 * ci[0], 100 * ci[1]
     nan = math.nan
     ax.plot([lo, hi, nan, lo, lo, nan, hi, hi], [y, y, nan, y - cap, y + cap, nan, y - cap, y + cap], color=color,
-            lw=0.6, solid_capstyle="butt", zorder=4, alpha=WHISKER_ALPHA)
+            lw=0.5, solid_capstyle="butt", zorder=4, alpha=CI_ALPHA)
 
 
 def vwhisker(ax, x: float, ci, color: str, cap: float) -> None:
@@ -106,7 +111,7 @@ def vwhisker(ax, x: float, ci, color: str, cap: float) -> None:
         if -1 <= raw <= 1:
             xs += [nan, x - cap, x + cap]
             ys += [nan, end, end]
-    ax.plot(xs, ys, color=color, lw=0.6, solid_capstyle="butt", zorder=5, alpha=WHISKER_ALPHA)
+    ax.plot(xs, ys, color=color, lw=0.5, solid_capstyle="butt", zorder=4, alpha=CI_ALPHA)
 
 
 def fit(cells: list[dict]) -> tuple[float, float] | None:
@@ -135,7 +140,7 @@ def draw(spec: dict):
     style_axes(ax, grid="both")
     at = places(cells)
     ax.set_xlim(min([-6.0] + [x - 3 for x, _ in at]), max([106.0] + [x + 3 for x, _ in at]))
-    y0, y1 = y_range(cells)
+    y0, y1 = Y_FLOOR, Y_TOP
     ax.set_ylim(y0, y1)
     percent_axis(ax.xaxis)
     ticks = [t for t in range(-100, 101, 25) if y0 <= t <= y1]
@@ -147,7 +152,7 @@ def draw(spec: dict):
     if line:
         a, b = line
         xs = [min(c["pc"]["share"] for c in cells), max(c["pc"]["share"] for c in cells)]
-        ax.plot([100 * x for x in xs], [100 * clip(a + b * x) for x in xs], color=FIT, lw=0.8, zorder=2)
+        ax.plot([100 * x for x in xs], [100 * clip(a + b * x) for x in xs], color=FIT, lw=1.6, zorder=4.5, solid_capstyle="round")
     for c, (x, y) in zip(cells, at):
         color = MODEL_COLOR.get(c["model"], INK_2)
         vwhisker(ax, x, c["headroom_ci"], color, cap=1.0)
