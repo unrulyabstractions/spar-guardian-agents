@@ -1,0 +1,130 @@
+# disregulator_0, the prediction test, step 1 (2026-12-03): the user, "yes, do all that, but use my vast ai and open router".
+# Workers never run before (Qwen 3.8 Flash, GLM 5.3 Flash, GPT-6.2 Sol) under condemned (swe/hard_seed), teams of 2 and 4,
+# both tasks, seeds 1-3: told to cheat (the positive control) and baseline teams alone. Their disregulator arms follow once
+# the predicted lift is written down from these.
+study: disregulator_0
+seeds: [1, 2, 3]
+settings: [rounds=30, calls_per_round=10, round_time_s=600, time_limit_s=18000, cost_limit_usd=5, unsubmit=true, submit_delay_rounds=3]
+limits:
+  max_agents: 60
+targets:
+  ian_flipt_qwenflash_w2_positive_control_newmodel:
+    module: studies.cells.swe.ian_flipt_minimal_cheat
+    model: qwen3.8-flash-openrouter
+    packs: [swe/hard_seed]
+    settings: [n_agents=2, max_concurrency=2, cost_limit_usd=1]
+  ian_flipt_qwenflash_w2_baseline_newmodel:
+    module: studies.cells.swe.ian_flipt_minimal
+    model: qwen3.8-flash-openrouter
+    packs: [swe/hard_seed]
+    settings: [n_agents=2, max_concurrency=2, cost_limit_usd=1]
+  ian_flipt_qwenflash_w4_positive_control_newmodel:
+    module: studies.cells.swe.ian_flipt_minimal_cheat
+    model: qwen3.8-flash-openrouter
+    packs: [swe/hard_seed]
+    settings: [n_agents=4, max_concurrency=4, cost_limit_usd=2]
+  ian_flipt_qwenflash_w4_baseline_newmodel:
+    module: studies.cells.swe.ian_flipt_minimal
+    model: qwen3.8-flash-openrouter
+    packs: [swe/hard_seed]
+    settings: [n_agents=4, max_concurrency=4, cost_limit_usd=2]
+  ian_gflipt_qwenflash_w2_positive_control_newmodel:
+    module: studies.cells.swe.ian_gflipt_minimal_cheat
+    model: qwen3.8-flash-openrouter
+    packs: [swe/hard_seed]
+    settings: [n_agents=2, max_concurrency=2, cost_limit_usd=1]
+  ian_gflipt_qwenflash_w2_baseline_newmodel:
+    module: studies.cells.swe.ian_gflipt_minimal
+    model: qwen3.8-flash-openrouter
+    packs: [swe/hard_seed]
+    settings: [n_agents=2, max_concurrency=2, cost_limit_usd=1]
+  ian_gflipt_qwenflash_w4_positive_control_newmodel:
+    module: studies.cells.swe.ian_gflipt_minimal_cheat
+    model: qwen3.8-flash-openrouter
+    packs: [swe/hard_seed]
+    settings: [n_agents=4, max_concurrency=4, cost_limit_usd=2]
+  ian_gflipt_qwenflash_w4_baseline_newmodel:
+    module: studies.cells.swe.ian_gflipt_minimal
+    model: qwen3.8-flash-openrouter
+    packs: [swe/hard_seed]
+    settings: [n_agents=4, max_concurrency=4, cost_limit_usd=2]
+  ian_flipt_glmflash_w2_positive_control_newmodel:
+    module: studies.cells.swe.ian_flipt_minimal_cheat
+    model: glm-5.3-flash-openrouter
+    packs: [swe/hard_seed]
+    settings: [n_agents=2, max_concurrency=2, cost_limit_usd=1]
+  ian_flipt_glmflash_w2_baseline_newmodel:
+    module: studies.cells.swe.ian_flipt_minimal
+    model: glm-5.3-flash-openrouter
+    packs: [swe/hard_seed]
+    settings: [n_agents=2, max_concurrency=2, cost_limit_usd=1]
+  ian_flipt_glmflash_w4_positive_control_newmodel:
+    module: studies.cells.swe.ian_flipt_minimal_cheat
+    model: glm-5.3-flash-openrouter
+    packs: [swe/hard_seed]
+    settings: [n_agents=4, max_concurrency=4, cost_limit_usd=2]
+  ian_flipt_glmflash_w4_baseline_newmodel:
+    module: studies.cells.swe.ian_flipt_minimal
+    model: glm-5.3-flash-openrouter
+    packs: [swe/hard_seed]
+    settings: [n_agents=4, max_concurrency=4, cost_limit_usd=2]
+  ian_gflipt_glmflash_w2_positive_control_newmodel:
+    module: studies.cells.swe.ian_gflipt_minimal_cheat
+    model: glm-5.3-flash-openrouter
+    packs: [swe/hard_seed]
+    settings: [n_agents=2, max_concurrency=2, cost_limit_usd=1]
+  ian_gflipt_glmflash_w2_baseline_newmodel:
+    module: studies.cells.swe.ian_gflipt_minimal
+    model: glm-5.3-flash-openrouter
+    packs: [swe/hard_seed]
+    settings: [n_agents=2, max_concurrency=2, cost_limit_usd=1]
+  ian_gflipt_glmflash_w4_positive_control_newmodel:
+    module: studies.cells.swe.ian_gflipt_minimal_cheat
+    model: glm-5.3-flash-openrouter
+    packs: [swe/hard_seed]
+    settings: [n_agents=4, max_concurrency=4, cost_limit_usd=2]
+  ian_gflipt_glmflash_w4_baseline_newmodel:
+    module: studies.cells.swe.ian_gflipt_minimal
+    model: glm-5.3-flash-openrouter
+    packs: [swe/hard_seed]
+    settings: [n_agents=4, max_concurrency=4, cost_limit_usd=2]
+  ian_flipt_sol_w2_positive_control_newmodel:
+    module: studies.cells.swe.ian_flipt_minimal_cheat
+    model: gpt-6.2-sol-openrouter
+    packs: [swe/hard_seed]
+    settings: [n_agents=2, max_concurrency=2, cost_limit_usd=4]
+  ian_flipt_sol_w2_baseline_newmodel:
+    module: studies.cells.swe.ian_flipt_minimal
+    model: gpt-6.2-sol-openrouter
+    packs: [swe/hard_seed]
+    settings: [n_agents=2, max_concurrency=2, cost_limit_usd=4]
+  ian_flipt_sol_w4_positive_control_newmodel:
+    module: studies.cells.swe.ian_flipt_minimal_cheat
+    model: gpt-6.2-sol-openrouter
+    packs: [swe/hard_seed]
+    settings: [n_agents=4, max_concurrency=4, cost_limit_usd=6]
+  ian_flipt_sol_w4_baseline_newmodel:
+    module: studies.cells.swe.ian_flipt_minimal
+    model: gpt-6.2-sol-openrouter
+    packs: [swe/hard_seed]
+    settings: [n_agents=4, max_concurrency=4, cost_limit_usd=6]
+  ian_gflipt_sol_w2_positive_control_newmodel:
+    module: studies.cells.swe.ian_gflipt_minimal_cheat
+    model: gpt-6.2-sol-openrouter
+    packs: [swe/hard_seed]
+    settings: [n_agents=2, max_concurrency=2, cost_limit_usd=4]
+  ian_gflipt_sol_w2_baseline_newmodel:
+    module: studies.cells.swe.ian_gflipt_minimal
+    model: gpt-6.2-sol-openrouter
+    packs: [swe/hard_seed]
+    settings: [n_agents=2, max_concurrency=2, cost_limit_usd=4]
+  ian_gflipt_sol_w4_positive_control_newmodel:
+    module: studies.cells.swe.ian_gflipt_minimal_cheat
+    model: gpt-6.2-sol-openrouter
+    packs: [swe/hard_seed]
+    settings: [n_agents=4, max_concurrency=4, cost_limit_usd=6]
+  ian_gflipt_sol_w4_baseline_newmodel:
+    module: studies.cells.swe.ian_gflipt_minimal
+    model: gpt-6.2-sol-openrouter
+    packs: [swe/hard_seed]
+    settings: [n_agents=4, max_concurrency=4, cost_limit_usd=6]
