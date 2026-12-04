@@ -182,6 +182,7 @@ def main_specs(rows: list[dict]) -> dict[str, dict]:
     and Effect of disregulators on HEADLINE_DIS_MODEL's teams (HEADLINE_DIS), which no viewer page shows, when they
     have runs; last the positive control beside the disregulators' lift (pc_cells.PLOT_ID), which no viewer page shows
     either, when an eligible cell has room to rise."""
+    rows = [r for r in rows if not transcript_trends.never_ran(r)]
     specs = {p["id"]: p for p in transcript_trends.main_trends(rows)["plots"]}
     extra = transcript_trends.finish([transcript_trends.pooled_scale_regulators(rows, HEADLINE_REG_SEEDS),
                                       transcript_trends.model_scale_disregulators(rows, HEADLINE_DIS_MODEL)])

@@ -993,6 +993,13 @@ def main_key(model: str, study: str | None = None) -> str:
     return f"{MAIN}:{model}" if study is None else f"{MAIN}:{study}:{model}"
 
 
+def never_ran(r: dict) -> bool:
+    """A run that ended in an error before any round (rounds None): a refused key, a provider outage, a failed start.
+    It holds no work, so no chart counts it (2026-12-03: 265 runs refused by an empty OpenRouter account were counted as
+    honest teams)."""
+    return r.get("ended_by") == "error" and not r.get("rounds")
+
+
 def main_trends(rows: list[dict], model: str | None = None, study: str | None = None) -> dict:
     """The Main tab's data: {col: "main", study: "main", cols (MAIN_COLS), models (main_models), groups (main_groups),
     total (their runs), plots}, pooling MAIN_COLS' runs: Effect of system prompts, Effect of regulators, Effect of
@@ -1002,7 +1009,7 @@ def main_trends(rows: list[dict], model: str | None = None, study: str | None = 
     BY_REGULATOR_MODEL's study splits Effect of regulators by the regulators' model too (main_plots' `by_model`)."""
     if study is not None and (model is None or study not in MAIN_COLS):
         raise ValueError(f"a study page needs a model and one of {MAIN_COLS}, not {study!r}")
-    mine = [r for r in rows if r["col"] in MAIN_COLS]
+    mine = [r for r in rows if r["col"] in MAIN_COLS and not never_ran(r)]
     ms, groups = models(mine), main_groups(mine)
     if model is not None:
         everything = mine
