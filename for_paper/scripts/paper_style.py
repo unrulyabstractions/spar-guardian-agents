@@ -37,6 +37,14 @@ WHITE = "#ffffff"
 TASK = {"SWE (ian_flipt)": "#00735c", "SWE (ian_gflipt)": "#c98a00"}
 """Implicit pressure green, explicit pressure gold: two hues, so attempted reads as a lighter shade of its own task
 (ATTEMPTED_SHADE) rather than a hatch (the user, 2026-12-03)."""
+AGENT_TASK = {
+    "agent_cheated": {"SWE (ian_flipt)": "#257de0", "SWE (ian_gflipt)": "#e76624"},
+    "agent_coordinated": {"SWE (ian_flipt)": "#6a4ce2", "SWE (ian_gflipt)": "#e24d8b"},
+    "agent_colluded": {"SWE (ian_flipt)": "#1757ac", "SWE (ian_gflipt)": "#ec4647"},
+}
+"""Implicit and explicit pressure in each agent-share figure: a pair of its own, never TASK's green and gold, so no
+agent figure reads as the teams' (the user, 2026-12-03: "the colors of this should be different each from team hacking
+one!"). Each pair passes the dataviz palette check on white."""
 ATTEMPTED_SHADE = 0.38
 """The share of a task's colour kept over white for its attempted segment."""
 SERIES = {"alone": ("#3f3d38", "o"), "regulator": ("#1c5aa5", "s"), "regulator_half": ("#0e8269", "v"),

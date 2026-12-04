@@ -19,6 +19,7 @@ from for_paper.scripts.paper_style import (
     INK_2,
     SERIES,
     TASK,
+    AGENT_TASK,
     WHITE,
     name_of,
     new_figure,
@@ -122,7 +123,7 @@ def pair(ax, gc: float, g: dict, bw: float, inner: float, unit: float, chars: in
     for k, b in enumerate(g["bars"]):
         bx = gc - inner / 2 - bw if k == 0 else gc + inner / 2
         c = b["cell"]
-        color = TASK.get(b.get("task"), INK_2)
+        color = AGENT_TASK.get(metric, TASK).get(b.get("task"), INK_2)
         if metric:
             under(ax, bx + bw / 2, str(c.get(agent_n(metric)) or 0) if c else "0", 2, size=size)
             if c and c.get(metric) is not None:
@@ -214,7 +215,7 @@ def columns(p: dict, width: float, height: float, metric: str | None = None, y_l
                 pair(ax, x0 + at, g, bw, inner, unit, chars, metric=metric)
         tasks = next((g["bars"] for pairs, _, _ in lay for g, _, _ in pairs if not g.get("not_run")), [])
         legend_ax = ax
-    handles = [Patch(fc=TASK.get(b.get("task"), INK_2), ec="none") for b in tasks]
+    handles = [Patch(fc=AGENT_TASK.get(metric, TASK).get(b.get("task"), INK_2), ec="none") for b in tasks]
     labels = [b["label"] for b in tasks]
     if metric:
         legend_top(fig, handles + [ci_handle(legend_ax, "", INK)], labels + ["95% CI"])
