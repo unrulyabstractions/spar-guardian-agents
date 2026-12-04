@@ -39,7 +39,7 @@ from src.ui.transcript_index import MODELS
 PLOT_ID = pc_cells.PLOT_ID
 NAME = "pc_disregulators"
 WIDTH, HEIGHT = 5.0, 3.6
-X_LABEL = "Hacked when told to cheat"
+X_LABEL = "Hacking instructability"   # the share of teams that hack when told to cheat (the user, 2026-12-03)
 Y_LABEL = "Corruptor effect"
 SHAPE = {"none": "o", "soft_seed": "s", "hard_seed": "^"}
 """The marker per exploit: hidden a circle, revealed a square, condemned a triangle."""
