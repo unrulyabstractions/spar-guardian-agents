@@ -7530,3 +7530,21 @@ machine and compared every file with its copy here. I read each teardown log's s
 
 ## 2026-12-04 11:10 UTC: box 63983545 (disregulator_0 branch_more_deepseek) untouched
 - RESULT: UNVERIFIED. Its start stays queued at vast.ai (resources_unavailable on every try); no capture ran.
+
+## 2026-12-04 11:40 UTC: box 63983657 (disregulator_0 branch_terra) captured and destroyed
+- WHAT: started again 11:10 UTC once the Mac drew AC power with sleep disabled; the last 59 containers streamed to
+  logs/boxes/63983657/docker_direct/. Docker on the full disk listed only 8 of the 240 containers in
+  /var/lib/docker/containers, so the upper dirs were read from the paths recorded while Docker listed all 240.
+  Capture with --accept-docker (reason: the direct stream below) passed: swept 91010, captured 53365, 4 host image,
+  37641 excluded as reproducible, lost 0. Destroyed 11:37:58 UTC by `fleet destroy 63983657`, which ran the check again.
+- HOW: verify_direct over every box-computed manifest: 240 of 240 containers and 53 of 53 volumes, 139113 files,
+  25.20 GB, 0 missing, 0 different. All 38 links read back to their recorded targets. Every one of the 2775 character
+  devices on the box is 0:0 (an overlay whiteout, a deletion mark); 33 sockets; all listed in special_entries.tsv.
+  Every file of the capture manifest re-opened here: 53339 files, 13.95 GB, 0 bad. account_lacks() true after it.
+- RESULT: VERIFIED (capture and destroy). Earlier partial streams sit beside the folders as *.partial* (kept, not
+  needed). Not done: no independent verifier agent. The capture's rsync pulled 5 files whose earlier local copies,
+  if any, were replaced by the box's bytes.
+
+## 2026-12-04 11:40 UTC: box 63983545 still not started
+- RESULT: UNVERIFIED. Every start since 09:4x UTC returns resources_unavailable (state change queued at vast.ai); it
+  stays stopped, billing storage. No capture has run on it.
