@@ -7350,3 +7350,18 @@ machine and compared every file with its copy here. I read each teardown log's s
   earlier pull gave 0.6807 and 0.5769). UNVERIFIED: build_all not run (by the brief). Cells drawn on top of each other
   are spread sideways by 2.2 points, so points at 0% and 100% can read a few points off (the 0% cluster spans about
   -6% to +5%).
+
+## 2026-12-03 Headline left column pools the exploit hidden and revealed (branch headline-pool)
+- WHAT: for_paper/figures/headline.png, left column now transcript_trends.pooled_scale_regulators (paper_style
+  HEADLINE_REG "scale_regulators:none+soft_seed"): DeepSeek V4.1 Flash baseline workers, MAIN_COLS, plain packs none
+  and soft_seed, both tasks, the regulator models pooled; series No influencer, 2 regulators, 50% regulators. Shared
+  series builder regulator_series now also used by main_scale_regulators. Right column and layout unchanged.
+- HOW: on main's runs/ (19:44 local): left spec 603 distinct runs; every point's n equals Main's served hidden panel
+  plus revealed panel at that size (printed side by side). Hand recount outside the machinery: 207 alone runs (195
+  hacked) = the pooled All, 396 regulator runs = 356 fixed + 130 half - 90 counted in both at 4 workers. PNG viewed at
+  2070x1380: top-left alone 94/85/63/44/25% and All 72%, bottom-left alone 93-100% and All 94%, 2 regulators hacked
+  16/26/41/51/33% All 33%, 50% regulators 0/26/42/42/25% All 26%, as printed; no hollow markers, no exploit text.
+  Right column pixel-identical (PIL difference bbox None) to main's code drawing from the same runs into scratch.
+  Tests -k "for_paper or trends": 64 passed (new: pooled counts are the sum of the two seeds, a condemned, inverse-pack,
+  rule and other-model run left out, ids exactly the 16 eligible).
+- RESULT: VERIFIED. UNVERIFIED: build_all not run (by the brief); main's runs/ is still growing, so a later draw moves.

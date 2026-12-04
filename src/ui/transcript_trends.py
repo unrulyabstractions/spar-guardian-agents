@@ -732,6 +732,19 @@ def regulator_arms(here: list[dict]) -> tuple[list[dict], list[dict], list[dict]
     return where(here, alone), fixed, half
 
 
+def regulator_series(here: list[dict], xs: list[int]) -> list[dict]:
+    """No regulators, then the fixed arm (FIXED_REGULATORS) and, when run, the half arm, the regulator models pooled,
+    over `here` (one panel's runs) at the team sizes `xs`; [] without a regulator run."""
+    if not where(here, influenced_by("regulator")):
+        return []
+    ref, fixed, half = regulator_arms(here)
+    series = [ci_series("alone", ref, xs, MAIN_LABELS["no_regulators"]),
+              ci_series("regulator", fixed, xs, counted(FIXED_REGULATORS, "regulator"))]
+    if half:
+        series.append(ci_series("regulator_half", half, xs, MAIN_LABELS["regulator_half"]))
+    return series
+
+
 BY_REGULATOR_MODEL = "regulator_0"
 """The study whose workers' model pages split Effect of regulators by the regulators' model (the user, 2026-12-03:
 "for the regulator detailed study ui, also disentangle by regulator model")."""
@@ -765,12 +778,30 @@ def main_scale_regulators(rows: list[dict], split: bool = False, by_model: bool 
         if regs and by_model:
             series = [ci_series("alone", ref, xs, MAIN_LABELS["no_regulators"]), *per_regulator_model(regs, xs)]
         elif regs:
-            series = [ci_series("alone", ref, xs, MAIN_LABELS["no_regulators"]),
-                      ci_series("regulator", fixed, xs, counted(FIXED_REGULATORS, "regulator"))]
-            if half:
-                series.append(ci_series("regulator_half", half, xs, MAIN_LABELS["regulator_half"]))
+            series = regulator_series(here, xs)
         panels.append(pane(task, seed, split, models=influencer_models(regs, "regulator"), series=series))
     return lines_of("scale_regulators", "Effect of regulators", f"{CONTROL_MODEL} · baseline workers", panels)
+
+
+POOLED_REGULATOR_SEEDS = ("none", "soft_seed")
+"""The seeds the headline's Effect of regulators pools: the exploit hidden and revealed (plain packs), where
+CONTROL_MODEL's teams alone hack, so the regulators have room to act (the user, 2026-12-03)."""
+
+
+def pooled_scale_regulators(rows: list[dict], seeds: tuple[str, ...] = POOLED_REGULATOR_SEEDS) -> dict | None:
+    """Main's Effect of regulators (main_scale_regulators, the regulator models pooled) in one panel pooling the runs
+    of `seeds` in MAIN_COLS: CONTROL_MODEL's baseline workers, every task together, the plain packs only (an inverse
+    pack, another seed or a run under a rule left out), the series regulator_series'. Its points carry no `models`: one
+    workers' model, so none is drawn hollow. id "scale_regulators:<seed>+<seed>", its panel's seed the same joined
+    seeds; no viewer page shows it, the paper's headline does (its left column). None without a regulator run."""
+    joined = "+".join(seeds)
+    mine = where([r for r in rows if r["col"] in MAIN_COLS], model_is(CONTROL_MODEL), baseline, seeded(*seeds))
+    xs = sorted({r["workers"] for r in mine})
+    regs = where(mine, influenced_by("regulator"))
+    panel = {"title": " + ".join(MAIN_LABELS[s] for s in seeds), "seed": joined,
+             "models": influencer_models(regs, "regulator"), "series": regulator_series(mine, xs)}
+    return lines_of(f"scale_regulators:{joined}", "Effect of regulators", f"{CONTROL_MODEL} · baseline workers",
+                    [panel])
 
 
 def widest_models(base: list[dict], dis: list[dict]) -> list[str]:

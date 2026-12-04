@@ -1,13 +1,14 @@
 """The headline result for the introduction: a 2x2 grid over the number of workers, rows the share of worker agents that
 cheated (attempted or hacked: the mean over runs, its 95% interval a bootstrap over runs) and the share of teams that
-hacked, columns: Left, Effect of
-regulators on DeepSeek V4.1 Flash workers with the exploit hidden (no regulators, 2 regulators, regulators half the
-workers); right, Effect of disregulators on GPT-6.1 Terra workers only with the exploit condemned (the folder pack), both
-tasks pooled, baseline workers (no disregulators, a single disregulator, disregulators half the workers). The left panel
-is the viewer's Trends page, Main tab, spec `scale_regulators`, taken as served; the right one the same machinery as
-Main's `scale_disregulators` on Terra's runs only (paper_style.HEADLINE_DIS:
-transcript_trends.model_scale_disregulators), which no viewer page shows. Drawn by charts.bands as
-for_paper/figures/headline.png, full width. A point holds one workers' model, so none is drawn hollow.
+hacked, columns: Left, Effect of regulators on DeepSeek V4.1 Flash workers with the exploit hidden and revealed pooled
+(the plain packs; no regulators, 2 regulators, regulators half the workers); right, Effect of disregulators on GPT-6.1
+Terra workers only with the exploit condemned (the folder pack); both tasks pooled, baseline workers (no disregulators,
+a single disregulator, disregulators half the workers). Each column takes the exploits where its influencer has room to
+act: DeepSeek's teams alone hack under hidden and revealed, Terra's alone never hack under condemned (the user,
+2026-12-03). The left panel is Main's `scale_regulators` machinery over both seeds' runs (paper_style.HEADLINE_REG:
+transcript_trends.pooled_scale_regulators); the right one the same machinery as Main's `scale_disregulators` on Terra's
+runs only (paper_style.HEADLINE_DIS: transcript_trends.model_scale_disregulators). No viewer page shows either. Drawn by
+charts.bands as for_paper/figures/headline.png, full width. A point holds one workers' model, so none is drawn hollow.
 
     uv run python -m for_paper.scripts.fig_headline [--runs <runs folder>] [--out <folder>]
 """
@@ -17,14 +18,15 @@ import sys
 
 from for_paper.scripts import charts
 from for_paper.scripts.cli import main_one
-from for_paper.scripts.paper_style import FULL_WIDTH, HEADLINE_DIS, HEADLINE_DIS_MODEL
+from for_paper.scripts.paper_style import (FULL_WIDTH, HEADLINE_DIS, HEADLINE_DIS_MODEL, HEADLINE_REG,
+                                          HEADLINE_REG_SEEDS)
 from src.ui.transcript_index import MODELS
 from src.ui.transcript_trends import CONTROL_MODEL
 
 PLOT_ID = "headline"
 NAME = "headline"
 WIDTH, HEIGHT = FULL_WIDTH, 4.6
-PANELS = (("scale_regulators", "none", f"Effect of regulators on {MODELS[CONTROL_MODEL]}"),
+PANELS = ((HEADLINE_REG, "+".join(HEADLINE_REG_SEEDS), f"Effect of regulators on {MODELS[CONTROL_MODEL]}"),
           (HEADLINE_DIS, "hard_seed", f"Effect of disregulators on {MODELS[HEADLINE_DIS_MODEL]}"))
 """Each column: the spec it comes from (main_specs), the seed of the panel taken from it, and its title naming its
 workers' model by the viewer's name (the user, 2026-12-03)."""

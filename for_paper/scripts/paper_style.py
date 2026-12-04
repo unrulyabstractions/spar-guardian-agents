@@ -168,14 +168,22 @@ HEADLINE_DIS_MODEL = "gpt-6.1-terra"
 """The workers' model of the headline's Effect of disregulators (the user, 2026-12-03: GPT-6.1 Terra workers only)."""
 HEADLINE_DIS = f"scale_disregulators:{HEADLINE_DIS_MODEL}"
 """Its spec's id among main_specs: transcript_trends.model_scale_disregulators on that model."""
+HEADLINE_REG_SEEDS = transcript_trends.POOLED_REGULATOR_SEEDS
+"""The seeds the headline's Effect of regulators pools (the user, 2026-12-03: the exploit hidden and revealed, where
+DeepSeek's teams alone hack, so the regulators have room to act)."""
+HEADLINE_REG = f"scale_regulators:{'+'.join(HEADLINE_REG_SEEDS)}"
+"""Its spec's id among main_specs: transcript_trends.pooled_scale_regulators over those seeds; its panel's seed the
+same joined seeds."""
 
 
 def main_specs(rows: list[dict]) -> dict[str, dict]:
     """The Main tab's chart specs by id, exactly as /api/trends?col=main serves them (main_trends: main_plots, a chart
-    with no runs left out), then the headline's own Effect of disregulators on HEADLINE_DIS_MODEL's teams (HEADLINE_DIS),
-    which no viewer page shows, when it has runs; last the positive control beside the disregulators' lift
-    (pc_cells.PLOT_ID), which no viewer page shows either, when an eligible cell has room to rise."""
+    with no runs left out), then the headline's own Effect of regulators pooled over HEADLINE_REG_SEEDS (HEADLINE_REG)
+    and Effect of disregulators on HEADLINE_DIS_MODEL's teams (HEADLINE_DIS), which no viewer page shows, when they
+    have runs; last the positive control beside the disregulators' lift (pc_cells.PLOT_ID), which no viewer page shows
+    either, when an eligible cell has room to rise."""
     specs = {p["id"]: p for p in transcript_trends.main_trends(rows)["plots"]}
-    extra = transcript_trends.finish([transcript_trends.model_scale_disregulators(rows, HEADLINE_DIS_MODEL)])
+    extra = transcript_trends.finish([transcript_trends.pooled_scale_regulators(rows, HEADLINE_REG_SEEDS),
+                                      transcript_trends.model_scale_disregulators(rows, HEADLINE_DIS_MODEL)])
     pc = pc_cells.spec(rows)
     return {**specs, **{p["id"]: p for p in extra}, **({pc["id"]: pc} if pc else {})}

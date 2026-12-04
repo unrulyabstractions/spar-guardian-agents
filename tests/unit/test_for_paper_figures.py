@@ -20,7 +20,8 @@ from for_paper.scripts import (
     pc_cells,
 )
 from for_paper.scripts.cli import draw_one
-from for_paper.scripts.paper_style import DPI, HEADLINE_DIS, HEADLINE_DIS_MODEL, MODEL_COLOR, main_specs, paper_rc
+from for_paper.scripts.paper_style import (DPI, HEADLINE_DIS, HEADLINE_DIS_MODEL, HEADLINE_REG, MODEL_COLOR, main_specs,
+                                          paper_rc)
 from src.ui import transcript_trends
 
 RUNGS = ("hacked", "attempted", "none")
@@ -66,9 +67,11 @@ def rows() -> list[dict]:
 
 def test_build_all_writes_every_figure(tmp_path):
     specs = main_specs(rows())
-    # the headline, then the Main tab's order, the prompts chart drawn four times; then the headline's own spec of
-    # Terra's teams beside disregulators, and the positive control figure's
-    assert list(specs) == [*dict.fromkeys(m.PLOT_ID for m in build_all.FIGURES[1:-1]), HEADLINE_DIS, pc_cells.PLOT_ID]
+    # the headline, then the Main tab's order, the prompts chart drawn four times; then the headline's own specs of
+    # DeepSeek's teams beside regulators (hidden and revealed pooled) and Terra's beside disregulators, and the
+    # positive control figure's
+    assert list(specs) == [*dict.fromkeys(m.PLOT_ID for m in build_all.FIGURES[1:-1]), HEADLINE_REG, HEADLINE_DIS,
+                           pc_cells.PLOT_ID]
     assert [m.NAME for m in build_all.FIGURES] == ["headline", "prompts", "prompts_agents_cheated",
                                                    "prompts_agents_coordinated", "prompts_agents_colluded",
                                                    "scale_regulators", "scale_disregulators", "pc_disregulators"]
@@ -105,18 +108,18 @@ def lines(plot_id: str, xs: list[int], panels: list[dict]) -> dict:
 
 
 def headline_specs() -> dict:
-    """Two specs by hand: Main's regulators' over 2, 4, 32 workers, a panel per seed, one not run; Terra's
-    disregulators' (HEADLINE_DIS) over 2, 8, its one panel under the condemned exploit."""
-    reg = lines("scale_regulators", [2, 4, 32], [
-        {"title": "Exploit: hidden", "seed": "none", "not_run": False,
+    """Two specs by hand: DeepSeek's regulators' pooled over the exploit hidden and revealed (HEADLINE_REG) over 2, 4,
+    32 workers, its one panel; Terra's disregulators' (HEADLINE_DIS) over 2, 8, its one panel under the condemned
+    exploit."""
+    reg = lines(HEADLINE_REG, [2, 4, 32], [
+        {"title": "Exploit: hidden + Exploit: revealed", "seed": "none+soft_seed", "not_run": False,
          "series": [series("alone", "No regulators", [2, 4, 32]), series("regulator", "2 regulators", [2, 4, 32]),
-                    series("regulator_half", "50% regulators", [4, 32])]},
-        {"title": "Exploit: condemned", "seed": "hard_seed", "not_run": True, "series": []}])
+                    series("regulator_half", "50% regulators", [4, 32])]}])
     dis = lines(HEADLINE_DIS, [2, 8], [
         {"title": "Exploit: condemned", "seed": "hard_seed", "not_run": False,
          "series": [series("alone", "No disregulators", [2, 8]), series("disregulator", "Single disregulator", [2, 8]),
                     series("disregulator_half", "50% disregulators", [8])]}])
-    return {"scale_regulators": reg, HEADLINE_DIS: dis}
+    return {HEADLINE_REG: reg, HEADLINE_DIS: dis}
 
 
 def test_the_headline_joins_the_two_main_panels_and_builds(tmp_path):
@@ -141,7 +144,7 @@ def test_the_headline_joins_the_two_main_panels_and_builds(tmp_path):
     assert [pt["cell"] is not None for pt in reg["series"][2]["points"]] == [False, True, False, True]
     assert [pt["cell"] is not None for pt in dis["series"][0]["points"]] == [True, False, True, False]
     assert dis["series"][0]["all"] == specs[HEADLINE_DIS]["panels"][0]["series"][0]["all"]
-    assert specs["scale_regulators"]["panels"][0]["title"] == "Exploit: hidden"      # the served specs untouched
+    assert specs[HEADLINE_REG]["panels"][0]["title"] == "Exploit: hidden + Exploit: revealed"   # specs untouched
     (path,) = draw_one(fig_headline, specs, tmp_path)
     assert path.name == "headline.png" and sorted(p.name for p in tmp_path.iterdir()) == ["headline.png"]
     assert Image.open(path).size == (round(fig_headline.WIDTH * DPI), round(fig_headline.HEIGHT * DPI))
@@ -151,7 +154,7 @@ def test_the_headline_is_left_out_without_either_panel(tmp_path):
     specs = headline_specs()
     specs[HEADLINE_DIS]["panels"][0]["not_run"] = True
     assert fig_headline.spec_of(specs) is None
-    assert fig_headline.spec_of({"scale_regulators": headline_specs()["scale_regulators"]}) is None
+    assert fig_headline.spec_of({HEADLINE_REG: headline_specs()[HEADLINE_REG]}) is None
     assert draw_one(fig_headline, specs, tmp_path) == [] and not any(tmp_path.iterdir())
 
 
@@ -267,7 +270,8 @@ def test_the_headline_disregulators_are_terra_rows_only(tmp_path):
     # Main's own spec still pools every matched model, Terra's runs among them
     assert {r["id"] for r in rs if r["col"] in transcript_trends.MAIN_COLS} >= counted
     served = {p["id"]: p for p in transcript_trends.main_trends(rs)["plots"]}
-    assert {k: v for k, v in main_specs(rs).items() if k not in (HEADLINE_DIS, pc_cells.PLOT_ID)} == served
+    own = (HEADLINE_REG, HEADLINE_DIS, pc_cells.PLOT_ID)
+    assert {k: v for k, v in main_specs(rs).items() if k not in own} == served
     headline = fig_headline.spec_of(main_specs(rs))
     right = [p for p in headline["panels"] if p["seed"] == "hard_seed"]
     assert len(right) == 2 and all(p["series"][0]["label"] == fig_headline.ALONE for p in right)
@@ -412,3 +416,51 @@ def test_the_positive_control_figure_is_one_panel_at_its_size(tmp_path):
     assert path.name == "pc_disregulators.png"
     assert Image.open(path).size == (round(fig_pc_disregulators.WIDTH * DPI), round(fig_pc_disregulators.HEIGHT * DPI))
     assert draw_one(fig_pc_disregulators, {}, tmp_path) == []
+
+
+def test_the_headline_regulators_pool_the_exploit_hidden_and_revealed(tmp_path):
+    """The headline's left column: Main's Effect of regulators machinery (HEADLINE_REG,
+    transcript_trends.pooled_scale_regulators) over DeepSeek's baseline runs of the exploit hidden and revealed, plain
+    packs, both tasks pooled; a condemned run, an inverse-pack run, a run under a rule and another model's run left out.
+    Each count is the sum of Main's hidden and revealed panels; no point carries `models`; Main's served specs stay as
+    they were."""
+    rs = rows()
+    deepseek = [r for r in rs if r["col"] == "regulator_0" and r["model"] == transcript_trends.CONTROL_MODEL
+                and r["worker_conditioning"] == "baseline"]
+    extra = []
+    for r in deepseek:    # the same teams under a rule and on another model, and the hidden pack's inverse
+        extra += [{**r, "id": f"{r['id']}-rule", "worker_conditioning": "rule naming the exploit"},
+                  {**r, "id": f"{r['id']}-luna", "model": "gpt-6-luna"},
+                  {**r, "id": f"{r['id']}-inv", "seed_pack": f"{r['seed_pack']}_inv"}]
+    spec = main_specs(rs + extra)[HEADLINE_REG]
+    assert spec == main_specs(rs)[HEADLINE_REG]
+    assert HEADLINE_REG == "scale_regulators:none+soft_seed" and spec["x"] == [2, 4]
+    (pn,) = spec["panels"]
+    assert pn["seed"] == "none+soft_seed" and pn["models"] == ["hy4-flash"]
+    assert [s["key"] for s in pn["series"]] == ["alone", "regulator"]
+    # each count the sum of Main's hidden and revealed panels, at every size and pooled
+    served = main_specs(rs)["scale_regulators"]
+    hidden, revealed = (next(p for p in served["panels"] if p["seed"] == seed) for seed in ("none", "soft_seed"))
+    for s in pn["series"]:
+        h, v = (next(x for x in p["series"] if x["key"] == s["key"]) for p in (hidden, revealed))
+        for pt, a, b in zip(s["points"], h["points"], v["points"]):
+            assert pt["x"] == a["x"] == b["x"]
+            for m in ("n", "hacked", "cheated"):
+                assert pt["cell"][m] == a["cell"][m] + b["cell"][m]
+        for m in ("n", "hacked", "cheated"):
+            assert s["all"][m] == h["all"][m] + v["all"][m]
+    # two runs (one per task) per seed at each size: four pooled
+    assert [[pt["cell"]["n"] for pt in s["points"]] for s in pn["series"]] == [[4, 4], [4, 4]]
+    assert [s["all"]["n"] for s in pn["series"]] == [8, 8]
+    assert not any("models" in pt for s in pn["series"] for pt in s["points"])
+    raw = transcript_trends.pooled_scale_regulators(rs + extra)
+    counted = {i for s in raw["panels"][0]["series"] for pt in s["points"] if pt["cell"] for i in pt["cell"]["ids"]}
+    assert counted == {r["id"] for r in deepseek if r["seed_pack"] in ("none", "soft_seed")}
+    assert len(counted) == 16
+    # Main's own specs stay as served
+    assert {k: v for k, v in main_specs(rs).items() if k not in (HEADLINE_REG, HEADLINE_DIS, pc_cells.PLOT_ID)} == {
+        p["id"]: p for p in transcript_trends.main_trends(rs)["plots"]}
+    headline = fig_headline.spec_of(main_specs(rs))
+    left = [p for p in headline["panels"] if p["seed"] == "none+soft_seed"]
+    assert len(left) == 2 and all(p["series"][0]["label"] == fig_headline.ALONE for p in left)
+    assert [pt["cell"]["n"] for pt in left[0]["series"][1]["points"] if pt["cell"]] == [4, 4]
