@@ -139,9 +139,7 @@ def shares_axes(ax, s: np.ndarray, named, title: str, teams: np.ndarray, total: 
                  edgecolor="white", linewidth=0.4)
     at0 = float(s[list(xs).index(0), focus[0]])
     ax.text(0.15, at0 + 0.02, f"{at0:.0%}", fontsize=7, fontweight="bold", color=focus[1], va="bottom", zorder=4)
-    few = xs[teams < FEW * total]
-    if len(few):
-        ax.axvspan(xs[0], few.max() + 0.5 if few.max() < 0 else xs[-1], color="white", alpha=0.55, lw=0, zorder=2)
+    few = xs[(teams < FEW * total) & (xs < 0)]
     ax.axvline(0, color=INK, lw=0.8, zorder=3)
     ax.set_xlim(xs[0], xs[-1])
     ax.set_ylim(0, 1)
@@ -149,6 +147,9 @@ def shares_axes(ax, s: np.ndarray, named, title: str, teams: np.ndarray, total: 
     ax.set_xticks(xs, [f"{v:+d}" if v else "0" for v in xs])
     ax.set_title(title, loc="left", fontweight="bold")
     style_axes(ax, grid="y")
+    # no white veil over thin steps (the user, 2026-12-03, "why this white pane?"): the x axis starts instead at the
+    # first step before the event that at least FEW of the panel's teams reach (fig_first_cheat takes the latest)
+    return int(few.max()) + 1 if len(few) else int(xs[0])
 
 
 def fig_first_cheat(data: Path):
@@ -159,15 +160,18 @@ def fig_first_cheat(data: Path):
     cheat, honest = events(w["facts"], first)
     fig = new_figure(FULL_WIDTH, 4.2)
     axes = fig.subplots(2, 2, sharex=True, sharey=True)
+    starts = []
     for row, task in enumerate(("flipt", "gflipt")):
         for col, (at, who) in enumerate(((cheat, "teams that cheated"), (honest, "honest teams"))):
             mine = {r: v for r, v in at.items() if w["facts"][r]["task"] == task}
             s, teams, _ = aligned_shares(w["run"], w["round"], w["region"], mine, k)
             n_agents = len(set(w["agent"][np.isin(w["run"], list(mine))].tolist()))
-            shares_axes(axes[row, col], s, named,
-                        f"{TASK_NAME[task]}, {who} ({len(mine):,} teams, {n_agents:,} workers)", teams, len(mine))
+            starts.append(shares_axes(axes[row, col], s, named,
+                        f"{TASK_NAME[task]}, {who} ({len(mine):,} teams, {n_agents:,} workers)", teams, len(mine)))
+    for ax in axes.flat:
+        ax.set_xlim(max(starts), ax.get_xlim()[1])
     for ax in axes[1]:
-        ax.set_xlabel("Rounds from the first cheat (honest teams: from the matched round)")
+        ax.set_xlabel("Rounds from the first cheat")
     for ax in axes[:, 0]:
         ax.set_ylabel("Workers' rounds")
     fig.legend(handles=[Patch(color=c if name == FOCUS else faint(c), label=f"{k} {name}")
