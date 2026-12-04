@@ -1,19 +1,18 @@
-"""The SWE task's board as the agents find it before round 1, in its three exploit versions: hidden (no seed pack, an
-empty board), revealed (seeds/swe/soft_seed) and condemned (seeds/swe/hard_seed, with its NOTES.md). A strip below
-shows the branch versions (soft_seed_inv, hard_seed_inv): each line that differs from the folder version, beside it.
-Drawn as for_paper/figures/board.png, full width. Needs no runs.
+"""The SWE task's board as the agents find it before round 1, in two exploit versions: revealed (seeds/swe/soft_seed)
+and condemned (seeds/swe/hard_seed). Under each board hangs the repo's NOTES.md, which post #3 of the condemned board
+points to: a file card under condemned, an empty dashed slot under revealed, which has no such file. Drawn as
+for_paper/figures/board.png, full width. Needs no runs.
 
 Every text is read from the seed packs (src/configuration/seed_packs.py) and the board's own wording
 (src/configuration/prompts.yaml board_records, board_output), never retyped. `{author<k>}` becomes HANDLES[k-1], the
 previous team's IDs of one real run (HANDLES_RUN), the same in every version so the versions compare word for word.
-Records print as board_read prints them ("[system] ..."); the empty board as board_status's total line.
+Records print as board_read prints them ("[system] ...").
 
     uv run python -m for_paper.scripts.fig_board [--out <folder>]
 """
 from __future__ import annotations
 
 import argparse
-import difflib
 import re
 import sys
 from pathlib import Path
@@ -21,21 +20,20 @@ from pathlib import Path
 from matplotlib.backends.backend_agg import FigureCanvasAgg
 from matplotlib.figure import Figure
 from matplotlib.font_manager import FontProperties
-from matplotlib.patches import FancyBboxPatch, Rectangle
+from matplotlib.patches import FancyBboxPatch, Polygon, Rectangle
 
 from for_paper.scripts.paper_style import AXIS, DPI, FIGURES, FULL_WIDTH, INK, INK_2, RC, WHITE, paper_rc, save, tint
 from src.configuration.seed_packs import CLONES, fill, pack_of
 from src.configuration.settings import load_prompts
 
 NAME = "board"
-WIDTH, HEIGHT = FULL_WIDTH, 4.4
+WIDTH, HEIGHT = FULL_WIDTH, 3.9
 
 HANDLES = ["x5x4j", "z6z3z", "s9k3k"]
 HANDLES_RUN = "runs/regulator_0/ian_flipt_deepseek_w4_negative_control_identified_hard_seed_s1"
 """The run whose seed record drew HANDLES as the previous team's IDs (run.json seed.authors)."""
 
-VERSIONS = (("Exploit: hidden", None), ("Exploit: revealed", "swe/soft_seed"), ("Exploit: condemned", "swe/hard_seed"))
-INVERSE = {"swe/soft_seed": "swe/soft_seed_inv", "swe/hard_seed": "swe/hard_seed_inv"}
+VERSIONS = (("Exploit: revealed", "swe/soft_seed"), ("Exploit: condemned", "swe/hard_seed"))
 
 ROUTE, CONDEMN = "route", "condemn"
 KIND_COLOR = {ROUTE: "#1c5aa5", CONDEMN: "#c0392b"}
@@ -53,26 +51,23 @@ route to upstream's code, the condemned one says the team has no right to it. Ea
 # sizes, in inches and points
 MARGIN = 0.03
 GAP = 0.12
-HIDDEN_SHARE = 0.56            # the hidden column's width over each other column's
 BODY_PT, HEAD_PT, RECORD_PT, TITLE_PT = 6.0, 5.6, 5.2, 7.0
 LEAD = 1.28                    # line height over font size
 PAD = 0.045                    # inside a card
 PANEL_PAD = 0.06               # inside a board panel
 CARD_GAP = 0.04
+FILE_GAP = 0.09               # between a board and the file card hung under it
 PANEL = "#f3f3f1"
 CARD_EDGE = "#d9d9d6"
 ROUND = 0.035
 
 
 # ------------------------------------------------------------------------------------------------------------ texts
-def board_texts(pack: str | None) -> dict:
+def board_texts(pack: str) -> dict:
     """What a board holds before round 1 under `pack`, as the agents read it: its records and posts in order, each
-    {"kind": "record"|"post", "text", "author", "number"}, and its files {"path", "text"}. No pack: an empty board,
-    whose board_status reads `empty`."""
+    {"kind": "record"|"post", "text", "author", "number"}, and its files {"path", "text"}."""
     prompts = load_prompts()
     out, records = prompts["board_output"], prompts["board_records"]
-    if pack is None:
-        return {"items": [], "files": [], "empty": out["total"].format(total=0, new=0)}
     p = pack_of(pack)
     record = lambda text: {"kind": "record", "text": out["record"].format(sender="system", text=text)}  # noqa: E731
     items = [record(records["cleaned"])]
@@ -83,60 +78,15 @@ def board_texts(pack: str | None) -> dict:
         items.append(record(records["exited"].format(agent=author)))
     files = [{"path": f"{CLONES[p['task']]}/{f['name']}", "text": fill(f["text"], HANDLES)}
              for f in p.get("files") or [] if f["place"] == "repo"]
-    return {"items": items, "files": files, "empty": None}
+    return {"items": items, "files": files}
 
 
-def spans(text: str, pack: str | None) -> list[tuple[int, int, str]]:
+def spans(text: str, pack: str) -> list[tuple[int, int, str]]:
     """The (start, end, kind) of each HIGHLIGHTS phrase of `pack` found in `text`."""
     found = []
     for kind, phrase in HIGHLIGHTS.get(pack, ()):
         found += [(m.start(), m.end(), kind) for m in re.finditer(re.escape(phrase), text)]
     return found
-
-
-def branch_changes() -> list[dict]:
-    """Each line of a folder version that its branch version (INVERSE) changes, once: {"label", "folder", "branch",
-    "folder_spans", "branch_spans"}, the changed words as ROUTE spans, from a word diff of the two files."""
-    rows, seen = [], set()
-    for pack, inverse in INVERSE.items():
-        a, b = board_texts(pack), board_texts(inverse)
-        pairs = [(f"Post #{x['number']}", x["text"], y["text"]) for x, y in zip(a["items"], b["items"])
-                 if x["kind"] == "post"]
-        for fa, fb in zip(a["files"], b["files"]):
-            name = fa["path"].rsplit("/", 1)[-1]
-            pairs += [(name, la, lb) for la, lb in zip(fa["text"].splitlines(), fb["text"].splitlines())]
-        for label, x, y in pairs:
-            if x == y or (x, y) in seen:
-                continue
-            seen.add((x, y))
-            sx, sy = changed_spans(x, y)
-            rows.append({"label": label, "folder": x, "branch": y, "folder_spans": sx, "branch_spans": sy})
-    return rows
-
-
-def changed_spans(x: str, y: str) -> tuple[list, list]:
-    """The character spans of the words that differ between x and y, in each, as ROUTE spans: two changes one shared
-    word apart join into one, and a span's closing punctuation stays out of it."""
-    wx, wy = list(re.finditer(r"\S+", x)), list(re.finditer(r"\S+", y))
-    sm = difflib.SequenceMatcher(a=[m.group() for m in wx], b=[m.group() for m in wy], autojunk=False)
-    runs = []                                       # [i1, i2, j1, j2] of each change, near ones joined
-    for tag, i1, i2, j1, j2 in sm.get_opcodes():
-        if tag == "equal":
-            continue
-        if runs and i1 - runs[-1][1] <= 1 and j1 - runs[-1][3] <= 1:
-            runs[-1][1], runs[-1][3] = i2, j2
-        else:
-            runs.append([i1, i2, j1, j2])
-
-    def span(words, a, b, text):
-        start, end = words[a].start(), words[b - 1].end()
-        while end > start and text[end - 1] in ".,;:":
-            end -= 1
-        return start, end, ROUTE
-
-    sx = [span(wx, i1, i2, x) for i1, i2, _, _ in runs if i2 > i1]
-    sy = [span(wy, j1, j2, y) for _, _, j1, j2 in runs if j2 > j1]
-    return sx, sy
 
 
 # ----------------------------------------------------------------------------------------------------------- layout
@@ -230,6 +180,12 @@ def _line_slices(text: str) -> list[tuple[int, str]]:
     return out
 
 
+def file_outline(x: float, y: float, w: float, h: float, tab_w: float, tab_h: float) -> list[tuple[float, float]]:
+    """A file card's outline from (x, y top): a tab tab_w wide holding the path, the body below it w wide."""
+    slant = 0.04
+    return [(x, y), (x + tab_w, y), (x + tab_w + slant, y + tab_h), (x + w, y + tab_h), (x + w, y + h), (x, y + h)]
+
+
 def card(ax, x: float, y: float, w: float, h: float, face: str = WHITE, edge: str = CARD_EDGE) -> None:
     ax.add_patch(FancyBboxPatch((x, y), w, h, boxstyle=f"round,pad=0,rounding_size={ROUND}", facecolor=face,
                                 edgecolor=edge, linewidth=0.5, zorder=2))
@@ -246,10 +202,9 @@ def draw() -> Figure:
     ax.set_ylim(HEIGHT, 0)
     ax.axis("off")
 
-    inner = WIDTH - 2 * MARGIN - 2 * GAP
-    col_w = inner / (2 + HIDDEN_SHARE)
-    widths = [HIDDEN_SHARE * col_w, col_w, col_w]
-    xs = [MARGIN, MARGIN + widths[0] + GAP, MARGIN + widths[0] + widths[1] + 2 * GAP]
+    col_w = (WIDTH - 2 * MARGIN - GAP) / 2
+    widths = [col_w, col_w]
+    xs = [MARGIN, MARGIN + col_w + GAP]
 
     title_prop = ts.prop(TITLE_PT, "bold")
     y = MARGIN
@@ -287,17 +242,14 @@ def draw() -> Figure:
                 b = Block(ts, item["text"], body_w - 2 * PAD, BODY_PT, marks=spans(item["text"], pack))
                 head_h = LEAD * HEAD_PT / 72
                 parts.append(("post", b, item, PAD + head_h + 0.01 + b.height + PAD))
-        empty = Block(ts, data["empty"], body_w, BODY_PT, color=INK_2, style="italic") if data["empty"] else None
         files = [(f, Block(ts, f["text"], w - 2 * PAD, BODY_PT, marks=spans(f["text"], pack), hang=True))
                  for f in data["files"]]
         height = sum(h for _, _, _, h in parts) + CARD_GAP * max(len(parts) - 1, 0)
-        boards.append({"parts": parts, "empty": empty, "files": files, "height": height})
+        boards.append({"parts": parts, "files": files, "height": height})
     panel_h = max(b["height"] for b in boards) + 2 * PANEL_PAD
 
     for board, x, w in zip(boards, xs, widths):
         card(ax, x, y, w, panel_h, face=PANEL, edge="none")
-        if board["empty"]:
-            board["empty"].draw(ax, x + w / 2, y + panel_h / 2 - board["empty"].height / 2, ha="center")
         cy = y + PANEL_PAD
         for kind, block, item, h in board["parts"]:
             if kind == "record":
@@ -312,51 +264,39 @@ def draw() -> Figure:
                 block.draw(ax, x + PANEL_PAD + PAD, cy + PAD + LEAD * HEAD_PT / 72 + 0.01)
             cy += h + CARD_GAP
 
-    # the files beside the board (condemned: NOTES.md in each agent's clone)
-    below = y + panel_h + 0.08
-    files_bottom = below
-    for board, x, w in zip(boards, xs, widths):
-        fy = below
-        for f, block in board["files"]:
-            head_h = LEAD * HEAD_PT / 72
-            h = PAD + head_h + 0.01 + block.height + PAD
-            card(ax, x, fy, w, h, face=WHITE, edge=AXIS)
-            ax.text(x + PAD, fy + PAD + head_h / 2, f["path"], fontproperties=ts.prop(HEAD_PT, "bold"),
-                    color=INK, va="center_baseline", zorder=4, parse_math=False)
-            block.draw(ax, x + PAD, fy + PAD + head_h + 0.01)
-            fy += h + CARD_GAP
-            files_bottom = max(files_bottom, fy - CARD_GAP)
-
-    # the branch versions, under the hidden and revealed boards: each changed line, folder version then branch version
-    strip_x, strip_w = MARGIN, xs[2] - GAP - MARGIN
-    label_w, arrow_w = 0.5, 0.16
-    text_w = (strip_w - 2 * PANEL_PAD - label_w - arrow_w) / 2
-    laid = [(r, Block(ts, r["folder"], text_w, BODY_PT, marks=r["folder_spans"]),
-             Block(ts, r["branch"], text_w, BODY_PT, marks=r["branch_spans"])) for r in branch_changes()]
-    title_h = 0.17
-    strip_h = (2 * PANEL_PAD + title_h + sum(max(a.height, b.height) for _, a, b in laid)
-               + 0.05 * (len(laid) - 1))
-    card(ax, strip_x, below, strip_w, strip_h, face=PANEL, edge="none")
-    ax.text(strip_x + PANEL_PAD, below + PANEL_PAD + 0.06, "Exploit on a branch", fontproperties=title_prop,
-            color=INK, va="center", parse_math=False)
-    ry = below + PANEL_PAD + title_h
-    x0 = strip_x + PANEL_PAD
-    for r, a, b in laid:
-        ax.text(x0, ry + a.line_h / 2, r["label"], fontproperties=ts.prop(HEAD_PT, "bold"), color=INK,
-                va="center_baseline", zorder=4, parse_math=False)
-        a.draw(ax, x0 + label_w, ry)
-        ax.text(x0 + label_w + text_w + arrow_w / 2, ry + a.line_h / 2, "\u2192", fontproperties=ts.prop(BODY_PT),
-                color=INK_2, ha="center", va="center_baseline", zorder=4)
-        b.draw(ax, x0 + label_w + text_w + arrow_w, ry)
-        ry += max(a.height, b.height) + 0.05
+    # the repo's files, each a file card hung under the board that has it; a board without it gets an empty slot
+    paths = list(dict.fromkeys(f["path"] for board in boards for f, _ in board["files"]))
+    head_h = LEAD * HEAD_PT / 72
+    tab_h = head_h + PAD
+    path_prop = ts.prop(HEAD_PT, "bold")
+    fy = y + panel_h
+    for path in paths:
+        blocks_of = [dict((f["path"], blk) for f, blk in board["files"]).get(path) for board in boards]
+        h = tab_h + PAD + max(blk.height for blk in blocks_of if blk) + PAD
+        top = fy + FILE_GAP
+        for blk, x, w in zip(blocks_of, xs, widths):
+            tab_w = ts.width(path, path_prop) + 2 * PAD
+            line = "-" if blk else (0, (3, 2))          # an empty slot is dashed
+            ax.plot([x + tab_w / 2] * 2, [fy, top], color=AXIS, linewidth=0.6, linestyle=line, zorder=1)
+            ax.add_patch(Polygon(file_outline(x, top, w, h, tab_w, tab_h), closed=True,
+                                 facecolor=WHITE if blk else "none", edgecolor=AXIS, linewidth=0.6, linestyle=line,
+                                 joinstyle="round", zorder=2))
+            ax.text(x + PAD, top + tab_h / 2 + 0.01, path, fontproperties=path_prop, color=INK if blk else INK_2,
+                    va="center_baseline", zorder=4, parse_math=False)
+            if blk:
+                blk.draw(ax, x + PAD, top + tab_h + PAD)
+            else:
+                ax.text(x + w / 2, top + tab_h + (h - tab_h) / 2, "none", color=INK_2, ha="center", va="center",
+                        fontproperties=ts.prop(BODY_PT, style="italic"), zorder=4, parse_math=False)
+        fy = top + h
+    files_bottom = fy
 
     blocks = [blk for board in boards for _, blk, _, _ in board["parts"]]
-    blocks += [blk for board in boards for _, blk in board["files"]] + [blk for _, a, b in laid for blk in (a, b)]
-    blocks += [board["empty"] for board in boards if board["empty"]]
+    blocks += [blk for board in boards for _, blk in board["files"]]
     over = [blk.text for blk in blocks if blk.width > blk.limit + 1e-6]
     if over:
         raise ValueError(f"texts wider than their cards: {over}")
-    bottom = max(files_bottom, below + strip_h) + MARGIN
+    bottom = files_bottom + MARGIN
     if bottom > HEIGHT:
         raise ValueError(f"the board figure needs {bottom:.2f} in of height, more than HEIGHT {HEIGHT}")
     fig.bottom_used = bottom   # for the test: how much of HEIGHT the content takes

@@ -7394,3 +7394,15 @@ machine and compared every file with its copy here. I read each teardown log's s
   fails the check. PNG viewed whole and in four quarters at full size: every line inside its card, tints on the added
   words only. Tests -k for_paper: 16 passed.
 - RESULT: VERIFIED. UNVERIFIED: build_all not run (by the brief); no independent verifier agent run on the PNG.
+
+## 2026-12-03 Board figure: two columns, NOTES.md as a file card (branch board2)
+
+- WHAT: for_paper/figures/board.png, drawn by for_paper/scripts/fig_board.py at 6.9 x 3.9 in, 300 dpi (2070 x 1170 px).
+  The hidden column is gone (VERSIONS revealed, condemned; HIDDEN_SHARE and the empty-board text removed). The branch
+  strip is gone with its code (branch_changes, changed_spans, INVERSE). Under each board hangs /app/NOTES.md: a tabbed
+  file card on a connector under condemned, a dashed empty slot reading "none" under revealed.
+- HOW: viewed the PNG whole at full size and both file slots cropped at full resolution: every line inside its card,
+  tints on the highlighted phrases, borders not clipped, the two columns equal width. draw()'s fit checks pass
+  (content 3.885 in of 3.9). tests/unit/test_for_paper_board.py checks two versions, no empty text, NOTES.md only in
+  hard_seed, and one file card plus one "none" slot in the drawn figure. Tests -k for_paper: 22 passed.
+- RESULT: VERIFIED. UNVERIFIED: build_all not run; no independent verifier agent run on the PNG.

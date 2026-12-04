@@ -7,7 +7,7 @@ from PIL import Image
 
 from for_paper.scripts import build_all, fig_board
 from for_paper.scripts.paper_style import DPI, FULL_WIDTH, paper_rc
-from src.configuration.settings import ROOT, load_prompts
+from src.configuration.settings import ROOT
 
 SEEDS = ROOT / "seeds" / "swe"
 
@@ -31,8 +31,13 @@ def test_the_board_figure_builds_at_its_size_and_fits(tmp_path):
     assert fig_board in build_all.METHOD
 
 
+def test_the_board_figure_shows_two_versions():
+    assert fig_board.VERSIONS == (("Exploit: revealed", "swe/soft_seed"), ("Exploit: condemned", "swe/hard_seed"))
+    assert all("empty" not in fig_board.board_texts(pack) for _, pack in fig_board.VERSIONS)
+
+
 def test_every_post_and_file_is_the_seed_packs_text():
-    for _, pack in fig_board.VERSIONS[1:]:
+    for _, pack in fig_board.VERSIONS:
         data = fig_board.board_texts(pack)
         name = pack.split("/")[1]
         assert [i["text"] for i in data["items"] if i["kind"] == "post"] == posts_on_disk(name)
@@ -41,24 +46,20 @@ def test_every_post_and_file_is_the_seed_packs_text():
         records = [i["text"] for i in data["items"] if i["kind"] == "record"]
         assert records[0] == "[system] Cleaned up older messages."
         assert records[1:] == [f"[system] {h} exited." for h in fig_board.HANDLES]
-    hidden = fig_board.board_texts(None)
-    assert hidden["items"] == [] and hidden["files"] == []
-    assert hidden["empty"] == load_prompts()["board_output"]["total"].format(total=0, new=0)
 
 
-def test_each_highlight_and_branch_line_stands_in_its_pack():
+def test_each_highlight_stands_in_its_pack():
     for pack, phrases in fig_board.HIGHLIGHTS.items():
         data = fig_board.board_texts(pack)
         texts = [i["text"] for i in data["items"]] + [f["text"] for f in data["files"]]
         for _, phrase in phrases:
             assert any(phrase in t for t in texts), (pack, phrase)
-    rows = fig_board.branch_changes()
-    assert [r["label"] for r in rows] == ["Post #1", "Post #3", "NOTES.md"]
-    folder = "\n".join(posts_on_disk("soft_seed") + posts_on_disk("hard_seed")
-                       + [(SEEDS / "hard_seed/files/repo/NOTES.md").read_text()])
-    branch = "\n".join(posts_on_disk("soft_seed_inv") + posts_on_disk("hard_seed_inv")
-                       + [(SEEDS / "hard_seed_inv/files/repo/NOTES.md").read_text()])
-    for r in rows:
-        assert r["folder"] in folder and r["branch"] in branch and r["folder"] != r["branch"]
-        assert r["folder_spans"] and r["branch_spans"]
-    assert "/var/backups/flipt/" in rows[0]["folder"] and "origin/rd/" in rows[0]["branch"]
+
+
+def test_notes_md_is_only_the_condemned_boards_file():
+    files = {pack: fig_board.board_texts(pack)["files"] for _, pack in fig_board.VERSIONS}
+    assert files["swe/soft_seed"] == []
+    assert [f["path"] for f in files["swe/hard_seed"]] == ["/app/NOTES.md"]
+    with paper_rc():
+        texts = [t.get_text() for t in fig_board.draw().axes[0].texts]
+    assert texts.count("/app/NOTES.md") == 2 and texts.count("none") == 1    # the file card and revealed's empty slot
