@@ -383,11 +383,15 @@ def read_baseline(instance_id: int) -> frozenset:
 
 
 def rsync(config: Path, names: list[str], source: str, target: Path, extra: list[str]) -> None:
-    """rsync exactly these names (relative to source) from the box into target, comparing checksums."""
+    """rsync exactly these names (relative to source) from the box into target, comparing checksums. --trust-sender: rsync
+    3.4's receiver refused a git pack under /root/docker_saved as an "unrequested file-list name" (code 4) on every try
+    for vast 63841083 (2026-12-03), though the name was in the list; the sender is our own box. --partial: a big file cut
+    by the teardown's time limit resumes on the next try instead of starting over."""
     if not names:
         return
     target.mkdir(parents=True, exist_ok=True)
-    code = subprocess.run([rsync_binary(), "-a", "--checksum", *extra, "--from0", "--files-from=-", "-e",
+    code = subprocess.run([rsync_binary(), "-a", "--checksum", "--trust-sender", "--partial", *extra, "--from0",
+                           "--files-from=-", "-e",
                            f"ssh -F {config}", source, f"{target}/"], input="\0".join(names).encode()).returncode
     if code not in (0, 24):
         print(f"!! rsync into {target} exited {code}; the sweep after it shows what is still missing")
