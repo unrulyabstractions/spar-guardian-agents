@@ -433,7 +433,7 @@ def test_one_target_s_seeds_go_to_two_boxes_and_a_run_two_boxes_would_share_is_r
     assert len(fake.calls) == sent                                       # a refused launch asks vast.ai nothing
     assert fleet.main(["run-args", str(first["id"])]) == 0
     args = capsys.readouterr().out.split("\n")[:-1]
-    assert args[3:] == ["--only", "team", "--seeds", "1", "2", "--limit", "max_agents=16"]
+    assert args[3:] == ["--only", "team", "--seeds", "1", "2", "--limit", "max_agents=16", "max_runs=16"]
     assert run_study.parse_arguments(args[1:]).seeds == [1, 2]
     assert fleet.main(["entry", str(first["id"]), "seeds"]) == 0 and capsys.readouterr().out == "1,2\n"
     assert box_key.holders_need(first["id"], "OPENROUTER_API_KEY") == [(first["id"], 2, 14.0)]
@@ -912,9 +912,9 @@ def test_run_args_start_the_launcher_on_the_box_s_targets_from_the_registry(regi
     assert fleet.main(["run-args", "7"]) == 0
     assert (out := capsys.readouterr().out.split("\n")[:-1]) == [
         "scripts.study.run_study", "tests/support/box_study.yaml", "--yes", "--only", *BOX.targets,
-        "--limit", "max_agents=44"]
+        "--limit", "max_agents=44", "max_runs=44"]
     parsed = run_study.parse_arguments(out[1:])                     # the launcher's own options read them as meant
-    assert (parsed.yes, parsed.only, parsed.limit, parsed.mock) == (True, BOX.targets, ["max_agents=44"], False)
+    assert (parsed.yes, parsed.only, parsed.limit, parsed.mock) == (True, BOX.targets, ["max_agents=44", "max_runs=44"], False)
     assert fleet.main(["run-args", "7", "--mock"]) == 0
     assert run_study.parse_arguments(capsys.readouterr().out.split("\n")[1:-1]).mock
     assert fleet.main(["run-args", "8"]) == 1
@@ -933,7 +933,7 @@ def test_run_args_pass_the_gates_and_every_target_of_the_box_s_chains(registry, 
     out = capsys.readouterr().out.split("\n")[:-1]
     assert out[:5] == ["scripts.study.run_study", "tests/support/box_gated_plan.yaml", "--yes", "--gates",
                        "tests/support/box_gated_spec.yaml"]
-    assert out[5:] == ["--only", *box.targets, "--limit", "max_agents=44"]
+    assert out[5:] == ["--only", *box.targets, "--limit", "max_agents=44", "max_runs=44"]
     assert "ian_flipt_deepseek_n5_reg20_weak" in box.targets and "ian_flipt_deepseek_n5_reg20_top" in box.targets
     parsed = run_study.parse_arguments(out[1:])
     assert (str(parsed.gates), parsed.only) == ("tests/support/box_gated_spec.yaml", box.targets)

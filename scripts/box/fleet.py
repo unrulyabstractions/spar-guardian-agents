@@ -187,7 +187,8 @@ def foreign_traces(study: str, name: str, own: frozenset[str] | set[str] = froze
 
 def launcher_args(entry: dict, mock: bool) -> list[str]:
     """What the box starts after `.venv/bin/python -m`: the launcher on the plan, the spec, the box's targets, its seeds
-    when its entry names any (--seeds), and its agents at once, as the registry records them. The launcher decides no
+    when its entry names any (--seeds), and its agents at once, as the registry records them; its runs at once are its
+    entry's max_runs, else its agents at once (a plan's default of 10 runs left 100-agent boxes at 10 teams, 2026-12-03). The launcher decides no
     gates under --mock, so a mock launch drops the spec and names only the box's targets the pinned commit's plan
     holds. ValueError when it holds none of them."""
     gates, targets = ["--gates", entry["gates"]] if entry["gates"] else [], entry["targets"]
@@ -199,7 +200,8 @@ def launcher_args(entry: dict, mock: bool) -> list[str]:
             raise ValueError(f"{entry['plan']} holds none of the box's targets yet: --mock runs only open targets")
     seeds = ["--seeds", *map(str, entry["seeds"])] if entry.get("seeds") else []
     return ["scripts.study.run_study", entry["plan"], "--yes", *gates, "--only", *targets, *seeds,
-            "--limit", f"max_agents={entry['max_agents']}", *(["--mock"] if mock else [])]
+            "--limit", f"max_agents={entry['max_agents']}", f"max_runs={entry.get('max_runs') or entry['max_agents']}",
+            *(["--mock"] if mock else [])]
 
 
 def run_refusals(entry: dict, mock: bool) -> list[str]:
