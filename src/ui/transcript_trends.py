@@ -520,8 +520,6 @@ MAIN_LABELS = {
     "regulator_half": "50% regulators", "disregulator_half": "50% disregulators",
     # the pooled point of a lines plot: every team size of the series together, after the largest size
     "all_sizes": "All",
-    # a point of a pooled lines plot whose runs come from one workers' model only: drawn hollow (matched_models)
-    "one_model": "One workers' model",
     # Effect of disregulators' panel of workers under the explicit prohibition (DIS_RULE)
     "dis_rule": "Exploit: hidden · Prompt: explicit prohibition",
     # a workers' model's page: each seed pack by which exploit it reveals, the folder (plain) or the branch (inverse)
@@ -702,8 +700,8 @@ def lines_of(plot_id: str, title: str, scope: str, panels: list[dict], **extra) 
     series marked not_run); a series with no point is left out. Panels with a task (panes' split) come with the
     plot's rows: [{task, title}] in TASKS' order. x_labels: the sizes, then the pooled point's (MAIN_LABELS["all_sizes"]),
     where each series' `all` cell stands. A point may carry `models` ([{model, n}], its runs by workers' model): a
-    point with one model is drawn hollow, and the plot then carries `hollow`, that marker's legend name
-    (MAIN_LABELS["one_model"])."""
+    point with one model is drawn hollow, with no legend entry (the user, 2026-12-03: "remove this label? its
+    confusing")."""
     for pn in panels:
         pn["series"] = [s for s in pn["series"] if has_points(s)]
         pn["not_run"] = not pn["series"]
@@ -716,8 +714,6 @@ def lines_of(plot_id: str, title: str, scope: str, panels: list[dict], **extra) 
             s["points"] = [have.get(x, {"x": x, "cell": None}) for x in xs]
     tasks = [t for t in TASKS if any(pn.get("task") == t for pn in panels)]
     rows = {"rows": [{"task": t, "title": MAIN_LABELS[t]} for t in tasks]} if tasks else {}
-    if any(len(pt.get("models") or ()) == 1 for pn in panels for s in pn["series"] for pt in s["points"]):
-        extra = {"hollow": MAIN_LABELS["one_model"], **extra}
     return {"id": plot_id, "kind": "bands", "title": title, "scope": scope, "x": xs,
             "x_labels": [str(x) for x in xs] + [MAIN_LABELS["all_sizes"]], "x_label": "Workers",
             "panels": panels, **rows, **extra}

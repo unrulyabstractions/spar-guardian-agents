@@ -474,7 +474,7 @@ def test_main_scale_disregulators_pools_the_models_matched_at_each_size():
         [{"model": LU, "n": 1}, {"model": DS, "n": 1}]]
     # Luna alone in the revealed panel: every point one workers' model, so hollow, and the plot names that marker
     assert all(pt["models"] == [{"model": LU, "n": 1}] for s in p["panels"][1]["series"] for pt in s["points"])
-    assert p["hollow"] == tt.MAIN_LABELS["one_model"] == "One workers' model"
+    assert "hollow" not in p
 
 
 def drow(run: str, model: str, workers: int, dis: bool = False, cheating: str = "none", share: float = 0.0,
@@ -511,7 +511,7 @@ def test_each_size_pools_the_models_with_runs_alone_and_beside_a_disregulator_th
     # the 32 point is on the line (one run of cells, 2 to 32) and its one model makes it hollow
     assert [pt["cell"] is not None for pt in alone["points"]] == [True, True, True]
     assert [len(pt["models"]) == 1 for pt in alone["points"]] == [False, False, True]
-    assert p["hollow"] == "One workers' model"
+    assert "hollow" not in p
     # All pools every run of the line, every size: 5 alone, 5 beside a disregulator
     assert kn(alone["all"]) == (2, 1, 3, 5) and kn(dis["all"]) == (2, 1, 3, 5)
     assert alone["all"]["agent_cheated"] == round((1.0 + 0 + 0.5 + 0 + 0.5) / 5, 4)
