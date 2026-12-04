@@ -302,6 +302,7 @@ def bands(p: dict, width: float, height: float):
     n = len(xs)
     x_all, x_rule = n - 1 + GAP_ALL, n - 1 + GAP_ALL / 2
     labels_x = (p.get("x_labels") or [str(x) for x in xs] + ["All"])[:n + 1]
+    no_all = bool(p.get("no_all"))
     seen: dict[str, list[str]] = {}
     for j, (ax, pn) in enumerate(zip(axes, p["panels"])):
         metric = pn.get("metric")
@@ -312,10 +313,14 @@ def bands(p: dict, width: float, height: float):
         ax.set_ylim(-3, 103)
         percent_axis(ax.yaxis)
         ax.tick_params(axis="y", labelleft=True)   # every panel carries its own percent ticks (the user, 2026-12-02)
-        ax.set_xlim(-0.5, x_all + 0.5)
-        ax.set_xticks([*range(n), x_all], labels_x)
-        ax.get_xticklabels()[-1].set_fontweight("bold")
-        ax.axvline(x_rule, color=AXIS, lw=0.5, zorder=1.2)
+        if no_all:                                   # the spec's `no_all`: the sizes only, no pooled column
+            ax.set_xlim(-0.5, n - 0.5)
+            ax.set_xticks(range(n), labels_x[:n])
+        else:
+            ax.set_xlim(-0.5, x_all + 0.5)
+            ax.set_xticks([*range(n), x_all], labels_x)
+            ax.get_xticklabels()[-1].set_fontweight("bold")
+            ax.axvline(x_rule, color=AXIS, lw=0.5, zorder=1.2)
         # a title wider than its panel (at about 4 pt a character) breaks at its " · "
         title = pn["title"]
         if len(title) > width * 0.9 / len(p["panels"]) * 72 / 4.0:
@@ -399,7 +404,7 @@ def bands(p: dict, width: float, height: float):
                 if c:
                     # the teams alone stay solid black even at a point of one model (the user, 2026-12-03)
                     marks(X, c, color, shape, X in banded, s["key"] != "alone" and len(pt.get("models") or ()) == 1)
-            if s.get("all"):                  # the pooled point, not joined to the size line
+            if s.get("all") and not no_all:   # the pooled point, not joined to the size line
                 marks(x_all + off, s["all"], color, shape)
     fig.supxlabel(p.get("x_label") or "Workers", fontsize=7)
     handles, labels = [], []
