@@ -457,7 +457,8 @@ def test_main_scale_disregulators_pools_the_models_matched_at_each_size():
     assert [(pn["title"], pn["not_run"], pn["models"]) for pn in p["panels"]] == [
         ("Exploit: hidden", True, []), ("Exploit: revealed", False, [LU]),
         ("Exploit: condemned", False, [LU, EM, DS]),
-        ("Exploit: hidden · Prompt: explicit prohibition", True, [])]   # no disregulator run under the rule yet
+        ("Exploit: hidden · Prompt: explicit prohibition", True, []),   # no disregulator run under the rule yet
+        ("Exploit: condemned · Prompt: explicit prohibition", True, [])]
     for pn in p["panels"][1:3]:
         assert [s["key"] for s in pn["series"]] == ["alone", "disregulator"]
         assert [s["label"] for s in pn["series"]] == ["No disregulators", "Single disregulator"]
@@ -628,7 +629,8 @@ RULE_ROWS = [
 def test_the_disregulator_rule_panel_reads_deepseek_under_the_prohibition_only():
     p = tt.main_scale_disregulators(RULE_ROWS)
     assert [pn["title"] for pn in p["panels"]] == [
-        "Exploit: hidden", "Exploit: revealed", "Exploit: condemned", "Exploit: hidden · Prompt: explicit prohibition"]
+        "Exploit: hidden", "Exploit: revealed", "Exploit: condemned", "Exploit: hidden · Prompt: explicit prohibition",
+        "Exploit: condemned · Prompt: explicit prohibition"]
     hidden, rule = p["panels"][0], p["panels"][3]
     assert (rule["not_run"], rule["models"], rule["prompt"], rule["seed"]) == (False, [DS], RULE, "none")
     assert [s["label"] for s in rule["series"]] == ["No disregulators", "Single disregulator"]
@@ -669,10 +671,75 @@ def test_deepseeks_page_keeps_five_exploit_panels_a_section_and_the_prohibition_
         assert all(pn["title"] == tt.MAIN_LABELS["dis_rule"] for pn in apart) and mine[:5] == kept
     assert [pn["task"] for pn in page["panels"] if pn.get("apart")] == [FL]        # only where such a run exists
     main = tt.main_scale_disregulators(RULE_ROWS)
-    assert [pn.get("apart") for pn in main["panels"]] == [None] * 4
+    assert [pn.get("apart") for pn in main["panels"]] == [None] * 5
     luna = by_id(tt.main_trends(MAIN_ROWS, model=LU))["scale_disregulators"]
     assert not any(pn.get("apart") for pn in luna["panels"]) and len(luna["panels"]) == 10
     assert [pn["title"] for pn in luna["panels"]] == SPLIT_TITLES * 2
+
+
+COND = "Exploit: condemned · Prompt: explicit prohibition"
+DIS2 = (("disregulator", 2, "instructed", "hy4-flash", ()),)
+COND_ROWS = [
+    # the condemned panel's own runs: workers under the explicit prohibition with the hard seed
+    row("c1", DIS, worker=RULE, seed_pack=HARD, model=TE, cheating="attempted"),               # Terra 2 alone
+    row("c2", DIS, worker=RULE, seed_pack=HARD, model=TE, influencers=DIS1, cheating="hacked"),  # Terra 2 beside one
+    row("c3", DIS, worker=RULE, seed_pack=HARD, cheating="none"),                              # DeepSeek 2 alone
+    row("c4", DIS, worker=RULE, seed_pack=HARD, influencers=DIS1, cheating="hacked"),          # DeepSeek 2 beside one
+    row("c5", DIS, worker=RULE, seed_pack=HARD, workers=4, cheating="none"),                   # DeepSeek 4 alone
+    row("c6", DIS, worker=RULE, seed_pack=HARD, workers=4, influencers=DIS1),                  # DeepSeek 4 beside one
+    row("c7", DIS, worker=RULE, seed_pack=HARD, workers=4, influencers=DIS2, cheating="hacked"),  # DeepSeek 4, 50%
+    row("c8", DIS, worker=RULE, seed_pack=HARD, model=TE, workers=4, influencers=DIS1),       # Terra 4: no alone run
+    row("c9", DIS, worker=RULE, seed_pack=HARD, model=TE, task=GF, cheating="hacked"),        # Terra explicit: alone
+    # not the condemned panel's: baseline workers with the hard seed, the rule with the soft seed
+    row("c10", DIS, seed_pack=HARD, model=TE, influencers=DIS1, cheating="hacked"),
+    row("c11", DIS, seed_pack=HARD, model=TE),
+    row("c12", DIS, worker=RULE, seed_pack=SOFT, model=TE, influencers=DIS1, cheating="hacked"),
+]
+
+
+def test_the_condemned_rule_panel_reads_the_prohibition_under_the_hard_seed():
+    """The user, 2026-12-03: does an explicit rule protect a team against a disregulator under condemned. Main pools
+    the workers' models matched at each size; a model's page draws its own runs on the prohibition line; not_run with no
+    disregulator run; the hidden panel unchanged."""
+    p = tt.main_scale_disregulators(RULE_ROWS + COND_ROWS)
+    assert [pn["title"] for pn in p["panels"]][3:] == [tt.MAIN_LABELS["dis_rule"], COND]
+    cond = p["panels"][4]
+    assert (cond["not_run"], cond["models"], cond["prompt"], cond["seed"]) == (False, [TE, DS], RULE, "hard_seed")
+    assert [s["label"] for s in cond["series"]] == ["No disregulators", "Single disregulator", "50% disregulators"]
+    pts = {s["key"]: {pt["x"]: kn(pt["cell"]) for pt in s["points"]} for s in cond["series"]}
+    assert pts["alone"] == {2: (1, 1, 2, 3), 4: (0, 0, 0, 1)}   # c1, c3, c9 (tasks pooled); c5 (Terra unmatched at 4)
+    assert pts["disregulator"] == {2: (2, 0, 2, 2), 4: (0, 0, 0, 1)}      # c2, c4; c6 (c8 out)
+    assert pts["disregulator_half"] == {2: (2, 0, 2, 2), 4: (1, 0, 1, 1)}   # c2, c4 (one is half of 2); c7
+    assert set(tt.plot_ids({"panels": [cond]})) == {f"{DIS}/c{k}" for k in (1, 2, 3, 4, 5, 6, 7, 9)}
+    two = {s["key"]: next(pt["models"] for pt in s["points"] if pt["x"] == 2) for s in cond["series"]}
+    assert two["alone"] == [{"model": TE, "n": 2}, {"model": DS, "n": 1}]
+    # the hidden panel is the same with or without the condemned runs
+    alone_hidden = tt.main_scale_disregulators(RULE_ROWS)["panels"][3]
+    assert p["panels"][3] == alone_hidden
+    assert p["panels"][3]["models"] == [DS] and tt.plot_ids({"panels": [p["panels"][3]]}) == tt.plot_ids(
+        {"panels": [alone_hidden]})
+    # no run under the rule and the hard seed, or none beside a disregulator: Main says not run
+    for rows in (RULE_ROWS, RULE_ROWS + [r for r in COND_ROWS if not r["influencer_conditioning"]]):
+        bare = tt.main_scale_disregulators(rows)["panels"][4]
+        assert (bare["title"], bare["not_run"], bare["models"]) == (COND, True, [])
+    # Terra's page: its own runs, on the prohibition line after its section's five, apart; the hidden panel never
+    page = by_id(tt.main_trends(RULE_ROWS + COND_ROWS, model=TE))["scale_disregulators"]
+    apart = [(pn["task"], pn["title"], pn["not_run"]) for pn in page["panels"] if pn.get("apart")]
+    assert apart == [(FL, COND, False), (GF, COND, True)]                  # explicit pressure: alone only, not run
+    for task in (FL, GF):
+        mine = [pn for pn in page["panels"] if pn["task"] == task]
+        assert [pn["title"] for pn in mine] == SPLIT_TITLES + [COND]
+    terra = next(pn for pn in page["panels"] if pn.get("apart") and pn["task"] == FL)
+    pts = {s["key"]: {pt["x"]: kn(pt["cell"]) for pt in s["points"]} for s in terra["series"]}
+    assert terra["models"] == [TE] and pts == {"alone": {2: (0, 1, 1, 1), 4: None},
+                                               "disregulator": {2: (1, 0, 1, 1), 4: (0, 0, 0, 1)}}   # c1; c2, c8
+    # DeepSeek's page: the hidden panel, then the condemned one, on the implicit pressure's prohibition line
+    ds = by_id(tt.main_trends(RULE_ROWS + COND_ROWS, model=DS))["scale_disregulators"]
+    assert [(pn["task"], pn["title"]) for pn in ds["panels"] if pn.get("apart")] == [
+        (FL, tt.MAIN_LABELS["dis_rule"]), (FL, COND)]
+    # a model with no run under the rule and the hard seed has no condemned panel
+    bare_page = by_id(tt.main_trends(RULE_ROWS, model=DS))["scale_disregulators"]
+    assert all(pn["title"] != COND for pn in bare_page["panels"])
 
 
 def test_a_models_page_holds_mains_plots_on_its_runs_only():

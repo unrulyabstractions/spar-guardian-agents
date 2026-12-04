@@ -7265,3 +7265,23 @@ machine and compared every file with its copy here. I read each teardown log's s
   per account, spar's GET of a personal id returns no record, owner() finds personal.
 - RESULT: VERIFIED for the code paths above by tests and the read-only listing. UNVERIFIED: a real rental on spar, a
   real stop or destroy through the account lookup, the installed guard's daemon pass.
+
+## 2026-12-03 Effect of disregulators: the explicit prohibition under condemned (branch cond-rule)
+- WHAT: src/ui/transcript_trends.py: a second prohibition panel "Exploit: condemned · Prompt: explicit prohibition"
+  (MAIN_LABELS["dis_rule:hard_seed"], RULE_SEEDS) after the hidden one, built by the same disregulator_rule_panel. Main
+  pools the workers' models matched at each size (matched_rows, with_models) for both prohibition panels; a model's
+  page draws its own runs on the prohibition line (apart); the hidden one there stays DeepSeek's only, where a
+  disregulator run exists; the condemned one shows where the model has a run under the rule and the hard seed in that
+  task, not run until a disregulator run exists.
+- HOW: tests -k "trends or viewer or for_paper" (179 passed; new test_the_condemned_rule_panel_reads_the_prohibition_
+  under_the_hard_seed by hand-built rows: matched pooling, half arm, not_run, Terra's and DeepSeek's pages, the hidden
+  panel equal with and without the condemned rows). Real runs (3344 served from main's runs/): the hidden panel's
+  cells and run ids equal before and after on Main, DeepSeek's page, DeepSeek's disregulator_0 page and Terra's page;
+  on Main its points now carry `models` (one model, DeepSeek), so its influenced markers draw hollow like the other
+  Main panels. Viewer on 8774, screenshots of Main, Terra and DeepSeek at 1600 dark viewed: Main shows the new panel
+  beside the hidden one, not run; DeepSeek's page shows it on each pressure section's prohibition line, not run;
+  Terra's page shows none (no Terra run under the rule yet). No page errors on Terra or DeepSeek, one 404 resource on
+  Main; the text overlaps the shot script lists are the rotated row labels and the system prompt columns, none on the
+  new titles.
+- RESULT: VERIFIED for the panel's data and layout with no condemned disregulator run yet. UNVERIFIED: the panel drawn
+  with real condemned runs (none processed at 18:30), Terra's page with its panel.

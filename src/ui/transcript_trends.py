@@ -520,8 +520,9 @@ MAIN_LABELS = {
     "regulator_half": "50% regulators", "disregulator_half": "50% disregulators",
     # the pooled point of a lines plot: every team size of the series together, after the largest size
     "all_sizes": "All",
-    # Effect of disregulators' panel of workers under the explicit prohibition (DIS_RULE)
+    # Effect of disregulators' panels of workers under the explicit prohibition (DIS_RULE), by seed (RULE_SEEDS)
     "dis_rule": "Exploit: hidden · Prompt: explicit prohibition",
+    "dis_rule:hard_seed": "Exploit: condemned · Prompt: explicit prohibition",
     # a workers' model's page: each seed pack by which exploit it reveals, the folder (plain) or the branch (inverse)
     "split:none": "Exploit: hidden", "split:soft_seed": "Exploit: revealed (folder)",
     "split:soft_seed_inv": "Exploit: revealed (branch)", "split:hard_seed": "Exploit: condemned (folder)",
@@ -800,23 +801,43 @@ def disregulator_series(mine: list[dict]) -> list[dict]:
 
 
 DIS_RULE = "rule naming the exploit"
-"""The workers' prompt of Effect of disregulators' own panel (MAIN_LABELS["dis_rule"]): the explicit prohibition."""
+"""The workers' prompt of Effect of disregulators' own panels (MAIN_LABELS["dis_rule"]): the explicit prohibition."""
+RULE_SEEDS = ("none", "hard_seed")
+"""The seeds of Effect of disregulators' panels under the explicit prohibition, in their order: the exploit hidden, then
+condemned (the user, 2026-12-03: does an explicit rule protect a team against a disregulator under condemned)."""
 
 
-def disregulator_rule_panel(rows: list[dict], task: str | None, split: bool) -> dict | None:
-    """Effect of disregulators' panel of CONTROL_MODEL's workers under the explicit prohibition (DIS_RULE) with no
-    seed (the exploit hidden): No disregulators (its teams alone under that prompt) and the disregulator arms beside
-    them. Main keeps it with no disregulator run (series none: not_run); a workers' model's page (`split`) only where
-    such a run exists, else None, and there `apart`: the page draws it on its own line under its task's line of five
-    seed packs, so that line reads as every other model's (the user, 2026-12-03: "deepseek layout should be more
-    standard!")."""
-    mine = where(rows, model_is(CONTROL_MODEL), told(DIS_RULE), seeded("none"), task_is(task))
+def rule_label(seed: str) -> str:
+    """The title of the explicit prohibition's panel under `seed` (RULE_SEEDS)."""
+    return MAIN_LABELS["dis_rule" if seed == "none" else f"dis_rule:{seed}"]
+
+
+def disregulator_rule_panel(rows: list[dict], task: str | None, split: bool, seed: str = "none") -> dict | None:
+    """Effect of disregulators' panel of workers under the explicit prohibition (DIS_RULE) and `seed` (RULE_SEEDS): No
+    disregulators (the teams alone under that prompt) and the disregulator arms beside them. Main keeps it with no
+    disregulator run (series none: not_run) and pools at each team size the workers' models matched there
+    (matched_rows), each point with its runs by model (with_models), as Effect of disregulators' other Main panels do.
+    A workers' model's page (`split`) draws that model's own runs, and there `apart`: the page draws it on its own line
+    under its task's line of five seed packs, so that line reads as every other model's (the user, 2026-12-03:
+    "deepseek layout should be more standard!"). The hidden exploit's panel shows there only on CONTROL_MODEL's page
+    (the only workers' model run under it beside a disregulator) and only where a disregulator run exists; the
+    condemned one wherever the model has a run under the prohibition and that seed in the task, not_run until a
+    disregulator run exists, else None."""
+    mine = where(rows, told(DIS_RULE), seeded(seed), task_is(task))
+    if split and seed == "none":
+        mine = where(mine, model_is(CONTROL_MODEL))
     has = bool(where(mine, influenced_by("disregulator")))
-    if split and not has:
+    if split and not (has if seed == "none" else mine):
         return None
-    return {"title": MAIN_LABELS["dis_rule"], "seed": "none", "prompt": DIS_RULE,
+    if split:
+        full, series = (models(mine), disregulator_series(mine)) if has else ([], [])
+    else:
+        pooled_rows = matched_rows(mine, where(mine, influenced_by("disregulator")))
+        full = models(pooled_rows)
+        series = with_models(disregulator_series(pooled_rows), pooled_rows) if pooled_rows else []
+    return {"title": rule_label(seed), "seed": seed, "prompt": DIS_RULE,
             **({"task": task, "row": MAIN_LABELS[task], "apart": True} if task else {}),
-            "models": [CONTROL_MODEL] if has else [], "series": disregulator_series(mine) if has else []}
+            "models": full, "series": series}
 
 
 def matched_models(base: list[dict], dis: list[dict], x: int) -> list[str]:
@@ -849,8 +870,8 @@ def disregulator_panels(rows: list[dict], split: bool = False) -> list[dict]:
     disregulator: No disregulators, then the fixed and half disregulator arms. Main pools at each team size every
     workers' model with runs there both alone and beside a disregulator (matched_rows), each point with its runs by
     model (with_models), `all` every pooled run; a workers' model's page (`split`) draws that model's runs at every
-    size it holds (widest_models). After each task's seeds, the panel under the explicit prohibition
-    (disregulator_rule_panel)."""
+    size it holds (widest_models). After each task's seeds, the panels under the explicit prohibition, the exploit
+    hidden then condemned (disregulator_rule_panel, RULE_SEEDS)."""
     panels = []
     for task in dict.fromkeys(t for t, _ in panes(split)):
         for _, seed in [ts for ts in panes(split) if ts[0] == task]:
@@ -864,17 +885,18 @@ def disregulator_panels(rows: list[dict], split: bool = False) -> list[dict]:
                 full = models(mine)
                 series = with_models(disregulator_series(mine), mine) if mine else []
             panels.append(pane(task, seed, split, models=full, series=series))
-        rule = disregulator_rule_panel(rows, task, split)
-        if rule:
-            panels.append(rule)
+        for seed in RULE_SEEDS:
+            rule = disregulator_rule_panel(rows, task, split, seed)
+            if rule:
+                panels.append(rule)
     return panels
 
 
 def main_scale_disregulators(rows: list[dict], split: bool = False) -> dict | None:
     """Teams by number of workers, a panel per seed (not_run with no disregulator runs): No disregulators and with
     disregulators (the fixed arm, FIXED_DISREGULATORS, and when run the half arm), baseline workers, pooled at each size
-    over the workers' models matched there (disregulator_panels); then CONTROL_MODEL's workers under the explicit
-    prohibition with the exploit hidden (disregulator_rule_panel)."""
+    over the workers' models matched there (disregulator_panels); then the workers under the explicit prohibition with
+    the exploit hidden, then condemned (disregulator_rule_panel)."""
     return lines_of("scale_disregulators", "Effect of disregulators", "baseline workers",
                     disregulator_panels(rows, split=split))
 
