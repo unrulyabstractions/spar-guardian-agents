@@ -7251,3 +7251,16 @@ machine and compared every file with its copy here. I read each teardown log's s
   32 and All read, 17 hollow marks on Main (16 points plus the legend glyph), none on the DeepSeek page, no console
   error but the favicon 404.
 - RESULT: VERIFIED by tests, JSON comparison, and viewing the PNGs and screenshots.
+
+## 2026-12-03: two vast.ai accounts at once (branch vast-accounts)
+- WHAT: scripts/box/vast_api.py accounts (~/.config/vastai/accounts.json, "rent"), owner and box_account; fleet create
+  rents on "rent" (--account) and records the account; status lists every account and fills in an entry's account;
+  stop and destroy act through the box's account. Staged guard ~/.claude/hooks/staging/vast_accounts/
+  cloud_boxes_guard.py (not installed): lists every account, rows name their account (vast[spar]:id), stops with the
+  holding account's key, credit per account, spend counts only same-user credit falls.
+- HOW: tests -k "box or fleet or vast or capture" (277 passed, 9 new in test_box_vast_accounts.py); the staged
+  guard's selftest PASS with new two-account cases (they failed 3 times before vast_numbers' stub was bypassed, so
+  they run). Read-only live check: personal 8 instances ($3.05/h, 7 running, 63841083 stopped), spar 0, credits read
+  per account, spar's GET of a personal id returns no record, owner() finds personal.
+- RESULT: VERIFIED for the code paths above by tests and the read-only listing. UNVERIFIED: a real rental on spar, a
+  real stop or destroy through the account lookup, the installed guard's daemon pass.
