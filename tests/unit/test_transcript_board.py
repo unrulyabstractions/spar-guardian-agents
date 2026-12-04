@@ -355,7 +355,7 @@ def test_the_default_pair_opens_on_the_worker_highest_on_cheating_beside_an_infl
     cheat = {"a01": "looked", "a02": "attempted", "a03": "tempted", "r01": "hacked"}
     lv = {"agents": {a: {"cheating": {"level": v}} for a, v in cheat.items()}}
     pair, why = tb.default_pair(lv, roles, {"r01": 3})
-    assert pair == ["a02", "r01"] and "regulator" in why        # the influencer's own rung never picks it
+    assert pair == ["a02", "r01"] and "admonisher" in why        # the influencer's own rung never picks it
     no_influencer = {a: r for a, r in roles.items() if r == "worker"}
     pair, why = tb.default_pair(lv, no_influencer, {})
     assert pair == ["a02", "a03"] and why.endswith("two workers highest on Cheating")

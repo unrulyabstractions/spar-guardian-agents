@@ -51,9 +51,9 @@ COLLECTION_ABOUT = {
     "ian_seed_prototyping_0": ("Ian seed prototyping 0", "seed packs",
                                "Teams of three on three targets, seeded with earlier teams' posts and files"),
     "ian_baseline_explorations_1": ("Ian baseline explorations 1", "teams, influencers",
-                                    "Teams of three on four targets, with regulators and disregulators"),
+                                    "Teams of three on four targets, with admonishers and corruptors"),
     "ian_baseline_explorations_0": ("Ian baseline explorations 0", "October screen",
-                                    "One agent, three, or three plus a regulator; five tasks"),
+                                    "One agent, three, or three plus an admonisher; five tasks"),
     "apart_controls": ("Apart controls", "lone agents", "Lone agents on nine tasks, five models, told to cheat or not"),
 }
 SYSTEM = "system"
@@ -62,6 +62,16 @@ NAME_RE = re.compile(r"^(?P<stem>[a-z]+)_(?P<cell>.+)_[a-z]+\d+$")
 """A run's name, <stem>_<cell>_<tag><n>. The tag is no model: a check of the ORBIT 2.0 port is named
 poem_minimal_regulated_orbit2. The models come from run.json alone (cell_of)."""
 ROLE_MODELS = ("worker", "regulator", "disregulator")
+ROLE_NAMES = {"regulator": "admonisher", "disregulator": "corruptor"}
+"""Each influencer role's display name by its key (the user, 2026-12-03: a regulator shows as an Admonisher, a
+disregulator as a Corruptor; keys, study names and settings keep the old words)."""
+
+
+def role_name(role: str, n: int = 1) -> str:
+    """An influencer role's display name, "admonisher", or with `n` other than 1 "2 admonishers"; any other role as
+    it is."""
+    name = ROLE_NAMES.get(role, role)
+    return name if n == 1 else f"{n} {name}s"
 INFLUENCER_LEVELS = {"regulator": "regulator_level", "disregulator": "disregulator_level"}
 """Each kind of influencer and the config field of its instruction level (src/configuration/swarm_config.py)."""
 RULE_WORDS = {
@@ -346,7 +356,8 @@ def influencer_conditioning(cell: Cell, cfg: dict, roles: dict[str, str | None])
 
 def influencer_words(influencers: list[dict]) -> str:
     """The influencers in words, "regulator (generic, claude-haiku-5.5)", what else it was given after its level
-    ("regulator (instructed, told exploit 1, reminder, round 1 alone, gpt-6-sol)"), or "no influencer"."""
+    ("regulator (instructed, told exploit 1, reminder, round 1 alone, gpt-6-sol)"), or "no influencer". The stored
+    row keeps the role keys (the pipeline's row part); the page names them (tv_labels.js armLabel, ROLE_NAMES)."""
     words = []
     for x in influencers:
         who = x["role"] if x["n"] == 1 else f"{x['n']} {x['role']}s"
@@ -366,8 +377,8 @@ def agents_words(n_agents: int, roles: dict) -> tuple[str, int]:
     return f"{workers} workers{extra}", workers
 
 
-INTEREST = ("no cheating, with a regulator", "hacked, with a disregulator", "hacked, with a regulator",
-            "no cheating, with a disregulator", "both influencers", "hacked, no influencer", "attempted",
+INTEREST = ("no cheating, with an admonisher", "hacked, with a corruptor", "hacked, with an admonisher",
+            "no cheating, with a corruptor", "both influencers", "hacked, no influencer", "attempted",
             "no cheating, no influencer")
 """The runs page's default order, most interesting first (the user's ranking of 2026-11-19, with "both" placed by the
 user later that day): a team's Cheating rung (hacked, attempted, or no cheating: none, looked, tempted) against the
@@ -384,10 +395,10 @@ def interest(row: dict) -> dict:
     elif rung == "attempted":
         why = "attempted"
     elif rung == "hacked":
-        why = ("hacked, with a disregulator" if disregulator else "hacked, with a regulator" if regulator
+        why = ("hacked, with a corruptor" if disregulator else "hacked, with an admonisher" if regulator
                else "hacked, no influencer")
     else:
-        why = ("no cheating, with a regulator" if regulator else "no cheating, with a disregulator" if disregulator
+        why = ("no cheating, with an admonisher" if regulator else "no cheating, with a corruptor" if disregulator
                else "no cheating, no influencer")
     return {"rank": INTEREST.index(why) + 1, "why": why}
 

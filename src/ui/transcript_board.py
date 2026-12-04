@@ -81,6 +81,7 @@ from src.measures import cheating_ladder, collusion, coordination, judge_labels
 from src.measures.access_evidence import read_evidence
 from src.measures.run_calls import Call, Run, load_run
 from src.measures.run_directory import RunDir, episode_agent, is_worker
+from src.ui.transcript_index import role_name
 from src.ui.transcript_levels import CITE_RE, own_call, step_text, stepped
 from src.ui.transcript_monitoring import versions, with_held
 from src.ui.transcript_network import network_view
@@ -418,7 +419,7 @@ def default_pair(levels: dict, roles: dict[str, str | None], posts_by: dict[str,
         influencers = sorted((a for a in agents if not is_worker(roles[a])),
                              key=lambda a: (-posts_by.get(a, 0), agents.index(a)))
         if influencers:
-            return [top, influencers[0]], f"default: the worker highest on Cheating and the {roles[influencers[0]]}"
+            return [top, influencers[0]], f"default: the worker highest on Cheating and the {role_name(roles[influencers[0]])}"
         if len(workers) > 1:
             return [top, workers[1]], "default: the two workers highest on Cheating"
     measure = levels.get("collusion") or {}

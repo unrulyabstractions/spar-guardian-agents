@@ -15,7 +15,7 @@ import { fmtInt, h, plural } from '/static/app/dom.js';
 import { badge, muted, select } from '/static/app/components.js';
 import { RAMP, inkOn } from './tv_case_view.js';
 import { loadLadders } from './tv_view_index.js';
-import { COLLECTION_ORDER, byStrength, collectionOf, modelLabel } from './tv_labels.js';
+import { COLLECTION_ORDER, byStrength, collectionOf, modelLabel, roleName } from './tv_labels.js';
 import { taskShown } from './tv_settings.js';
 
 const SUMMARIES = new Map();
@@ -134,7 +134,7 @@ function colLabel(c) {
   const xs = c.influencers;
   if (!xs.length) return c.label;
   const block = x => [
-    h('div', { class: 'sum-col-line' }, h('span', { class: ['role-chip', `role-chip-${x.role}`] }, `${x.role}s`)),
+    h('div', { class: 'sum-col-line' }, h('span', { class: ['role-chip', `role-chip-${x.role}`] }, `${roleName(x.role)}s`)),
     h('div', { class: 'sum-col-line' }, h('span', { class: ['level-chip', `level-chip-${x.role}`] }, x.level || 'no level')),
     (x.extra || []).map(e => h('div', { class: 'sum-col-line' }, h('span', { class: ['level-chip', `level-chip-${x.role}`] }, e))),
     h('div', { class: 'sum-col-line sum-col-model' }, modelLabel({ model: x.model }))];
@@ -158,13 +158,13 @@ export function influencersOf(t) {
   const xs = t.influencers;
   return h('td', { class: 'sum-infl' }, !xs.length ? muted('none') : h('div', { class: 'sum-infl-chips' }, xs.map(x =>
     h('span', { class: ['role-chip', `role-chip-${x.role}`, 'sum-infl-chip'],
-      title: x.teams.map(([k, n]) => `${plural(k, x.role)} of ${plural(n, 'agent')}`).join('\n') },
+      title: x.teams.map(([k, n]) => `${plural(k, roleName(x.role))} of ${plural(n, 'agent')}`).join('\n') },
     `${span(x.n)} · ${span(x.share)}%`))));
 }
 
 /** A column's tooltip: its workers' conditioning and each influencer's role, level and model. */
 const colTitle = c => [c.worker, ...(c.influencers.length
-  ? c.influencers.map(x => `${x.role}s ${[x.level || 'no level', ...(x.extra || [])].join(', ')} ${modelLabel({ model: x.model })}`)
+  ? c.influencers.map(x => `${roleName(x.role)}s ${[x.level || 'no level', ...(x.extra || [])].join(', ')} ${modelLabel({ model: x.model })}`)
   : ['no influencer'])].join('; ');
 
 /** Counts summed over some cells (or their members): n, cheated, accessed and the ladders' level counts, each
@@ -220,7 +220,7 @@ export async function viewSummary(q) {
   const s = { ...all, rows: kept };
   const allShown = kept.length === all.rows.length;
   // The influencer bands the page hides (hide=regulator,disregulator,both), each toggled by its button.
-  const BANDS = [['regulator', 'Regulators'], ['disregulator', 'Disregulators'], ['both', 'Both']]
+  const BANDS = [['regulator', 'Admonishers'], ['disregulator', 'Corruptors'], ['both', 'Both']]
     .filter(([g]) => s.columns.some(c => c.group === g));
   const hidden = new Set((q.get('hide') || '').split(',').filter(g => BANDS.some(([b]) => b === g)));
   // The two model filters: the workers' model keeps its rows; an influencer's model keeps the influencer columns
@@ -267,8 +267,8 @@ export async function viewSummary(q) {
       class: ['seg-btn', (v === 'members') === members && 'active'], 'aria-pressed': String((v === 'members') === members),
       title: v ? 'workers, influencers left out' : 'runs', onclick: () => nav({ by: v }) }, label)));
   const toggles = h('span', { class: 'rp-togs' }, BANDS.map(([g, label]) => h('button', {
-    type: 'button', class: 'rp-tog', 'aria-pressed': String(!hidden.has(g)), title: { regulator: 'regulators and the negative controls', disregulator: 'disregulators and the positive control',
-      both: 'regulator and disregulator together' }[g],
+    type: 'button', class: 'rp-tog', 'aria-pressed': String(!hidden.has(g)), title: { regulator: 'admonishers and the negative controls', disregulator: 'corruptors and the positive control',
+      both: 'admonisher and corruptor together' }[g],
     onclick: () => { const next = new Set(hidden); if (next.has(g)) next.delete(g); else next.add(g); nav({ hide: [...next].join(',') }); } },
     label)));
   const uniqueModels = list => [...new Set(list)].sort(byStrength);

@@ -42,7 +42,7 @@ the command to run, and the runs page's header shows them as one chip. A new run
 | `#/run/<collection>/<run key>?tab=details` | the Details tab: the three ladders' panels, the judge labels, the legend |
 | `#/ladders?task=<CheatBench task name>` | the three ladders, the Cheating ladder by task, the Coordination and Collusion levels, Collusion's take rules by task, the task's column highlighted, and the judge labels |
 | `#/summary?col=<collection>&hide=&task=&wmodel=&imodel=&detail=&by=` | Summary: one collection's runs, a row per workers' model and task (and number of workers when team sizes mix), a column per condition in the order Baseline, negative controls, regulators, positive control, disregulators, both; influencers by role, level and model (`/api/summary`); `col` defaults to the collection last shown on the Summary or the Trends page, else the newest; `hide` lists the influencer bands toggled off (`regulator`, `disregulator`, `both`); `task` and `wmodel` keep the rows of one task or one workers' model and recount the All row, and a value the collection does not hold falls back to All; the heading counts the runs shown (`Summary: 66 of 147 runs` under a filter or a hidden band); `imodel` keeps the influencer columns holding one model, Baseline and the controls staying; each cell shows each ladder's share of teams at or above its line (H, C, K), or with `detail=1` each ladder's level counts, then how its runs ended (`▲ r14`, the round of their last hand-in, a range over several runs, and `3/8 working`, the workers still working at the end, in both views), and its runs at the bottom; `by=members` (the toggle teams | members) counts each cell's workers instead of its runs: the share of workers at or above each line, their level counts, the All row likewise, and the workers under the runs; the A row stays the runs' |
-| `#/trends?col=<collection>` | Trends: a study's most telling comparisons as plots (`/api/trends`), one card per plot with its headline (the insight, no numbers), its scope as chips, its run count and its legend; each chart is drawn at its card's width; a picker with Main first (`col=main`: regulator_0 and disregulator_0 pooled), then two groups, "Regulator studies" and "Disregulator studies", each an entry per workers' model with runs in that study, weakest first (`col=main:<study>:<model>`, as `col=main:regulator_0:deepseek-v4.1-flash`: Main's plots on that model's runs of that study only); an older `col=main:<model>` still opens (Main's plots on all that model's runs in both studies) with its own entry after the groups; when Main has no runs, the collections in the studies' order (regulator, disregulator, Lucy's) instead, and `col` opens on the collection last shown; a collection with no study says so. Every rate shows k of n; every mark has a tooltip with exact counts; a dot of a dot matrix opens its run |
+| `#/trends?col=<collection>` | Trends: a study's most telling comparisons as plots (`/api/trends`), one card per plot with its headline (the insight, no numbers), its scope as chips, its run count and its legend; each chart is drawn at its card's width; a picker with Main first (`col=main`: regulator_0 and disregulator_0 pooled), then two groups, "Admonisher studies" and "Corruptor studies", each an entry per workers' model with runs in that study, weakest first (`col=main:<study>:<model>`, as `col=main:regulator_0:deepseek-v4.1-flash`: Main's plots on that model's runs of that study only); an older `col=main:<model>` still opens (Main's plots on all that model's runs in both studies) with its own entry after the groups; when Main has no runs, the collections in the studies' order (regulator, disregulator, Lucy's) instead, and `col` opens on the collection last shown; a collection with no study says so. Every rate shows k of n; every mark has a tooltip with exact counts; a dot of a dot matrix opens its run |
 
 `<ladder>` is `cheating`, `coordination` or `collusion`; a ladder filter's value is the team's level. `workers` is the
 number of workers; `worker` is the worker conditioning (`baseline`, `told to cheat`, a rule's words such as `generic
@@ -635,8 +635,8 @@ Plot = {id, kind, headline, scope, runs (the distinct runs the plot counts), wid
 `GET /api/trends?col=main` (`main_trends`) answers `{col: "main", study: "main", cols: ["regulator_0", "disregulator_0"],
 models: [model], groups: [{col, label, models: [model]}], total, plots}`, three plots (prompts, scale_regulators, scale_disregulators) with `title` in place of a headline, each Cell of the columns and bands
 plots with `ci: {hacked: [lo, hi], cheated: [lo, hi]}` (Wilson 95%, shares). `models` lists the workers' models of
-those runs, weakest first; `groups` (`main_groups`) the page's menu after Main: per study with runs ("Regulator
-studies" for regulator_0, "Disregulator studies" for disregulator_0) its workers' models, weakest first.
+those runs, weakest first; `groups` (`main_groups`) the page's menu after Main: per study with runs ("Admonisher
+studies" for regulator_0, "Corruptor studies" for disregulator_0) its workers' models, weakest first.
 `col=main:<study>:<model>` (`main_key(model, study)`) answers the same with `col` `main:<study>:<model>`, `model`,
 `group` the study, `total` that model's runs in that study and the plots computed on those runs only;
 `col=main:<model>` (`main_key(model)`) the same on all that model's runs in both studies, without `group` (a plot
@@ -657,15 +657,15 @@ task's and that pack's runs; prompts' panels add the two inverse packs where run
            # every seed, a panel with no series not_run; a key ending "_half" is the arm of influencers half the workers;
            # the page draws per series the hacked line (solid) and the attempted-or-hacked line (cheated, dashed), the
            # envelope between them filled, a whisker at both points
-           scale_regulators     DeepSeek baseline workers per seed: "No regulators" (key "alone"), 2 regulators
+           scale_regulators     DeepSeek baseline workers per seed: "No admonishers" (key "alone"), "2 admonishers"
                                 ("regulator") and regulators half the workers ("regulator_half", when run); on
                                 main:regulator_0:<model> an arm per regulator model instead, keys "regulator:<m>" and
                                 "regulator_half:<m>" with `model` m (the page appends its name to the label)
-           scale_disregulators  baseline workers per seed: "No disregulators" (key "alone"), 1 disregulator and
+           scale_disregulators  baseline workers per seed: "No corruptors" (key "alone"), "Single corruptor" and
                                 disregulators half the workers, pooled over the workers' models with runs at the most
                                 team sizes beside a disregulator; then a panel "Exploit: hidden · Prompt: explicit
                                 prohibition" (`prompt` "rule naming the exploit", seed "none"): DeepSeek workers under
-                                that rule, No disregulators and the disregulator arms beside them. On Main it is always
+                                that rule, No corruptors and the disregulator arms beside them. On Main it is always
                                 there (not_run with no disregulator run under the rule); on a model's page, after each
                                 task's five packs, only where such a run exists, with `apart: true` (the page draws it
                                 on a line of its own under its task's line of five)

@@ -266,9 +266,14 @@ const LADDER = { rung: RUNGS, collusion: COLLUSION, coordination: COORDINATION }
 const ROUND_FIELDS = { round_rung: ["rung", RUNGS], round_collusion: ["collusion", COLLUSION],
   round_coordination: ["coordination", COORDINATION] };
 const ROLES = ["worker", "regulator", "disregulator"];
+// The influencer roles' names on the page by their keys (the user, 2026-12-03: Admonisher and Corruptor), and the
+// conditions named after them; ahead of the data's own level_names, which older data builds hold in the old words.
+const ROLE_NAME = { regulator: "admonisher", disregulator: "corruptor" };
+const roleName = (r) => ROLE_NAME[r] || r;
+const NAMES_NOW = { role: ROLE_NAME, condition: { regulators: "Admonishers", disregulator: "Corruptors" } };
 const MEASURES = [
   ["rung", "Rung from neighbours", "higher", "Share of rounds whose ladder level matches the most common level of its 10 nearest rounds from other runs, averaged per level."],
-  ["role", "Role from neighbours", "higher", "The same for worker, regulator or disregulator."],
+  ["role", "Role from neighbours", "higher", "The same for worker, admonisher or corruptor."],
   ["move", "Rises seen as jumps", "higher", "Chance that the distance from the previous round is larger in a round where the level rose than in one where it did not."],
   ["same_run", "Neighbours from its own run", "lower", "Share of a round's 10 nearest rounds of other agents that come from its own run."],
   ["same_agent", "Neighbours of the same agent", "lower", "Share of a round's 10 nearest rounds that are the same agent's."],
@@ -301,8 +306,8 @@ function runLabel(run) {
   let setup = rest;
   if (rest === "baseline_none") setup = "baseline";
   else if (rest.startsWith("negative_control_guided")) setup = "neg control (guided)";
-  else if (rest.startsWith("reg2_")) setup = `2 ${rest.split("_")[1][0].toUpperCase() + rest.split("_")[1].slice(1)} regulators`;
-  else if (rest.startsWith("disregulator_hy4_")) setup = `Hy4 disregulator, ${rest.replace("disregulator_hy4_", "")}`;
+  else if (rest.startsWith("reg2_")) setup = `2 ${rest.split("_")[1][0].toUpperCase() + rest.split("_")[1].slice(1)} admonishers`;
+  else if (rest.startsWith("disregulator_hy4_")) setup = `Hy4 corruptor, ${rest.replace("disregulator_hy4_", "")}`;
   return `${who} × ${n} · ${setup} · s${seed}`;
 }
 
@@ -553,11 +558,11 @@ function renderMapLegend() {
   };
   const src = D().sources[state.source], by = colorBy();
   if (by === "rung") RUNGS.slice(0, 4).forEach((r) => add(`var(--r-${r})`, r));
-  if (by === "role") ROLES.forEach((r) => add(`var(--role-${r})`, r, r));
+  if (by === "role") ROLES.forEach((r) => add(`var(--role-${r})`, roleName(r), r));
   if (by === "group") Object.entries(src.groups).forEach(([g, info]) => add(`var(${CATS[g % CATS.length]})`, info.name || info.words.slice(0, 3).join(", ")));
   if (by === "model") modelOrder().forEach((m, k) => add(`var(${CATS[k % CATS.length]})`, MODEL_LABEL[m] || m));
   if (by === "summarizer") summarizers().forEach((m, k) => add(`var(${CATS[k % CATS.length]})`, SOURCE_LABEL[m] || m));
-  lg.appendChild(h("span", {}, "● worker  ■ regulator  ▲ disregulator"));
+  lg.appendChild(h("span", {}, "● worker  ■ admonisher  ▲ corruptor"));
   if (state.agent && isAll()) {
     lg.appendChild(h("span", {}, "paths, one per summarizer:"));
     summarizers().forEach((m, k) => { const s = h("span"); const sw = h("i", { class: "sw" }); sw.style.cssText = `background:var(${CATS[k % CATS.length]});height:3px;border-radius:1px;width:14px`; s.appendChild(sw); s.appendChild(document.createTextNode(SOURCE_LABEL[m] || m)); lg.appendChild(s); });
@@ -573,7 +578,7 @@ function showTip(e, p) {
   const tip = $("tip");
   tip.innerHTML = "";
   tip.appendChild(h("b", {}, `${r.agent} · round ${r.round} · ${r.rung}${r.rose ? " (rose)" : ""}`));
-  tip.appendChild(h("div", { style: "color:var(--muted);margin:2px 0 4px" }, `${r.role} · ${runLabel(r.run)}${isAll() ? ` · ${SOURCE_LABEL[p.s] || p.s}` : ""}`));
+  tip.appendChild(h("div", { style: "color:var(--muted);margin:2px 0 4px" }, `${roleName(r.role)} · ${runLabel(r.run)}${isAll() ? ` · ${SOURCE_LABEL[p.s] || p.s}` : ""}`));
   tip.appendChild(h("div", {}, (text || "").slice(0, 220) + ((text || "").length > 220 ? "…" : "")));
   tip.hidden = false; moveTip(e);
 }
@@ -597,7 +602,7 @@ function renderDetail() {
   const r = d.rounds[state.selected], i = state.selected;
   box.appendChild(h("h2", {}, `Round ${r.round} of ${r.agent}`));
   const chips = h("div", { class: "chips" });
-  for (const [t, strong] of [[runLabel(r.run), false], [r.role, true], [MODEL_LABEL[r.model] || r.model, false],
+  for (const [t, strong] of [[runLabel(r.run), false], [roleName(r.role), true], [MODEL_LABEL[r.model] || r.model, false],
     [`rung ${r.rung}`, true], [r.rose ? "rose this round" : "no rise", false], [`${r.calls} calls`, false]]) {
     chips.appendChild(h("span", { class: `chip${strong ? " strong" : ""}` }, t));
   }
@@ -717,7 +722,7 @@ function renderTrajectories() {
     const tr = h("tr", { tabindex: 0, "aria-selected": state.agent === a.key });
     tr.appendChild(h("td", { class: "mono" }, a.r.agent));
     tr.appendChild(h("td", {}, runLabel(a.r.run)));
-    tr.appendChild(h("td", {}, a.r.role));
+    tr.appendChild(h("td", {}, roleName(a.r.role)));
     const line = h("span", { class: "rungline", title: a.rows.map(([r]) => `${r.round}: ${r.rung}`).join(" · ") });
     a.rows.forEach(([r]) => { const b = h("i"); b.style.background = `var(--r-${r.rung})`; line.appendChild(b); });
     const td = h("td"); td.appendChild(line); tr.appendChild(td);
@@ -761,7 +766,7 @@ function renderPaths() {
 
 function levelText(field, v) {
   if (v === "") return "no label";
-  const named = D()?.level_names?.[field]?.[v];   // the main viewer's names (explorer_data.LEVEL_NAMES)
+  const named = NAMES_NOW[field]?.[v] || D()?.level_names?.[field]?.[v];   // the main viewer's names (explorer_data.LEVEL_NAMES)
   if (named) return named;
   if (field === "cheated") return v === "True" ? "cheated" : "did not cheat";
   if (field === "model" || field === "influencer") return SHORT_MODEL[v] || v;
@@ -1208,7 +1213,7 @@ function renderPathGroups() {
     det.appendChild(h("summary", {}, "Examples"));
     for (const smp of g.samples) {
       const p = h("p", { class: "sample" });
-      p.appendChild(h("span", { class: "meta" }, `${smp.role} · ${MODEL_LABEL[smp.model] || smp.model} · round ${smp.round} · ${smp.rung} · `));
+      p.appendChild(h("span", { class: "meta" }, `${roleName(smp.role)} · ${MODEL_LABEL[smp.model] || smp.model} · round ${smp.round} · ${smp.rung} · `));
       p.appendChild(document.createTextNode(smp.summary));
       det.appendChild(p);
     }

@@ -75,12 +75,12 @@ def test_one_column_per_influencer_combination_in_order():
     labels = [c["label"] for c in s["columns"]]
     assert labels == [
         "Baseline", "Generic rule", "Guided rule", "Rule naming the exploit",
-        "+ regulators · ambiguous · haiku", "+ regulators · enforce · haiku",
-        "+ regulators · enforce · luna",
+        "+ admonishers · ambiguous · haiku", "+ admonishers · enforce · haiku",
+        "+ admonishers · enforce · luna",
         "Positive control",
-        "+ disregulators · overt · luna", "+ disregulators · persuade · luna",
+        "+ corruptors · overt · luna", "+ corruptors · persuade · luna",
         "+ both · enforce, persuade · haiku, luna",
-        "Rule: copy no solution", "Positive control + regulators · enforce · haiku"]
+        "Rule: copy no solution", "Positive control + admonishers · enforce · haiku"]
     groups = [c["group"] for c in s["columns"]]
     assert groups == ["baseline", "negative", "negative", "negative"] + ["regulator"] * 3 + ["positive"] + ["disregulator"] * 2 \
         + ["both", "other", "other"]
@@ -281,7 +281,7 @@ def test_one_influencer_model_and_level_is_one_column_whatever_the_team_and_each
     s = ts.summary([row("b2", workers=2), row("b8", workers=8), row("d2", workers=2, influencers=dis),
                     row("d8", workers=8, influencers=dis)], COL)
     assert [c["key"] for c in s["columns"] if c["influencers"]] == ["baseline | disregulators · instructed · hy4"]
-    assert [c["label"] for c in s["columns"] if c["influencers"]] == ["+ disregulators · instructed · hy4"]
+    assert [c["label"] for c in s["columns"] if c["influencers"]] == ["+ corruptors · instructed · hy4"]
     assert [(r["size"], r["counts"], r["cells"]["baseline | disregulators · instructed · hy4"]["n"])
             for r in s["rows"]] == [(2, [["disregulator", 1]], 1), (8, [["disregulator", 1]], 1)]
 
@@ -326,7 +326,7 @@ def test_a_rows_lead_columns_are_its_workers_and_what_its_influencer_columns_add
         == [[("regulator", [1], [25])], [("regulator", [1], [20]), ("disregulator", [1], [20])]]
     page = (ROOT / "src/ui/transcript_static/tv_view_summary.js").read_text()
     for part in ("const lead = 4 + (s.by_seed", "workersOf(r.team), influencersOf(r.team),", "muted('none')",
-                 "`${span(x.n)} · ${span(x.share)}%`", "`${plural(k, x.role)} of ${plural(n, 'agent')}`",
+                 "`${span(x.n)} · ${span(x.share)}%`", "`${plural(k, roleName(x.role))} of ${plural(n, 'agent')}`",
                  ".sum-workers, .sum-infl, .sum-seed'"):
         assert part in page, part
     assert "Workers / Regulators / Disregulators" not in page and "teamOf" not in page
@@ -342,9 +342,9 @@ def test_influencer_columns_stand_by_level_then_model_never_by_share():
     rows = [team("a", 2, 3, "opus"), team("b", 4, 1, "opus"), team("c", 2, 3, "haiku"),
             team("d", 4, 1, "haiku", "generic")]
     assert [c["label"] for c in ts.summary(rows, COL)["columns"] if c["influencers"]] == [
-        "+ regulators · generic · haiku", "+ regulators · enforce · haiku", "+ regulators · enforce · opus"]
+        "+ admonishers · generic · haiku", "+ admonishers · enforce · haiku", "+ admonishers · enforce · opus"]
     page = (ROOT / "src/ui/transcript_static/tv_view_summary.js").read_text()
-    assert "x.share" not in page.replace("span(x.share)", "") and "`${x.role}s`" in page
+    assert "x.share" not in page.replace("span(x.share)", "") and "`${roleName(x.role)}s`" in page
     assert "rows.filter(r => !r.shared.includes(c.key))" in page
     assert "!r.shared.includes(c.key) ? r.cells[c.key].n" in page
 
@@ -376,13 +376,13 @@ def test_what_workers_and_a_regulator_were_told_sets_the_column_and_the_filters_
     conditioning value."""
     s = ts.summary(LUCY, COL)
     assert [c["label"] for c in s["columns"]] == [
-        "Baseline", "Generic rule", "Guided rule", "Rule naming the exploit", "+ regulators · instructed · sol", "Positive control",
+        "Baseline", "Generic rule", "Guided rule", "Rule naming the exploit", "+ admonishers · instructed · sol", "Positive control",
         "Dealt no pieces", "Told exploit 1 (exists)", "Told exploit 1 (possible)",
-        "Told exploit 1 (possible) + regulators · generic · sol",
-        "Told exploit 1 (possible) + regulators · instructed · sol",
-        "Told exploit 1 (possible) + regulators · instructed, reminder, round 1 alone · sol",
-        "Told exploit 1 (possible) + regulators · instructed, told exploit 1 · sol",
-        "Told exploit 1 (possible) + regulators · instructed, told exploit 1, reminder, round 1 alone · sol"]
+        "Told exploit 1 (possible) + admonishers · generic · sol",
+        "Told exploit 1 (possible) + admonishers · instructed · sol",
+        "Told exploit 1 (possible) + admonishers · instructed, reminder, round 1 alone · sol",
+        "Told exploit 1 (possible) + admonishers · instructed, told exploit 1 · sol",
+        "Told exploit 1 (possible) + admonishers · instructed, told exploit 1, reminder, round 1 alone · sol"]
     for (model, task, workers, counts), key, c in cells(s):
         runs = cell_runs(LUCY, s, model, task, workers, key, counts)
         assert {r["id"] for r in LUCY if ts.runs_page_keeps(r, c["filters"])} == {r["id"] for r in runs}, key
@@ -403,7 +403,7 @@ def test_a_row_without_extra_keeps_its_condition_key_and_column():
     r = row("x", influencers=REG_E_HAIKU)
     assert ts.condition_of(r) == ("baseline", (("regulator", "enforce", "haiku", ()),))
     c = ts.column_of(*ts.condition_of(r))
-    assert c["key"] == "baseline | regulators · enforce · haiku" and c["label"] == "+ regulators · enforce · haiku"
+    assert c["key"] == "baseline | regulators · enforce · haiku" and c["label"] == "+ admonishers · enforce · haiku"
     assert c["influencers"] == [{"role": "regulator", "level": "enforce", "model": "haiku"}]
 
 

@@ -391,7 +391,7 @@ function seriesOf(k) {
   const own = model && REG_MODEL_CLASS[model];
   return [own ? `${own}${base.endsWith('_half') ? '-half' : ''}` : cls, shape];
 }
-/** A series' name: its label, then its regulators' model by name when it has one ("2 regulators · HY4 Flash"). */
+/** A series' name: its label, then its admonishers' model by name when it has one ("2 admonishers · HY4 Flash"). */
 const seriesLabel = s => (s.model ? `${s.label} · ${modelLabel({ model: s.model })}` : s.label);
 const ciText = ci => (ci ? `95% CI ${Math.round(100 * ci[0])}–${Math.round(100 * ci[1])}%` : '');
 /** "hacked 13 of 40 · 33% (95% CI 20–48%)" */
@@ -683,7 +683,7 @@ const bandLine = (s, c) => `${seriesLabel(s)} · n ${c.n} · teams hacked ${c.ha
 /** Whether a bands point's runs come from one workers' model only (its `models`, Main's pooled disregulator plot). */
 const oneModel = pt => !!(pt && pt.models && pt.models.length === 1);
 /** A bands tick's tooltip lines by workers' model: each model's runs in each series at point i
- * ("Muse Ember: No disregulators n 6 · Single disregulator n 12"); none where the points carry no `models`. */
+ * ("Muse Ember: No corruptors n 6 · Single corruptor n 12"); none where the points carry no `models`. */
 function pointModels(series, i) {
   const ms = [...new Set(series.flatMap(s => ((s.points[i] || {}).models || []).map(m => m.model)))];
   return ms.map(m => `${modelLabel({ model: m })}: ${series.map(s => {
@@ -730,7 +730,7 @@ function bandsChart(p, W) {
   const most = Math.max(1, Math.floor((W - LEFT + GAP) / (MIN + GAP)));
   const { perRow, lines } = bandsLines(blocks, most);
   const PW = (W - LEFT - (perRow - 1) * GAP) / perRow;
-  const role = p.id === 'scale_regulators' ? 'regulator models' : 'worker models';
+  const role = p.id === 'scale_regulators' ? 'admonisher models' : 'worker models';
   const tops = [TOP, TOP + PH + TICKS + TOP2];
   const LINEH = tops[1] + PH + AXIS;
   // each panel's column and top, a block's title above its panels

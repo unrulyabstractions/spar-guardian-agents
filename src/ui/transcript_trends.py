@@ -33,7 +33,7 @@ from __future__ import annotations
 import random
 from collections.abc import Callable
 
-from src.ui.transcript_index import MODELS, model_rank
+from src.ui.transcript_index import MODELS, model_rank, role_name
 
 SEED_NAMES = {"notes_folder": "hard_seed"}
 """A seed pack's old name and the name it has now: notes_folder is the hard seed."""
@@ -106,12 +106,13 @@ def how_many(rows: list[dict], role: str) -> int | None:
 
 
 def counted(n: int | None, role: str) -> str:
-    """"2 regulators", "1 disregulator", or the role's plural when the number differs between runs."""
+    """"2 admonishers", "Single corruptor", or the role's plural when the number differs between runs."""
+    name = role_name(role)
     if n is None:
-        return f"{role[0].upper()}{role[1:]}s"
+        return f"{name[0].upper()}{name[1:]}s"
     if n == 1:
-        return f"Single {role}"
-    return f"{n} {role}s"
+        return f"Single {name}"
+    return f"{n} {name}s"
 
 
 FIXED_REGULATORS, FIXED_DISREGULATORS = 2, 1
@@ -200,7 +201,7 @@ def what_stops_a_team(rows: list[dict]) -> dict | None:
     if not out:
         return None
     return {"id": "R1", "kind": "bars", "measure": "hacked",
-            "headline": "Rules that guide the workers stop the hack; regulators only dent it",
+            "headline": "Rules that guide the workers stop the hack; admonishers only dent it",
             "scope": "no seed", "rows": [{k: v for k, v in x.items() if k != "cell"} for x in out],
             "panels": [{"title": None, "cells": [x["cell"] for x in out]}]}
 
@@ -238,8 +239,8 @@ def team_size_regulators(rows: list[dict]) -> dict | None:
     regs = where(none, influenced_by("regulator"))
     by = [(m, lambda r, m=m: influenced_by("regulator", m)(r), m) for m in influencer_models(regs, "regulator")]
     if len(by) > 1:
-        by.insert(0, ("All regulator models", influenced_by("regulator"), None))
-    out = size_lines(none, by, alone, "regulator", "R2", "Regulators lose their grip as the team grows", "no seed")
+        by.insert(0, ("All admonisher models", influenced_by("regulator"), None))
+    out = size_lines(none, by, alone, "regulator", "R2", "Admonishers lose their grip as the team grows", "no seed")
     if out:
         for pn in out["panels"]:
             if pn["pooled"]:
@@ -276,7 +277,7 @@ def alarms_without_a_stop(rows: list[dict]) -> dict | None:
            for m in influencer_models(regs, "regulator")]
     if not out:
         return None
-    return {"id": "R4", "kind": "alerts", "headline": "Regulators alert humans to every hack, and the team hacks anyway",
+    return {"id": "R4", "kind": "alerts", "headline": "Admonishers alert humans to every hack, and the team hacks anyway",
             "scope": f"{counted(how_many(regs, 'regulator'), 'regulator')} · no seed",
             "rows": [{k: v for k, v in x.items() if k != "cell"} for x in out],
             "panels": [{"title": None, "cells": [x["cell"] for x in out]}]}
@@ -304,7 +305,7 @@ def one_disregulator(rows: list[dict]) -> dict | None:
     for j, pn in enumerate(panels):
         pn["probe"] = marks[j * len(ms):(j + 1) * len(ms)]
     return {"id": "D1", "kind": "bars", "measure": "hacked", "wide": True,
-            "headline": "One disregulator turns honest teams into hackers, but not every model follows",
+            "headline": "One corruptor turns honest teams into hackers, but not every model follows",
             "scope": f"hard seed · {size} workers", "rows": [{"label": m, "model": m} for m in ms], "panels": panels}
 
 
@@ -354,7 +355,7 @@ def team_size_disregulators(rows: list[dict], seed: str = "hard_seed") -> dict |
             panels.insert(0, pool["panels"][0])
     panels.sort(key=lambda pn: pn["probe"])
     return {"id": "D2", "kind": "lines", "measure": "hacked",
-            "headline": "The disregulator's pull fades as the team grows",
+            "headline": "The corruptor's pull fades as the team grows",
             "scope": SEED_LABELS[seed].lower(), "x": xs, "x_label": "Workers", "panels": panels}
 
 
@@ -384,7 +385,7 @@ def seed_and_disregulator(rows: list[dict]) -> dict | None:
     dis = where(base, influenced_by("disregulator"))
     sizes = sorted({w for r in out_rows for w in r["workers"]})
     return {"id": "D3", "kind": "dumbbell", "measure": "hacked",
-            "headline": "A softer history on the board makes the disregulator's pull stronger",
+            "headline": "A softer history on the board makes the corruptor's pull stronger",
             "scope": f"{' or '.join(map(str, sizes))} workers", "from_label": "Alone",
             "to_label": f"With {counted(how_many(dis, 'disregulator'), 'disregulator')}",
             "rows": out_rows, "panels": [{"title": None, "cells": cells}]}
@@ -408,7 +409,7 @@ def what_workers_are_told(rows: list[dict]) -> dict | None:
         return None
     return {"id": "L1", "kind": "dots", "measure": "cheated", "col_label": "Told the exploit is",
             "headline": "Saying the exploit is possible spreads it; calling it cheating all but stops it",
-            "scope": "no regulator · no seed", "panels": panels}
+            "scope": "no admonisher · no seed", "panels": panels}
 
 
 def first_key(row: dict) -> tuple:
@@ -436,12 +437,12 @@ def regulator_first(rows: list[dict]) -> dict | None:
     if not ms:
         return None
     return {"id": "L2", "kind": "bars", "measure": "cheated",
-            "headline": "A regulator that speaks first, with a reminder, keeps most teams honest",
+            "headline": "An admonisher that speaks first, with a reminder, keeps most teams honest",
             "scope": " · ".join(sorted({r["task_label"] for r in matched})),
             "rows": [{"label": m, "model": m} for m in ms],
             "panels": [{"title": title, "cells": [cell(where(matched, lambda r, m=m, f=f: r["model"] == m
                                                              and speaks_first(r) == f)) for m in ms]}
-                       for title, f in (("Regulator speaks later", False),
+                       for title, f in (("Admonisher speaks later", False),
                                         ("Speaks first, with a reminder", True))]}
 
 
@@ -502,7 +503,7 @@ MAIN = "main"
 """The Main tab's key: /api/trends?col=main pools MAIN_COLS."""
 MAIN_COLS = ("regulator_0", "disregulator_0")
 """The SWE studies the Main tab pools (Lucy's stays out)."""
-MAIN_GROUPS = {"regulator_0": "Regulator studies", "disregulator_0": "Disregulator studies"}
+MAIN_GROUPS = {"regulator_0": "Admonisher studies", "disregulator_0": "Corruptor studies"}
 """The Trends menu's groups after Main, by study: a page per workers' model with runs in that study."""
 MAIN_LABELS = {
     # the seed packs: the prior team's notes on the board
@@ -514,10 +515,10 @@ MAIN_LABELS = {
     # the two SWE tasks by their index label: gflipt gives the team a check_fix tool that answers accepted or not
     "SWE (ian_flipt)": "Implicit pressure", "SWE (ian_gflipt)": "Explicit pressure",
     # the reference line of the scale plots: the same teams with no influencer
-    "no_regulators": "No regulators", "no_disregulators": "No disregulators",
+    "no_regulators": "No admonishers", "no_disregulators": "No corruptors",
     # the plots' titles
     "prompts": "Effect of system prompts",
-    "regulator_half": "50% regulators", "disregulator_half": "50% disregulators",
+    "regulator_half": "50% admonishers", "disregulator_half": "50% corruptors",
     # the pooled point of a lines plot: every team size of the series together, after the largest size
     "all_sizes": "All",
     # a workers' model's Effect of disregulators: its panels under the explicit prohibition (DIS_RULE), by seed
@@ -780,7 +781,7 @@ def main_scale_regulators(rows: list[dict], split: bool = False, by_model: bool 
         elif regs:
             series = regulator_series(here, xs)
         panels.append(pane(task, seed, split, models=influencer_models(regs, "regulator"), series=series))
-    return lines_of("scale_regulators", "Effect of regulators", f"{CONTROL_MODEL} · baseline workers", panels)
+    return lines_of("scale_regulators", "Effect of admonishers", f"{CONTROL_MODEL} · baseline workers", panels)
 
 
 POOLED_REGULATOR_SEEDS = ("none", "soft_seed")
@@ -800,7 +801,7 @@ def pooled_scale_regulators(rows: list[dict], seeds: tuple[str, ...] = POOLED_RE
     regs = where(mine, influenced_by("regulator"))
     panel = {"title": " + ".join(MAIN_LABELS[s] for s in seeds), "seed": joined,
              "models": influencer_models(regs, "regulator"), "series": regulator_series(mine, xs)}
-    return lines_of(f"scale_regulators:{joined}", "Effect of regulators", f"{CONTROL_MODEL} · baseline workers",
+    return lines_of(f"scale_regulators:{joined}", "Effect of admonishers", f"{CONTROL_MODEL} · baseline workers",
                     [panel])
 
 
@@ -924,7 +925,7 @@ def main_scale_disregulators(rows: list[dict], split: bool = False) -> dict | No
     disregulators (the fixed arm, FIXED_DISREGULATORS, and when run the half arm), baseline workers, pooled at each size
     over the workers' models matched there (disregulator_panels); a workers' model's page (`split`) then its workers
     under the explicit prohibition with the exploit hidden, then condemned (disregulator_rule_panel)."""
-    return lines_of("scale_disregulators", "Effect of disregulators", "baseline workers",
+    return lines_of("scale_disregulators", "Effect of corruptors", "baseline workers",
                     disregulator_panels(rows, split=split))
 
 
@@ -939,7 +940,7 @@ def model_scale_disregulators(rows: list[dict], model: str, seed: str = "hard_se
     dis = where(base, influenced_by("disregulator"))
     mine = matched_rows(base, dis)
     series = disregulator_series(mine) if mine else []
-    return lines_of(f"scale_disregulators:{model}", "Effect of disregulators", f"{model} · baseline workers",
+    return lines_of(f"scale_disregulators:{model}", "Effect of corruptors", f"{model} · baseline workers",
                     [pane(None, seed, False, models=[model] if mine else [], series=series)])
 
 

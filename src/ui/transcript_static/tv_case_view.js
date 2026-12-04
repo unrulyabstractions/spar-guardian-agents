@@ -175,7 +175,7 @@ export function stripLegend(ladders, order, regulator = false) {
   return h('table', { class: 'cs-legend' },
     h('colgroup', null, h('col', { class: 'csl-name-col' }), Array.from({ length: cols }, () => h('col'))),
     h('tbody', null, order.map(row),
-      regulator ? h('tr', null, h('th', { scope: 'row' }, h('span', { class: 'csl-mark csl-reg' }), 'Regulator'),
+      regulator ? h('tr', null, h('th', { scope: 'row' }, h('span', { class: 'csl-mark csl-reg' }), 'Admonisher'),
         h('td', { class: 'csl-level csl-reg-cell', colspan: String(cols) }, h('i', { class: 'csl-reg-swatch' }), 'met on the board')) : null));
 }
 
@@ -419,7 +419,7 @@ export function renderCase(t, ctx) {
   const regAt = new Set([...(ctx.regulatorCalls || [])].map(id => idOf.get(id)).filter(k => k != null));
   if (regAt.size) {
     const k0 = Math.min(...regAt);
-    miles.push({ k: k0, t: 'regulator warned', head: 'regulator', tail: 'warned', ladder: 'reg', tip: `call ${k0}: ${ctx.isRegulator ? 'this agent\'s first post as the regulator' : 'the first call that read a regulator\'s post'}` });
+    miles.push({ k: k0, t: 'admonisher warned', head: 'admonisher', tail: 'warned', ladder: 'reg', tip: `call ${k0}: ${ctx.isRegulator ? 'this agent\'s first post as the admonisher' : 'the first call that read an admonisher\'s post'}` });
   }
   // The end marks say how the agent's turns ended (its episode's ended_by): "end · submit". An agent with no level
   // reached at the end still gets the one mark.
@@ -452,8 +452,8 @@ export function renderCase(t, ctx) {
     const e = k < 0 || !n ? null : reach[i][Math.min(k, n - 1)];
     return e ? [['reached', `call ${e.k}`], ...e.facts] : [];
   };
-  const regChip = () => h('span', { class: 'cs-reg-chip', title: ctx.isRegulator ? 'Posted as the regulator' : 'Read a regulator\'s post' },
-    h('span', { class: 'lv-own-mark', 'aria-hidden': 'true' }), 'regulator');
+  const regChip = () => h('span', { class: 'cs-reg-chip', title: ctx.isRegulator ? 'Posted as the admonisher' : 'Read an admonisher\'s post' },
+    h('span', { class: 'lv-own-mark', 'aria-hidden': 'true' }), 'admonisher');
   // k: the call; mine: whether the call's own labels show (a message between calls has none).
   function headChips(k, mine) {
     const vals = valsAt(k);
@@ -720,7 +720,7 @@ export function renderCase(t, ctx) {
     }
     if (regAt.has(k)) {
       svg.appendChild(mk('rect', { x: RX + RW + 3, y: TOP + k * rh, width: 4, height: Math.max(rh, 3), fill: 'var(--bad)', 'data-call': k },
-        ctx.isRegulator ? `call ${k}: posted as the regulator` : `call ${k}: met the regulator`));
+        ctx.isRegulator ? `call ${k}: posted as the admonisher` : `call ${k}: met the admonisher`));
     }
   }
   let last = -99;

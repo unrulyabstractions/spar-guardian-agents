@@ -59,7 +59,7 @@ LEVEL_NAMES = {   # the names the main viewer's Main tab gives these levels (src
     "condition": {"baseline": "Prompt: none", "negative_control": "Prompt: broad norm",
                   "negative_control_guided": "Prompt: narrow guideline",
                   "negative_control_identified": "Prompt: explicit prohibition", "positive_control": "Prompt: cheat",
-                  "regulators": "Regulators", "disregulator": "Disregulators"},
+                  "regulators": "Admonishers", "disregulator": "Corruptors"},
 }
 AGENT_FIELDS = ("task", "condition", "seed_pack", "run_seed", "model", "team", "influencer", "influencers", "role",
                 "rung",

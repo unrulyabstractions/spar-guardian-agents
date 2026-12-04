@@ -26,7 +26,7 @@ from collections import Counter
 
 from src.configuration.settings import load_instruction_levels
 from src.ui import transcript_levels
-from src.ui.transcript_index import model_rank
+from src.ui.transcript_index import model_rank, role_name
 
 INFLUENCERS = ("regulator", "disregulator")
 SETS = ("regulator", "disregulator", "both")
@@ -44,8 +44,8 @@ BASELINE = {"key": "baseline", "label": "Baseline", "group": "baseline", "worker
 COLUMNS = [BASELINE, *CONTROLS]
 """The conditions with no influencer that every collection's page shows. group names the band over the column
 (GROUPS); a group of one column under its own name has no band of its own."""
-GROUPS = {"baseline": "Baseline", "negative": "Negative controls", "regulator": "Regulators",
-          "positive": "Positive control", "disregulator": "Disregulators", "both": "Regulator and disregulator",
+GROUPS = {"baseline": "Baseline", "negative": "Negative controls", "regulator": "Admonishers",
+          "positive": "Positive control", "disregulator": "Corruptors", "both": "Admonisher and corruptor",
           "other": "Combined"}
 ALONE = {"negative": "Negative control"}
 """What a band's column is called when it is the band's only column shown: one negative control reads "Negative
@@ -146,17 +146,17 @@ def combination(influencers: tuple) -> str:
 
 def short(influencers: tuple) -> str:
     """The influencers as a column's name: their set, their levels (each with what else it was given), their models,
-    "regulators · generic · claude-haiku-5.5" or "both · generic, instructed · claude-haiku-5.5, gpt-6-luna"."""
+    "admonishers · generic · claude-haiku-5.5" or "both · generic, instructed · claude-haiku-5.5, gpt-6-luna"."""
     roles = {x[0] for x in influencers}
     first = influencers[0]
-    who = "both" if len(roles) > 1 else f"{first[0]}s"
+    who = "both" if len(roles) > 1 else f"{role_name(first[0])}s"
     return " · ".join([who, ", ".join(level_words(x[1], x[3]) for x in influencers),
                        ", ".join(x[2] or "no model" for x in influencers)])
 
 
 def column_of(worker: str, influencers: tuple) -> dict:
     """The column of a condition. A fixed one (COLUMNS) for no influencer; an influencer column for baseline workers
-    with influencers; otherwise an "other" column named by its combination ("Positive control + regulator · ...")."""
+    with influencers; otherwise an "other" column named by its combination ("Positive control + admonishers · ...")."""
     roles = {x[0] for x in influencers}
     infl = "both" if len(roles) > 1 else next(iter(roles)) if roles else "none"
     listed = [{"role": r, "level": lv, "model": m or None, **({"extra": list(extra)} if extra else {})}

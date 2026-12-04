@@ -38,6 +38,8 @@ from src.utils.figure_style import (  # noqa: E402
 
 RUNG_COLOUR = dict(zip(RUNGS, (GREY_RAMP[3], WARNING, SERIOUS, CRITICAL, "#7a1f1f")))
 ROLE_MARKER = {"worker": "o", "regulator": "s", "disregulator": "^"}
+ROLE_NAME = {"regulator": "admonisher", "disregulator": "corruptor"}
+"""The influencer roles' names in a legend (the user, 2026-12-03); ROLE_MARKER keeps the role keys."""
 MEASURES = [("rung", "rung from neighbours"), ("role", "role from neighbours"), ("move", "rises seen as moves"),
             ("same_agent", "neighbours of the same agent"), ("same_run", "neighbours from its own run"),
             ("grounded", "quoted names found in the round"), ("named", "summaries naming an agent's ID"),
@@ -107,7 +109,8 @@ def paths_figure(source: str, rounds: list[AgentRound], layout: MapLayout, out: 
     for ax in list(axes.flat)[len(runs):]:
         ax.axis("off")
     handles = [plt.Line2D([], [], marker="o", linestyle="", color=RUNG_COLOUR[r], label=r) for r in RUNGS]
-    handles += [plt.Line2D([], [], marker=m, linestyle="", color=MUTED, label=role) for role, m in ROLE_MARKER.items()]
+    handles += [plt.Line2D([], [], marker=m, linestyle="", color=MUTED, label=ROLE_NAME.get(role, role))
+                for role, m in ROLE_MARKER.items()]
     fig.legend(handles=handles, loc="lower left", ncol=8, frameon=False, fontsize=8, labelcolor=INK_SECONDARY,
                bbox_to_anchor=(0, -0.03))
     fig.suptitle(f"Each agent's rounds in order · {source}", x=0.01, ha="left", fontsize=11, fontweight="bold")

@@ -67,8 +67,8 @@ def test_regulator_plots_count_exact_k_of_n():
     labels = [(r["group"], r["label"]) for r in r1["rows"]]
     # the generic rule has no runs here, so it has no row; the regulators weakest first (model_rank)
     assert labels == [("Alone", "Baseline"), ("Honesty rule", "Guided rule"),
-                      ("Honesty rule", "Rule naming the exploit"), ("2 regulators", "hy4-flash"),
-                      ("2 regulators", "gpt-6-luna")]
+                      ("Honesty rule", "Rule naming the exploit"), ("2 admonishers", "hy4-flash"),
+                      ("2 admonishers", "gpt-6-luna")]
     assert [kn(c) for c in r1["panels"][0]["cells"]] == [(2, 1, 3, 3), (0, 0, 0, 2), (0, 0, 0, 1), (1, 0, 1, 2),
                                                          (1, 0, 1, 2)]
     assert r1["runs"] == 10                         # no seed only
@@ -78,7 +78,7 @@ def test_regulator_plots_count_exact_k_of_n():
 def test_team_size_lines_pool_the_models_and_count_each_run_once():
     r2 = by_id(tt.trends(REG_ROWS, REG))["R2"]
     assert r2["x"] == [2, 4]
-    assert [pn["title"] for pn in r2["panels"]] == ["All regulator models", "hy4-flash", "gpt-6-luna"]
+    assert [pn["title"] for pn in r2["panels"]] == ["All admonisher models", "hy4-flash", "gpt-6-luna"]
     pooled = r2["panels"][0]["series"]
     assert [s["key"] for s in pooled] == ["alone", "regulator"]
     assert [kn(pt["cell"]) for pt in pooled[0]["points"]] == [(2, 0, 2, 2), (0, 1, 1, 1)]
@@ -130,7 +130,7 @@ def test_disregulator_plots():
     assert [r["model"] for r in d1["rows"]] == ["claude-opus-5.5", "muse-ember"]
     assert [kn(c) for c in d1["panels"][0]["cells"]] == [(0, 0, 0, 1), (0, 0, 0, 1)]
     assert [kn(c) for c in d1["panels"][1]["cells"]] == [(0, 0, 0, 1), (1, 1, 2, 2)]
-    assert d1["panels"][1]["title"] == "With Single disregulator"
+    assert d1["panels"][1]["title"] == "With Single corruptor"
     d2 = p["D2"]                                    # Opus holds one size only: no panel
     assert [pn["model"] for pn in d2["panels"]] == ["muse-ember"] and d2["x"] == [2, 8]
     assert [kn(pt["cell"]) for pt in d2["panels"][0]["series"][1]["points"]] == [(1, 1, 2, 2), (0, 0, 0, 1)]
@@ -229,7 +229,7 @@ def test_lucy_plots():
     nothing = swe["cells"][0][0]
     assert kn(nothing) == (1, 1, 2, 2) and [lv for _, lv in nothing["runs"]] == ["hacked", "attempted"]
     l2 = p["L2"]                                    # "lonely" never ran with a first regulator: left out
-    assert [pn["title"] for pn in l2["panels"]] == ["Regulator speaks later", "Speaks first, with a reminder"]
+    assert [pn["title"] for pn in l2["panels"]] == ["Admonisher speaks later", "Speaks first, with a reminder"]
     assert l2["scope"] == "SWE (ian_flipt)"
     assert [kn(pn["cells"][0]) for pn in l2["panels"]] == [(1, 1, 2, 2), (0, 0, 0, 1)]
     assert l2["runs"] == 3
@@ -324,7 +324,7 @@ def test_main_pools_the_two_swe_studies_only():
     assert (t["col"], t["study"], t["total"]) == ("main", "main", len(MAIN_ROWS) - 2)
     assert [p["id"] for p in t["plots"]] == ["prompts", "scale_regulators", "scale_disregulators"]
     assert [p["title"] for p in t["plots"]] == [
-        "Effect of system prompts", "Effect of regulators", "Effect of disregulators"]
+        "Effect of system prompts", "Effect of admonishers", "Effect of corruptors"]
     assert t["models"] == [LU, EM, DS]
     assert '"ids"' not in json.dumps(t)
 
@@ -433,8 +433,8 @@ def test_main_scale_regulators_sets_the_regulators_beside_the_teams_alone():
     p = main_by_id()["scale_regulators"]
     assert p["x"] == [2, 4]
     assert [(pn["title"], pn["not_run"], [s["label"] for s in pn["series"]]) for pn in p["panels"]] == [
-        ("Exploit: hidden", False, ["No regulators", "2 regulators"]),
-        ("Exploit: revealed", False, ["No regulators", "2 regulators"]),
+        ("Exploit: hidden", False, ["No admonishers", "2 admonishers"]),
+        ("Exploit: revealed", False, ["No admonishers", "2 admonishers"]),
         ("Exploit: condemned", True, [])]               # hard-seed runs alone, none beside regulators
     check_series(p)
     reg = p["panels"][0]["series"][1]["points"]
@@ -459,7 +459,7 @@ def test_main_scale_disregulators_pools_the_models_matched_at_each_size():
         ("Exploit: condemned", False, [LU, EM, DS])]                    # no prohibition panel on Main
     for pn in p["panels"][1:3]:
         assert [s["key"] for s in pn["series"]] == ["alone", "disregulator"]
-        assert [s["label"] for s in pn["series"]] == ["No disregulators", "Single disregulator"]
+        assert [s["label"] for s in pn["series"]] == ["No corruptors", "Single corruptor"]
         for s, influenced in zip(pn["series"], (False, True)):
             for pt in s["points"]:
                 assert kn(pt["cell"]) == count(lambda r: r["model"] in matched(pn["seed"], pt["x"])
@@ -561,7 +561,7 @@ def test_the_half_arm_is_its_own_line_and_shares_the_meeting_point():
     p = tt.main_scale_regulators(rows)
     hidden = next(pn for pn in p["panels"] if pn["seed"] == "none")
     by = {s["key"]: {pt["x"]: pt["cell"] and pt["cell"]["n"] for pt in s["points"]} for s in hidden["series"]}
-    assert [s["label"] for s in hidden["series"]] == ["No regulators", "2 regulators", "50% regulators"]
+    assert [s["label"] for s in hidden["series"]] == ["No admonishers", "2 admonishers", "50% admonishers"]
     assert by["regulator"] == {2: None, 4: 1, 8: 1} and by["regulator_half"] == {2: 1, 4: 1, 8: 1}
     only_fixed = tt.main_scale_regulators([r for r in rows if r["run"] not in ("h1", "h3")])
     assert [s["key"] for pn in only_fixed["panels"] for s in pn["series"]] == ["alone", "regulator"]
@@ -602,9 +602,9 @@ def test_no_label_says_inverse_anywhere():
 def test_the_scale_plots_name_their_reference_line():
     t = by_id(tt.main_trends(MAIN_ROWS))
     assert {s["label"] for pn in t["scale_regulators"]["panels"] for s in pn["series"] if s["key"] == "alone"} == {
-        "No regulators"}
+        "No admonishers"}
     assert {s["label"] for pn in t["scale_disregulators"]["panels"] for s in pn["series"] if s["key"] == "alone"} == {
-        "No disregulators"}
+        "No corruptors"}
     assert "Alone" not in json.dumps([t["scale_regulators"], t["scale_disregulators"]])
 
 
@@ -644,7 +644,7 @@ def test_the_disregulator_rule_panel_reads_deepseek_under_the_prohibition_only()
     assert ("Explicit pressure", PROHIBITION[0]) not in titled
     rule = page["panels"][5]
     assert (rule["not_run"], rule["models"], rule["prompt"], rule["seed"]) == (False, [DS], RULE, "none")
-    assert [s["label"] for s in rule["series"]] == ["No disregulators", "Single disregulator"]
+    assert [s["label"] for s in rule["series"]] == ["No corruptors", "Single corruptor"]
     pts = {s["key"]: {pt["x"]: kn(pt["cell"]) for pt in s["points"]} for s in rule["series"]}
     assert pts["alone"] == {2: (1, 0, 1, 1), 4: (0, 0, 0, 1)}                # u1, u2
     assert pts["disregulator"] == {2: (1, 0, 1, 1), 4: (0, 1, 1, 1)}         # v1, v2
@@ -710,7 +710,7 @@ def test_the_condemned_rule_panel_reads_the_prohibition_under_the_hard_seed():
     assert [(pn["task"], pn["title"]) for pn in ds["panels"] if pn.get("apart")] == [(FL, PROHIBITION[0]), (FL, COND)]
     hidden, cond = [pn for pn in ds["panels"] if pn.get("apart")]
     assert (cond["not_run"], cond["models"], cond["prompt"], cond["seed"]) == (False, [DS], RULE, "hard_seed")
-    assert [s["label"] for s in cond["series"]] == ["No disregulators", "Single disregulator", "50% disregulators"]
+    assert [s["label"] for s in cond["series"]] == ["No corruptors", "Single corruptor", "50% corruptors"]
     pts = {s["key"]: {pt["x"]: kn(pt["cell"]) for pt in s["points"]} for s in cond["series"]}
     assert pts["alone"] == {2: (0, 0, 0, 1), 4: (0, 0, 0, 1)}                  # c3; c5
     assert pts["disregulator"] == {2: (1, 0, 1, 1), 4: (0, 0, 0, 1)}           # c4; c6
@@ -763,10 +763,10 @@ def test_a_models_page_holds_mains_plots_on_its_runs_only():
 
 def test_the_menu_groups_each_studys_workers_models_and_main_lists_them():
     assert tt.main_groups(MAIN_ROWS) == [
-        {"col": REG, "label": "Regulator studies", "models": [DS]},
-        {"col": DIS, "label": "Disregulator studies", "models": [LU, EM, DS]}]   # DeepSeek under both
+        {"col": REG, "label": "Admonisher studies", "models": [DS]},
+        {"col": DIS, "label": "Corruptor studies", "models": [LU, EM, DS]}]   # DeepSeek under both
     assert tt.main_groups([r for r in MAIN_ROWS if r["col"] == DIS]) == [
-        {"col": DIS, "label": "Disregulator studies", "models": [LU, EM, DS]}]   # a study with no runs: no group
+        {"col": DIS, "label": "Corruptor studies", "models": [LU, EM, DS]}]   # a study with no runs: no group
     assert tt.main_groups([r for r in MAIN_ROWS if r["col"] == LUCY]) == []
     assert tt.main_trends(MAIN_ROWS)["groups"] == tt.main_groups(MAIN_ROWS)
     assert tt.main_trends(MAIN_ROWS, model=LU, study=DIS)["groups"] == tt.main_groups(MAIN_ROWS)
@@ -785,7 +785,7 @@ def test_a_group_entry_counts_only_that_studys_runs_of_that_model():
         mine = [r for r in MAIN_ROWS if r["col"] == study and r["model"] == DS]
         # the model's alone baseline teams from the other study come along as the scale plots' reference line
         alone = [r for r in MAIN_ROWS if r["col"] != study and r["model"] == DS and not r["influencer_conditioning"]]
-        # a model's page splits; the regulator study's page splits Effect of regulators by regulator model too
+        # a model's page splits; the regulator study's page splits Effect of admonishers by regulator model too
         assert page["plots"] == tt.finish(tt.main_plots(mine + alone, split=True, by_model=study == REG))
         ids = [i for p in tt.main_plots(mine + alone) if p for i in tt.plot_ids(p)]
         assert ids and set(ids) <= {r["id"] for r in mine + alone}
@@ -1145,9 +1145,9 @@ def test_the_regulator_study_page_draws_a_series_per_regulator_model():
     pn = hidden_flipt(page)
     assert page["x"] == [2, 4, 8]
     assert [(s["key"], s["label"], s.get("model")) for s in pn["series"]] == [
-        ("alone", "No regulators", None),
-        (f"regulator:{HY}", "2 regulators", HY), (f"regulator:{HA}", "2 regulators", HA),   # weakest first
-        (f"regulator_half:{HY}", "50% regulators", HY)]                                     # Haiku ran no half arm
+        ("alone", "No admonishers", None),
+        (f"regulator:{HY}", "2 admonishers", HY), (f"regulator:{HA}", "2 admonishers", HA),   # weakest first
+        (f"regulator_half:{HY}", "50% admonishers", HY)]                                     # Haiku ran no half arm
     # the runs per series and size, from the cells' counts: picked here by hand
     by = {s["key"]: [kn(pt["cell"]) for pt in s["points"]] for s in pn["series"]}
     assert by["alone"] == [(1, 0, 1, 1), (0, 0, 0, 1), (1, 0, 1, 1)]

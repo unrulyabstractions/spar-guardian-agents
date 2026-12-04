@@ -271,7 +271,7 @@ const chip = (lv, key, level) => levelChip(key, lv.ladders[key], level);
 const influencerList = (lv, key, influencers, role) => (influencers.length
   ? influencers.map(([a, level], i) => [i ? '; ' : '', h('span', { class: 'mono' }, a), ` (${role(a)}) `, chip(lv, key, level)])
   : muted('none', 'small'));
-/** An agent's role in a table's Role column: worker, regulator (influencer) or disregulator (influencer). */
+/** An agent's role in a table's Role column: worker, admonisher (influencer) or corruptor (influencer). */
 const roleWords = role => ROLE_LABEL[role] || role;
 /** Workers first, then influencers, each by agent id. role(a): the agent's role. */
 const workersFirst = role => (a, b) => isInfluencer(role(a)) - isInfluencer(role(b)) || a.localeCompare(b);

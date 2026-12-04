@@ -7423,3 +7423,21 @@ machine and compared every file with its copy here. I read each teardown log's s
   fig_semantic_events.py and three in charts.py were there before).
 - RESULT: VERIFIED (by viewing). UNVERIFIED: build_all not run (it does not draw the semantic figures); no independent
   verifier agent run on the PNGs.
+
+## 2026-12-03 Influencer roles shown as Admonisher and Corruptor (branch rename-influencers)
+
+- WHAT: display text only. regulator shows as Admonisher and disregulator as Corruptor in the paper figures
+  (for_paper/scripts), the viewer (src/ui labels, chips, tooltips, bands, chart titles, Trends menu groups, MAIN_LABELS,
+  runs table header and marks, Summary bands and column names), the semantic explorer and influence labels. Keys,
+  study names, spec ids, settings, file names and agent texts unchanged. The stored row keeps its role keys (arm_label
+  is named in tv_labels.js armLabel), so the row part's output is unchanged; cheating and collusion re-locked (only the
+  served LADDERS help text changed). All 17 for_paper/figures PNGs redrawn after rebasing on 91c3be31.
+- HOW: viewed every one of the 17 PNGs at full size after the final redraw (one-row legends hold; panel f of
+  semantic_examples ends 37 px inside the edge, checked by crop); an independent verifier agent viewed and OCRed all 17
+  after the Corruptor/Restrainer draw and found no clipping or stale words. Viewer checked on port 8774 by headless
+  Chrome screenshots of Trends, Summary and the runs table, and again of the runs table and Summary after the Admonisher
+  swap (ADMONISHERS chips, A marks, header and band read right). Tests -k "for_paper or
+  semantic or influence or trends or ui or viewer or board or summary or pipeline": all pass but three that fail on
+  main too (row part changed since v12; the stored index test on live runs/).
+- RESULT: VERIFIED (figures, by viewing). UNVERIFIED: the Trends page and the run page after the Admonisher swap; the
+  semantic explorer page (JS syntax checked only); semantic_mapping/out map figures and explorer data not rebuilt.

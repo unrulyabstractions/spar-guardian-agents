@@ -19,7 +19,7 @@ import { enc, fmtInt, h, plural } from '/static/app/dom.js';
 import { badge, muted, select } from '/static/app/components.js';
 import { taskShown } from './tv_settings.js';
 import { cheatbenchTeam, cheatingCell, levelChip, lineMark, teamScore } from './tv_levels.js';
-import { COLLECTION_ORDER, byStrength, collectionOf, conditioningChip, conditioningLabel, modelLabel, setCollections, setModels, taskLabel } from './tv_labels.js';
+import { COLLECTION_ORDER, byStrength, collectionOf, conditioningChip, conditioningLabel, modelLabel, roleName, roleNumbered, setCollections, setModels, taskLabel } from './tv_labels.js';
 
 let INDEX = null;
 export async function loadIndex() {
@@ -97,13 +97,13 @@ const influencersCell = r => (r.influencer_conditioning.length
   ? h('div', { class: ['idx-who', r.influencer_conditioning.length > 1 && 'is-pair'] }, r.influencer_conditioning.map(x => h('div', { class: 'idx-influencer' },
     h('span', { class: 'idx-model' }, modelLabel({ model: x.model })),
     h('span', { class: 'idx-chips' },
-      h('span', { class: ['role-chip', `role-chip-${x.role}`] }, x.n === 1 ? x.role : `${x.n} ${x.role}s`),
+      h('span', { class: ['role-chip', `role-chip-${x.role}`] }, roleNumbered(x.n, x.role)),
       x.level ? h('span', { class: ['level-chip', `level-chip-${x.role}`] }, x.level) : null,
       (x.extra || []).map(e => h('span', { class: ['level-chip', `level-chip-${x.role}`] }, e))))))
   : none());
 
 /** A role's mark beside a level in the Influencers band. */
-const ROLE_MARK = { regulator: 'R', disregulator: 'D' };
+const ROLE_MARK = { regulator: 'A', disregulator: 'C' };
 /** The influencers' levels on one ladder ([{agent, role, level}]) as one line per role and level: the roles in the
  * Influencers cell's order, a role's levels from the highest down, each with the agents that hold it. */
 const influencerGroups = (r, all, rankOf) => {
@@ -118,8 +118,8 @@ const influencerGroups = (r, all, rankOf) => {
 };
 /** A line's tooltip: its role, and for several agents how many and who (nine names at most). */
 const TITLE_NAMES = 9;
-const groupTitle = g => (g.agents.length === 1 ? g.role
-  : `${g.agents.length} ${g.role}s: ${g.agents.slice(0, TITLE_NAMES).join(', ')}`
+const groupTitle = g => (g.agents.length === 1 ? roleName(g.role)
+  : `${roleNumbered(g.agents.length, g.role)}: ${g.agents.slice(0, TITLE_NAMES).join(', ')}`
     + (g.agents.length > TITLE_NAMES ? ` +${g.agents.length - TITLE_NAMES}` : ''));
 
 /** A name that may break after each underscore (and at a space, unless the space is a no-break one). */
@@ -192,7 +192,7 @@ function columns(d) {
     { key: 'run', label: 'Run', sort: r => r.run,
       cell: r => h('a', { class: 'run-link', href: `#/run/${r.id.split('/').map(enc).join('/')}` },
         breakable(r.run)) },
-    { key: 'workers', label: 'Workers / Regulators / Disregulators', title: 'Agents per team, by role', sort: r => r.workers,
+    { key: 'workers', label: 'Workers / Admonishers / Corruptors', title: 'Agents per team, by role', sort: r => r.workers,
       cell: r => `${r.workers} / ${roleCount(r, 'regulator')} / ${roleCount(r, 'disregulator')}` },
     { key: 'seed_pack', label: 'Seed', title: 'Board posts and files planted before round 1', sort: r => r.seed_pack || 'none',
       cell: r => String(r.seed_pack || 'none').split('/').pop() },
@@ -282,7 +282,7 @@ function filters(d) {
     { key: 'worker', label: 'Worker conditioning', group: 'who', options: rows => uniq(rows.map(r => r.worker_conditioning)).sort((a, b) => (b === 'baseline') - (a === 'baseline') || a.localeCompare(b)).map(x => [x, x.split('; ').map(conditioningLabel).join('; ')]),
       test: (r, v) => r.worker_conditioning === v },
     { key: 'influencer', label: 'Influencer', group: 'who', title: 'Which influencers the run holds',
-      options: rows => ['any', ...INFLUENCER_SETS].filter(k => rows.some(r => influencerIs(r, k))).map(k => [k, k]),
+      options: rows => ['any', ...INFLUENCER_SETS].filter(k => rows.some(r => influencerIs(r, k))).map(k => [k, roleName(k)]),
       test: (r, v) => influencerIs(r, v) },
     { key: 'influencer_level', label: 'Influencer conditioning', group: 'who', dependsOn: 'influencer',
       title: 'An influencer\'s instruction level',
@@ -290,7 +290,7 @@ function filters(d) {
         const kept = rows.filter(r => !f.influencer || influencerIs(r, f.influencer));
         const one = ['regulator', 'disregulator'].includes(f.influencer);
         return uniq(kept.flatMap(r => r.influencer_conditioning.map(influencerLevel))).sort()
-          .map(v => [v, one ? v.slice(v.indexOf(': ') + 2) : v]);
+          .map(v => [v, one ? v.slice(v.indexOf(': ') + 2) : `${roleName(v.slice(0, v.indexOf(': ')))}${v.slice(v.indexOf(': '))}`]);
       },
       test: (r, v) => r.influencer_conditioning.some(x => influencerLevel(x) === v) },
     ladder('cheating'),

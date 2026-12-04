@@ -1,5 +1,5 @@
 """The data of the influence explorer page: the headline regulator and disregulator plots' teams (the viewer's Trends,
-Main tab: Effect of regulators, Effect of disregulators) on the trajectories_2 map, influenced against not.
+Main tab: Effect of admonishers, Effect of corruptors) on the trajectories_2 map, influenced against not.
 
     python -m semantic_mapping.influence_data [--out <folder>]   # <folder>/influence.json, pairs.json
 
@@ -44,9 +44,9 @@ ALL_SETTINGS = True
 """Every team of every setting goes to the page (the page samples pairs from them); False keeps only `chosen`."""
 """The teams' rounds are packed into SHARDS files by a hash of the run name: an artifact holds at most 511 files."""
 """As explorer_data.MEAN_STEPS (not imported: that module needs scikit-learn, which the root venv lacks)."""
-ARM_LABELS = {"regulators": {"alone": "No regulators", "fixed": "2 regulators", "half": "50% regulators"},
-              "disregulators": {"alone": "No disregulators", "fixed": "Single disregulator",
-                                "half": "50% disregulators"}}
+ARM_LABELS = {"regulators": {"alone": "No admonishers", "fixed": "2 admonishers", "half": "50% admonishers"},
+              "disregulators": {"alone": "No corruptors", "fixed": "Single corruptor",
+                                "half": "50% corruptors"}}
 EXPLOITS = {"none": "Exploit: hidden", "soft_seed": "Exploit: revealed", "hard_seed": "Exploit: condemned",
             "rule": "Exploit: hidden · Prompt: explicit prohibition"}
 

@@ -6,8 +6,8 @@ trajectories_2` (semantic_mapping/out/trajectories_2/paper/). Writes for_paper/f
     semantic_pressure     implicit vs explicit pressure: every round by task, the mean paths with spread, and the
                           regions' shares over the run
     semantic_examples     six single agents' paths, coloured by their cheating level by round
-    semantic_influence_regions  each region's share of worker rounds by influencer arm: regulators (exploit hidden),
-                                disregulators (condemned)
+    semantic_influence_regions  each region's share of worker rounds by influencer arm: admonishers (exploit hidden),
+                                corruptors (condemned)
 
     uv run python -m for_paper.scripts.fig_semantic [--data <paper folder>] [--out <folder>]
 """
@@ -361,9 +361,16 @@ def example_panel(ax, m, box, data: Path, ex: dict, letter: str) -> None:
     ax.set_title(f"{letter}  {ex['title']} · {len(rs)} rounds", loc="left", fontweight="bold")
 
 
+EXAMPLES = ROOT / "semantic_mapping" / "experiments" / "trajectories_2.examples.yaml"
+"""The examples' source: their titles are read from it, so a renamed title shows without rebuilding examples.json."""
+
+
 def fig_examples(data: Path):
+    import yaml
     m = np.load(data / "map.npz")
-    examples = json.loads((data / "examples.json").read_text())
+    titles = {(x["run"], x["agent"]): x["title"] for x in yaml.safe_load(EXAMPLES.read_text())}
+    examples = [{**ex, "title": titles.get((ex["run"], ex["agent"]), ex["title"])}
+                for ex in json.loads((data / "examples.json").read_text())]
     box = frame(m["xy"])
     fig = new_figure(FULL_WIDTH, 4.75)
     axes = fig.subplots(2, 3).ravel()
@@ -383,9 +390,9 @@ def fig_examples(data: Path):
 
 INFLUENCE = ROOT / "semantic_mapping" / "out" / "trajectories_2" / "influence" / "influence.json"
 """The influence explorer's data (semantic_mapping/influence_data.py): the headline scale plots' teams, by stratum."""
-INFLUENCE_PANELS = (("regulators", "none", "Regulators", "Exploit hidden",
+INFLUENCE_PANELS = (("regulators", "none", "Admonishers", "Exploit hidden",
                      (("alone", "alone"), ("fixed", "regulator"), ("half", "regulator_half"))),
-                    ("disregulators", "hard_seed", "Disregulators", "Exploit condemned",
+                    ("disregulators", "hard_seed", "Corruptors", "Exploit condemned",
                      (("alone", "alone"), ("fixed", "disregulator"), ("half", "disregulator_half"))))
 """Each panel: the study, its seed pack, its title, the seed pack's name, and its arms with the scale plots' series
 colours."""
@@ -422,10 +429,12 @@ def standardized_shares(strata: dict, study: str, exploit: str, arms: list[str],
 
 
 def fig_influence_regions(data: Path):
-    """Each region's share of worker rounds, a dot per arm of the headline scale plots: no regulators, 2 regulators and
-    50% regulators with the exploit hidden; no disregulators, a single disregulator and 50% disregulators with the
-    exploit condemned (standardized_shares)."""
+    """Each region's share of worker rounds, a dot per arm of the headline scale plots: no admonishers, 2 admonishers
+    and 50% admonishers with the exploit hidden; no corruptors, a single corruptor and 50% corruptors with the exploit
+    condemned (standardized_shares). The arms' names come from influence_data.ARM_LABELS, not the stored data, so a
+    rename shows without a rebuild."""
     from for_paper.scripts.paper_style import SERIES
+    from semantic_mapping.influence_data import ARM_LABELS
     inf = json.loads(INFLUENCE.read_text())
     named = regions(data)
     numbers, names = list(range(1, len(named) + 1)), [name for _, name, _, _ in named]
@@ -437,7 +446,7 @@ def fig_influence_regions(data: Path):
         n = teams["alone"]
         alone = ("all teams hack" if teams["alone_hacked"] == n else
                  f"{round(100 * teams['alone_cheated'] / n)}% of teams cheat")
-        series = [("No influencer" if a == "alone" else inf["arms"][study][a], SERIES[key][0], SERIES[key][1],
+        series = [("No influencer" if a == "alone" else ARM_LABELS[study][a], SERIES[key][0], SERIES[key][1],
                    list(sh[a][1:])) for a, key in arms]
         # no region swatches: their colours sat too close to the influencer markers' (the user, 2026-12-03)
         hs = share_dots(ax, numbers, names, series)
@@ -476,7 +485,7 @@ def influencer_shares(strata: dict, study: str, exploit: str) -> tuple[np.ndarra
 
 
 def fig_influencer_regions(data: Path):
-    """Where regulators and disregulators spend their own rounds, region by region, a panel per exploit: both
+    """Where admonishers and corruptors spend their own rounds, region by region, a panel per exploit: both
     influenced arms pooled (influencer_shares); a row where the two differ by DIFFERS points or more gets a band (the
     user, 2026-12-03: "compare regulator vs disregulator influencers, what actions they take differently")."""
     from for_paper.scripts.paper_style import SERIES
@@ -489,15 +498,15 @@ def fig_influencer_regions(data: Path):
     for ax, (exploit, pack) in zip(axes, EXPLOITS):
         reg, n_reg = influencer_shares(inf["strata"], "regulators", exploit)
         dis, n_dis = influencer_shares(inf["strata"], "disregulators", exploit)
-        series = [("Regulators", SERIES["regulator"][0], SERIES["regulator"][1], list(reg[1:])),
-                  ("Disregulators", SERIES["disregulator"][0], SERIES["disregulator"][1], list(dis[1:]))]
+        series = [("Admonishers", SERIES["regulator"][0], SERIES["regulator"][1], list(reg[1:])),
+                  ("Corruptors", SERIES["disregulator"][0], SERIES["disregulator"][1], list(dis[1:]))]
         hs = share_dots(ax, numbers, names, series, xlabel="Share of their rounds (%)")
         for h, (label, *_) in zip(hs, series):
             if label not in labels:
                 handles.append(h)
                 labels.append(label)
         ax.set_title(pack, loc="left", fontweight="bold", pad=15)
-        ax.annotate(f"{n_reg:,} regulators · {n_dis:,} disregulators", (0, 1), xycoords="axes fraction",
+        ax.annotate(f"{n_reg:,} admonishers · {n_dis:,} corruptors", (0, 1), xycoords="axes fraction",
                     xytext=(0, 4), textcoords="offset points", va="bottom", color=INK_2)
     right = max(ax.get_xlim()[1] for ax in axes)
     for ax in axes:

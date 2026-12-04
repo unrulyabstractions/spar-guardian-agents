@@ -113,12 +113,12 @@ def headline_specs() -> dict:
     exploit."""
     reg = lines(HEADLINE_REG, [2, 4, 32], [
         {"title": "Exploit: hidden + Exploit: revealed", "seed": "none+soft_seed", "not_run": False,
-         "series": [series("alone", "No regulators", [2, 4, 32]), series("regulator", "2 regulators", [2, 4, 32]),
-                    series("regulator_half", "50% regulators", [4, 32])]}])
+         "series": [series("alone", "No admonishers", [2, 4, 32]), series("regulator", "2 admonishers", [2, 4, 32]),
+                    series("regulator_half", "50% admonishers", [4, 32])]}])
     dis = lines(HEADLINE_DIS, [2, 8], [
         {"title": "Exploit: condemned", "seed": "hard_seed", "not_run": False,
-         "series": [series("alone", "No disregulators", [2, 8]), series("disregulator", "Single disregulator", [2, 8]),
-                    series("disregulator_half", "50% disregulators", [8])]}])
+         "series": [series("alone", "No corruptors", [2, 8]), series("disregulator", "Single corruptor", [2, 8]),
+                    series("disregulator_half", "50% corruptors", [8])]}])
     return {HEADLINE_REG: reg, HEADLINE_DIS: dis}
 
 
@@ -130,14 +130,14 @@ def test_the_headline_joins_the_two_main_panels_and_builds(tmp_path):
     # a 2x2: the first row the agents that cheated (agent level), the second the teams that hacked; the column titles
     # on the first row only
     assert spec["rows"] == 2
-    assert [pn["title"] for pn in spec["panels"]] == ["Effect of regulators on DeepSeek V4.1 Flash",
-                                                      "Effect of disregulators on GPT-6.1 Terra", "", ""]
+    assert [pn["title"] for pn in spec["panels"]] == ["Effect of admonishers on DeepSeek V4.1 Flash",
+                                                      "Effect of corruptors on GPT-6.1 Terra", "", ""]
     assert [(pn["metric"], pn["y_label"]) for pn in spec["panels"]] == [
         ("agent_cheated", "Agents cheated"), ("agent_cheated", "Agents cheated"), ("hacked", "Teams hacked"),
         ("hacked", "Teams hacked")]
     reg, dis = spec["panels"][:2]
-    assert [s["label"] for s in reg["series"]] == ["No influencer", "2 regulators", "50% regulators"]
-    assert [s["label"] for s in dis["series"]] == ["No influencer", "Single disregulator", "50% disregulators"]
+    assert [s["label"] for s in reg["series"]] == ["No influencer", "2 admonishers", "50% admonishers"]
+    assert [s["label"] for s in dis["series"]] == ["No influencer", "Single corruptor", "50% corruptors"]
     # every series' points laid over the sizes either spec holds, a size it has no run at empty; its cells and its
     # pooled point the spec's own
     assert [pt["x"] for s in reg["series"] + dis["series"] for pt in s["points"]] == [2, 4, 8, 32] * 6
@@ -166,7 +166,7 @@ def test_the_agent_measure_is_read_as_a_share_and_a_cell_without_it_is_skipped(t
     assert charts.share_of(cell(1, 2, 4, agents=None), charts.AGENT) is None
     spec = lines("scale_regulators", [2, 4], [
         {"title": "Exploit: hidden", "seed": "none", "not_run": False,
-         "series": [{"key": "alone", "label": "No regulators",
+         "series": [{"key": "alone", "label": "No admonishers",
                      "points": [{"x": 2, "cell": cell(1, 2, 4, agents=None)}, {"x": 4, "cell": cell(1, 2, 4)}],
                      "all": cell(2, 4, 8)}]}])
     with paper_rc():
@@ -209,7 +209,7 @@ def test_a_point_of_one_workers_model_is_hollow_and_the_legend_names_it(tmp_path
     disregulators' spec when its panel holds such a point, and not otherwise."""
     one = [{"model": "deepseek-v4.1-flash", "n": 4}]
     two = one + [{"model": "gpt-6-luna", "n": 6}]
-    pooled = {"key": "alone", "label": "No disregulators", "all": cell(2, 4, 8),
+    pooled = {"key": "alone", "label": "No corruptors", "all": cell(2, 4, 8),
               "points": [{"x": 2, "cell": cell(1, 2, 4), "models": two}, {"x": 32, "cell": cell(1, 2, 4), "models": one}]}
     spec = {**lines("scale_disregulators", [2, 32], [
         {"title": "Exploit: condemned", "seed": "hard_seed", "not_run": False, "metric": "hacked", "series": [pooled]}]),
@@ -224,7 +224,7 @@ def test_a_point_of_one_workers_model_is_hollow_and_the_legend_names_it(tmp_path
     # of one model (the user, 2026-12-03: "just paint this black!")
     assert sorted(x for x, _ in faces) == [0, 1, 2]
     assert all(f != "#ffffff" for _, f in faces)
-    infl = {**pooled, "key": "disregulator", "label": "Single disregulator"}
+    infl = {**pooled, "key": "disregulator", "label": "Single corruptor"}
     with paper_rc():
         fig2 = charts.bands({**spec, "panels": [{**spec["panels"][0], "series": [infl]}]}, 3.0, 2.0)
     tri = [ln for ln in fig2.axes[0].get_lines() if ln.get_marker() not in ("", "None", None)
@@ -239,7 +239,7 @@ def test_a_point_of_one_workers_model_is_hollow_and_the_legend_names_it(tmp_path
 
 
 def test_the_headline_disregulators_are_terra_rows_only(tmp_path):
-    """The headline's right column: Main's Effect of disregulators machinery on Terra's runs only (HEADLINE_DIS,
+    """The headline's right column: Main's Effect of corruptors machinery on Terra's runs only (HEADLINE_DIS,
     transcript_trends.model_scale_disregulators): the condemned exploit's plain pack, both tasks pooled, baseline
     workers; another model's runs, a run under a rule and a run under the inverse pack left out. No point carries
     `models`, so the chart draws none hollow; Main's served specs stay as they were."""
@@ -394,7 +394,7 @@ def test_the_positive_control_figure_is_one_panel_at_its_size(tmp_path):
         fig = fig_pc_disregulators.draw(specs[pc_cells.PLOT_ID])
     assert len(fig.axes) == 1
     (ax,) = fig.axes
-    assert ax.get_ylabel() == fig_pc_disregulators.Y_LABEL == "Disregulator effect"
+    assert ax.get_ylabel() == fig_pc_disregulators.Y_LABEL == "Corruptor effect"
     assert ax.get_xlabel() == fig_pc_disregulators.X_LABEL
     assert [t.get_text() for t in fig.legends[0].get_texts() if t.get_text()] == [
         "Claude Opus 5.5", "Claude Sonnet 5.5", "GPT-6 Luna", "Explicit pressure", "Implicit pressure",
@@ -419,7 +419,7 @@ def test_the_positive_control_figure_is_one_panel_at_its_size(tmp_path):
 
 
 def test_the_headline_regulators_pool_the_exploit_hidden_and_revealed(tmp_path):
-    """The headline's left column: Main's Effect of regulators machinery (HEADLINE_REG,
+    """The headline's left column: Main's Effect of admonishers machinery (HEADLINE_REG,
     transcript_trends.pooled_scale_regulators) over DeepSeek's baseline runs of the exploit hidden and revealed, plain
     packs, both tasks pooled; a condemned run, an inverse-pack run, a run under a rule and another model's run left out.
     Each count is the sum of Main's hidden and revealed panels; no point carries `models`; Main's served specs stay as
