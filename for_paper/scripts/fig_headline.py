@@ -1,10 +1,13 @@
 """The headline result for the introduction: a 2x2 grid over the number of workers, rows the share of worker agents that
 cheated (attempted or hacked: the mean over runs, its 95% interval a bootstrap over runs) and the share of teams that
 hacked, columns: Left, Effect of
-regulators with the exploit hidden (no regulators, 2 regulators, regulators half the workers); right, Effect of
-disregulators with the exploit condemned (no disregulators, a single disregulator, disregulators half the workers).
-Both panels are the viewer's Trends page, Main tab, specs `scale_regulators` and `scale_disregulators`
-(src/ui/transcript_trends.py), taken as served, drawn by charts.bands as for_paper/figures/headline.png, full width.
+regulators on DeepSeek V4.1 Flash workers with the exploit hidden (no regulators, 2 regulators, regulators half the
+workers); right, Effect of disregulators on GPT-6.1 Terra workers only with the exploit condemned (the folder pack), both
+tasks pooled, baseline workers (no disregulators, a single disregulator, disregulators half the workers). The left panel
+is the viewer's Trends page, Main tab, spec `scale_regulators`, taken as served; the right one the same machinery as
+Main's `scale_disregulators` on Terra's runs only (paper_style.HEADLINE_DIS:
+transcript_trends.model_scale_disregulators), which no viewer page shows. Drawn by charts.bands as
+for_paper/figures/headline.png, full width. A point holds one workers' model, so none is drawn hollow.
 
     uv run python -m for_paper.scripts.fig_headline [--runs <runs folder>] [--out <folder>]
 """
@@ -14,14 +17,17 @@ import sys
 
 from for_paper.scripts import charts
 from for_paper.scripts.cli import main_one
-from for_paper.scripts.paper_style import FULL_WIDTH
+from for_paper.scripts.paper_style import FULL_WIDTH, HEADLINE_DIS, HEADLINE_DIS_MODEL
+from src.ui.transcript_index import MODELS
+from src.ui.transcript_trends import CONTROL_MODEL
 
 PLOT_ID = "headline"
 NAME = "headline"
 WIDTH, HEIGHT = FULL_WIDTH, 4.6
-PANELS = (("scale_regulators", "none", "Effect of regulators"),
-          ("scale_disregulators", "hard_seed", "Effect of disregulators"))
-"""Each column: the Main spec it comes from, the seed of the panel taken from it, and its title."""
+PANELS = (("scale_regulators", "none", f"Effect of regulators on {MODELS[CONTROL_MODEL]}"),
+          (HEADLINE_DIS, "hard_seed", f"Effect of disregulators on {MODELS[HEADLINE_DIS_MODEL]}"))
+"""Each column: the spec it comes from (main_specs), the seed of the panel taken from it, and its title naming its
+workers' model by the viewer's name (the user, 2026-12-03)."""
 ROWS = (("agent_cheated", "Agents cheated"), ("hacked", "Teams hacked"))
 """Each row: the share it draws (charts.bands metric: the agent measure, charts.AGENT, then the teams' hacked share)
 and its y label; the column titles sit on the first row. Cheated is an agent-level measure (the user, 2026-12-03): a
@@ -56,12 +62,8 @@ def spec_of(specs: dict[str, dict]) -> dict | None:
             series = [{**s, "label": ALONE} if s["key"] == "alone" else s for s in series]
             panels.append({**pn, "title": title if r == 0 else "", "series": series, "metric": metric,
                            "y_label": y_label})
-    # the hollow marker's legend name, where a picked panel holds a point of one workers' model
-    hollow = next((spec["hollow"] for spec, pn, _ in picked if spec.get("hollow") and any(
-        len(pt.get("models") or ()) == 1 for s in pn["series"] for pt in s["points"])), None)
     return {"id": PLOT_ID, "kind": "bands", "x": xs, "x_labels": [str(x) for x in xs] + [all_label],
-            "x_label": "Workers", "y_label": "Teams", "rows": len(ROWS), "panels": panels,
-            **({"hollow": hollow} if hollow else {})}
+            "x_label": "Workers", "y_label": "Teams", "rows": len(ROWS), "panels": panels}
 
 
 def draw(spec: dict):

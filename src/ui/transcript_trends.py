@@ -892,6 +892,21 @@ def main_scale_disregulators(rows: list[dict], split: bool = False) -> dict | No
                     disregulator_panels(rows, split=split))
 
 
+def model_scale_disregulators(rows: list[dict], model: str, seed: str = "hard_seed") -> dict | None:
+    """Main's Effect of disregulators on one workers' model's teams in MAIN_COLS: one panel under `seed` (the plain
+    pack, not its inverse), every task pooled, baseline workers only (a run under a rule left out), its sizes those where
+    `model` has runs both alone and beside a disregulator (matched_rows), the series disregulator_series'. Its points
+    carry no `models`: one model, so none is drawn hollow. id "scale_disregulators:<model>"; no viewer page shows it,
+    the paper's headline does (the user, 2026-12-03: its right column on GPT-6.1 Terra workers only). None without a
+    disregulator run."""
+    base = where([r for r in rows if r["col"] in MAIN_COLS], model_is(model), baseline, seeded(seed))
+    dis = where(base, influenced_by("disregulator"))
+    mine = matched_rows(base, dis)
+    series = disregulator_series(mine) if mine else []
+    return lines_of(f"scale_disregulators:{model}", "Effect of disregulators", f"{model} · baseline workers",
+                    [pane(None, seed, False, models=[model] if mine else [], series=series)])
+
+
 def plot_ids(plot: dict) -> list[str]:
     """Every run id a plot's cells hold, a repeat kept (a run counted twice shows twice)."""
     out: list[str] = []

@@ -7298,3 +7298,17 @@ machine and compared every file with its copy here. I read each teardown log's s
   scale_disregulators has the three seed panels, no prohibition panel, the same lines as before; headline unchanged
   in layout (it never drew a prompt panel).
 - RESULT: VERIFIED. UNVERIFIED: the condemned panel with real condemned runs beside a disregulator (none yet).
+
+## 2026-12-03 Headline: Effect of disregulators on GPT-6.1 Terra workers only (branch headline-terra)
+- WHAT: for_paper/figures/headline.png's right column built from Terra's runs only (gpt-6.1-terra, hard_seed folder
+  pack, both tasks pooled, baseline workers) by transcript_trends.model_scale_disregulators (Main's matched_rows and
+  disregulator_series on one model), carried as main_specs' extra spec "scale_disregulators:gpt-6.1-terra"; column
+  titles name each column's workers' model by MODELS ("on DeepSeek V4.1 Flash", "on GPT-6.1 Terra"). The left column
+  and every viewer spec unchanged.
+- HOW: rows of main's runs/ read at 18:30 (3399 rows, 277 Terra). Terra n per point recounted by hand from the rows
+  (model, baseline, hard_seed, influencer counts): alone 2:10 4:10 8:6 16:6 (All 32), single 2:20 4:20 8:6 16:6
+  (All 52), half 2:20 4:4 8:4 16:3 (All 31), equal to the spec; every counted run id is Terra, baseline, hard_seed,
+  disregulator_0. Tests -k "trends or viewer or for_paper": 180 passed (new: Terra rows only, rule, inverse-pack and
+  other-model rows left out, no point carries models, no hollow marker; an injected one-model point is detected).
+  headline.png viewed: four panels, titles fit their columns, no hollow markers, the right column's 32 slot empty.
+- RESULT: VERIFIED. UNVERIFIED: the right column with Terra's 32-worker runs (none processed yet).

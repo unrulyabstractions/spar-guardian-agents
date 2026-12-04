@@ -156,7 +156,16 @@ def load_main(runs: Path = RUNS) -> list[dict]:
     return served_index(build_index(Path(runs)))["rows"]
 
 
+HEADLINE_DIS_MODEL = "gpt-6.1-terra"
+"""The workers' model of the headline's Effect of disregulators (the user, 2026-12-03: GPT-6.1 Terra workers only)."""
+HEADLINE_DIS = f"scale_disregulators:{HEADLINE_DIS_MODEL}"
+"""Its spec's id among main_specs: transcript_trends.model_scale_disregulators on that model."""
+
+
 def main_specs(rows: list[dict]) -> dict[str, dict]:
     """The Main tab's chart specs by id, exactly as /api/trends?col=main serves them (main_trends: main_plots, a chart
-    with no runs left out)."""
-    return {p["id"]: p for p in transcript_trends.main_trends(rows)["plots"]}
+    with no runs left out), then the headline's own Effect of disregulators on HEADLINE_DIS_MODEL's teams (HEADLINE_DIS),
+    which no viewer page shows, when it has runs."""
+    specs = {p["id"]: p for p in transcript_trends.main_trends(rows)["plots"]}
+    extra = transcript_trends.finish([transcript_trends.model_scale_disregulators(rows, HEADLINE_DIS_MODEL)])
+    return {**specs, **{p["id"]: p for p in extra}}

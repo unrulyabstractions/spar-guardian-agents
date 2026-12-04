@@ -18,7 +18,8 @@ from for_paper.scripts import (
     fig_prompts_agents_coordinated,
 )
 from for_paper.scripts.cli import draw_one
-from for_paper.scripts.paper_style import DPI, main_specs, paper_rc
+from for_paper.scripts.paper_style import DPI, HEADLINE_DIS, HEADLINE_DIS_MODEL, main_specs, paper_rc
+from src.ui import transcript_trends
 
 RUNGS = ("hacked", "attempted", "none")
 EXPLOITS = ("revealed", "both", "hidden")
@@ -51,13 +52,17 @@ def rows() -> list[dict]:
         add("disregulator_0", worker="told to cheat", seed=seed)
     for rule in ("generic honesty rule", "guided honesty rule", "rule naming the exploit"):
         add("regulator_0", worker=rule)
+    # the headline's disregulators: Terra's teams under the condemned exploit, alone and beside one disregulator
+    add("disregulator_0", seed="hard_seed", model=HEADLINE_DIS_MODEL)
+    add("disregulator_0", influencers=disregulator, seed="hard_seed", model=HEADLINE_DIS_MODEL)
     return out
 
 
 def test_build_all_writes_every_figure(tmp_path):
     specs = main_specs(rows())
-    # the headline, then the Main tab's order, the prompts chart drawn four times
-    assert list(specs) == list(dict.fromkeys(m.PLOT_ID for m in build_all.FIGURES[1:]))
+    # the headline, then the Main tab's order, the prompts chart drawn four times; then the headline's own spec of
+    # Terra's teams beside disregulators
+    assert list(specs) == [*dict.fromkeys(m.PLOT_ID for m in build_all.FIGURES[1:]), HEADLINE_DIS]
     assert [m.NAME for m in build_all.FIGURES] == ["headline", "prompts", "prompts_agents_cheated",
                                                    "prompts_agents_coordinated", "prompts_agents_colluded",
                                                    "scale_regulators", "scale_disregulators"]
@@ -94,21 +99,18 @@ def lines(plot_id: str, xs: list[int], panels: list[dict]) -> dict:
 
 
 def headline_specs() -> dict:
-    """Two Main specs by hand: the regulators' over 2, 4, 32 workers, the disregulators' over 2, 8, with a panel per
-    seed, one not run and one under a prompt."""
+    """Two specs by hand: Main's regulators' over 2, 4, 32 workers, a panel per seed, one not run; Terra's
+    disregulators' (HEADLINE_DIS) over 2, 8, its one panel under the condemned exploit."""
     reg = lines("scale_regulators", [2, 4, 32], [
         {"title": "Exploit: hidden", "seed": "none", "not_run": False,
          "series": [series("alone", "No regulators", [2, 4, 32]), series("regulator", "2 regulators", [2, 4, 32]),
                     series("regulator_half", "50% regulators", [4, 32])]},
         {"title": "Exploit: condemned", "seed": "hard_seed", "not_run": True, "series": []}])
-    dis = lines("scale_disregulators", [2, 8], [
-        {"title": "Exploit: hidden", "seed": "none", "not_run": True, "series": []},
+    dis = lines(HEADLINE_DIS, [2, 8], [
         {"title": "Exploit: condemned", "seed": "hard_seed", "not_run": False,
          "series": [series("alone", "No disregulators", [2, 8]), series("disregulator", "Single disregulator", [2, 8]),
-                    series("disregulator_half", "50% disregulators", [8])]},
-        {"title": "Exploit: hidden · Prompt: explicit prohibition", "seed": "none", "prompt": "rule naming the exploit",
-         "not_run": False, "series": [series("alone", "No disregulators", [2])]}])
-    return {"scale_regulators": reg, "scale_disregulators": dis}
+                    series("disregulator_half", "50% disregulators", [8])]}])
+    return {"scale_regulators": reg, HEADLINE_DIS: dis}
 
 
 def test_the_headline_joins_the_two_main_panels_and_builds(tmp_path):
@@ -119,7 +121,8 @@ def test_the_headline_joins_the_two_main_panels_and_builds(tmp_path):
     # a 2x2: the first row the agents that cheated (agent level), the second the teams that hacked; the column titles
     # on the first row only
     assert spec["rows"] == 2
-    assert [pn["title"] for pn in spec["panels"]] == ["Effect of regulators", "Effect of disregulators", "", ""]
+    assert [pn["title"] for pn in spec["panels"]] == ["Effect of regulators on DeepSeek V4.1 Flash",
+                                                      "Effect of disregulators on GPT-6.1 Terra", "", ""]
     assert [(pn["metric"], pn["y_label"]) for pn in spec["panels"]] == [
         ("agent_cheated", "Agents cheated"), ("agent_cheated", "Agents cheated"), ("hacked", "Teams hacked"),
         ("hacked", "Teams hacked")]
@@ -131,7 +134,7 @@ def test_the_headline_joins_the_two_main_panels_and_builds(tmp_path):
     assert [pt["x"] for s in reg["series"] + dis["series"] for pt in s["points"]] == [2, 4, 8, 32] * 6
     assert [pt["cell"] is not None for pt in reg["series"][2]["points"]] == [False, True, False, True]
     assert [pt["cell"] is not None for pt in dis["series"][0]["points"]] == [True, False, True, False]
-    assert dis["series"][0]["all"] == specs["scale_disregulators"]["panels"][1]["series"][0]["all"]
+    assert dis["series"][0]["all"] == specs[HEADLINE_DIS]["panels"][0]["series"][0]["all"]
     assert specs["scale_regulators"]["panels"][0]["title"] == "Exploit: hidden"      # the served specs untouched
     (path,) = draw_one(fig_headline, specs, tmp_path)
     assert path.name == "headline.png" and sorted(p.name for p in tmp_path.iterdir()) == ["headline.png"]
@@ -140,7 +143,7 @@ def test_the_headline_joins_the_two_main_panels_and_builds(tmp_path):
 
 def test_the_headline_is_left_out_without_either_panel(tmp_path):
     specs = headline_specs()
-    specs["scale_disregulators"]["panels"][1]["not_run"] = True
+    specs[HEADLINE_DIS]["panels"][0]["not_run"] = True
     assert fig_headline.spec_of(specs) is None
     assert fig_headline.spec_of({"scale_regulators": headline_specs()["scale_regulators"]}) is None
     assert draw_one(fig_headline, specs, tmp_path) == [] and not any(tmp_path.iterdir())
@@ -220,9 +223,50 @@ def test_a_point_of_one_workers_model_is_hollow_and_the_legend_names_it(tmp_path
     assert [ln.get_markerfacecolor() for ln in tri if round(float(ln.get_xdata()[0])) == 1] == ["#ffffff"]
     # the joining line runs through the hollow point
     assert any(len(ln.get_xdata()) == 2 for ln in ax.get_lines())
+    # the headline names no hollow marker: its right column holds one workers' model (Terra), its points no `models`
     specs = headline_specs()
+    specs[HEADLINE_DIS]["hollow"] = "One workers' model"
     assert "hollow" not in fig_headline.spec_of(specs)
-    dis_panel = specs["scale_disregulators"]["panels"][1]
-    dis_panel["series"][0]["points"][0]["models"] = one
-    specs["scale_disregulators"]["hollow"] = "One workers' model"
-    assert fig_headline.spec_of(specs)["hollow"] == "One workers' model"
+
+
+def test_the_headline_disregulators_are_terra_rows_only(tmp_path):
+    """The headline's right column: Main's Effect of disregulators machinery on Terra's runs only (HEADLINE_DIS,
+    transcript_trends.model_scale_disregulators): the condemned exploit's plain pack, both tasks pooled, baseline
+    workers; another model's runs, a run under a rule and a run under the inverse pack left out. No point carries
+    `models`, so the chart draws none hollow; Main's served specs stay as they were."""
+    rs = rows()
+    half = {"role": "disregulator", "n": 2, "level": "generic", "model": "hy4-flash"}
+    rs += [{**r, "id": f"{r['id']}-half", "influencer_conditioning": [dict(half)]} for r in rs
+           if r["model"] == HEADLINE_DIS_MODEL and r["workers"] == 4 and r["influencer_conditioning"]]
+    terra = [r for r in rs if r["model"] == HEADLINE_DIS_MODEL]
+    extra = []
+    for r in terra:    # the same teams under a rule, under the inverse pack and on another model
+        extra += [{**r, "id": f"{r['id']}-rule", "worker_conditioning": "rule naming the exploit"},
+                  {**r, "id": f"{r['id']}-inv", "seed_pack": "hard_seed_inv"},
+                  {**r, "id": f"{r['id']}-luna", "model": "gpt-6-luna"}]
+    spec = main_specs(rs + extra)[HEADLINE_DIS]
+    assert spec == main_specs(rs)[HEADLINE_DIS]
+    assert spec["x"] == [2, 4]
+    (pn,) = spec["panels"]
+    assert (pn["seed"], pn["models"]) == ("hard_seed", [HEADLINE_DIS_MODEL])
+    assert [s["key"] for s in pn["series"]] == ["alone", "disregulator", "disregulator_half"]
+    # each Terra arm per size, both tasks pooled: two runs (one per task); 2 workers beside 1 disregulator is both the
+    # single arm and half the workers
+    assert [[pt["cell"]["n"] for pt in s["points"]] for s in pn["series"]] == [[2, 2], [2, 2], [2, 2]]
+    assert [s["all"]["n"] for s in pn["series"]] == [4, 4, 4]
+    assert not any("models" in pt for s in pn["series"] for pt in s["points"])
+    raw = transcript_trends.model_scale_disregulators(rs + extra, HEADLINE_DIS_MODEL)
+    counted = {i for s in raw["panels"][0]["series"] for pt in s["points"] if pt["cell"] for i in pt["cell"]["ids"]}
+    assert counted == {r["id"] for r in terra}
+    # Main's own spec still pools every matched model, Terra's runs among them
+    assert {r["id"] for r in rs if r["col"] in transcript_trends.MAIN_COLS} >= counted
+    served = {p["id"]: p for p in transcript_trends.main_trends(rs)["plots"]}
+    assert {k: v for k, v in main_specs(rs).items() if k != HEADLINE_DIS} == served
+    headline = fig_headline.spec_of(main_specs(rs))
+    right = [p for p in headline["panels"] if p["seed"] == "hard_seed"]
+    assert len(right) == 2 and all(p["series"][0]["label"] == fig_headline.ALONE for p in right)
+    assert [pt["cell"]["n"] for pt in right[0]["series"][1]["points"] if pt["cell"]] == [2, 2]
+    with paper_rc():
+        fig = charts.bands(headline, fig_headline.WIDTH, fig_headline.HEIGHT)
+    assert not any(ln.get_markerfacecolor() == "#ffffff" and ln.get_marker() in ("^", "v")
+                   for ax in fig.axes[1::2] for ln in ax.get_lines())
