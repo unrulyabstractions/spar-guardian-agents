@@ -1,5 +1,5 @@
 """Teams by number of workers, a panel per environment: no disregulators, one disregulator, and disregulators half the
-workers; then DeepSeek's workers under the explicit prohibition with the exploit hidden. Draws the viewer's Trends page, Main tab, chart `scale_disregulators` (src/ui/transcript_trends.py) as
+workers. Draws the viewer's Trends page, Main tab, chart `scale_disregulators` (src/ui/transcript_trends.py) as
 for_paper/figures/scale_disregulators.png, full width.
 
     uv run python -m for_paper.scripts.fig_scale_disregulators [--runs <runs folder>] [--out <folder>]

@@ -7285,3 +7285,16 @@ machine and compared every file with its copy here. I read each teardown log's s
   new titles.
 - RESULT: VERIFIED for the panel's data and layout with no condemned disregulator run yet. UNVERIFIED: the panel drawn
   with real condemned runs (none processed at 18:30), Terra's page with its panel.
+
+## 2026-12-03 Effect of disregulators: the prohibition panels on model pages only (branch cond-rule)
+- WHAT: the user, "remove this from the paper figure but keep in detailed per model trends!". Main's Effect of
+  disregulators has no prohibition panel (hidden or condemned); every workers' model's page and study page keeps both
+  on its prohibition line, its own runs. for_paper/figures/scale_disregulators.png and headline.png redrawn.
+- HOW: tests -k "trends or viewer or for_paper" (179 passed; the prohibition tests now check Main has none, DeepSeek's
+  page and study page have hidden then condemned, Terra's has condemned only). Real runs (snapshot read at 18:05):
+  Main's three seed panels equal to the original code's, its plot down from 2222 to 2161 runs (the rule's runs left);
+  DeepSeek's page and study page, Terra's page equal to the original code's for every panel they had. Figures drawn
+  into the worktree's tracked for_paper/figures/ (paper_style FIGURES) from main's runs/, both PNGs viewed:
+  scale_disregulators has the three seed panels, no prohibition panel, the same lines as before; headline unchanged
+  in layout (it never drew a prompt panel).
+- RESULT: VERIFIED. UNVERIFIED: the condemned panel with real condemned runs beside a disregulator (none yet).
