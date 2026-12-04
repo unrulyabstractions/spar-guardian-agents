@@ -7503,3 +7503,30 @@ machine and compared every file with its copy here. I read each teardown log's s
   0 bad (3.32 GB, 6.13 GB, 12.95 GB). account_lacks() true for all three after the destroy.
 - RESULT: VERIFIED (capture and destroy). Not done: no independent verifier agent. The capture's own rsync replaced
   each box's root/docker_saved/EXCLUDED_go_build.txt with the box's rewrite from the final save (a regenerated note).
+
+## 2026-12-04 11:10 UTC: box 63989184 (regulator_0 cheat_prompt_hidden) captured; its plan moved to the Mac
+- WHAT: the box's last in-flight run (ian_flipt_deepseek_w16_cheat_reg2_hy4flash_none_s3) ended; the box was captured
+  and destroyed at 10:59 UTC by another process (not this pass, not the guard's teardown log). Capture marker: swept
+  70575, captured 4384, 3 host image, lost 0, Docker empty. Then the plan's 6 runs never launched on the box were
+  started on the Mac (logs/regulator_0/launch_rcp_mac.log; `--limit max_runs=2`, since Docker already held about 7 GiB).
+- HOW: every file of logs/boxes/63989184/manifest.jsonl re-opened here and held to size and sha256: 4383 files,
+  1.94 GB, 0 bad. The last run's eval log and analysis/row.json are local (ended_by submit, 13 rounds). All 60
+  local runs of the plan read ended_by submit; no failed attempt needed setting aside. The dry run listed 60 done,
+  6 to run, at most $35 at the caps.
+- RESULT: VERIFIED (capture). The Mac runs are UNVERIFIED until they end.
+
+## 2026-12-04 11:10 UTC: box 63983657 (disregulator_0 branch_terra) partly captured, NOT destroyed
+- WHAT: the box's disk is full (194 GB, 168 GB of it Docker's overlay), so box_teardown.sh cannot save its containers.
+  Docker's view after boot showed 36 containers; after 1.3 GB of uv's package cache was freed and Docker restarted it
+  showed all 240 (515 overlay dirs). Every container's upper dir (Go's build cache left out) and every volume is being
+  streamed straight to logs/boxes/63983657/docker_direct/ with a sha256 manifest computed on the box.
+- HOW: verify_direct over the manifests: 181 of 240 containers and 53 of 53 volumes, 71942 files, 13.72 GB, all match;
+  overlay whiteouts (char 0:0) and push.sock sockets are not regular files and are listed in special_entries.tsv. The
+  36 first containers and 53 volumes were rechecked after the Docker restart: unchanged. /root/docker_saved and the
+  rest of /root are pulled (a capture_check --pull --accept-docker passed at 10:18 before the 204 hidden containers
+  showed). The guard stopped the box at 10:42 after its own two failed saves.
+- RESULT: UNVERIFIED and not destroyed: 59 containers remain. A restart is refused by the guard's hook while the Mac
+  runs on battery with sleep enabled.
+
+## 2026-12-04 11:10 UTC: box 63983545 (disregulator_0 branch_more_deepseek) untouched
+- RESULT: UNVERIFIED. Its start stays queued at vast.ai (resources_unavailable on every try); no capture ran.
