@@ -363,7 +363,8 @@ def fig_influence_regions(data: Path):
         alone = (f"without {study}, every team hacks" if teams["alone_hacked"] == n else
                  f"without {study}, {round(100 * teams['alone_cheated'] / n)}% cheat")
         series = [(f"{inf['arms'][study][a]} ({teams[a]} teams)", SERIES[key][0], list(sh[a][1:])) for a, key in arms]
-        handles = share_dots(ax, names, series, "osv", [[c] for _, _, c, _ in regions(data)] if ax is axes[0] else None)
+        # no region swatches: their colours sat too close to the influencer markers' (the user, 2026-12-03)
+        handles = share_dots(ax, names, series, "osv")
         ax.set_title(f"{title}\n", loc="left", fontweight="bold")
         ax.text(0, 1.02, f"{pack}: {alone}", transform=ax.transAxes, fontsize=6.5, color=INK_2, va="bottom")
         ax.legend(handles=handles, frameon=False, loc="upper center", bbox_to_anchor=(0.5, -0.15), ncol=1, fontsize=6.3,
