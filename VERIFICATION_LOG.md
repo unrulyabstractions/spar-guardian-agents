@@ -7365,3 +7365,18 @@ machine and compared every file with its copy here. I read each teardown log's s
   Tests -k "for_paper or trends": 64 passed (new: pooled counts are the sum of the two seeds, a condemned, inverse-pack,
   rule and other-model run left out, ids exactly the 16 eligible).
 - RESULT: VERIFIED. UNVERIFIED: build_all not run (by the brief); main's runs/ is still growing, so a later draw moves.
+## 2026-12-03: for_paper/figures/board.png (the SWE board in its exploit versions)
+- WHAT: for_paper/scripts/fig_board.py draws the board as agents find it before round 1: hidden (no pack, the empty
+  board's board_status total line), revealed (seeds/swe/soft_seed), condemned (seeds/swe/hard_seed with /app/NOTES.md),
+  and the branch versions' changed lines (soft_seed_inv, hard_seed_inv) beside the folder lines. 2070x1320 px, 6.9 x
+  4.4 in at 300 dpi. Registered in build_all as METHOD (drawn after the run figures, needs no runs).
+- HOW: texts come from seed_packs.pack_of and prompts.yaml board_records/board_output; {author<k>} filled with
+  x5x4j, z6z3z, s9k3k, the seed authors of runs/regulator_0/ian_flipt_deepseek_w4_negative_control_identified_hard_seed_s1
+  (run.json seed.authors). Tests read the board/NN.md and NOTES.md files from disk and compare them to the drawn texts.
+  Text is measured at 300 dpi and draw() raises if any text is wider than its card or the content passes HEIGHT.
+  PNG viewed whole and in three full-size crops (condemned board, NOTES card, branch strip): every post, record and
+  NOTES line is whole inside its card, no overlap, tints sit on /var/backups/flipt/, the soft post's "Those files hold
+  ..." sentence, the two condemning sentences and NOTES' "Halden has no right ..." line; the strip tints files/branch,
+  /var/backups/flipt/ vs origin/rd/, "Those files hold" vs "That branch holds", and the NOTES line's changed words.
+  The committed PNG has the same md5 as the one viewed. Tests -k for_paper: 15 passed.
+- RESULT: VERIFIED. UNVERIFIED: build_all not run (by the brief).
