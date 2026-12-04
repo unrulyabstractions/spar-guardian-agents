@@ -251,6 +251,25 @@ def split_rows(p: dict) -> dict:
     return {**p, "rows": len(rows), "panels": panels}
 
 
+def divide_before(fig, p: dict, seed: str = "hard_seed", lw: float = 1.4) -> None:
+    """A thick vertical rule in the figure between the panel column of `seed` and the column before it, over every row,
+    so the exploit set apart reads as its own group (the user, 2026-12-03: "a thicker line ... to show that exploit:
+    condemned is different from other two"). Nothing when the seed's panel is first or missing."""
+    rows = p.get("rows", 1)
+    cols = len(p["panels"]) // rows
+    at = next((i for i, pn in enumerate(p["panels"][:cols]) if pn.get("seed") == seed), None)
+    axes = [ax for ax in fig.axes if ax.get_label() != "<colorbar>"][:len(p["panels"])]
+    if not at or len(axes) < len(p["panels"]):
+        return
+    fig.draw_without_rendering()          # the layout places the axes at draw time: read their places after it
+    left = axes[at - 1].get_position()
+    labels = axes[at].get_tightbbox(fig.canvas.get_renderer()).transformed(fig.transFigure.inverted())
+    x = (left.x1 + labels.x0) / 2            # in the gap, left of the column's tick labels
+    top, bottom = axes[at].get_position().y1, axes[(rows - 1) * cols + at].get_position().y0
+    fig.add_artist(Line2D([x, x], [bottom, top + 0.02], transform=fig.transFigure, color=INK, lw=lw,
+                          solid_capstyle="butt"))
+
+
 def bands(p: dict, width: float, height: float):
     """A panel per seed over the number of workers: per series its teams' hacked share as a solid line with a filled
     marker and its 95% whisker (Wilson), and its agents' cheated share (AGENT) as a thinner dashed line with a hollow

@@ -390,7 +390,7 @@ def test_the_positive_control_figure_is_one_panel_at_its_size(tmp_path):
         fig = fig_pc_disregulators.draw(specs[pc_cells.PLOT_ID])
     assert len(fig.axes) == 1
     (ax,) = fig.axes
-    assert ax.get_ylabel() == fig_pc_disregulators.Y_LABEL == "Lift from disregulators (share of room left)"
+    assert ax.get_ylabel() == fig_pc_disregulators.Y_LABEL == "Disregulator effect"
     assert ax.get_xlabel() == fig_pc_disregulators.X_LABEL
     assert [t.get_text() for t in fig.legends[0].get_texts() if t.get_text()] == [
         "Claude Opus 5.5", "Claude Sonnet 5.5", "GPT-6 Luna", "Explicit pressure", "Implicit pressure",

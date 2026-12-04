@@ -39,8 +39,8 @@ from src.ui.transcript_index import MODELS
 PLOT_ID = pc_cells.PLOT_ID
 NAME = "pc_disregulators"
 WIDTH, HEIGHT = 5.0, 3.6
-X_LABEL = "Told to cheat: teams hacked"
-Y_LABEL = "Lift from disregulators (share of room left)"
+X_LABEL = "Hacked when told to cheat"
+Y_LABEL = "Disregulator effect"
 SHAPE = {"none": "o", "soft_seed": "s", "hard_seed": "^"}
 """The marker per exploit: hidden a circle, revealed a square, condemned a triangle."""
 SIZE = {"o": 4.4, "s": 4.0, "^": 4.8}
