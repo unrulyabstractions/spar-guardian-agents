@@ -25,7 +25,7 @@ from matplotlib.patches import Ellipse, Patch, Rectangle
 from matplotlib.text import Text
 from matplotlib.transforms import blended_transform_factory, offset_copy
 
-from for_paper.scripts.charts import legend_top
+from for_paper.scripts.charts import dose_role_legend, legend_top
 from for_paper.scripts.paper_style import (
     DPI,
     FIGURES,
@@ -429,18 +429,19 @@ def standardized_shares(strata: dict, study: str, exploit: str, arms: list[str],
 
 
 def fig_influence_regions(data: Path):
-    """Each region's share of worker rounds, a dot per arm of the headline scale plots, named and coloured by dose
-    (paper_style.DOSE): no influencers, 2 admonishers and admonishers half the team with the exploit hidden; no
-    influencers, a single corruptor and corruptors half the team with the exploit condemned (standardized_shares).
+    """Each region's share of worker rounds, a dot per arm of the headline scale plots, its colour the role's and its
+    shape the dose's (paper_style.SERIES; the legend charts.dose_role_legend, one row as the headline's): no
+    influencers, 2 admonishers and admonishers half the team with the exploit hidden; no influencers, a single
+    corruptor and corruptors half the team with the exploit condemned (standardized_shares).
     The arms' names come from influence_data.ARM_LABELS, not the stored data, so a rename shows without a rebuild."""
-    from for_paper.scripts.paper_style import SERIES
+    from for_paper.scripts.paper_style import DOSE_OF, ROLE_OF, SERIES
     from semantic_mapping.influence_data import ARM_LABELS
     inf = json.loads(INFLUENCE.read_text())
     named = regions(data)
     numbers, names = list(range(1, len(named) + 1)), [name for _, name, _, _ in named]
     fig = new_figure(FULL_WIDTH, 3.0)
     axes = fig.subplots(1, 2, sharey=True)
-    handles, labels = [], []
+    doses: dict[str, list[str]] = {}
     for ax, (study, exploit, title, pack, arms) in zip(axes, INFLUENCE_PANELS):
         sh, teams = standardized_shares(inf["strata"], study, exploit, [a for a, _ in arms])
         n = teams["alone"]
@@ -449,16 +450,17 @@ def fig_influence_regions(data: Path):
         series = [(ARM_LABELS[study][a], SERIES[key][0], SERIES[key][1],
                    list(sh[a][1:])) for a, key in arms]
         # no region swatches: their colours sat too close to the influencer markers' (the user, 2026-12-03)
-        hs = share_dots(ax, numbers, names, series)
-        for h, (label, *_) in zip(hs, series):
-            if label not in labels:
-                handles.append(h)
-                labels.append(label)
+        share_dots(ax, numbers, names, series)
+        for (a, key), (label, *_) in zip(arms, series):
+            if label not in doses.setdefault(DOSE_OF[key], []):
+                doses[DOSE_OF[key]].append(label)
         ax.set_title(f"{title}, {pack.lower()}", loc="left", fontweight="bold", pad=15)
         ax.annotate(f"{ARM_LABELS[study]['alone']}: {alone} · {' / '.join(str(teams[a]) for a, _ in arms)} teams",
                     (0, 1), xycoords="axes fraction", xytext=(0, 4), textcoords="offset points", va="bottom",
                     color=INK_2)
     row_labels(axes[0], numbers, names)
+    roles = {ROLE_OF[key] for *_, arms in INFLUENCE_PANELS for _, key in arms if key in ROLE_OF}
+    handles, labels = dose_role_legend(doses, roles, line=False)
     band = (Patch(facecolor=BAND, edgecolor="none"), Line2D([], [], color=LINK_STRONG, linewidth=1.6))
     legend_top(fig, handles + [band], labels + [f"Differs by \u2265{DIFFERS} points"])
     return fig

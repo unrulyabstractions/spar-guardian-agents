@@ -376,11 +376,11 @@ function dotsChart(p, W) {
 }
 
 // --------------------------------------------------------------------------------------------------------- Main tab
-/** Each Main series' colour class and marker shape by its dose, the same for both roles (the user, 2026-12-03: the
- * plot's title names the role): No influencers the alone ink circle, Few influencers (the fixed arm) a teal square,
- * Half the team a purple triangle. */
-const SERIES = { alone: ['tr-alone', 'circle'], regulator: ['tr-few', 'square'], disregulator: ['tr-few', 'square'],
-  regulator_half: ['tr-half', 'triangle'], disregulator_half: ['tr-half', 'triangle'] };
+/** Each Main series' colour class and marker shape: colour shows the role, shape the dose (the user, 2026-12-03). No
+ * influencers the alone ink circle; Few influencers (the fixed arm) a square in its role's lighter shade, Half the team
+ * a triangle in its darker shade: blues for the admonishers, oranges for the corruptors. */
+const SERIES = { alone: ['tr-alone', 'circle'], regulator: ['tr-reg-few', 'square'], disregulator: ['tr-dis-few', 'square'],
+  regulator_half: ['tr-reg-half', 'triangle'], disregulator_half: ['tr-dis-half', 'triangle'] };
 /** Each regulator model's stable colour on the regulator study's pages, where a series per regulator model has the key
  * "regulator:<model>" (the fixed arm) or "regulator_half:<model>" (the half arm: class suffix -half, the same colour
  * on a dashed line); a model not listed keeps the pooled arms' colours. */

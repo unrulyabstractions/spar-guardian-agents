@@ -21,6 +21,10 @@ from for_paper.scripts.paper_style import (
     INK_2,
     DOSE,
     DOSE_OF,
+    ROLE,
+    ROLE_LABEL,
+    ROLE_OF,
+    ROLE_SHADE,
     SERIES,
     TASK,
     AGENT_TASK,
@@ -67,6 +71,32 @@ def legend_top(fig, handles, labels, **kw) -> None:
         if cols == 1 or width <= 0.98 * fig.bbox.width:
             return
         leg.remove()
+
+
+def dose_role_legend(doses: dict[str, list[str]], roles, line: bool | None = None,
+                     ms: float | None = None) -> tuple[list, list]:
+    """The legend entries of influencer arms: colour shows the role, shape the dose (the user, 2026-12-03). `doses`
+    maps each dose shown (paper_style.DOSE_OF's values, in order) to its names, joined by " / " where they differ;
+    `roles` the roles shown (paper_style.ROLE_OF's values). With one role each dose's marker wears that role's shade
+    (ROLE_SHADE); with both the dose markers are neutral (DOSE) and a plain colour patch per role (ROLE) follows them.
+    A marker (`ms` points: 4 on a line, 4.7 alone) sits on a short line when `line`, alone otherwise; by default on a
+    line with one role, alone with both (a dose is a shape there, not a line)."""
+    roles = [r for r in ROLE if r in set(roles)]
+    line = len(roles) < 2 if line is None else line
+    ms = ms or (4 if line else 4.7)
+    handles, labels = [], []
+    for dose, names in doses.items():
+        color, shape = DOSE.get(dose) or SERIES.get(dose, (INK_2, "o"))
+        if len(roles) == 1 and dose in ROLE_SHADE[roles[0]]:
+            color = ROLE_SHADE[roles[0]][dose]
+        handles.append(Line2D([], [], color=color, lw=1.1, ls="-" if line else "none", marker=shape, ms=ms, mfc=color,
+                              mec=WHITE, mew=0.5))
+        labels.append(" / ".join(names))
+    if len(roles) > 1:
+        for role in roles:
+            handles.append(Patch(fc=ROLE[role][0], ec="none"))
+            labels.append(ROLE_LABEL[role])
+    return handles, labels
 
 
 def under(ax, x: float, text: str, offset_pt: float, color: str = INK_2, size: float = 6.5, weight="normal") -> None:
@@ -316,7 +346,7 @@ def bands(p: dict, width: float, height: float):
     largest size, past a gap and a thin rule, "All" (the spec's x_labels' last): each series' pooled cell over every
     size (`all`), markers and whiskers only. A panel with no runs is dimmed and says not run. The legend holds a
     dose (paper_style.DOSE_OF) once, both roles' arms of it together, its labels joined by " / " where panels name it
-    differently. A panel with a `metric` ("hacked",
+    differently: colour shows the role, shape the dose (dose_role_legend). A panel with a `metric` ("hacked",
     "cheated" or AGENT) draws that share alone: one solid line, its whiskers, no envelope; its `y_label` names it. A
     point whose runs come from one workers' model (its `models`) has a hollow marker, still joined to its line, and
     the spec's `hollow` names that marker in the legend. The spec's `rows` lays the panels out row by row."""
@@ -387,7 +417,8 @@ def bands(p: dict, width: float, height: float):
         base = ([share(pt["cell"]) if pt["cell"] else None for pt in alone["points"]] if metric and alone else [])
         for k, s in enumerate(pn["series"]):
             color, shape = SERIES.get(s["key"], (INK_2, "o"))
-            # one legend entry per dose (DOSE_OF): both roles' arms of a dose share its colour, marker and name
+            # one legend entry per dose (DOSE_OF): both roles' arms of a dose share its marker and name, the colour
+            # its role's (dose_role_legend)
             if s["label"] not in seen.setdefault(DOSE_OF.get(s["key"], s["key"]), []):
                 seen[DOSE_OF.get(s["key"], s["key"])].append(s["label"])
             off = (k - (m - 1) / 2) * d
@@ -434,11 +465,8 @@ def bands(p: dict, width: float, height: float):
             if s.get("all") and not no_all:   # the pooled point, not joined to the size line
                 marks(x_all + off, s["all"], color, shape)
     fig.supxlabel(p.get("x_label") or "Workers", fontsize=7)
-    handles, labels = [], []
-    for dose, names in seen.items():
-        color, shape = DOSE.get(dose) or SERIES.get(dose, (INK_2, "o"))
-        handles.append(Line2D([], [], color=color, lw=1.1, marker=shape, ms=4, mfc=color, mec=WHITE, mew=0.5))
-        labels.append(" / ".join(names))
+    roles = {ROLE_OF[s["key"]] for pn in p["panels"] for s in pn.get("series", []) if s["key"] in ROLE_OF}
+    handles, labels = dose_role_legend(seen, roles)
     for name in p.get("not_run") or []:
         handles.append(Patch(fc="none", ec=INK_2, ls="--", lw=0.6))
         labels.append(f"{name}: not run")

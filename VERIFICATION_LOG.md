@@ -7467,3 +7467,16 @@ machine and compared every file with its copy here. I read each teardown log's s
 - What: scratchpad study copies (piece_fix 405 GB logical, sent_fix, board_sight, verifier_sh, and another session's old_runs) deleted with the user's yes ("Delete all scratch copies").
 - How: before deleting, checked all 1,428 copied runs exist in runs/ or OLD/ (VERIFIED). 1,093 of 1,498 copied eval logs were larger than the repository's slimmed ones; those extra bytes are lost, as the user accepted.
 - Result: free space went from 1.8 GB to 395 GB (df). VERIFIED.
+
+## 2026-12-03 23:20 PST: influencer arms, colour by role and shape by dose (worktree/role-hue)
+- What: paper_style.SERIES/ROLE_SHADE/DOSE, charts.dose_role_legend, fig_semantic influence legend, viewer SERIES
+  classes and CSS shades; headline.png, scale_regulators.png, scale_disregulators.png, semantic_influence_regions.png.
+- How: shades picked and checked with validate_palette.js --pairs all over the five colours: light on #ffffff and on
+  #faf9f5 (#3f3d38, #5a8ee4, #0e59ac, #f0631a, #9c470a: CVD worst 11.8, normal 18.0, all >= 3:1), dark on #1c1b19
+  (#d0cdc5, #67a3e0, #0b66c7, #f26f28, #9b5329: CVD worst 14.1, normal 18.3, all >= 3:1); only the neutral ink fails
+  band and chroma, as intended. Viewed all four PNGs at full size: one-row legends, nothing clipped, shades distinct.
+  A base build at a0479874 showed prompts*, pc_disregulators and scale_disregulators change from newer runs alone;
+  the first five reverted. Viewer on port 8774, headless Chrome, Trends Main in light and dark: both scale charts in
+  their role's shades. Tests -k "for_paper or semantic or trends or viewer": 203 pass.
+- RESULT: VERIFIED (by viewing). UNVERIFIED: no independent verifier agent; scale_disregulators.png also carries the
+  newer runs on main (it changes for both reasons).

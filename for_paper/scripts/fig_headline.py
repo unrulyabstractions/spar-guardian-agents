@@ -4,10 +4,11 @@ hacked, columns: Left, Effect of admonishers on DeepSeek V4.1 Flash workers with
 (the plain packs; no influencers, few influencers: 2 admonishers, half the team: admonishers half the workers);
 right, Effect of corruptors on GPT-6.1 Terra workers only with the exploit condemned (the folder pack); both tasks
 pooled, baseline workers (no influencers, few influencers: a single corruptor, half the team: corruptors half the
-workers). The legend names each dose once for both columns (charts.bands, paper_style.DOSE); each column's title names
-the role. Each column takes the exploits where its influencer has room to act: DeepSeek's teams alone hack under
-hidden and revealed, Terra's alone never hack under condemned (the user, 2026-12-03). The left panel is Main's
-`scale_regulators` machinery over both seeds' runs (paper_style.HEADLINE_REG:
+workers). Colour shows the role (admonishers blue, corruptors orange), marker shape the dose (paper_style.SERIES); the
+legend names each dose once for both columns with a neutral marker, then a swatch per role (charts.dose_role_legend);
+each column's title names the role. Each column takes the exploits where its influencer has room to act: DeepSeek's
+teams alone hack under hidden and revealed, Terra's alone never hack under condemned (the user, 2026-12-03). The
+left panel is Main's `scale_regulators` machinery over both seeds' runs (paper_style.HEADLINE_REG:
 transcript_trends.pooled_scale_regulators); the right one the same machinery as Main's `scale_disregulators` on
 Terra's runs only (paper_style.HEADLINE_DIS: transcript_trends.model_scale_disregulators). No viewer page shows
 either. Drawn by charts.bands as for_paper/figures/headline.png, full width. A point holds one workers' model, so none

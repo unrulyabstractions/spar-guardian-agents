@@ -150,22 +150,60 @@ def test_the_headline_joins_the_two_main_panels_and_builds(tmp_path):
     assert Image.open(path).size == (round(fig_headline.WIDTH * DPI), round(fig_headline.HEIGHT * DPI))
 
 
-def test_the_headline_has_one_legend_by_dose():
-    """Both columns' arms of a dose share one colour, one marker and one legend entry (paper_style.DOSE): the
-    headline's single legend reads No influencers, Few influencers, Half the team, 95% CI."""
+def test_the_headline_has_one_legend_row_of_doses_and_roles():
+    """Colour shows the role, shape the dose (paper_style.SERIES, the user, 2026-12-03): each role's arms in its own
+    hue, Few influencers the lighter shade as a square, Half the team the darker as a triangle, No influencers the ink
+    circle. The headline's single legend, one row, reads No influencers, Few influencers, Half the team with neutral
+    markers (DOSE), then a plain swatch per role (ROLE), then 95% CI."""
     from matplotlib.colors import to_hex
+    from matplotlib.patches import Patch
 
-    from for_paper.scripts.paper_style import DOSE, SERIES, paper_rc
-    assert SERIES["regulator"] == SERIES["disregulator"] == DOSE["few"]
-    assert SERIES["regulator_half"] == SERIES["disregulator_half"] == DOSE["half"]
-    assert len({DOSE[d][0] for d in DOSE}) == len({DOSE[d][1] for d in DOSE}) == 3
+    from for_paper.scripts.paper_style import ALONE_INK, DOSE, INK_2, ROLE, ROLE_SHADE, SERIES, paper_rc
+    assert SERIES["alone"] == (ALONE_INK, "o")
+    for role in ("regulator", "disregulator"):
+        assert SERIES[role] == (ROLE_SHADE[role]["few"], "s")
+        assert SERIES[f"{role}_half"] == (ROLE_SHADE[role]["half"], "^")
+    assert len({c for shades in ROLE_SHADE.values() for c in shades.values()} | {ALONE_INK}) == 5
+    assert [DOSE[d] for d in ("alone", "few", "half")] == [(ALONE_INK, "o"), (INK_2, "s"), (INK_2, "^")]
     with paper_rc():
         fig = fig_headline.draw(fig_headline.spec_of(headline_specs()))
     (legend,) = fig.legends
     assert [t.get_text() for t in legend.get_texts() if t.get_text()] == [
-        "No influencers", "Few influencers", "Half the team", "95% CI"]
+        "No influencers", "Few influencers", "Half the team", "Admonishers", "Corruptors", "95% CI"]
+    assert legend._ncols == 6     # one row
     lines = [h for h in legend.legend_handles if hasattr(h, "get_marker") and h.get_marker() not in (None, "None")]
     assert [(to_hex(h.get_color()), h.get_marker()) for h in lines] == [DOSE[d] for d in ("alone", "few", "half")]
+    swatches = [to_hex(h.get_facecolor()) for h in legend.legend_handles if isinstance(h, Patch)]
+    assert swatches == [ROLE["regulator"][0], ROLE["disregulator"][0]]
+    # each column's series wear their role's shades
+    ax_reg, ax_dis = fig.axes[:2]
+    def marks(ax):
+        return {to_hex(ln.get_markerfacecolor()) for ln in ax.get_lines() if ln.get_marker() in ("s", "^")}
+    assert marks(ax_reg) <= set(ROLE_SHADE["regulator"].values()) and marks(ax_reg)
+    assert marks(ax_dis) <= set(ROLE_SHADE["disregulator"].values()) and marks(ax_dis)
+
+
+def test_a_one_role_figure_shows_the_doses_in_its_role_hue():
+    """The scale figures (one role each): the legend reads the three doses with markers in that role's shades and no
+    role swatch."""
+    from matplotlib.colors import to_hex
+    from matplotlib.patches import Patch
+
+    from for_paper.scripts import fig_scale_disregulators, fig_scale_regulators
+    from for_paper.scripts.paper_style import ALONE_INK, ROLE_SHADE
+    specs = main_specs(rows())
+    for module, role in ((fig_scale_regulators, "regulator"), (fig_scale_disregulators, "disregulator")):
+        with paper_rc():
+            fig = module.draw(specs[module.PLOT_ID])
+        (legend,) = fig.legends
+        labels = [t.get_text() for t in legend.get_texts() if t.get_text()]
+        assert labels[0] == "No influencers" and labels[-1] == "95% CI"
+        assert not any(isinstance(h, Patch) for h in legend.legend_handles)
+        lines = {h.get_marker(): to_hex(h.get_color()) for h in legend.legend_handles
+                 if hasattr(h, "get_marker") and h.get_marker() not in (None, "None")}
+        assert lines["o"] == ALONE_INK
+        assert {lines.get("s"), lines.get("^")} - {None} <= set(ROLE_SHADE[role].values())
+        assert lines.get("s") in (None, ROLE_SHADE[role]["few"]) and lines.get("^") in (None, ROLE_SHADE[role]["half"])
 
 
 def test_the_headline_is_left_out_without_either_panel(tmp_path):

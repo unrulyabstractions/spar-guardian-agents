@@ -118,3 +118,21 @@ def test_a_panel_apart_takes_its_own_line_and_never_wraps_a_sections_five_packs(
     assert narrow == [3, [[packs[:3], packs[3:], ["rule"]]] * 2]          # narrow: 3 and 2, the rule still apart
     chart = SOURCE[SOURCE.index("function bandsChart"):SOURCE.index("const CHARTS = {")]
     assert "bandsLines(blocks, most)" in chart
+
+
+def test_the_main_series_wear_their_roles_shades_in_both_modes():
+    """Colour shows the role, shape the dose (the user, 2026-12-03): tv_view_trends.js SERIES gives each influenced
+    series its role's few or half class, and tv_style.css defines each class in light and dark mode, the light shades
+    for_paper's paper_style.ROLE_SHADE."""
+    import re
+
+    from for_paper.scripts.paper_style import ROLE_SHADE
+    css = (STATIC / "tv_style.css").read_text()
+    assert "regulator: ['tr-reg-few', 'square']" in SOURCE and "regulator_half: ['tr-reg-half', 'triangle']" in SOURCE
+    assert "disregulator: ['tr-dis-few', 'square']" in SOURCE
+    assert "disregulator_half: ['tr-dis-half', 'triangle']" in SOURCE
+    for role, short in (("regulator", "reg"), ("disregulator", "dis")):
+        for dose in ("few", "half"):
+            found = re.findall(rf"--tr-{short}-{dose}: (#[0-9a-f]{{6}})", css)
+            assert len(found) == 2 and found[0] == ROLE_SHADE[role][dose] and found[1] != found[0]
+            assert f".tr-page .tr-{short}-{dose} {{ --c: var(--tr-{short}-{dose}); }}" in css

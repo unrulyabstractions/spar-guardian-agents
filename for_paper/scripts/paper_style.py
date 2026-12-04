@@ -1,9 +1,10 @@
 """The look every for_paper figure shares, the Main tab's data loader, and the marks the charts reuse.
 
 Colours were picked with the dataviz skill's validator (validate_palette.js, light mode, white surface):
-  the scale rows by dose, the same for both roles (DOSE): beside No influencers, a near-black neutral reference
-    (#3f3d38), Few influencers teal and Half the team purple, the pair passing CVD, normal vision and contrast against
-    white and against the alone ink; the roles, where a figure tells them apart (ROLE), a blue and an orange.
+  the scale rows: colour shows the role, marker shape the dose (SERIES). No influencers the near-black ink circle
+    (#3f3d38); the admonishers' arms two blues, the corruptors' two oranges, Few influencers the lighter shade as a
+    square, Half the team the darker as a triangle (ROLE_SHADE), the five passing CVD, normal vision and contrast;
+    the roles' own colours (ROLE) a blue and an orange.
   the two tasks: one ordinal teal pair, implicit dark and explicit light (--ordinal passes).
 The attempted share is the task's colour as hatching, so it reads in greyscale print.
 """
@@ -55,20 +56,35 @@ seven pass the dataviz validator on white with every pair compared (validate_pal
 8.6, normal vision worst 16.5, each at 3:1 or more. A model without one is drawn INK_2."""
 ATTEMPTED_SHADE = 0.38
 """The share of a task's colour kept over white for its attempted segment."""
-DOSE = {"alone": ("#3f3d38", "o"), "few": ("#0e8269", "s"), "half": ("#7656b8", "^")}
-"""Each influencer dose's colour and marker, shared by both roles (the user, 2026-12-03: the arms named by dose; the
-panel's title names the role): No influencers the near-black ink circle, Few influencers a teal square, Half the team a
-purple triangle. The teal and purple pass the dataviz validator on white (validate_palette.js --pairs all, light): CVD
-worst 14.2 (deutan), normal vision 22.2, each at 3:1 or more; each sits 20 or more from the ink in normal vision. They
-stay apart from ROLE's blue and orange, so no colour means a dose in one figure and a role in another."""
+ALONE_INK = "#3f3d38"
+"""No influencers' colour in every panel: a near-black neutral reference."""
+ROLE = {"regulator": ("#1c5aa5", "s"), "disregulator": ("#c25a0e", "^")}
+"""Each influencer role's colour and marker, where a figure tells the roles apart (the admonishers' and corruptors'
+own rounds, the prompts' slots, the role swatches of a legend): a blue and an orange, validated as a pair on white (CVD
+worst 23.0)."""
+ROLE_LABEL = {"regulator": "Admonishers", "disregulator": "Corruptors"}
+"""Each role's name in a legend's role swatch."""
+ROLE_SHADE = {"regulator": {"few": "#5a8ee4", "half": "#0e59ac"},
+              "disregulator": {"few": "#f0631a", "half": "#9c470a"}}
+"""Each role's arms in its own hue (the user, 2026-12-03: colour shows the role, marker shape the dose): Few influencers
+the lighter shade, Half the team the darker. With the ink (ALONE_INK) the five pass the dataviz validator
+(validate_palette.js --pairs all, light) on white and on the viewer's page (#faf9f5): CVD worst 11.8 (protan, dark
+orange against the ink), normal vision worst 18.0 (the two blues), each at 3:1 or more. Only the ink falls outside the
+lightness band and under the chroma floor, as a neutral reference does."""
+DOSE = {"alone": (ALONE_INK, "o"), "few": (INK_2, "s"), "half": (INK_2, "^")}
+"""Each influencer dose's legend mark where a legend shows both roles: the shape names the dose (No influencers a
+circle, Few influencers a square, Half the team a triangle), in neutral grey since the role gives the colour; No
+influencers keeps the ink it wears in every panel."""
 DOSE_OF = {"alone": "alone", "regulator": "few", "disregulator": "few", "regulator_half": "half",
            "disregulator_half": "half"}
 """Each bands series key main_plots gives, by its dose."""
-SERIES = {key: DOSE[dose] for key, dose in DOSE_OF.items()}
-"""Each bands series' colour and marker, by its series key: its dose's (DOSE)."""
-ROLE = {"regulator": ("#1c5aa5", "s"), "disregulator": ("#c25a0e", "^")}
-"""Each influencer role's colour and marker, where a figure tells the roles apart (the admonishers' and corruptors'
-own rounds, the prompts' slots): a blue and an orange, validated as a pair on white (CVD worst 23.0)."""
+ROLE_OF = {"regulator": "regulator", "regulator_half": "regulator", "disregulator": "disregulator",
+           "disregulator_half": "disregulator"}
+"""Each influenced bands series key, by its role."""
+SERIES = {"alone": DOSE["alone"],
+          **{key: (ROLE_SHADE[role][DOSE_OF[key]], DOSE[DOSE_OF[key]][1]) for key, role in ROLE_OF.items()}}
+"""Each bands series' colour and marker, by its series key: its role's shade of its dose (ROLE_SHADE), its dose's
+marker (DOSE)."""
 ENVELOPE_ALPHA = 0.12
 GAP_ALPHA = 0.14
 """The shade between the teams alone and an influenced series in a one-measure panel."""

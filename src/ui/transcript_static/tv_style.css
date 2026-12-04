@@ -804,21 +804,24 @@ table.sum-table th.sum-level-alt { background: color-mix(in srgb, var(--text) 5%
 
 /* the Main tab: columns (a bar per task in its shade: hacked solid, attempted a tint of it; whiskers) and bands (a
    marker and whisker per series and point, the cheated share hollow on a stem above it). The task pair is one red
-   family, dark then light. The scale rows' series by dose, the same for both roles (the user, 2026-12-03), each beside
-   alone (a neutral ink reference), checked with the dataviz validator against the page (light #faf9f5, dark #1c1b19)
-   and against the alone ink, all pairs: Few influencers teal, Half the team purple (for_paper's paper_style.DOSE);
-   --tr-reg and --tr-dis stay the roles' blue and orange for the study pages; magenta the told-to-cheat prompt's
-   tone. */
+   family, dark then light. The scale rows' series: colour shows the role, shape the dose (the user, 2026-12-03), each
+   beside alone (a neutral ink reference). Few influencers the role's lighter shade, Half the team its darker: blues
+   for the admonishers, oranges for the corruptors (for_paper's paper_style.ROLE_SHADE in light mode). Checked with the
+   dataviz validator against the page (light #faf9f5, dark #1c1b19) and against the alone ink, all five pairs: light
+   CVD worst 11.8, normal 18.0; dark CVD worst 14.1, normal 18.3; each at 3:1 or more. --tr-reg and --tr-dis stay
+   the roles' blue and orange for the study pages; magenta the told-to-cheat prompt's tone. */
 .tr-page {
   --tr-t0: #8c1c13; --tr-t1: #e2603f; --tr-mix: 36%;
   --tr-main-alone: #3f3d38; --tr-pos: #b8327a;
-  --tr-reg: #1c5aa5; --tr-dis: #c25a0e; --tr-few: #0e8269; --tr-half: #7656b8;
+  --tr-reg: #1c5aa5; --tr-dis: #c25a0e;
+  --tr-reg-few: #5a8ee4; --tr-reg-half: #0e59ac; --tr-dis-few: #f0631a; --tr-dis-half: #9c470a;
 }
 @media (prefers-color-scheme: dark) {
   .tr-page {
     --tr-t0: #b8291b; --tr-t1: #f0784a; --tr-mix: 52%;
     --tr-main-alone: #d0cdc5; --tr-pos: #e0609f;
-    --tr-reg: #5d9de0; --tr-dis: #e07b39; --tr-few: #2fb08f; --tr-half: #a58ad6;
+    --tr-reg: #5d9de0; --tr-dis: #e07b39;
+    --tr-reg-few: #67a3e0; --tr-reg-half: #0b66c7; --tr-dis-few: #f26f28; --tr-dis-half: #9b5329;
   }
 }
 /* the regulator study's pages: a colour per regulator model (tv_view_trends.js REG_MODEL_CLASS: HY4 Flash, GPT-6 Luna,
@@ -835,8 +838,10 @@ table.sum-table th.sum-level-alt { background: color-mix(in srgb, var(--text) 5%
 .tr-page .tr-rm3, .tr-page .tr-rm3-half { --c: var(--tr-rm3); }
 .tr-svg .tr-mline.tr-rm0-half, .tr-svg .tr-mline.tr-rm1-half, .tr-svg .tr-mline.tr-rm2-half,
 .tr-svg .tr-mline.tr-rm3-half { stroke-dasharray: 5 3; }
-.tr-page .tr-few { --c: var(--tr-few); }
-.tr-page .tr-half { --c: var(--tr-half); }
+.tr-page .tr-reg-few { --c: var(--tr-reg-few); }
+.tr-page .tr-reg-half { --c: var(--tr-reg-half); }
+.tr-page .tr-dis-few { --c: var(--tr-dis-few); }
+.tr-page .tr-dis-half { --c: var(--tr-dis-half); }
 .tr-page .tr-alone { --c: var(--tr-alone); }
 .tr-page .tr-main .tr-alone, .tr-page .tr-main.tr-alone { --c: var(--tr-main-alone); }
 .tr-page .tr-reg { --c: var(--tr-reg); }
