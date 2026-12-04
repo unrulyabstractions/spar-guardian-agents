@@ -562,9 +562,14 @@ BOOT_DRAWS, BOOT_SEED = 2000, 0
 
 def bootstrap_mean(values: list[float], draws: int = BOOT_DRAWS, seed: int = BOOT_SEED) -> list[float] | None:
     """The 95% percentile bootstrap interval of the mean of `values` (one per run): `draws` resamples of the runs with
-    replacement under a fixed `seed`, as [low, high] rounded to 4 places; None for no values."""
+    replacement under a fixed `seed`, as [low, high] rounded to 4 places; None for no values. When every run is 0 or
+    every run is 1, resampling cannot move the mean and the interval would collapse to a point; then it is the Wilson
+    interval of 0 (or n) of the n runs, the same bound the teams' share shows (the user, 2026-12-03, on a zero
+    baseline drawn with no bar while its hacked twin had one)."""
     if not values:
         return None
+    if all(v == 0 for v in values) or all(v == 1 for v in values):
+        return wilson(0 if values[0] == 0 else len(values), len(values))
     rng = random.Random(seed)
     n = len(values)
     means = sorted(sum(rng.choices(values, k=n)) / n for _ in range(draws))

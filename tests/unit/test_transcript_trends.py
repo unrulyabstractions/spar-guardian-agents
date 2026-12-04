@@ -1185,3 +1185,14 @@ def test_main_and_the_other_pages_keep_the_regulators_pooled():
     alone = [r for r in TWO_MODEL_ROWS if r["col"] != DIS and not r["influencer_conditioning"]]
     assert dis["plots"] == tt.finish(tt.main_plots(mine + alone, split=True))
     assert ":" not in json.dumps([s["key"] for p in dis["plots"] for pn in p["panels"] for s in pn.get("series", [])])
+
+
+def test_an_agent_interval_of_all_zero_or_all_one_runs_is_the_runs_wilson_bound():
+    """Resampling runs that are all 0 (or all 1) cannot move the mean, so the agents' interval would collapse to a
+    point; it is then the Wilson interval of 0 (or n) of the n runs, as the teams' share draws it (the user,
+    2026-12-03). Mixed runs keep the bootstrap."""
+    assert tt.bootstrap_mean([0.0] * 10) == tt.wilson(0, 10)
+    assert tt.bootstrap_mean([1.0] * 6) == tt.wilson(6, 6)
+    assert tt.bootstrap_mean([0.0] * 10)[1] > 0.25
+    mixed = tt.bootstrap_mean([0.0, 0.5, 0.25, 0.0])
+    assert mixed[0] == 0.0 and 0.25 <= mixed[1] <= 0.5
