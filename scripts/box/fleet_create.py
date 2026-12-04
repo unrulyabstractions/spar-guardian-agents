@@ -36,7 +36,7 @@ from scripts.box import fleet_layout, fleet_plan, fleet_registry, gcp_fleet
 from scripts.box.fleet_layout import LABEL_PREFIX, LIGHT_FLOOR, ROOT, box_label, from_root, is_fleet_label, label_base, new_launch
 from scripts.box.fleet_plan import Assignment, BoxPlan
 from scripts.box.fleet_registry import box_entry, load_registry, open_dph, register, write_launch
-from scripts.box.vast_api import Call, Vast, credit, list_instances
+from scripts.box.vast_api import Call, Vast, accounts, credit, every_account, list_instances, rent_account
 from scripts.box.vast_offers import candidates, create_call, offer_row, rejections, search_call
 from scripts.study import run_study
 
@@ -87,6 +87,8 @@ class Rental:
     max_fleet_dph: float
     dry_run: bool
     sent: int = 0
+    account: str | None = None
+    """The vast.ai account the boxes are rented on; every entry records it."""
 
 
 def try_create(vast: Vast, call: Call) -> tuple[str, int | None, str]:
@@ -126,7 +128,7 @@ def audit(vast: Vast, rental: Rental) -> int:
         if row["label"] in asked:
             launch = row["label"].rsplit("-", 1)[1]
             entry = box_entry(row["id"], row["label"], rental.assignment, asked[row["label"]], None, launch,
-                              rental.commit)
+                              rental.commit, rental.account)
             if register(entry | {"dph": row.get("dph_total"), "note": "registered by the audit"}, exist_ok=True):
                 print(f"   registered {row['id']} {row['label']}: the launch asked for it and did not hear back")
         else:
@@ -162,8 +164,10 @@ def rent(vast: Vast, rental: Rental, offers: list[dict]) -> int:
             rental.sent += 1
             outcome, instance_id, why = try_create(vast, call)
             if outcome == "created":
-                register(box_entry(instance_id, label, rental.assignment, box, offer, rental.launch, rental.commit))
-                print(f"   created {instance_id} {label} on offer {offer['id']} ${offer['dph_total']:.3f}/h")
+                register(box_entry(instance_id, label, rental.assignment, box, offer, rental.launch, rental.commit,
+                                   rental.account))
+                print(f"   created {instance_id} {label} on offer {offer['id']} ${offer['dph_total']:.3f}/h "
+                      f"(account {rental.account})")
                 placed.append(label)
                 spent += offer["dph_total"]
                 break
@@ -274,19 +278,28 @@ def cmd_create(args: argparse.Namespace) -> int:
                   f".claude/box_providers, and start the daemon for this checkout.")
             return 1
         return gcp_fleet.create(args, pin, assignment, boxes, refused)
-    vast = Vast(writes=not args.dry_run)
+    try:
+        account = getattr(args, "account", None) or rent_account()
+        if account not in accounts():
+            raise ValueError(f"no vast.ai account {account!r}: the accounts are {sorted(accounts())}")
+    except (OSError, ValueError) as error:
+        print(f"refused: {error}")
+        return 2
+    vast = Vast(writes=not args.dry_run, account=account)
     launch = new_launch()
     asked = {box_label(args.label_prefix, box.name, launch): box for box in boxes}
     count = len(boxes)
     bases = {label_base(label) for label in asked}
-    clash = [row for row in list_instances(vast) if label_base(row.get("label") or "") in bases]
+    clash = [row for _, other in every_account() for row in list_instances(other)
+             if label_base(row.get("label") or "") in bases]
     if clash:
         print("refused: the account holds these boxes already: "
               + ", ".join(f"{row['id']} {row['label']}" for row in clash))
         return 1
     print(f"== launch {launch}: commit {pin['commit']}, package list sha256 {pin['requirements_sha256'][:16]}, "
           f"Python {pin['python_version']}, uv {pin['uv_version']}")
-    print(f"== credit ${credit(vast) or 0:.2f}; {count} boxes; search: {search_call().show()}")
+    print(f"== vast.ai account {account}: credit ${credit(vast) or 0:.2f}; {count} boxes; search: "
+          f"{search_call().show()}")
     registry = load_registry()
     dead = {box["machine_id"] for box in registry["boxes"] if box.get("start_error")} | set(args.skip_machine)
     offers = [offer for offer in candidates(vast.send(search_call())["offers"], args.max_dph)
@@ -307,7 +320,8 @@ def cmd_create(args: argparse.Namespace) -> int:
         return 1
     if not args.dry_run:
         print(f"== pinned in {write_launch(launch, pin)}")
-    rental = Rental(launch, assignment, asked, pin["commit"], held, args.max_dph, args.max_fleet_dph, args.dry_run)
+    rental = Rental(launch, assignment, asked, pin["commit"], held, args.max_dph, args.max_fleet_dph, args.dry_run,
+                    account=account)
     audit_code = 0
     try:
         code = rent(vast, rental, offers)

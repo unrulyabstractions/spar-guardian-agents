@@ -24,7 +24,7 @@ from dataclasses import dataclass
 from scripts.box import box_capture, fleet_registry, gcp_api, gcp_fleet
 from scripts.box.fleet_layout import is_fleet_label, now_iso
 from scripts.box.fleet_registry import load_registry, provider_of, registered, update_box
-from scripts.box.vast_api import Call, Vast, credit, instance, list_instances
+from scripts.box.vast_api import Call, Vast, box_account, credit, instance, list_instances
 
 CAPTURE_FRESH_S = 600
 DESTROY_WAIT_S = 180
@@ -52,14 +52,15 @@ class Account:
 
 
 def account_for(instance_id: int, entry: dict | None, writes: bool) -> Account:
-    """The account of a registered box's provider; vast.ai for an id outside the registry."""
+    """The account of a registered box's provider; vast.ai for an id outside the registry. On vast.ai, the account
+    the entry records, else the one that holds the id (vast_api.box_account)."""
     if entry is not None and provider_of(entry) == "gcp":
         gc = gcp_api.Gcloud(writes=writes)
         name, zone, project = gcp_fleet.where(entry)
         command = gcp_api.delete_command(name, zone, project)
         return Account("gcp", lambda: gcp_fleet.live(gc, entry), lambda: gc.run(command),
                        lambda: gcp_fleet.live(gc, entry) is not None, lambda: None, command.show())
-    vast = Vast(writes=writes)
+    vast = Vast(writes=writes, account=box_account(instance_id, entry))
     call = Call("DELETE", f"/api/v0/instances/{instance_id}/")
     return Account("vast", lambda: instance(vast, instance_id), lambda: vast.send(call),
                    lambda: any(row["id"] == instance_id for row in list_instances(vast)), lambda: credit(vast),

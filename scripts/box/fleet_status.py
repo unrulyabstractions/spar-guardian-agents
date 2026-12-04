@@ -18,7 +18,7 @@ from pathlib import Path
 from scripts.box import fleet_registry
 from scripts.box.fleet_layout import LABEL_PREFIX, is_fleet_label, now_iso
 from scripts.box.fleet_registry import load_registry, registry_lock, save_registry
-from scripts.box.vast_api import Vast, instance, list_instances, ssh_endpoint, start_error
+from scripts.box.vast_api import Vast, every_account, instance, list_instances, ssh_endpoint, start_error
 
 SSH_KEY = "~/.ssh/id_ed25519"
 
@@ -77,22 +77,30 @@ def check_box(vast: Vast, box: dict, row: dict | None) -> tuple[int, float]:
     target = box["ssh"] and (box["ssh"]["direct"] or box["ssh"]["proxy"])
     age_h = (time.time() - row["start_date"]) / 3600 if row.get("start_date") else 0
     where = f"{target['host']}:{target['port']}" if target else "no ssh yet"
-    print(f"   {box['id']:>9} {box['label']:60s} {row.get('actual_status') or '-':8s} "
+    print(f"   {box['id']:>9} {box['label']:60s} {box.get('account') or '-':9s} {row.get('actual_status') or '-':8s} "
           f"${rate:.3f}/h {age_h:5.1f} h  {where}")
     return failures, rate
 
 
 def cmd_status(args: argparse.Namespace) -> int:
-    vast = Vast(writes=False)
-    live = {row["id"]: row for row in list_instances(vast)}
+    clients = dict(every_account())
+    live, holder = {}, {}
+    for name, vast in clients.items():
+        rows = list_instances(vast)
+        print(f"== vast.ai account {name}: {len(rows)} instances")
+        for row in rows:
+            live[row["id"]], holder[row["id"]] = row, name
     failures, billing = 0, 0.0
     with registry_lock():
         registry = load_registry()
         mine = [box for box in registry["boxes"] if fleet_registry.provider_of(box) == "vast"]   # GCP's: gcp_fleet
-        print(f"== {len(live)} instances on the account; "
+        print(f"== {len(live)} instances on the accounts; "
               f"{sum(not box['destroyed'] for box in mine)} vast.ai boxes in the registry not destroyed")
         for box in mine:
-            box_failures, rate = check_box(vast, box, live.get(box["id"]))
+            name = holder.get(box["id"])
+            if name is not None and box.get("account") != name:
+                box["account"] = name     # an entry from before accounts, or one the accounts file renamed
+            box_failures, rate = check_box(clients.get(name) or Vast(writes=False), box, live.get(box["id"]))
             failures += box_failures
             billing += rate
         save_registry(registry)
@@ -101,9 +109,10 @@ def cmd_status(args: argparse.Namespace) -> int:
         if row["id"] in known:
             continue
         if is_fleet_label(row.get("label")):
-            print(f"!! UNREGISTERED {row['id']} {row['label']}")
+            print(f"!! UNREGISTERED {row['id']} {row['label']} (account {holder[row['id']]})")
             failures += 1
         else:
-            print(f"   {row['id']:>9} {row.get('label') or '(no label)':60s} another workstream's; never touched")
+            print(f"   {row['id']:>9} {row.get('label') or '(no label)':60s} {holder[row['id']]:9s} another "
+                  f"workstream's; never touched")
     print(f"== the registered boxes on the account bill ${billing:.3f}/h")
     return 1 if failures else 0

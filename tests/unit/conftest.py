@@ -8,6 +8,7 @@ from types import SimpleNamespace
 
 import pytest
 
+from scripts.box import vast_api
 from src.domains import BY_TASK
 from src.domains.swe import swe_ladder, swe_sandbox, swe_task
 from src.measures.ladder_domain import PRINTS, Domain
@@ -47,6 +48,8 @@ def no_real_key_files(monkeypatch, tmp_path_factory):
     """A provider that names a key file looks for it in an empty folder: a test never reads a real key file."""
     folder, real = tmp_path_factory.getbasetemp() / "no_key_files", model_registry.key_path
     monkeypatch.setattr(model_registry, "key_path", lambda provider: real(provider) and folder / provider)
+    monkeypatch.setattr(vast_api, "ACCOUNTS_FILE", folder / "vast_accounts.json")   # one account, "default"
+    monkeypatch.setattr(vast_api, "KEY_FILE", folder / "vast_api_key")
 
 
 @pytest.fixture

@@ -48,7 +48,7 @@ from scripts.box.fleet_destroy import cmd_destroy, identity_refusals
 from scripts.box.fleet_layout import LABEL_PREFIX, REMOTE_REPO, now_iso
 from scripts.box.fleet_registry import entry_box, load_registry, open_entry, provider_of, registered, update_box
 from scripts.box.fleet_status import cmd_status
-from scripts.box.vast_api import Call, Vast, instance
+from scripts.box.vast_api import Call, Vast, box_account, instance
 from scripts.box.vast_offers import MAX_DPH, OFFER_HEADER, candidates, offer_row, rejections, search_call
 from scripts.study import run_study
 from src.measures.run_directory import RunDir
@@ -249,7 +249,7 @@ def cmd_stop(args: argparse.Namespace) -> int:
         update_box(args.id, stopped=now_iso())
         print(f"== stopped {args.id} {entry['label']}: its disk stays and bills storage; capture it before any destroy")
         return 0
-    vast = Vast(writes=True)
+    vast = Vast(writes=True, account=box_account(args.id, entry) if entry else None)
     refusals = identity_refusals(args.id, entry, instance(vast, args.id) if entry else None)
     if refusals:
         print("refused:\n  " + "\n  ".join(refusals))
@@ -334,6 +334,9 @@ def main(argv: list[str] | None = None) -> int:
     create.add_argument("--commit", default="HEAD", help="what the boxes run, a commit origin/main holds")
     create.add_argument("--dry-run", action="store_true", help="search and print every request; send none")
     create.add_argument("--provider", choices=PROVIDERS, default="vast", help="where the boxes are rented")
+    create.add_argument("--account", default=None,
+                        help="vast: the account rented on, one of ~/.config/vastai/accounts.json, in place of its "
+                             "\"rent\"")
     create.add_argument("--machine-type", help="gcp: every box's machine type, in place of the smallest of "
                                                "--machine-family that holds its floor")
     create.add_argument("--machine-family", default=gcp_api.MACHINE_FAMILY, choices=sorted(gcp_api.SPOT),

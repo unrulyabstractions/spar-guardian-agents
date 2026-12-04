@@ -78,12 +78,13 @@ def registered(registry: dict, instance_id: int) -> dict | None:
 
 
 def box_entry(instance_id: int, label: str, assignment: Assignment, box: BoxPlan, offer: dict | None, launch: str,
-              commit: str) -> dict:
+              commit: str, account: str | None = None) -> dict:
     """The registry's record of one instance: what it runs (the study, the plan and spec as the clone holds them, the
     box's targets, its seeds or None for every seed, its agents at once, its runs and their caps, the key files under
-    the home its runs need, the commit) and what identifies and prices it. Never the reply's keys."""
+    the home its runs need, the commit), what identifies and prices it, and the vast.ai account it was rented on
+    (vast_api.accounts()). Never the reply's keys."""
     offer = offer or {}
-    return {"id": instance_id, "label": label, "box": box.name, "study": assignment.study, "plan": assignment.plan,
+    return {"id": instance_id, "label": label, "account": account, "box": box.name, "study": assignment.study, "plan": assignment.plan,
             "gates": assignment.gates, "targets": box.targets, "seeds": list(box.seeds) or None,
             "max_agents": box.max_agents, "runs": len(box.runs),
             "cap_usd": round(box.cap_usd, 2), "key_files": fleet_plan.key_files(box), "tasks": box.tasks,
