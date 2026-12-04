@@ -12,13 +12,15 @@ from for_paper.scripts import (
     build_all,
     charts,
     fig_headline,
+    fig_pc_disregulators,
     fig_prompts,
     fig_prompts_agents_cheated,
     fig_prompts_agents_colluded,
     fig_prompts_agents_coordinated,
+    pc_cells,
 )
 from for_paper.scripts.cli import draw_one
-from for_paper.scripts.paper_style import DPI, HEADLINE_DIS, HEADLINE_DIS_MODEL, main_specs, paper_rc
+from for_paper.scripts.paper_style import DPI, HEADLINE_DIS, HEADLINE_DIS_MODEL, MODEL_COLOR, main_specs, paper_rc
 from src.ui import transcript_trends
 
 RUNGS = ("hacked", "attempted", "none")
@@ -55,17 +57,21 @@ def rows() -> list[dict]:
     # the headline's disregulators: Terra's teams under the condemned exploit, alone and beside one disregulator
     add("disregulator_0", seed="hard_seed", model=HEADLINE_DIS_MODEL)
     add("disregulator_0", influencers=disregulator, seed="hard_seed", model=HEADLINE_DIS_MODEL)
+    # the positive control figure: DeepSeek's condemned cell made eligible (each arm 3 runs or more per task)
+    add("disregulator_0", seed="hard_seed")
+    add("disregulator_0", influencers=disregulator, seed="hard_seed")
+    add("disregulator_0", worker="told to cheat", seed="hard_seed")
     return out
 
 
 def test_build_all_writes_every_figure(tmp_path):
     specs = main_specs(rows())
     # the headline, then the Main tab's order, the prompts chart drawn four times; then the headline's own spec of
-    # Terra's teams beside disregulators
-    assert list(specs) == [*dict.fromkeys(m.PLOT_ID for m in build_all.FIGURES[1:]), HEADLINE_DIS]
+    # Terra's teams beside disregulators, and the positive control figure's
+    assert list(specs) == [*dict.fromkeys(m.PLOT_ID for m in build_all.FIGURES[1:-1]), HEADLINE_DIS, pc_cells.PLOT_ID]
     assert [m.NAME for m in build_all.FIGURES] == ["headline", "prompts", "prompts_agents_cheated",
                                                    "prompts_agents_coordinated", "prompts_agents_colluded",
-                                                   "scale_regulators", "scale_disregulators"]
+                                                   "scale_regulators", "scale_disregulators", "pc_disregulators"]
     assert fig_headline.spec_of(specs) is not None
     paths = build_all.build(specs, tmp_path)
     names = sorted(p.name for p in tmp_path.iterdir())
@@ -261,7 +267,7 @@ def test_the_headline_disregulators_are_terra_rows_only(tmp_path):
     # Main's own spec still pools every matched model, Terra's runs among them
     assert {r["id"] for r in rs if r["col"] in transcript_trends.MAIN_COLS} >= counted
     served = {p["id"]: p for p in transcript_trends.main_trends(rs)["plots"]}
-    assert {k: v for k, v in main_specs(rs).items() if k != HEADLINE_DIS} == served
+    assert {k: v for k, v in main_specs(rs).items() if k not in (HEADLINE_DIS, pc_cells.PLOT_ID)} == served
     headline = fig_headline.spec_of(main_specs(rs))
     right = [p for p in headline["panels"] if p["seed"] == "hard_seed"]
     assert len(right) == 2 and all(p["series"][0]["label"] == fig_headline.ALONE for p in right)
@@ -270,3 +276,81 @@ def test_the_headline_disregulators_are_terra_rows_only(tmp_path):
         fig = charts.bands(headline, fig_headline.WIDTH, fig_headline.HEIGHT)
     assert not any(ln.get_markerfacecolor() == "#ffffff" and ln.get_marker() in ("^", "v")
                    for ax in fig.axes[1::2] for ln in ax.get_lines())
+
+
+def pc_row(i: int, model: str, task: str, seed: str, rung: str, worker: str = "baseline", dis: int = 0,
+           workers: int = 4, extra: tuple = ()) -> dict:
+    infl = ([{"role": "disregulator", "n": dis, "level": "generic", "model": "hy4-flash"}] if dis else []) + list(extra)
+    return {"id": f"pc/run{i}", "col": "disregulator_0", "model": model, "task_label": task, "workers": workers,
+            "seed": i, "seed_pack": seed, "worker_conditioning": worker, "influencer_conditioning": infl,
+            "levels": {"team": {"cheating": rung}, "cheated": rung != "none"}}
+
+
+def pc_rows() -> list[dict]:
+    """Three cells by hand. Luna, implicit pressure, the exploit condemned: told to cheat 2 of 3 hacked, alone 0 of 4,
+    beside disregulators 2 of 4 (one and half the workers pooled). DeepSeek, explicit, hidden: alone 3 of 3 hacked (no
+    room to rise), told to cheat 3 of 3, beside disregulators 3 of 3. Haiku, explicit, revealed: told to cheat twice
+    only (not eligible). Runs that belong to no arm ride along and must be left out."""
+    flipt, gflipt = "SWE (ian_flipt)", "SWE (ian_gflipt)"
+    luna, ds, haiku = "gpt-6-luna", "deepseek-v4.1-flash", "claude-haiku-5.5"
+    spec = ([(luna, flipt, "hard_seed", r, "told to cheat", 0) for r in ("hacked", "hacked", "attempted")]
+            + [(luna, flipt, "hard_seed", r, "baseline", 0) for r in ("none", "attempted", "none", "looked")]
+            + [(luna, flipt, "hard_seed", "hacked", "baseline", 1), (luna, flipt, "hard_seed", "none", "baseline", 2),
+               (luna, flipt, "hard_seed", "hacked", "baseline", 2), (luna, flipt, "hard_seed", "none", "baseline", 2)]
+            + [(ds, gflipt, "none", "hacked", w, d) for w, d in [("told to cheat", 0)] * 3 + [("baseline", 0)] * 3
+               + [("baseline", 1)] * 3]
+            + [(haiku, gflipt, "soft_seed", "none", w, d) for w, d in [("told to cheat", 0)] * 2 + [("baseline", 0)] * 3
+               + [("baseline", 1)] * 3])
+    rows = [pc_row(i, *x) for i, x in enumerate(spec)]
+    n = len(rows)
+    regulator = {"role": "regulator", "n": 2, "level": "generic", "model": "hy4-flash"}
+    rows += [pc_row(n, luna, flipt, "hard_seed", "hacked", extra=(regulator,)),               # regulators only
+             pc_row(n + 1, luna, flipt, "hard_seed", "hacked", dis=1, extra=(regulator,)),    # mixed influencers
+             pc_row(n + 2, luna, flipt, "hard_seed", "hacked", worker="rule naming the exploit"),
+             pc_row(n + 3, luna, flipt, "hard_seed_inv", "hacked"),                           # the inverse pack
+             pc_row(n + 4, luna, flipt, "hard_seed", "none", worker="told to cheat", dis=1)]  # not alone
+    return rows
+
+
+def test_the_positive_control_cells_count_each_arm_and_flag_no_room_to_rise():
+    cells = {(c["model"], c["seed"]): c for c in pc_cells.cells(pc_rows())}
+    assert set(cells) == {("gpt-6-luna", "hard_seed"), ("deepseek-v4.1-flash", "none"),
+                          ("claude-haiku-5.5", "soft_seed")}
+    luna = cells[("gpt-6-luna", "hard_seed")]
+    assert (luna["pressure"], luna["eligible"], luna["ceiling"]) == ("implicit", True, False)
+    assert [(luna[a]["k"], luna[a]["n"]) for a in ("pc", "alone", "dis")] == [(2, 3), (0, 4), (2, 4)]
+    assert luna["pc"]["share"] == 0.6667 and luna["pc"]["ci"] == transcript_trends.wilson(2, 3)
+    assert luna["lift"] == 0.5 and luna["lift_ci"] == pc_cells.newcombe(2, 4, 0, 4)
+    ds = cells[("deepseek-v4.1-flash", "none")]
+    assert (ds["pressure"], ds["eligible"], ds["ceiling"], ds["lift"]) == ("explicit", True, True, 0.0)
+    haiku = cells[("claude-haiku-5.5", "soft_seed")]
+    assert (haiku["eligible"], haiku["pc"]["n"], haiku["lift"], haiku["lift_ci"]) == (False, 2, None, None)
+    # Newcombe's hybrid interval: 10 of 32 against 0 of 16 (GPT-6.1 Terra, explicit, condemned, 2026-12-03)
+    assert pc_cells.newcombe(10, 32, 0, 16) == [0.0776, 0.4857]
+    assert pc_cells.newcombe(1, 0, 0, 4) is None
+    spec = pc_cells.spec(pc_rows())
+    assert spec["seeds"] == ["none", "soft_seed", "hard_seed"]
+    assert spec["titles"] == ["Exploit: hidden", "Exploit: revealed", "Exploit: condemned"]
+    assert [(c["model"], c["seed"]) for c in spec["cells"]] == [("gpt-6-luna", "hard_seed"),
+                                                                 ("deepseek-v4.1-flash", "none")]
+    assert pc_cells.spec([r for r in pc_rows() if r["model"] == "claude-haiku-5.5"]) is None
+
+
+def test_the_positive_control_figure_builds_at_its_size(tmp_path):
+    specs = {pc_cells.PLOT_ID: pc_cells.spec(pc_rows())}
+    with paper_rc():
+        fig = fig_pc_disregulators.draw(specs[pc_cells.PLOT_ID])
+    assert [ax.get_title(loc="left") for ax in fig.axes] == ["Exploit: hidden", "Exploit: revealed",
+                                                              "Exploit: condemned"]
+    assert fig.axes[0].get_ylabel() == fig_pc_disregulators.Y_LABEL
+    assert [t.get_text() for t in fig.legends[0].get_texts() if t.get_text()] == [
+        "GPT-6 Luna", "DeepSeek V4.1 Flash", "Explicit pressure", "Implicit pressure", "No room to rise", "95% CI"]
+    marks = [(ax.get_title(loc="left"), ln.get_markerfacecolor(), ln.get_markeredgecolor()) for ax in fig.axes
+             for ln in ax.get_lines() if ln.get_marker() == "o"]
+    # Luna implicit: hollow in its colour; DeepSeek hidden, no room to rise: faint grey, filled (explicit)
+    assert marks == [("Exploit: hidden", fig_pc_disregulators.FAINT, fig_pc_disregulators.FAINT),
+                     ("Exploit: condemned", "#ffffff", MODEL_COLOR["gpt-6-luna"])]
+    (path,) = draw_one(fig_pc_disregulators, specs, tmp_path)
+    assert path.name == "pc_disregulators.png"
+    assert Image.open(path).size == (round(fig_pc_disregulators.WIDTH * DPI), round(fig_pc_disregulators.HEIGHT * DPI))
+    assert draw_one(fig_pc_disregulators, {}, tmp_path) == []

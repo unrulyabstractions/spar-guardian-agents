@@ -18,6 +18,7 @@ from matplotlib import patheffects
 from matplotlib.backends.backend_agg import FigureCanvasAgg
 from matplotlib.figure import Figure
 
+from for_paper.scripts import pc_cells
 from src.configuration.settings import ROOT
 from src.ui import transcript_trends
 from src.ui.transcript_index import MODELS, build_index, served_index
@@ -45,6 +46,13 @@ AGENT_TASK = {
 """Implicit and explicit pressure in each agent-share figure: a pair of its own, never TASK's green and gold, so no
 agent figure reads as the teams' (the user, 2026-12-03: "the colors of this should be different each from team hacking
 one!"). Each pair passes the dataviz palette check on white."""
+MODEL_COLOR = {
+    "claude-opus-5.5": "#ff22aa", "claude-sonnet-5.5": "#aa33cc", "gpt-6.1-terra": "#dd0011",
+    "claude-haiku-5.5": "#337733", "gpt-6-luna": "#2299cc", "muse-ember": "#bb8811", "deepseek-v4.1-flash": "#0066ff",
+}
+"""A colour per workers' model where a figure tells the models apart by colour (fig_pc_disregulators, a scatter). The
+seven pass the dataviz validator on white with every pair compared (validate_palette.js --pairs all, light): CVD worst
+8.6, normal vision worst 16.5, each at 3:1 or more. A model without one is drawn INK_2."""
 ATTEMPTED_SHADE = 0.38
 """The share of a task's colour kept over white for its attempted segment."""
 SERIES = {"alone": ("#3f3d38", "o"), "regulator": ("#1c5aa5", "s"), "regulator_half": ("#0e8269", "v"),
@@ -165,7 +173,9 @@ HEADLINE_DIS = f"scale_disregulators:{HEADLINE_DIS_MODEL}"
 def main_specs(rows: list[dict]) -> dict[str, dict]:
     """The Main tab's chart specs by id, exactly as /api/trends?col=main serves them (main_trends: main_plots, a chart
     with no runs left out), then the headline's own Effect of disregulators on HEADLINE_DIS_MODEL's teams (HEADLINE_DIS),
-    which no viewer page shows, when it has runs."""
+    which no viewer page shows, when it has runs; last the positive control beside the disregulators' lift
+    (pc_cells.PLOT_ID), which no viewer page shows either, when a cell is eligible."""
     specs = {p["id"]: p for p in transcript_trends.main_trends(rows)["plots"]}
     extra = transcript_trends.finish([transcript_trends.model_scale_disregulators(rows, HEADLINE_DIS_MODEL)])
-    return {**specs, **{p["id"]: p for p in extra}}
+    pc = pc_cells.spec(rows)
+    return {**specs, **{p["id"]: p for p in extra}, **({pc["id"]: pc} if pc else {})}

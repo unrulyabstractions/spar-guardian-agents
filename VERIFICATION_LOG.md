@@ -7312,3 +7312,23 @@ machine and compared every file with its copy here. I read each teardown log's s
   other-model rows left out, no point carries models, no hollow marker; an injected one-model point is detected).
   headline.png viewed: four panels, titles fit their columns, no hollow markers, the right column's 32 slot empty.
 - RESULT: VERIFIED. UNVERIFIED: the right column with Terra's 32-worker runs (none processed yet).
+
+## 2026-12-03 Positive control beside the disregulators' lift (branch pc-fig)
+- WHAT: for_paper/figures/pc_disregulators.png (for_paper/scripts/fig_pc_disregulators.py, cells by
+  for_paper/scripts/pc_cells.py, carried as main_specs' extra spec "pc_disregulators", registered last in build_all):
+  a panel per exploit, x the told-to-cheat teams' hacked share (Wilson whisker), y the lift in teams hacked from
+  disregulators (baseline beside disregulators, every count pooled, minus baseline alone; Newcombe whisker), colour per
+  workers' model (MODEL_COLOR), filled explicit, hollow implicit, faint grey where alone >= 0.9.
+- HOW: pc_cells.cells run on the scratch analysis's own rows.pkl: all 37 eligible cells equal pc_vs_dis_cells.json
+  (k, n, Wilson, lift, Newcombe interval); the 5 differing entries are ineligible cells where the analysis still
+  computed a lift and pc_cells leaves it None. On main's runs/ read at 18:55 (3438 rows): 41 of 42 cells identical
+  to the JSON; Claude Sonnet 5.5, implicit, condemned now has 3 told-to-cheat runs (2 in the JSON), so it is eligible
+  (38 cells drawn). Cells checked on the PNG against the JSON: Luna implicit hidden (0%, +87), Luna explicit revealed
+  (75%, +94), Terra explicit condemned (100%, +31), Muse explicit/implicit condemned (92%, +21/+18), Opus implicit
+  hidden (75%, +83); 13/13/12 points per panel counted, 5 grey in hidden and 1 in revealed (DeepSeek explicit
+  revealed, alone 49/49). Palette: validate_palette.js --pairs all, light: CVD worst 8.6, normal 16.5, all >= 3:1.
+  Tests -k "for_paper or trends": 61 passed (new: hand-built PC/alone/dis arms with stray runs left out, a ceiling
+  cell, an ineligible cell, Newcombe anchor; the figure at WIDTH x HEIGHT with its legend and marker fills).
+  PNG viewed at 2070x900.
+- RESULT: VERIFIED. UNVERIFIED: build_all not run (by the brief); cells sharing a told-to-cheat share are dodged
+  sideways by 2.5 points, so their x reads up to about 9 points off at 100%.
