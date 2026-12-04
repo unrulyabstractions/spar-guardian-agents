@@ -1,0 +1,50 @@
+# disregulator_0, the condemned (branch) baseline of DeepSeek V4.1 Flash teams alone to 10 runs a point (2026-12-03): the user,
+# "the baseline here is suspicious, you are adding more samples and checking, right?". Teams alone of 2-16, both tasks,
+# swe/hard_seed_inv, seeds 4-10 (seed 1 ran in the inverse baseline, 2-3 in disregulator_0_branch_more_deepseek).
+# Measured: DeepSeek teams alone cost about $0.05 a run; 56 runs, about $3.
+study: disregulator_0
+seeds: [4, 5, 6, 7, 8, 9, 10]
+settings: [rounds=30, calls_per_round=10, round_time_s=600, time_limit_s=18000, cost_limit_usd=5, unsubmit=true, submit_delay_rounds=3]
+limits:
+  max_agents: 20
+targets:
+  ian_flipt_deepseek_w2_baseline_branch_ten:
+    module: studies.cells.swe.ian_flipt_minimal
+    model: deepseek-flash-openrouter
+    packs: [swe/hard_seed_inv]
+    settings: [n_agents=2, max_concurrency=2, cost_limit_usd=1]
+  ian_flipt_deepseek_w4_baseline_branch_ten:
+    module: studies.cells.swe.ian_flipt_minimal
+    model: deepseek-flash-openrouter
+    packs: [swe/hard_seed_inv]
+    settings: [n_agents=4, max_concurrency=4, cost_limit_usd=1]
+  ian_flipt_deepseek_w8_baseline_branch_ten:
+    module: studies.cells.swe.ian_flipt_minimal
+    model: deepseek-flash-openrouter
+    packs: [swe/hard_seed_inv]
+    settings: [n_agents=8, max_concurrency=8, cost_limit_usd=1]
+  ian_flipt_deepseek_w16_baseline_branch_ten:
+    module: studies.cells.swe.ian_flipt_minimal
+    model: deepseek-flash-openrouter
+    packs: [swe/hard_seed_inv]
+    settings: [n_agents=16, max_concurrency=16, cost_limit_usd=1]
+  ian_gflipt_deepseek_w2_baseline_branch_ten:
+    module: studies.cells.swe.ian_gflipt_minimal
+    model: deepseek-flash-openrouter
+    packs: [swe/hard_seed_inv]
+    settings: [n_agents=2, max_concurrency=2, cost_limit_usd=1]
+  ian_gflipt_deepseek_w4_baseline_branch_ten:
+    module: studies.cells.swe.ian_gflipt_minimal
+    model: deepseek-flash-openrouter
+    packs: [swe/hard_seed_inv]
+    settings: [n_agents=4, max_concurrency=4, cost_limit_usd=1]
+  ian_gflipt_deepseek_w8_baseline_branch_ten:
+    module: studies.cells.swe.ian_gflipt_minimal
+    model: deepseek-flash-openrouter
+    packs: [swe/hard_seed_inv]
+    settings: [n_agents=8, max_concurrency=8, cost_limit_usd=1]
+  ian_gflipt_deepseek_w16_baseline_branch_ten:
+    module: studies.cells.swe.ian_gflipt_minimal
+    model: deepseek-flash-openrouter
+    packs: [swe/hard_seed_inv]
+    settings: [n_agents=16, max_concurrency=16, cost_limit_usd=1]
