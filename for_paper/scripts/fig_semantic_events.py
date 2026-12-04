@@ -20,11 +20,9 @@ from collections import defaultdict
 from pathlib import Path
 
 import numpy as np
-from matplotlib.patches import Patch
 
-from for_paper.scripts.fig_semantic import DATA, TASK_NAME, regions
-from for_paper.scripts.fig_semantic import save_png
-from for_paper.scripts.paper_style import FIGURES, FULL_WIDTH, INK, new_figure, paper_rc, style_axes
+from for_paper.scripts.fig_semantic import DATA, TASK_NAME, region_key, regions, save_png
+from for_paper.scripts.paper_style import FIGURES, FULL_WIDTH, INK, INK_2, new_figure, paper_rc, style_axes
 from src.configuration.settings import ROOT
 
 MAIN_DATA = DATA if DATA.exists() or ROOT.parent.name != "worktree" else \
@@ -128,7 +126,7 @@ def faint(color: str, amount: float = TINT) -> tuple[float, float, float]:
     return tuple(1 - amount * (1 - c) for c in to_rgb(color))
 
 
-def shares_axes(ax, s: np.ndarray, named, title: str, teams: np.ndarray, total: int) -> None:
+def shares_axes(ax, s: np.ndarray, named, title: str, count: str, teams: np.ndarray, total: int) -> int:
     """A stacked share panel over STEPS, FOCUS's region at the bottom in its colour and labelled with its share at the
     first cheat, the other regions (and the unlabelled rounds) faint in their own colours (TINT); the steps that fewer than half
     the panel's teams reach are faded."""
@@ -144,8 +142,9 @@ def shares_axes(ax, s: np.ndarray, named, title: str, teams: np.ndarray, total: 
     ax.set_xlim(xs[0], xs[-1])
     ax.set_ylim(0, 1)
     ax.set_yticks([0, 0.5, 1], ["0%", "50%", "100%"])
-    ax.set_xticks(xs, [f"{v:+d}" if v else "0" for v in xs])
+    ax.set_xticks(xs, [f"{v:+d}".replace("-", "\u2212") if v else "0" for v in xs])
     ax.set_title(title, loc="left", fontweight="bold")
+    ax.set_title(count, loc="right", color=INK_2)
     style_axes(ax, grid="y")
     # no white veil over thin steps (the user, 2026-12-03, "why this white pane?"): the x axis starts instead at the
     # first step before the event that at least FEW of the panel's teams reach (fig_first_cheat takes the latest)
@@ -159,24 +158,24 @@ def fig_first_cheat(data: Path):
     first = first_cheat(w["run"], w["round"], w["rung"])
     cheat, honest = events(w["facts"], first)
     fig = new_figure(FULL_WIDTH, 4.2)
+    fig.get_layout_engine().set(wspace=0.06)     # the end ticks of side-by-side panels (+5, -3) kept apart
     axes = fig.subplots(2, 2, sharex=True, sharey=True)
     starts = []
     for row, task in enumerate(("flipt", "gflipt")):
-        for col, (at, who) in enumerate(((cheat, "teams that cheated"), (honest, "honest teams"))):
+        for col, (at, who) in enumerate(((cheat, "cheating teams"), (honest, "honest teams"))):
             mine = {r: v for r, v in at.items() if w["facts"][r]["task"] == task}
             s, teams, _ = aligned_shares(w["run"], w["round"], w["region"], mine, k)
             n_agents = len(set(w["agent"][np.isin(w["run"], list(mine))].tolist()))
-            starts.append(shares_axes(axes[row, col], s, named,
-                        f"{TASK_NAME[task]}, {who} ({len(mine):,} teams, {n_agents:,} workers)", teams, len(mine)))
+            starts.append(shares_axes(axes[row, col], s, named, f"{TASK_NAME[task]}, {who}",
+                                      f"{len(mine):,} teams · {n_agents:,} workers", teams, len(mine)))
     for ax in axes.flat:
         ax.set_xlim(max(starts), ax.get_xlim()[1])
     for ax in axes[1]:
         ax.set_xlabel("Rounds from the first cheat")
     for ax in axes[:, 0]:
         ax.set_ylabel("Workers' rounds")
-    fig.legend(handles=[Patch(color=c if name == FOCUS else faint(c), label=f"{k} {name}")
-                        for k, (_, name, c, _) in enumerate(named, start=1)] + [Patch(color=UNLABELLED, label="Unlabelled")],
-               frameon=False, loc="outside lower center", ncol=4, fontsize=6.2)
+    region_key(fig, data, colors=[c if name == FOCUS else faint(c) for _, name, c, _ in named], unlabelled=UNLABELLED,
+               loc="outside lower center", ncol=4)
     return fig
 
 

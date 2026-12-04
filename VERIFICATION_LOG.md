@@ -7406,3 +7406,20 @@ machine and compared every file with its copy here. I read each teardown log's s
   (content 3.885 in of 3.9). tests/unit/test_for_paper_board.py checks two versions, no empty text, NOTES.md only in
   hard_seed, and one file card plus one "none" slot in the drawn figure. Tests -k for_paper: 22 passed.
 - RESULT: VERIFIED. UNVERIFIED: build_all not run; no independent verifier agent run on the PNG.
+
+## 2026-12-03 Semantic figures polished (branch sem-polish)
+
+- WHAT: for_paper/figures/semantic_{regions,pressure,examples,influence_regions,first_cheat,models}.png, redrawn by
+  for_paper/scripts/fig_semantic.py, fig_semantic_events.py and fig_semantic_influence.py from main's
+  semantic_mapping/out/trajectories_2 (paper/ and influence/influence.json, symlinked into the worktree). Presentation
+  only: no data or computation changed (standardized_shares, model_paths, events, aligned_shares, frame untouched).
+  Region keys draw the number right-aligned in its own column, then the name; the influence dot chart draws its row
+  labels the same way, bands and darkens rows where an arm differs from no influencer by 5 points or more, starts x at
+  -1.2, and has one top legend; marks legends moved to one top row (charts.legend_top, now taking a handler_map);
+  examples' prose notes removed from the figure; the models key sits in the twelfth cell and its legend in the top row.
+- HOW: viewed every one of the six final PNGs at full size after the last redraw: no overlapping or clipped text,
+  key numbers on the names' baseline, the -3 and +5 ticks of side-by-side panels apart, stacks filling their panels.
+  Tests -k "for_paper or semantic": 27 passed. ruff on the three scripts: no new finding (two E501 in
+  fig_semantic_events.py and three in charts.py were there before).
+- RESULT: VERIFIED (by viewing). UNVERIFIED: build_all not run (it does not draw the semantic figures); no independent
+  verifier agent run on the PNGs.

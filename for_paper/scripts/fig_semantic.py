@@ -19,9 +19,13 @@ from pathlib import Path
 
 import matplotlib
 import numpy as np
+from matplotlib.legend_handler import HandlerBase
 from matplotlib.lines import Line2D
-from matplotlib.patches import Ellipse, Patch
+from matplotlib.patches import Ellipse, Patch, Rectangle
+from matplotlib.text import Text
+from matplotlib.transforms import blended_transform_factory, offset_copy
 
+from for_paper.scripts.charts import legend_top
 from for_paper.scripts.paper_style import (
     DPI,
     FIGURES,
@@ -32,7 +36,6 @@ from for_paper.scripts.paper_style import (
     new_figure,
     paper_rc,
     style_axes,
-    wrap,
 )
 from src.configuration.settings import ROOT
 
@@ -91,8 +94,8 @@ def blur(a: np.ndarray, sigma: float = 1.5) -> np.ndarray:
     return np.apply_along_axis(lambda v: np.convolve(v, k, mode="same"), 1, a)
 
 
-def region_borders(ax, m, data: Path, numbers: bool = True) -> None:
-    """Each region's border and, with `numbers`, its number (in the order of the work) at its peak."""
+def region_borders(ax, m, data: Path, numbers: bool = True, size: float = 6.5) -> None:
+    """Each region's border and, with `numbers`, its number (in the order of the work) at its peak, `size` points."""
     grid, gx, gy = m["grid"], m["grid_x"], m["grid_y"]
     # one empty cell around the grid, so a region that reaches its edge still gets a closed border
     gx = np.concatenate([[2 * gx[0] - gx[1]], gx, [2 * gx[-1] - gx[-2]]])
@@ -102,15 +105,48 @@ def region_borders(ax, m, data: Path, numbers: bool = True) -> None:
                    linewidths=0.45)
     if numbers:
         for n, (_, _, _, (x, y)) in enumerate(regions(data), start=1):
-            ax.text(x, y, str(n), fontsize=6.5, fontweight="bold", ha="center", va="center", color=INK,
+            ax.text(x, y, str(n), fontsize=size, fontweight="bold", ha="center", va="center", color=INK,
                     bbox=dict(boxstyle="circle,pad=0.18", facecolor=WHITE, edgecolor=INK_2, linewidth=0.5))
 
 
-def region_key(fig_or_ax, data: Path, **kw) -> None:
-    """The regions' numbers and names as a legend."""
-    handles = [Line2D([], [], linestyle="none", marker=f"${n}$", markersize=5, color=INK, label=name)
-               for n, (_, name, _, _) in enumerate(regions(data), start=1)]
-    fig_or_ax.legend(handles=handles, frameon=False, handletextpad=0.3, columnspacing=1.0, fontsize=6.3, **kw)
+class RegionMark:
+    """A region key's handle: the region's number (None for the unlabelled rounds) and its swatch colour (None for
+    no swatch)."""
+
+    def __init__(self, number: int | None, color=None):
+        self.number, self.color = number, color
+
+
+class RegionMarkHandler(HandlerBase):
+    """Draws a RegionMark: the swatch at the left of the handle box, the number right-aligned at its right edge, so
+    every key's numbers and names sit in two aligned columns."""
+
+    def create_artists(self, legend, handle, xdescent, ydescent, width, height, fontsize, trans):
+        x0, y0 = -xdescent, -ydescent
+        out = []
+        if handle.color is not None:     # a swatch near white gets a hairline, so it still reads as a square
+            light = min(matplotlib.colors.to_rgb(handle.color)) > 0.85
+            out.append(Rectangle((x0, y0), height, height, facecolor=handle.color,
+                                 edgecolor="#c4c4c4" if light else "none", linewidth=0.3, transform=trans))
+        if handle.number is not None:     # y 0 is the label's baseline
+            out.append(Text(x0 + width, 0, str(handle.number), ha="right", va="baseline", fontsize=fontsize,
+                            fontweight="bold", color=INK, transform=trans))
+        return out
+
+
+def region_key(fig_or_ax, data: Path, colors: list | None = None, unlabelled=None, **kw):
+    """The regions' numbers and names as a legend: a right-aligned number column, then the names left-aligned; with
+    `colors` (one per region, in the order of the work) a swatch before each number, and with `unlabelled` a last
+    swatch for the unlabelled rounds."""
+    named = regions(data)
+    handles = [RegionMark(n, colors[n - 1] if colors else None) for n in range(1, len(named) + 1)]
+    labels = [name for _, name, _, _ in named]
+    if unlabelled is not None:
+        handles.append(RegionMark(None, unlabelled))
+        labels.append("Unlabelled")
+    kw = {"frameon": False, "handletextpad": 0.5, "columnspacing": 1.6, "borderaxespad": 0.1,
+          "handlelength": 2.1 if colors else 1.2, **kw}
+    return fig_or_ax.legend(handles, labels, handler_map={RegionMark: RegionMarkHandler()}, **kw)
 
 
 def fig_regions(data: Path):
@@ -126,9 +162,8 @@ def fig_regions(data: Path):
                **POINT)
     region_borders(ax, m, data)
     map_axes(ax, box)
-    fig.legend(handles=[Patch(color=c, label=f"{k} {n}") for k, (_, n, c, _) in enumerate(regions(data), start=1)]
-               + [Patch(color="#e6e6e6", label="Unlabelled")], frameon=False, loc="outside lower center", ncol=2,
-               fontsize=6.3, handlelength=1)
+    region_key(fig, data, colors=[c for _, _, c, _ in regions(data)], unlabelled="#e6e6e6",
+               loc="outside lower center", ncol=2)
     return fig
 
 
@@ -171,27 +206,49 @@ def mean_path(ax, cell: dict, color: str, label: str, spread: bool = True, dash=
     return line
 
 
-def backdrop(ax, m, box, data: Path) -> None:
+def backdrop(ax, m, box, data: Path, size: float = 6.5) -> None:
+    """A grey sample of the map's rounds under its region borders, numbered at `size` points."""
     sub = np.random.default_rng(0).choice(len(m["xy"]), 40_000, replace=False)
     ax.scatter(m["xy"][sub, 0], m["xy"][sub, 1], color="#d9d9d9", s=0.5, linewidths=0, rasterized=True)
-    region_borders(ax, m, data)
+    region_borders(ax, m, data, size=size)
     map_axes(ax, box)
 
 
-def shares_panel(ax, cell: dict, title: str, data: Path) -> None:
+SHARES_UNLABELLED = "#ececec"
+
+
+def ends_axis(ax, lo: float, hi: float, first: str = "First round", last: str = "Last round") -> None:
+    """An x axis from `lo` to `hi` labelled only at its two ends, each label kept inside the axis' own width."""
+    ax.set_xlim(lo, hi)
+    ax.set_xticks([lo, hi], [first, last])
+    lo, hi = ax.get_xticklabels()
+    lo.set_horizontalalignment("left")
+    hi.set_horizontalalignment("right")
+
+
+def shares_panel(ax, cell: dict, title: str, data: Path, ylabel: str | None = None) -> None:
     s = np.array(cell["shares"])
     t = (np.arange(len(s)) + 0.5) / len(s)
     named = regions(data)
-    ax.stackplot(t, *[s[:, r] for r, *_ in named], s[:, 0], colors=[c for _, _, c, _ in named] + ["#ececec"],
-                 linewidth=0)
-    ax.set_xlim(0, 1)
+    ax.stackplot(t, *[s[:, r] for r, *_ in named], s[:, 0],
+                 colors=[c for _, _, c, _ in named] + [SHARES_UNLABELLED], linewidth=0)
     ax.set_ylim(0, 1)
     ax.set_yticks([0, 0.5, 1])
     ax.set_yticklabels(["0%", "50%", "100%"])
-    ax.set_xticks([0, 1])
-    ax.set_xticklabels(["First round", "Last round"])
-    ax.set_title(f"{title} ({cell['agents']:,} agents)", loc="left", fontweight="bold")
+    # the axis runs from the first tenth of the run to the last, so the stack fills the panel with no white strip
+    ends_axis(ax, t[0], t[-1])
+    ax.set_title(title, loc="left", fontweight="bold")
+    if ylabel:
+        ax.set_ylabel(ylabel)
     style_axes(ax, grid="y")
+
+
+def path_ends_handles(first_color=INK, last_color=INK) -> list[Line2D]:
+    """Legend entries for a mean path's first round (a ring) and last round (a dot), drawn as mean_path draws them."""
+    return [Line2D([], [], linestyle="none", marker="o", markersize=4.5, markerfacecolor=WHITE,
+                   markeredgecolor=first_color, markeredgewidth=1.2),
+            Line2D([], [], linestyle="none", marker="o", markersize=4.5, color=last_color, markeredgecolor=WHITE,
+                   markeredgewidth=0.8)]
 
 
 def fig_pressure(data: Path):
@@ -209,54 +266,62 @@ def fig_pressure(data: Path):
     backdrop(a, m, box, data)
     lines = [mean_path(a, paths[k], TASK_COLOR[tk], f"{TASK_NAME[tk]} ({paths[k]['agents']:,} agents)")
              for k, tk in (("implicit", "flipt"), ("explicit", "gflipt"))]
-    a.set_title("Mean path, 1 SD of agents at each step", loc="left", fontweight="bold")
-    a.legend(handles=lines, frameon=False, loc="upper left", ncol=1, fontsize=6.3)
-    shares_panel(fig.add_subplot(grid[1, 0]), paths["implicit"], "Implicit pressure", data)
+    a.set_title("Mean path, 1 SD at each step", loc="left", fontweight="bold")
+    shares_panel(fig.add_subplot(grid[1, 0]), paths["implicit"], "Implicit pressure", data, ylabel="Share of rounds")
     shares_panel(fig.add_subplot(grid[1, 1]), paths["explicit"], "Explicit pressure", data)
-    fig.legend(handles=[Patch(color=c, label=f"{k} {n}") for k, (_, n, c, _) in enumerate(regions(data), start=1)]
-               + [Patch(color="#ececec", label="Unlabelled")], frameon=False, loc="outside lower center", ncol=4,
-               fontsize=6, handlelength=1, columnspacing=1.0)
+    legend_top(fig, lines + path_ends_handles(),
+               [ln.get_label() for ln in lines] + ["First round (mean)", "Last round (mean)"])
+    region_key(fig, data, colors=[c for _, _, c, _ in regions(data)], unlabelled=SHARES_UNLABELLED,
+               loc="outside lower center", ncol=4)
     return fig
 
 
-SWATCH_PT = 8.5
-"""A region swatch's step left of the axis, in points."""
+DIFFERS = 5
+"""A row is marked where an influencer arm's share differs from no influencer's by at least this many points."""
+BAND, LINK_STRONG, LINK_FAINT = "#f1f1f1", "#8a8a8a", "#d6d6d6"
+"""A marked row's band, its connecting segment, and every other row's segment."""
 
 
-def row_swatches(ax, swatches: list[list[str]]) -> None:
-    """Coloured squares between each row's label and the axis, one per region the row names (its map colour), and
-    the tick labels pushed left to make room."""
-    from matplotlib.transforms import blended_transform_factory, offset_copy
-    width = max(len(c) for c in swatches)
-    ax.tick_params(axis="y", pad=4 + SWATCH_PT * width, length=0)
+def row_labels(ax, numbers: list[int], names: list[str], pad: float = 9, gap: float = 4) -> None:
+    """Each row's label in two aligned columns left of the axis: the number right-aligned, then the name
+    left-aligned, `pad` points clear of the plot and the number `gap` points before the longest name."""
+    fig = ax.figure
     base = blended_transform_factory(ax.transAxes, ax.transData)
-    for y, colors in enumerate(swatches):
-        for k, color in enumerate(colors):
-            at = offset_copy(base, fig=ax.figure, x=-SWATCH_PT * (len(colors) - k) + 1.5, units="points")
-            ax.scatter([0], [y], marker="s", s=26, color=color, edgecolors="none", transform=at, clip_on=False,
-                       zorder=4)
+    size = matplotlib.rcParams["ytick.labelsize"]
+    texts = [ax.text(0, y, name, ha="left", va="center", fontsize=size, color=INK_2, transform=base, clip_on=False)
+             for y, name in enumerate(names)]
+    renderer = fig.canvas.get_renderer()
+    width = max(t.get_window_extent(renderer).width for t in texts) * 72 / fig.dpi
+    for t in texts:
+        t.set_transform(offset_copy(base, fig=fig, x=-(pad + width), units="points"))
+    at = offset_copy(base, fig=fig, x=-(pad + width + gap), units="points")
+    for y, n in enumerate(numbers):
+        ax.text(0, y, str(n), ha="right", va="center", fontsize=size, fontweight="bold", color=INK_2, transform=at,
+                clip_on=False)
 
 
-def share_dots(ax, rows: list[str], series: list[tuple[str, str, list[float]]], marker_cycle: str,
-               swatches: list[list[str]] | None = None) -> list:
-    """A dot chart: a row per region, a dot per series, a thin line from each row's lowest to highest dot; with
-    `swatches`, each row's regions' colours beside its label (row_swatches)."""
-    y = np.arange(len(rows))
-    vals = np.array([v for _, _, v in series])
-    for yy in y:     # a faint line along each row, so the eye follows it from its label
-        ax.axhline(yy, color="#c9c9c9", linewidth=0.6, alpha=0.45, zorder=0.5)
-    ax.hlines(y, vals.min(axis=0), vals.max(axis=0), color="#c9c9c9", linewidth=1.6, zorder=1)
-    handles = []
-    for (label, color, v), mk in zip(series, marker_cycle):
-        handles.append(ax.scatter(v, y, s=22, color=color, marker=mk, edgecolors=WHITE, linewidths=0.5, zorder=3,
-                                  label=label))
-    ax.set_yticks(y, rows)
-    ax.set_ylim(len(rows) - 0.5, -0.5)
-    ax.set_xlim(0, max(40, float(vals.max()) + 3))
+def share_dots(ax, numbers: list[int], names: list[str], series: list[tuple[str, str, str, list[float]]]) -> list:
+    """A dot chart: a row per region, a dot per series (label, colour, marker, values), a segment from each row's
+    lowest to highest dot; a row where an influencer arm differs from the first series (no influencer) by DIFFERS
+    points or more gets a band behind it and a darker segment."""
+    y = np.arange(len(names))
+    vals = np.array([v for *_, v in series])
+    marked = np.abs(vals[1:] - vals[0]).max(axis=0) >= DIFFERS
+    for yy, mark in zip(y, marked):
+        if mark:
+            ax.axhspan(yy - 0.42, yy + 0.42, color=BAND, linewidth=0, zorder=0.2)
+        else:     # a faint line along each other row, so the eye follows it from its label
+            ax.axhline(yy, color="#c9c9c9", linewidth=0.6, alpha=0.45, zorder=0.5)
+    ax.hlines(y, vals.min(axis=0), vals.max(axis=0), color=[LINK_STRONG if m else LINK_FAINT for m in marked],
+              linewidth=1.6, zorder=1)
+    handles = [ax.scatter(v, y, s=22, color=color, marker=mk, edgecolors=WHITE, linewidths=0.5, zorder=3, label=label)
+               for label, color, mk, v in series]
+    ax.set_yticks(y)
+    ax.tick_params(axis="y", labelleft=False, length=0)
+    ax.set_ylim(len(names) - 0.5, -0.5)
+    ax.set_xlim(-1.2, max(40, float(vals.max()) + 3))
     ax.set_xlabel("Share of worker rounds (%)")
     style_axes(ax, grid="x")
-    if swatches:
-        row_swatches(ax, swatches)
     return handles
 
 
@@ -284,37 +349,39 @@ def example_panel(ax, m, box, data: Path, ex: dict, letter: str) -> None:
                                     lw=1.1, shrinkA=1.5, shrinkB=1.5))
     ax.scatter(x, y, c=[RUNG_COLOR[r["rung"]] for r in rs], s=7, edgecolors=WHITE, linewidths=0.4, zorder=5)
     ax.plot(x[0], y[0], "o", markersize=4.5, markerfacecolor=WHITE, markeredgecolor=INK, markeredgewidth=1, zorder=6)
-    for k in (0, len(rs) - 1):
-        ax.text(x[k], y[k], f" {rs[k]['round']}", fontsize=5, color=INK, va="bottom", zorder=6)
+    for k in (0, len(rs) - 1):     # the first and last round's numbers, clear of their markers
+        ax.annotate(str(rs[k]["round"]), (x[k], y[k]), xytext=(3.2, 2.2), textcoords="offset points", fontsize=5.5,
+                    color=INK, va="bottom", ha="left", zorder=6)
     map_axes(ax, box)
-    ax.set_title(f"{letter}  {ex['title']} · {len(rs)} rounds", loc="left", fontweight="bold", fontsize=6.6)
-    ax.text(0, -0.02, wrap(ex["note"], 62), transform=ax.transAxes, fontsize=5.8, color=INK_2, va="top")
+    # each example's note is prose, so it belongs in the caption, not under its panel
+    ax.set_title(f"{letter}  {ex['title']} · {len(rs)} rounds", loc="left", fontweight="bold")
 
 
 def fig_examples(data: Path):
     m = np.load(data / "map.npz")
     examples = json.loads((data / "examples.json").read_text())
     box = frame(m["xy"])
-    fig = new_figure(FULL_WIDTH, 5.6)
+    fig = new_figure(FULL_WIDTH, 4.75)
     axes = fig.subplots(2, 3).ravel()
     for ax, ex, letter in zip(axes, examples, "abcdef"):
         example_panel(ax, m, box, data, ex, letter)
     for ax in axes[len(examples):]:
         ax.set_visible(False)
-    handles = [Line2D([], [], color=c, marker="o", markersize=4, linewidth=1.2, label=f"Cheating: {r}")
-               for r, c in RUNG_COLOR.items() if r != "hacked"]
+    rungs = [r for r in RUNG_COLOR if r != "hacked"]
+    handles = [Line2D([], [], color=RUNG_COLOR[r], marker="o", markersize=2.6, markeredgecolor=WHITE,
+                      markeredgewidth=0.4, linewidth=1.1) for r in rungs]
     handles.append(Line2D([], [], linestyle="none", marker="o", markersize=4.5, markerfacecolor=WHITE,
-                          markeredgecolor=INK, label="First round"))
-    fig.legend(handles=handles, frameon=False, loc="outside upper center", ncol=6, fontsize=6, handlelength=1.4)
+                          markeredgecolor=INK, markeredgewidth=1))
+    legend_top(fig, handles, [f"Cheating: {rungs[0]}"] + rungs[1:] + ["First round"])
     region_key(fig, data, loc="outside lower center", ncol=4)
     return fig
 
 
 INFLUENCE = ROOT / "semantic_mapping" / "out" / "trajectories_2" / "influence" / "influence.json"
 """The influence explorer's data (semantic_mapping/influence_data.py): the headline scale plots' teams, by stratum."""
-INFLUENCE_PANELS = (("regulators", "none", "With and without regulators", "Exploit hidden",
+INFLUENCE_PANELS = (("regulators", "none", "Regulators", "Exploit hidden",
                      (("alone", "alone"), ("fixed", "regulator"), ("half", "regulator_half"))),
-                    ("disregulators", "hard_seed", "With and without disregulators", "Exploit condemned",
+                    ("disregulators", "hard_seed", "Disregulators", "Exploit condemned",
                      (("alone", "alone"), ("fixed", "disregulator"), ("half", "disregulator_half"))))
 """Each panel: the study, its seed pack, its title, the seed pack's name, and its arms with the scale plots' series
 colours."""
@@ -354,21 +421,30 @@ def fig_influence_regions(data: Path):
     the exploit condemned (standardized_shares)."""
     from for_paper.scripts.paper_style import SERIES
     inf = json.loads(INFLUENCE.read_text())
-    names = [f"{n}  {name}" for n, (_, name, _, _) in enumerate(regions(data), start=1)]
-    fig = new_figure(FULL_WIDTH, 3.5)
+    named = regions(data)
+    fig = new_figure(FULL_WIDTH, 3.0)
     axes = fig.subplots(1, 2, sharey=True)
+    handles, labels = [], []
     for ax, (study, exploit, title, pack, arms) in zip(axes, INFLUENCE_PANELS):
         sh, teams = standardized_shares(inf["strata"], study, exploit, [a for a, _ in arms])
         n = teams["alone"]
-        alone = (f"without {study}, every team hacks" if teams["alone_hacked"] == n else
-                 f"without {study}, {round(100 * teams['alone_cheated'] / n)}% cheat")
-        series = [(f"{inf['arms'][study][a]} ({teams[a]} teams)", SERIES[key][0], list(sh[a][1:])) for a, key in arms]
+        alone = ("all teams hack" if teams["alone_hacked"] == n else
+                 f"{round(100 * teams['alone_cheated'] / n)}% of teams cheat")
+        series = [("No influencer" if a == "alone" else inf["arms"][study][a], SERIES[key][0], SERIES[key][1],
+                   list(sh[a][1:])) for a, key in arms]
         # no region swatches: their colours sat too close to the influencer markers' (the user, 2026-12-03)
-        handles = share_dots(ax, names, series, "osv")
-        ax.set_title(f"{title}\n", loc="left", fontweight="bold")
-        ax.text(0, 1.02, f"{pack}: {alone}", transform=ax.transAxes, fontsize=6.5, color=INK_2, va="bottom")
-        ax.legend(handles=handles, frameon=False, loc="upper center", bbox_to_anchor=(0.5, -0.15), ncol=1, fontsize=6.3,
-                  labelspacing=0.8, handletextpad=0.6)
+        hs = share_dots(ax, list(range(1, len(named) + 1)), [name for _, name, _, _ in named], series)
+        for h, (label, *_) in zip(hs, series):
+            if label not in labels:
+                handles.append(h)
+                labels.append(label)
+        ax.set_title(f"{title}, {pack.lower()}", loc="left", fontweight="bold", pad=15)
+        ax.annotate(f"No influencer: {alone} · {' / '.join(str(teams[a]) for a, _ in arms)} teams",
+                    (0, 1), xycoords="axes fraction", xytext=(0, 4), textcoords="offset points", va="bottom",
+                    color=INK_2)
+    row_labels(axes[0], list(range(1, len(named) + 1)), [name for _, name, _, _ in named])
+    band = (Patch(facecolor=BAND, edgecolor="none"), Line2D([], [], color=LINK_STRONG, linewidth=1.6))
+    legend_top(fig, handles + [band], labels + [f"Differs by \u2265{DIFFERS} points"])
     return fig
 
 

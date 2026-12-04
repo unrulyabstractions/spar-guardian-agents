@@ -45,8 +45,9 @@ def ci_handle(ax, label: str, color: str = INK):
                        capthick=0.7, label=label)
 
 
-def legend_top(fig, handles, labels) -> None:
-    """The legend above the panels, in as few rows as fit the figure's width, read left to right then down."""
+def legend_top(fig, handles, labels, **kw) -> None:
+    """The legend above the panels, in as few rows as fit the figure's width, read left to right then down; `kw` goes
+    to the legend (a handler_map for a handle of its own)."""
     n = len(handles)
     for rows in range(1, n + 1):
         cols = math.ceil(n / rows)
@@ -57,7 +58,7 @@ def legend_top(fig, handles, labels) -> None:
         # matplotlib fills a legend column by column: place item r*cols+c at column c, row r
         order = [r * cols + c for c in range(cols) for r in range(rows)]
         leg = fig.legend([grid_h[i] for i in order], [grid_l[i] for i in order], loc="outside upper center",
-                         ncol=cols, **LEGEND)
+                         ncol=cols, **LEGEND, **kw)
         width = leg.get_window_extent(fig.canvas.get_renderer()).width
         if cols == 1 or width <= 0.98 * fig.bbox.width:
             return

@@ -19,11 +19,22 @@ from pathlib import Path
 import matplotlib
 import numpy as np
 from matplotlib.collections import LineCollection
+from matplotlib.legend_handler import HandlerBase
 from matplotlib.lines import Line2D
+from matplotlib.patches import Rectangle
 
-from for_paper.scripts.fig_semantic import DATA, TIME_CMAP, backdrop, frame, region_key, time_map
-from for_paper.scripts.fig_semantic import save_png
-from for_paper.scripts.paper_style import (FIGURES, FULL_WIDTH, INK, WHITE, new_figure, paper_rc)
+from for_paper.scripts.charts import legend_top
+from for_paper.scripts.fig_semantic import (
+    DATA,
+    TIME_CMAP,
+    backdrop,
+    frame,
+    path_ends_handles,
+    region_key,
+    save_png,
+    time_map,
+)
+from for_paper.scripts.paper_style import FIGURES, FULL_WIDTH, WHITE, new_figure, paper_rc
 from src.configuration.settings import ROOT
 
 MEAN_STEPS = 8
@@ -95,6 +106,20 @@ def model_paths(r: dict, agents: list[dict], runs: dict, box: tuple[float, float
 
 END_DOT = "#7a1f1f"
 """Each agent's last round: a dark red that stands out from the grey map and from the time colours."""
+END_DOT_SIZE, END_DOT_ALPHA = 3, 0.35
+"""Its marker's area (points squared) and opacity, in the panels and in the legend alike."""
+
+
+class TimeBar:
+    """A legend handle drawn as the time colour map, first round at its left."""
+
+
+class TimeBarHandler(HandlerBase):
+    def create_artists(self, legend, handle, xdescent, ydescent, width, height, fontsize, trans):
+        cmap, n = matplotlib.colormaps[TIME_CMAP], 24
+        side = 0.7 * height
+        return [Rectangle((-xdescent + width * k / n, -ydescent + (height - side) / 2), width / n * 1.02, side,
+                          facecolor=cmap(k / (n - 1)), edgecolor="none", transform=trans) for k in range(n)]
 
 
 def time_path(ax, cell: dict) -> None:
@@ -102,7 +127,8 @@ def time_path(ax, cell: dict) -> None:
     mean = cell["mean"]
     cmap = matplotlib.colormaps[TIME_CMAP]
     t = np.linspace(0, 1, len(mean))
-    ax.scatter(cell["ends"][:, 0], cell["ends"][:, 1], s=3, color=END_DOT, alpha=0.35, linewidths=0, zorder=2)
+    ax.scatter(cell["ends"][:, 0], cell["ends"][:, 1], s=END_DOT_SIZE, color=END_DOT, alpha=END_DOT_ALPHA,
+               linewidths=0, zorder=2)
     seg = np.stack([mean[:-1], mean[1:]], axis=1)
     ax.add_collection(LineCollection(seg, colors=WHITE, linewidths=3.4, capstyle="round"))
     ax.add_collection(LineCollection(seg, colors=[cmap((t[s] + t[s + 1]) / 2) for s in range(len(seg))],
@@ -121,32 +147,28 @@ def fig_models(data: Path, runs_root: Path):
     m = np.load(data / "map.npz")
     box = frame(m["xy"])
     cells = model_paths(r, agents, runs, box)
-    fig = new_figure(FULL_WIDTH, 6.0)
+    fig = new_figure(FULL_WIDTH, 5.6)
     grid = fig.add_gridspec(3, 4)
     big = fig.add_subplot(grid[0:2, 0:2])
     time_map(big, m, box, data)
-    big.set_title("Every round, by time in the agent's run", loc="left", fontweight="bold")
+    big.set_title("Every round, by time in its run", loc="left", fontweight="bold")
     slots = [(0, 2), (0, 3), (1, 2), (1, 3), (2, 0), (2, 1), (2, 2)]
     for (row, col), (model, name) in zip(slots, MODELS):
         ax = fig.add_subplot(grid[row, col])
-        backdrop(ax, m, box, data)
+        backdrop(ax, m, box, data, size=5)     # numbers sized to the small panel
         if model in cells:
             time_path(ax, cells[model])
-            ax.set_title(f"{name} ({cells[model]['teams']} teams)", loc="left", fontweight="bold", fontsize=6.3)
+            ax.set_title(f"{name} ({cells[model]['teams']} teams)", loc="left", fontweight="bold")
+    # the twelfth cell holds the regions' key, beside the panels
     key = fig.add_subplot(grid[2, 3])
     key.axis("off")
-    sm = matplotlib.cm.ScalarMappable(cmap=TIME_CMAP, norm=matplotlib.colors.Normalize(0, 1))
-    bar = fig.colorbar(sm, ax=key, orientation="horizontal", fraction=0.12, pad=0.0, aspect=18, location="top")
-    bar.set_ticks([0, 1])
-    bar.set_ticklabels(["First round", "Last round"])
-    bar.outline.set_visible(False)
-    key.legend(handles=[Line2D([], [], linestyle="none", marker="o", markersize=4.5, markerfacecolor=WHITE,
-                               markeredgecolor=INK, label="Mean path's first round"),
-                        Line2D([], [], linestyle="none", marker="o", markersize=4.5, color=INK, label="Its last round"),
-                        Line2D([], [], linestyle="none", marker="o", markersize=3, color=END_DOT, alpha=0.5,
-                               label="One agent's last round")],
-               frameon=False, loc="center", fontsize=6.3)
-    region_key(fig, data, loc="outside lower center", ncol=4)
+    region_key(key, data, loc="center left", ncol=1, borderaxespad=0, labelspacing=0.55)
+    cmap = matplotlib.colormaps[TIME_CMAP]
+    agent = Line2D([], [], linestyle="none", marker="o", markersize=np.sqrt(END_DOT_SIZE), color=END_DOT,
+                   alpha=END_DOT_ALPHA, markeredgewidth=0)
+    legend_top(fig, [TimeBar(), *path_ends_handles(cmap(0.0), cmap(1.0)), agent],
+               ["First to last round", "First round (mean)", "Last round (mean)", "Last round (one agent)"],
+               handler_map={TimeBar: TimeBarHandler()})
     return fig
 
 
