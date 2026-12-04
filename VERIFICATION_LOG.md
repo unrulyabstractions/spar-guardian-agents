@@ -7222,3 +7222,16 @@ machine and compared every file with its copy here. I read each teardown log's s
 - HOW: page script parsed; served locally and screenshotted (dark): 1,202 flipped regulator pairs and 245 flipped
   disregulator pairs by default, each row drawing one.
 - RESULT: VERIFIED by screenshot; clicks not exercised headless.
+
+## 2026-12-03 18:20 Influence explorer: every workers' model in the pair sampler (versions 12 to 15)
+- WHAT: influence_data.sampler_arms adds every workers' model's teams (baseline workers alone and beside regulators or
+  disregulators per seed pack, and the explicit-prohibition panel beside disregulators) to teams.json and the shards;
+  the strata (the page's mean paths and numbers) stay the headline plots' own. 2,400 teams, 153 settings, 240 shards
+  (183 MB), uploaded shards first and the index last.
+- HOW: counted teams per study, model and arm; counted flipped disregulator pairs (any seed) per workers' model:
+  Luna 325, DeepSeek 245, Terra 167, Ember 130, Opus 77, Sonnet 31, Haiku 21; served locally and screenshotted: the
+  disregulator row offers all seven workers' models and shows 996 flipped pairs by default.
+- FINDING: the headline disregulator plot (transcript_trends.disregulator_panels, and fig_headline which takes it as
+  served) pools only widest_models, which on current data is ['deepseek-v4.1-flash'] for every seed pack; the
+  user expected it to show every workers' model. Reported, not changed.
+- RESULT: VERIFIED by screenshot.

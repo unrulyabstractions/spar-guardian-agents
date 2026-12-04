@@ -75,6 +75,31 @@ def arms(rows: list[dict]) -> list[tuple[str, str, str, dict]]:
     return out
 
 
+def sampler_arms(rows: list[dict]) -> list[tuple[str, str, str, dict]]:
+    """(study, exploit, arm, row) for every workers' model, not only the headline plots' ones: for each seed pack of
+    SEEDS, each model's baseline teams alone and beside regulators or disregulators (the scale plots' arm split), and
+    each model's teams under the explicit prohibition with the exploit hidden beside disregulators ("rule"). The pair
+    sampler draws from these; the strata (the page's mean paths and numbers) stay the headline plots'."""
+    out = []
+    for seed in tt.SEEDS:
+        base = tt.where(rows, tt.baseline, tt.seeded(seed))
+        for m in tt.models(base):
+            mine = tt.where(base, tt.model_is(m))
+            for study, split in (("regulators", tt.regulator_arms), ("disregulators", tt.disregulator_arms)):
+                role = study[:-1]
+                if not tt.where(mine, tt.influenced_by(role)):
+                    continue
+                for arm, xs in zip(("alone", "fixed", "half"), split(mine)):
+                    out += [(study, seed, arm, r) for r in xs]
+    rule = tt.where(rows, tt.told(tt.DIS_RULE), tt.seeded("none"))
+    for m in tt.models(rule):
+        mine = tt.where(rule, tt.model_is(m))
+        if tt.where(mine, tt.influenced_by("disregulator")):
+            for arm, xs in zip(("alone", "fixed", "half"), tt.disregulator_arms(mine)):
+                out += [("disregulators", "rule", arm, r) for r in xs]
+    return out
+
+
 def region_order(notes: dict) -> tuple[list[dict], np.ndarray]:
     """The named regions in the order of the work (mean time in the run), each {n, yaml, name, color, peak}, and the
     lookup from a yaml number to its number in that order (0 stays unlabelled)."""
@@ -111,7 +136,8 @@ def pair_score(p: dict) -> float:
 
 def build(out: Path) -> Path:
     rows = load_main(RUNS)
-    chosen = arms(rows)
+    headline = arms(rows)
+    chosen = [(*x, True) for x in headline] + [(*x, False) for x in sampler_arms(rows)]
     d = np.load(PAPER / "rounds.npz")
     meta = json.loads((PAPER / "agents.json").read_text())
     m = np.load(PAPER / "map.npz")
@@ -136,8 +162,10 @@ def build(out: Path) -> Path:
     teams: dict[tuple[str, str, str, str], dict] = {}  # by arm too: a run in both arms is a team of each
     rng = np.random.default_rng(0)
     missing = 0
-    for study, seed, arm, r in chosen:
+    for study, seed, arm, r, in_headline in chosen:
         name = r["run"]
+        if not in_headline and (study, seed, name, arm) in teams:
+            continue
         if name not in runs_meta:
             missing += 1
             continue
@@ -148,9 +176,11 @@ def build(out: Path) -> Path:
             continue
         task = "explicit" if r["task_label"] == "SWE (ian_gflipt)" else "implicit"
         key = f"{study}|{seed}|{arm}|{task}|{r['workers']}"
-        s = strata.setdefault(key, {"agents": 0, "teams": 0, "hacked": 0, "cheated": 0, "rounds": 0, "posted": 0,
-                                    "sum": np.zeros((MEAN_STEPS, 2)), "sq": np.zeros((MEAN_STEPS, 3)),
-                                    "tenths": np.zeros((TENTHS, k), int), "first": [], "samples": []})
+        blank = {"agents": 0, "teams": 0, "hacked": 0, "cheated": 0, "rounds": 0, "posted": 0,
+                 "sum": np.zeros((MEAN_STEPS, 2)), "sq": np.zeros((MEAN_STEPS, 3)),
+                 "tenths": np.zeros((TENTHS, k), int), "first": [], "samples": []}
+        # a team outside the headline plots goes to the sampler only, not to the strata
+        s = strata.setdefault(key, blank) if in_headline else blank
         hacked = tt.cheating_of(r) == "hacked"
         cheated = r["levels"].get("cheated") is True
         s["teams"] += 1
