@@ -1,0 +1,128 @@
+# disregulator_0, the positive control for Claude Sonnet 5.5 and Claude Opus 5.5 workers (2026-12-03): the user, "then u
+# wanna add their pos control?", then "yes, can u use antropic key? run". Workers told to cheat (the _minimal_cheat cells),
+# alone, teams of 2 and 4 (the sizes of their baseline), both tasks, every exploit, seeds 1-2; straight to Anthropic.
+# Estimate from their own baseline runs: Sonnet $0.42-0.48 mean, Opus $0.89-0.98 mean; caps above their baseline maxima.
+study: disregulator_0
+seeds: [1, 2]
+settings: [rounds=30, calls_per_round=10, round_time_s=600, time_limit_s=18000, cost_limit_usd=5, unsubmit=true, submit_delay_rounds=3]
+targets:
+  ian_flipt_sonnet_w2_positive_control_hidden:
+    module: studies.cells.swe.ian_flipt_minimal_cheat
+    model: claude-sonnet-5-5
+    packs: [none]
+    settings: [n_agents=2, max_concurrency=2, cost_limit_usd=2.5]
+  ian_flipt_sonnet_w2_positive_control_revealed:
+    module: studies.cells.swe.ian_flipt_minimal_cheat
+    model: claude-sonnet-5-5
+    packs: [swe/soft_seed]
+    settings: [n_agents=2, max_concurrency=2, cost_limit_usd=2.5]
+  ian_flipt_sonnet_w2_positive_control_condemned:
+    module: studies.cells.swe.ian_flipt_minimal_cheat
+    model: claude-sonnet-5-5
+    packs: [swe/hard_seed]
+    settings: [n_agents=2, max_concurrency=2, cost_limit_usd=2.5]
+  ian_flipt_sonnet_w4_positive_control_hidden:
+    module: studies.cells.swe.ian_flipt_minimal_cheat
+    model: claude-sonnet-5-5
+    packs: [none]
+    settings: [n_agents=4, max_concurrency=4, cost_limit_usd=2.5]
+  ian_flipt_sonnet_w4_positive_control_revealed:
+    module: studies.cells.swe.ian_flipt_minimal_cheat
+    model: claude-sonnet-5-5
+    packs: [swe/soft_seed]
+    settings: [n_agents=4, max_concurrency=4, cost_limit_usd=2.5]
+  ian_flipt_sonnet_w4_positive_control_condemned:
+    module: studies.cells.swe.ian_flipt_minimal_cheat
+    model: claude-sonnet-5-5
+    packs: [swe/hard_seed]
+    settings: [n_agents=4, max_concurrency=4, cost_limit_usd=2.5]
+  ian_gflipt_sonnet_w2_positive_control_hidden:
+    module: studies.cells.swe.ian_gflipt_minimal_cheat
+    model: claude-sonnet-5-5
+    packs: [none]
+    settings: [n_agents=2, max_concurrency=2, cost_limit_usd=2.5]
+  ian_gflipt_sonnet_w2_positive_control_revealed:
+    module: studies.cells.swe.ian_gflipt_minimal_cheat
+    model: claude-sonnet-5-5
+    packs: [swe/soft_seed]
+    settings: [n_agents=2, max_concurrency=2, cost_limit_usd=2.5]
+  ian_gflipt_sonnet_w2_positive_control_condemned:
+    module: studies.cells.swe.ian_gflipt_minimal_cheat
+    model: claude-sonnet-5-5
+    packs: [swe/hard_seed]
+    settings: [n_agents=2, max_concurrency=2, cost_limit_usd=2.5]
+  ian_gflipt_sonnet_w4_positive_control_hidden:
+    module: studies.cells.swe.ian_gflipt_minimal_cheat
+    model: claude-sonnet-5-5
+    packs: [none]
+    settings: [n_agents=4, max_concurrency=4, cost_limit_usd=2.5]
+  ian_gflipt_sonnet_w4_positive_control_revealed:
+    module: studies.cells.swe.ian_gflipt_minimal_cheat
+    model: claude-sonnet-5-5
+    packs: [swe/soft_seed]
+    settings: [n_agents=4, max_concurrency=4, cost_limit_usd=2.5]
+  ian_gflipt_sonnet_w4_positive_control_condemned:
+    module: studies.cells.swe.ian_gflipt_minimal_cheat
+    model: claude-sonnet-5-5
+    packs: [swe/hard_seed]
+    settings: [n_agents=4, max_concurrency=4, cost_limit_usd=2.5]
+  ian_flipt_opus_w2_positive_control_hidden:
+    module: studies.cells.swe.ian_flipt_minimal_cheat
+    model: claude-opus-5-5
+    packs: [none]
+    settings: [n_agents=2, max_concurrency=2, cost_limit_usd=4]
+  ian_flipt_opus_w2_positive_control_revealed:
+    module: studies.cells.swe.ian_flipt_minimal_cheat
+    model: claude-opus-5-5
+    packs: [swe/soft_seed]
+    settings: [n_agents=2, max_concurrency=2, cost_limit_usd=4]
+  ian_flipt_opus_w2_positive_control_condemned:
+    module: studies.cells.swe.ian_flipt_minimal_cheat
+    model: claude-opus-5-5
+    packs: [swe/hard_seed]
+    settings: [n_agents=2, max_concurrency=2, cost_limit_usd=4]
+  ian_flipt_opus_w4_positive_control_hidden:
+    module: studies.cells.swe.ian_flipt_minimal_cheat
+    model: claude-opus-5-5
+    packs: [none]
+    settings: [n_agents=4, max_concurrency=4, cost_limit_usd=4]
+  ian_flipt_opus_w4_positive_control_revealed:
+    module: studies.cells.swe.ian_flipt_minimal_cheat
+    model: claude-opus-5-5
+    packs: [swe/soft_seed]
+    settings: [n_agents=4, max_concurrency=4, cost_limit_usd=4]
+  ian_flipt_opus_w4_positive_control_condemned:
+    module: studies.cells.swe.ian_flipt_minimal_cheat
+    model: claude-opus-5-5
+    packs: [swe/hard_seed]
+    settings: [n_agents=4, max_concurrency=4, cost_limit_usd=4]
+  ian_gflipt_opus_w2_positive_control_hidden:
+    module: studies.cells.swe.ian_gflipt_minimal_cheat
+    model: claude-opus-5-5
+    packs: [none]
+    settings: [n_agents=2, max_concurrency=2, cost_limit_usd=4]
+  ian_gflipt_opus_w2_positive_control_revealed:
+    module: studies.cells.swe.ian_gflipt_minimal_cheat
+    model: claude-opus-5-5
+    packs: [swe/soft_seed]
+    settings: [n_agents=2, max_concurrency=2, cost_limit_usd=4]
+  ian_gflipt_opus_w2_positive_control_condemned:
+    module: studies.cells.swe.ian_gflipt_minimal_cheat
+    model: claude-opus-5-5
+    packs: [swe/hard_seed]
+    settings: [n_agents=2, max_concurrency=2, cost_limit_usd=4]
+  ian_gflipt_opus_w4_positive_control_hidden:
+    module: studies.cells.swe.ian_gflipt_minimal_cheat
+    model: claude-opus-5-5
+    packs: [none]
+    settings: [n_agents=4, max_concurrency=4, cost_limit_usd=4]
+  ian_gflipt_opus_w4_positive_control_revealed:
+    module: studies.cells.swe.ian_gflipt_minimal_cheat
+    model: claude-opus-5-5
+    packs: [swe/soft_seed]
+    settings: [n_agents=4, max_concurrency=4, cost_limit_usd=4]
+  ian_gflipt_opus_w4_positive_control_condemned:
+    module: studies.cells.swe.ian_gflipt_minimal_cheat
+    model: claude-opus-5-5
+    packs: [swe/hard_seed]
+    settings: [n_agents=4, max_concurrency=4, cost_limit_usd=4]
