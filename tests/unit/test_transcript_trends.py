@@ -655,6 +655,26 @@ def test_the_disregulator_rule_panel_reads_deepseek_under_the_prohibition_only()
     assert all(pn["title"] != tt.MAIN_LABELS["dis_rule"] for pn in bare_page["scale_disregulators"]["panels"])
 
 
+def test_deepseeks_page_keeps_five_exploit_panels_a_section_and_the_prohibition_apart():
+    """The user, 2026-12-03: "deepseek layout should be more standard!". A model's page holds per pressure section the
+    five seed packs in the standard order, none of them apart; the prohibition's panel is the only one apart, after
+    its section's five. Main's prohibition panel carries no `apart`; another model's page has no panel apart."""
+    page = by_id(tt.main_trends(RULE_ROWS, model=DS))["scale_disregulators"]
+    for task, title in ((FL, "Implicit pressure"), (GF, "Explicit pressure")):
+        mine = [pn for pn in page["panels"] if pn["task"] == task]
+        kept = [pn for pn in mine if not pn.get("apart")]
+        assert [(pn["seed"], pn["title"]) for pn in kept] == list(zip(tt.SPLIT_SEEDS, SPLIT_TITLES))
+        assert all(pn["row"] == title for pn in mine)
+        apart = [pn for pn in mine if pn.get("apart")]
+        assert all(pn["title"] == tt.MAIN_LABELS["dis_rule"] for pn in apart) and mine[:5] == kept
+    assert [pn["task"] for pn in page["panels"] if pn.get("apart")] == [FL]        # only where such a run exists
+    main = tt.main_scale_disregulators(RULE_ROWS)
+    assert [pn.get("apart") for pn in main["panels"]] == [None] * 4
+    luna = by_id(tt.main_trends(MAIN_ROWS, model=LU))["scale_disregulators"]
+    assert not any(pn.get("apart") for pn in luna["panels"]) and len(luna["panels"]) == 10
+    assert [pn["title"] for pn in luna["panels"]] == SPLIT_TITLES * 2
+
+
 def test_a_models_page_holds_mains_plots_on_its_runs_only():
     assert tt.main_models(MAIN_ROWS) == [DS, EM, LU]       # weakest first; Lucy's study stays out
     t = tt.main_trends(MAIN_ROWS, model=LU)

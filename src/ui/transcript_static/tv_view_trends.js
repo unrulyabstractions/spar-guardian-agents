@@ -693,6 +693,20 @@ function pointModels(series, i) {
 }
 // end point models
 
+// bands layout
+/** A bands chart's lines per block (a section of a workers' model's page, or Main's one block): the panels not `apart`
+ * in lines of perRow, as many as fit (`most`), the lines of a block balanced (5 at 3 a line: 3 and 2), then the panels
+ * `apart` (the explicit prohibition's) on lines of their own. perRow counts only the panels not apart, so a sixth panel
+ * never wraps a section's five seed packs (the user, 2026-12-03: "deepseek layout should be more standard!"). */
+function bandsLines(blocks, most) {
+  const kept = b => b.panels.filter(pn => !pn.apart);
+  const widest = Math.max(1, ...blocks.map(b => kept(b).length));
+  const perRow = Math.max(1, Math.min(widest, Math.ceil(widest / Math.ceil(widest / most))));
+  const chunk = ps => Array.from({ length: Math.ceil(ps.length / perRow) }, (_, i) => ps.slice(i * perRow, (i + 1) * perRow));
+  return { perRow, lines: blocks.map(b => [...chunk(kept(b)), ...chunk(b.panels.filter(pn => pn.apart))]) };
+}
+// end bands layout
+
 let bandsCount = 0;
 /** bands: small multiples over the number of workers, a panel per seed (a seed with no runs dimmed, "not run"), each
  * panel in two rows (BAND_ROWS: agents cheated above with the panel's title, teams hacked below); per row and series
@@ -701,7 +715,8 @@ let bandsCount = 0;
  * colour, hatched where the series sits on the side opposite its expected one (regulators above the alone line,
  * disregulators below it), split where the lines cross. After the largest size, past a gap and a thin rule, "All":
  * each series' runs over every size, marker and whisker only. A plot with rows (a workers' model's page: a section per
- * task) draws each section's panels under its title, wrapped into lines of equal count, each line its two rows. */
+ * task) draws each section's panels under its title, wrapped into lines of equal count, each line its two rows; a panel
+ * `apart` (the explicit prohibition's) on a line of its own under its section's (bandsLines). */
 function bandsChart(p, W) {
   const LEFT = 62, GAP = 46, PH = 180, inner = 26, MIN = p.rows ? 236 : 300, HEADH = 34, RGAP = 14;
   // row 0: the panel's title above, the sizes under it; row 1: the sizes and the x label under it
@@ -713,9 +728,7 @@ function bandsChart(p, W) {
   const blocks = p.rows ? p.rows.map(r => ({ title: r.title, panels: p.panels.filter(pn => pn.task === r.task) }))
     : [{ title: null, panels: p.panels }];
   const most = Math.max(1, Math.floor((W - LEFT + GAP) / (MIN + GAP)));
-  const widest = Math.max(...blocks.map(b => b.panels.length));
-  // as many panels a line as fit, the lines of a block balanced (5 at 3 a line: 3 and 2)
-  const perRow = Math.max(1, Math.min(widest, Math.ceil(widest / Math.ceil(widest / most))));
+  const { perRow, lines } = bandsLines(blocks, most);
   const PW = (W - LEFT - (perRow - 1) * GAP) / perRow;
   const role = p.id === 'scale_regulators' ? 'regulator models' : 'worker models';
   const tops = [TOP, TOP + PH + TICKS + TOP2];
@@ -725,8 +738,8 @@ function bandsChart(p, W) {
   let H = 0;
   blocks.forEach((b, bi) => {
     if (b.title) { if (bi) H += RGAP; heads.push([b.title, H]); H += HEADH; }
-    b.panels.forEach((pn, k) => place.set(pn, { col: k % perRow, ry: H + Math.floor(k / perRow) * LINEH }));
-    H += Math.ceil(b.panels.length / perRow) * LINEH;
+    lines[bi].forEach((line, li) => line.forEach((pn, k) => place.set(pn, { col: k, ry: H + li * LINEH })));
+    H += lines[bi].length * LINEH;
   });
   const svg = svgOf(W, H);
   svg.classList.add('tr-main');

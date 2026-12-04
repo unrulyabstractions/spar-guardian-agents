@@ -92,3 +92,29 @@ def test_a_point_of_one_workers_model_is_hollow_and_its_tooltip_lists_each_model
     assert "p.hollow ? glyphKey('tr-neutral', p.hollow, 'hollow') : null" in bands_legend
     css = (STATIC / "tv_style.css").read_text()
     assert ".tr-svg .tr-mark.is-hollow, .tr-glyph .tr-mark.is-hollow { fill: var(--panel); stroke: var(--c);" in css
+
+
+@pytest.mark.skipif(shutil.which("node") is None, reason="node runs the page's own functions")
+def test_a_panel_apart_takes_its_own_line_and_never_wraps_a_sections_five_packs():
+    """The user, 2026-12-03: "deepseek layout should be more standard!". DeepSeek's page: per section the five seed
+    packs on one line, as on every other model's page, the prohibition's panel (`apart`) on a line of its own under
+    them; another model's page and Main lay out as before."""
+    start = SOURCE.index("// bands layout")
+    block = SOURCE[start:SOURCE.index("// end bands layout", start)]
+    five = [{"t": f"s{k}"} for k in range(5)]
+    deepseek = [{"panels": [*five, {"t": "rule", "apart": True}]}, {"panels": [*five, {"t": "rule", "apart": True}]}]
+    luna = [{"panels": five}, {"panels": five}]
+    main = [{"panels": [{"t": "a"}, {"t": "b"}, {"t": "c"}, {"t": "rule"}]}]
+    cases = [(deepseek, 5), (luna, 5), (main, 4), (deepseek, 3)]
+    script = (f"{block}\nconsole.log(JSON.stringify({json.dumps(cases)}.map(([b, m]) => {{"
+              "const r = bandsLines(b, m); return [r.perRow, r.lines.map(ls => ls.map(l => l.map(p => p.t)))]; })));")
+    done = subprocess.run(["node", "-e", script], capture_output=True, text=True, timeout=60)
+    assert done.returncode == 0, done.stderr
+    ds, lu, mn, narrow = json.loads(done.stdout)
+    packs = [f"s{k}" for k in range(5)]
+    assert ds == [5, [[packs, ["rule"]], [packs, ["rule"]]]]
+    assert lu == [5, [[packs], [packs]]]
+    assert mn == [4, [[["a", "b", "c", "rule"]]]]                       # Main: no panel apart, one line as before
+    assert narrow == [3, [[packs[:3], packs[3:], ["rule"]]] * 2]          # narrow: 3 and 2, the rule still apart
+    chart = SOURCE[SOURCE.index("function bandsChart"):SOURCE.index("const CHARTS = {")]
+    assert "bandsLines(blocks, most)" in chart

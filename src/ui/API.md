@@ -667,7 +667,8 @@ task's and that pack's runs; prompts' panels add the two inverse packs where run
                                 prohibition" (`prompt` "rule naming the exploit", seed "none"): DeepSeek workers under
                                 that rule, No disregulators and the disregulator arms beside them. On Main it is always
                                 there (not_run with no disregulator run under the rule); on a model's page, after each
-                                task's five packs, only where such a run exists
+                                task's five packs, only where such a run exists, with `apart: true` (the page draws it
+                                on a line of its own under its task's line of five)
 Every name the Main tab shows (seeds, honesty rules, the positive control, the tasks, the groups) comes from
 `MAIN_LABELS` in `transcript_trends.py`, keyed by the value the data holds.
 ```

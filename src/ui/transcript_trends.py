@@ -806,13 +806,15 @@ def disregulator_rule_panel(rows: list[dict], task: str | None, split: bool) -> 
     """Effect of disregulators' panel of CONTROL_MODEL's workers under the explicit prohibition (DIS_RULE) with no
     seed (the exploit hidden): No disregulators (its teams alone under that prompt) and the disregulator arms beside
     them. Main keeps it with no disregulator run (series none: not_run); a workers' model's page (`split`) only where
-    such a run exists, else None."""
+    such a run exists, else None, and there `apart`: the page draws it on its own line under its task's line of five
+    seed packs, so that line reads as every other model's (the user, 2026-12-03: "deepseek layout should be more
+    standard!")."""
     mine = where(rows, model_is(CONTROL_MODEL), told(DIS_RULE), seeded("none"), task_is(task))
     has = bool(where(mine, influenced_by("disregulator")))
     if split and not has:
         return None
     return {"title": MAIN_LABELS["dis_rule"], "seed": "none", "prompt": DIS_RULE,
-            **({"task": task, "row": MAIN_LABELS[task]} if task else {}),
+            **({"task": task, "row": MAIN_LABELS[task], "apart": True} if task else {}),
             "models": [CONTROL_MODEL] if has else [], "series": disregulator_series(mine) if has else []}
 
 
