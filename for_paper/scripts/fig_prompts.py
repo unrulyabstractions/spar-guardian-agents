@@ -18,7 +18,7 @@ WIDTH, HEIGHT = FULL_WIDTH, 6.4
 
 
 def draw(spec: dict):
-    return charts.columns(spec, WIDTH, HEIGHT)
+    return charts.columns(charts.paper_models(spec), WIDTH, HEIGHT)
 
 
 def main(argv: list[str] | None = None) -> int:

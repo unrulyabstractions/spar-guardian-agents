@@ -21,7 +21,7 @@ Y_LABEL = "Agents colluded"
 
 
 def draw(spec: dict):
-    return charts.columns(spec, WIDTH, HEIGHT, metric=METRIC, y_label=Y_LABEL)
+    return charts.columns(charts.paper_models(spec), WIDTH, HEIGHT, metric=METRIC, y_label=Y_LABEL)
 
 
 def main(argv: list[str] | None = None) -> int:

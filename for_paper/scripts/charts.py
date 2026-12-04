@@ -4,6 +4,8 @@ from __future__ import annotations
 
 import math
 
+import matplotlib
+
 from matplotlib.lines import Line2D
 from matplotlib.patches import Patch, Rectangle
 
@@ -100,14 +102,31 @@ def pairs_of(pn: dict) -> tuple[list, list, float]:
     return pairs, sets, (at if pairs else 1.5)
 
 
-def bracket_over(ax, x0: float, x1: float, text: str, y: float = 1.02, weight="bold") -> None:
-    """`text` centred over a bracket from x0 to x1 (data) at `y` (axes fraction) above the plot."""
+def paper_models(spec: dict) -> dict:
+    """The spec with each group's models cut to the paper's seven workers' models (paper_style.MODEL_COLOR): models
+    run only for another figure (Qwen 3.8 Flash, GLM 5.3 Flash, GPT-6.2 Sol, for fig_pc_disregulators) stay out."""
+    from for_paper.scripts.paper_style import MODEL_COLOR
+    return {**spec, "panels": [{**pn, "groups": [{**g, "models": [m for m in g.get("models", [])
+                                                                   if m.get("model") in MODEL_COLOR]}
+                                                  for g in pn.get("groups", [])]}
+                               for pn in spec["panels"]]}
+
+
+def bracket_over(ax, x0: float, x1: float, text: str, y: float = 1.02, weight="bold", key: str | None = None) -> None:
+    """`text` centred over a bracket from x0 to x1 (data) at `y` (axes fraction) above the plot; a `key` (e.g.
+    "Prompt") in bold on its own line above the text."""
     ax.annotate("", xy=(x0 + 0.04, y), xytext=(x1 - 0.04, y), xycoords=ax.get_xaxis_transform(),
                 arrowprops=dict(arrowstyle="|-|,widthA=0.25,widthB=0.25", lw=0.6, color=INK_2, shrinkA=0, shrinkB=0),
                 annotation_clip=False)
     ax.annotate(text, xy=((x0 + x1) / 2, y), xycoords=ax.get_xaxis_transform(), xytext=(0, 3),
                 textcoords="offset points", ha="center", va="bottom", fontweight=weight, linespacing=1.05,
                 annotation_clip=False)
+    if key:
+        size = matplotlib.rcParams["font.size"]
+        lines = text.count("\n") + 1
+        ax.annotate(key, xy=((x0 + x1) / 2, y), xycoords=ax.get_xaxis_transform(),
+                    xytext=(0, 3 + lines * size * 1.15), textcoords="offset points", ha="center",
+                    va="bottom", fontweight="bold", annotation_clip=False)
 
 
 def pair(ax, gc: float, g: dict, bw: float, inner: float, unit: float, chars: int, size: float = 6.5,
@@ -188,7 +207,8 @@ def columns(p: dict, width: float, height: float, metric: str | None = None, y_l
                 tone = TONES.get(g.get("tone"))
                 if tone:
                     ax.axvspan(x0 - SGAP / 2, x1 + SGAP / 2, color=tint(*tone), lw=0, zorder=0)
-                bracket_over(ax, x0, x1, wrap(g["label"], int((x1 - x0) * chars)), weight="normal")
+                key, _, value = g["label"].rpartition(": ")    # "Prompt: broad norm": the key bold over its value
+                bracket_over(ax, x0, x1, wrap(value, int((x1 - x0) * chars)), weight="normal", key=key or None)
             for g, _, at in pairs:
                 pair(ax, at, g, bw, inner, unit, chars, size=5.8, metric=metric)
         tasks = next((g["bars"] for pairs, _, _ in lay for g, _, _ in pairs if not g.get("not_run")), [])
