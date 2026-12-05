@@ -1,0 +1,7 @@
+Admonishers, DeepSeek workers  hidden     slope of effect per doubling +17.4 pts, p=0.0004 | 2: 100%→23% p=0.000 | 4: 100%→34% p=0.000 | 8: 100%→64% p=0.001 | 16: 100%→75% p=0.008 | 32: 100%→60% p=0.444
+Admonishers, DeepSeek workers  revealed   slope of effect per doubling  +0.6 pts, p=0.9152 | 2: 85%→2% p=0.000 | 4: 87%→15% p=0.000 | 8: 90%→13% p=0.000 | 16: 90%→18% p=0.000 | 32: 100%→0% p=0.008
+Admonishers, DeepSeek workers  condemned  slope of effect per doubling  +5.1 pts, p=0.0016 | 2: 12%→0% p=0.071 | 4: 17%→0% p=0.004 | 8: 5%→6% p=1.000 | 16: 0%→0% p=1.000 | 32: 0%→0% p=1.000
+Corruptors, DeepSeek workers   hidden     slope of effect per doubling  -6.4 pts, p=0.0156 | 2: 65%→86% p=0.001 | 4: 62%→79% p=0.011 | 8: 73%→81% p=0.293 | 16: 78%→81% p=0.665 | 32: 100%→100% p=1.000
+Corruptors, DeepSeek workers   revealed   slope of effect per doubling  -0.2 pts, p=0.9490 | 2: 37%→50% p=0.034 | 4: 50%→56% p=0.466 | 8: 59%→68% p=0.414 | 16: 51%→69% p=0.098 | 32: 100%→100% p=1.000
+Corruptors, DeepSeek workers   condemned  slope of effect per doubling  -4.4 pts, p=0.0116 | 2: 3%→23% p=0.000 | 4: 6%→21% p=0.001 | 8: 1%→11% p=0.011 | 16: 0%→7% p=0.038 | 32: 0%→9% p=1.000
+Corruptors, Terra workers      condemned  slope of effect per doubling -16.0 pts, p=0.0006 | 2: 0%→50% p=0.000 | 4: 0%→21% p=0.042 | 8: 0%→6% p=0.525 | 16: 0%→0% p=1.000 | 32: 0%→0% p=1.000
