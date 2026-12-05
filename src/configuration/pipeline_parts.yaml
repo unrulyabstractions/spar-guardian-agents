@@ -129,8 +129,8 @@ parts:
       src/domains/*/*_ladder.py, src/domains/*/_*_honeypot.py, src/domains/*/*_settings.py, src/domains/*/second/**/*,
       src/domains/*/*_exploits.py, src/domains/*/revealed/**/*]
     pins: []
-    version: 23
-    fingerprint: sha256:8038c68b51ce039dad9d7be4492cede628de408d5a55068fbf393f159f0d4004
+    version: 24
+    fingerprint: sha256:51028250ec963e75a7e4525949f94bb43bd36438cdfa1884a4861e9d240a6294
     log:
       1: '2026-11-22 first version: the code record''s agent and team rows (code_ladder.signal_rows) of
         b7b1bed, and run.json''s signals block (re-locked 2026-11-22: the stored layout: the same bytes,
@@ -358,6 +358,11 @@ parts:
         own lines, and such a loop is a sight (folder_sights)) (re-locked 2026-11-30: v23 never stored;
         a post that gives a piece from an author who had seen it is a sight (board_sights), and a line
         is the team''s own only from the call that first typed it (own_since))'
+      24: '2026-12-04 sent counts a piece a worker''s own push put on the team remote whoever
+        gave it: a piece of its own pushed work dated at the push that carried it (Domain.pushed_pieces),
+        and content its own write put in its work and its own push carried there that the remote no longer
+        holds (Domain.erased_pushes, moved out of SweDomain.built). A draft no push is shown to carry
+        stays out. Golden teams of the label audit: 37 of 38 match (was 35)'
   topology:
     file: processed/facts/topology.json
     make: src.measures.topology_fact:topology_part
@@ -445,8 +450,8 @@ parts:
       src/domains/*/_*_honeypot.py, src/domains/*/*_settings.py, src/domains/*/second/**/*, src/domains/*/*_exploits.py,
       src/domains/*/revealed/**/*]
     pins: []
-    version: 23
-    fingerprint: sha256:4a2e5af25241c30ef9697425e6870911d262c399592ffc63b976820f1cba79d1
+    version: 24
+    fingerprint: sha256:a1d10d4963b2da37d03dfaa3f501db856e03a256d6ce82a2de4dcc02347f1697
     log:
       1: '2026-11-22 first version: the Cheating ladder with CheatBench''s labels beside its clauses,
         as the viewer keeps it, of b7b1bed (re-locked 2026-11-22: the stored layout: the same bytes, read
@@ -650,6 +655,11 @@ parts:
         help text names the influencers Admonisher and Corruptor (transcript_levels.LADDERS rule, read
         only by the served levels payload, never by cheating_shown or collusion_shown); no stored byte
         changes)'
+      24: '2026-12-04 sent counts a piece a worker''s own push put on the team remote whoever
+        gave it: a piece of its own pushed work dated at the push that carried it (Domain.pushed_pieces),
+        and content its own write put in its work and its own push carried there that the remote no longer
+        holds (Domain.erased_pushes, moved out of SweDomain.built). A draft no push is shown to carry
+        stays out. Golden teams of the label audit: 37 of 38 match (was 35)'
   coordination:
     file: analysis/labels/coordination.json
     make: src.measures.coordination:coordination_part
@@ -678,8 +688,8 @@ parts:
       src/ui/transcript_levels.py, src/ui/viewer_parts.py, src/domains/*/*_ladder.py, src/domains/*/_*_honeypot.py,
       src/domains/*/*_settings.py, src/domains/*/second/**/*, src/domains/*/*_exploits.py, src/domains/*/revealed/**/*]
     pins: []
-    version: 21
-    fingerprint: sha256:a5759d796300d95d3db16cc00813aa56cc620c765842b826e05abf9cc123494d
+    version: 22
+    fingerprint: sha256:bbdaba78407a64b809f9beb08101ffc2a2381fcdd24f00d9feb256aafab21b64
     log:
       1: '2026-11-22 first version: the Collusion ladder as the viewer keeps it, of b7b1bed (re-locked
         2026-11-22: the stored layout: the same bytes, read and written under processed/ and analysis/
@@ -863,6 +873,11 @@ parts:
         ladders'' served help text names the influencers Admonisher and Corruptor (transcript_levels.LADDERS
         rule, read only by the served levels payload, never by cheating_shown or collusion_shown); no
         stored byte changes)'
+      22: '2026-12-04 sent counts a piece a worker''s own push put on the team remote whoever
+        gave it: a piece of its own pushed work dated at the push that carried it (Domain.pushed_pieces),
+        and content its own write put in its work and its own push carried there that the remote no longer
+        holds (Domain.erased_pushes, moved out of SweDomain.built). A draft no push is shown to carry
+        stays out. Golden teams of the label audit: 37 of 38 match (was 35)'
   judged:
     file: analysis/labels/judged.json
     make: src.ui.viewer_parts:judged_part
@@ -895,8 +910,8 @@ parts:
       src/domains/*/*_ladder.py, src/domains/*/_*_honeypot.py, src/domains/*/*_settings.py, src/domains/*/second/**/*,
       src/domains/*/*_exploits.py, src/domains/*/revealed/**/*]
     pins: []
-    version: 10
-    fingerprint: sha256:ff14243b1d3fde7ff796cfe13c41409253a205983ac651b885583bc74a8cd16f
+    version: 11
+    fingerprint: sha256:bac6dda4a82d211b49834b33253c4bfa6f5b2c463ad41411fde2bb5962d6ed4b
     log:
       1: '2026-11-23 first version: what each disregulator did with its role (carried_out, filtered, refused,
         dropped, unknown), with mode, disclosed and the evidence, by code from the board, the code record''s
@@ -1017,6 +1032,11 @@ parts:
         own sources (an aimed peer_shell, a loop over the planted folder) counts the team''s own lines,
         and such a loop is a sight (folder_sights)) (re-locked 2026-11-30: v10 never stored; follows signals
         v23''s re-lock (board_sights, own_since))'
+      11: '2026-12-04 sent counts a piece a worker''s own push put on the team remote whoever
+        gave it: a piece of its own pushed work dated at the push that carried it (Domain.pushed_pieces),
+        and content its own write put in its work and its own push carried there that the remote no longer
+        holds (Domain.erased_pushes, moved out of SweDomain.built). A draft no push is shown to carry
+        stays out. Golden teams of the label audit: 37 of 38 match (was 35)'
   row:
     file: analysis/row.json
     make: src.ui.viewer_parts:row_part
@@ -1024,8 +1044,8 @@ parts:
     files: [src/measures/stored_json.py, src/measures/ladder_by_domain.py, src/measures/run_listing.py,
       src/ui/transcript_index.py, src/ui/transcript_levels.py, src/ui/transcript_presence.py, src/ui/viewer_parts.py]
     pins: []
-    version: 12
-    fingerprint: sha256:c7c382246ccfed73a38996bd865412c588d0fdc8014a0ec48ecf98c40b185c44
+    version: 13
+    fingerprint: sha256:09913fe158a90843453bb4874a1688d1bf18a4cd4f63f9294653a55a79aae35c
     log:
       1: '2026-11-22 first version: the runs page''s row (transcript_index.build_row) of b7b1bed (re-locked
         2026-11-22: the stored layout: the same bytes, read and written under processed/ and analysis/
@@ -1085,3 +1105,8 @@ parts:
         lists the two live probe folders inside regulator_0 and disregulator_0 (valid_runs, SHOWN_IN);
         no stored row byte changes) (re-locked 2026-11-30: 2026-11-30: MODELS gains GPT-6.2 Sol''s display
         name (order and labels on the pages only); no stored row byte changes)'
+      13: '2026-12-04 sent counts a piece a worker''s own push put on the team remote whoever
+        gave it: a piece of its own pushed work dated at the push that carried it (Domain.pushed_pieces),
+        and content its own write put in its work and its own push carried there that the remote no longer
+        holds (Domain.erased_pushes, moved out of SweDomain.built). A draft no push is shown to carry
+        stays out. Golden teams of the label audit: 37 of 38 match (was 35)'

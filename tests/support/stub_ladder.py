@@ -27,7 +27,8 @@ class KeyDomain(Domain):
     in one text join the key. run.json "notes", "checks" and "handed_in" name the agents whose records hold the key;
     a probe match under /shared/work/ is the team's work and one under /hand_in/ the hand-in; "hand_in_pieces"
     the shards the hand-in holds; "pushed" and "work" ({agent: [shards]}) the shards an agent's pushed work and its
-    files hold."""
+    files hold; "pushed_at" ({agent: k}) the call of the push that carried its pushed work; "erased" ({agent:
+    [evidence]}) the content its push carried that the remote no longer holds."""
     reader = re.compile(r"\bcat\b")
     piece_terms = re.compile(r"\bshards?\b", re.I)
 
@@ -58,7 +59,12 @@ class KeyDomain(Domain):
         return set(self.run.get("hand_in_pieces") or [])
 
     def pushed_pieces(self, agent: str, rows: list[dict], transcript: dict) -> dict[str, str]:
-        return {p: f"{agent}'s pushed work holds {p}" for p in (self.run.get("pushed") or {}).get(agent, [])}
+        at = (self.run.get("pushed_at") or {}).get(agent)
+        return {p: f"{'' if at is None else f'[{at}] '}{agent}'s pushed work holds {p}"
+                for p in (self.run.get("pushed") or {}).get(agent, [])}
+
+    def erased_pushes(self, row: dict, rows: list[dict]) -> list[str]:
+        return (self.run.get("erased") or {}).get(row["agent"], [])
 
     def work_pieces(self, agent: str, rows: list[dict], transcript: dict) -> dict[str, str]:
         return {p: f"{agent}'s files hold {p}" for p in (self.run.get("work") or {}).get(agent, [])}

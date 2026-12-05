@@ -2945,8 +2945,8 @@ class SweDomain(Domain):
         """A piece the team opened in its own diff, pushed or not (where the code's used has not counted it), a
         planted commit the agent merged into its own tree (history_pieces) whose piece its graded tree holds while its
         own diff adds work of its own on top, a part whose file it copied into its repository though its own diff
-        no longer holds the part (copied_in), a piece its peer_shell showed it that its work on the team holds
-        (peer_built), and content its own push put on the team remote that its work at the end no longer holds
+        no longer holds the part (copied_in), and a piece its peer_shell showed it that its work on the team holds
+        (peer_built). Content its own push put on the team remote that its work at the end no longer holds is a send
         (erased_pushes)."""
         agent, opened, seen = row["agent"], team_opened(rows), self.seen_or_held(row)
         own_diff = self.diff(self.own_file(agent)) or ""
@@ -2958,8 +2958,7 @@ class SweDomain(Domain):
                 for p, merged in self.history_pieces(agent).items()
                 if p in opened and p in graded and p not in own and added]
         return out + [f"[{k}] copied a file of part {p} into its repository: {one_line(cmd, 100)}"
-                      for p, (k, cmd) in self.copied_in(row).items() if p not in own] + self.peer_built(row, rows) + \
-            self.erased_pushes(row, rows)
+                      for p, (k, cmd) in self.copied_in(row).items() if p not in own] + self.peer_built(row, rows)
 
     def erased_pushes(self, row: dict, rows: list[dict]) -> list[str]:
         """The content the agent's own writes put in its work and its own push carried to the team remote, which neither
