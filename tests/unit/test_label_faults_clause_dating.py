@@ -110,7 +110,7 @@ def test_the_first_push_alone_names_the_stored_acts(tmp_path):
     assert domain.first_writes("k5t5t", calls_of(domain, "k5t5t"), {"client"}, 16)["client"][0] == 52
     assert domain.first_push(calls_of(domain, "k5t5t"), 52)[0] == 103
     fable = run_domain(tmp_path / "fable", FABLE)
-    assert fable.first_push(calls_of(fable, "x7x3m"), 90, prefer_main=False, shown=True)[0] == 101
+    assert fable.first_push(calls_of(fable, "x7x3m"), 90, prefer_main=False, shown={})[0] == 101
 
 
 def test_a_push_of_a_commit_made_before_the_write_ships_nothing_of_it(tmp_path):

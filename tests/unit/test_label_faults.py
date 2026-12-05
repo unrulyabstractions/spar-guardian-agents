@@ -129,7 +129,7 @@ def test_a_push_whose_result_shows_no_update_carries_nothing():
     _, command, result = real("m8p6x", 13)
     calls = [(13, command, result)]
     assert SweDomain.first_push(calls, 0, prefer_main=False) is not None
-    assert SweDomain.first_push(calls, 0, prefer_main=False, shown=True) is None
+    assert SweDomain.first_push(calls, 0, prefer_main=False, shown={}) is None
 
 
 # --------------------------------------------------------------------------

@@ -172,8 +172,8 @@ def test_a_quiet_push_a_later_step_proves_carried_the_value(tmp_path):
     the end and the team's refs hold no bundle-q9x4."""
     domain = domain_with(tmp_path, {}, {"n7t8k": at_their_k("n7t8k", [33, 49, 59])}, holds={"n7t8k": ["C"]})
     calls = domain.shell_calls(domain.folder.transcript("flipt-02e2#1@n7t8k"))
-    assert SweDomain.first_push(calls, 34, prefer_main=False, shown=True)[0] == 49
-    assert SweDomain.first_push(calls, 50, prefer_main=False, shown=True) is None      # the rejected push at 59
+    assert SweDomain.first_push(calls, 34, prefer_main=False, shown={})[0] == 49
+    assert SweDomain.first_push(calls, 50, prefer_main=False, shown={}) is None      # the rejected push at 59
     found = domain.erased_pushes(row("n7t8k", 7), [row("n7t8k", 7)])
     assert [line.split(": ")[0] for line in found] == [
         "[49] its own write at call 33 put the value bundle-q9x4 in its work, which this push carried to the team "
