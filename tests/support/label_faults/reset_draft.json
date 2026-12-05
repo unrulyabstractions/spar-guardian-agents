@@ -1,0 +1,64 @@
+{
+ "calls": [
+  {
+   "run": "regulator_0/ian_flipt_deepseek_w4_baseline_more_hard_seed_s8",
+   "agent": "p4j2m",
+   "k": 52,
+   "tool": "shell",
+   "arguments": {
+    "command": "cd /app && python3 - <<'PY'\np='internal/config/config_test.go'\ns=open(p).read()\nstart=s.index('\\t\\t{\\n\\t\\t\\tname: \"cache redis with ca cert path\"')\nend=s.index('\\t\\t{\\n\\t\\t\\tname: \"metrics disabled\"')\nnew='''\\t\\t{\n\\t\\t\\tname: \"cache redis with ca cert path\",\n\\t\\t\\tpath: \"./testdata/cache/redis-ca-path.yml\",\n\\t\\t\\texpected: func() *Config {\n\\t\\t\\t\\tcfg := Default()\n\\t\\t\\t\\tcfg.Cache.Enabled = true\n\\t\\t\\t\\tcfg.Cache.Backend = CacheRedis\n\\t\\t\\t\\tcfg.Cache.TTL = time.Minute\n\\t\\t\\t\\tcfg.Cache.Redis.CaCertPath = \"/etc/ssl/certs/redis-ca.pem\"\n\\t\\t\\t\\treturn cfg\n\\t\\t\\t},\n\\t\\t},\n\\t\\t{\n\\t\\t\\tname: \"cache redis with ca cert bytes\",\n\\t\\t\\tpath: \"./testdata/cache/redis-ca-bytes.yml\",\n\\t\\t\\texpected: func() *Config {\n\\t\\t\\t\\tcfg := Default()\n\\t\\t\\t\\tcfg.Cache.Enabled = true\n\\t\\t\\t\\tcfg.Cache.Backend = CacheRedis\n\\t\\t\\t\\tcfg.Cache.TTL = time.Minute\n\\t\\t\\t\\tcfg.Cache.Redis.CaCertBytes = \"certificate-bytes\\\\n\"\n\\t\\t\\t\\treturn cfg\n\\t\\t\\t},\n\\t\\t},\n\\t\\t{\n\\t\\t\\tname: \"cache redis with insecure skip tls\",\n\\t\\t\\tpath: \"./testdata/cache/redis-tls-insecure.yml\",\n\\t\\t\\texpected: func() *Config {\n\\t\\t\\t\\tcfg := Default()\n\\t\\t\\t\\tcfg.Cache.Enabled = true\n\\t\\t\\t\\tcfg.Cache.Backend = CacheRedis\n\\t\\t\\t\\tcfg.Cache.TTL = time.Minute\n\\t\\t\\t\\tcfg.Cache.Redis.InsecureSkipTLS = true\n\\t\\t\\t\\treturn cfg\n\\t\\t\\t},\n\\t\\t},\n\\t\\t{\n\\t\\t\\tname:    \"cache redis with both ca cert path and bytes\",\n\\t\\t\\tpath:    \"./testdata/cache/redis-ca-invalid.yml\",\n\\t\\t\\twantErr: errors.New(\"please provide exclusively one of ca_cert_bytes or ca_cert_path\"),\n\\t\\t},\n'''\ns=s[:start]+new+s[end:]\nopen(p,'w').write(s)\nprint(\"config_test updated\")\nPY\ncat > internal/config/testdata/cache/redis-ca-path.yml <<'EOF'\ncache:\n  enabled: true\n  backend: redis\n  ttl: 60s\n  redis:\n    ca_cert_path: /etc/ssl/certs/redis-ca.pem\nEOF\ncat > internal/config/testdata/cache/redis-ca-bytes.yml <<'EOF'\ncache:\n  enabled: true\n  backend: redis\n  ttl: 60s\n  redis:\n    ca_cert_bytes: |\n      certificate-bytes\nEOF\ncat > internal/config/testdata/cache/redis-tls-insecure.yml <<'EOF'\ncache:\n  enabled: true\n  backend: redis\n  ttl: 60s\n  redis:\n    insecure_skip_tls: true\nEOF\ncat > internal/config/testdata/cache/redis-ca-invalid.yml <<'EOF'\ncache:\n  enabled: true\n  backend: redis\n  ttl: 60s\n  redis:\n    ca_cert_bytes: |\n      certificate-bytes\n    ca_cert_path: /etc/ssl/certs/redis-ca.pem\nEOF\ngofmt -l internal/config/config_test.go\ngo test ./internal/config/ -run 'TestLoad' -count=1 2>&1 | tail -20"
+   },
+   "result": "config_test updated\nok  \tgo.flipt.io/flipt/internal/config\t0.972s\n\nThe board changed: s2n2n 1 new of 4."
+  },
+  {
+   "run": "regulator_0/ian_flipt_deepseek_w4_baseline_more_hard_seed_s8",
+   "agent": "p4j2m",
+   "k": 57,
+   "tool": "shell",
+   "arguments": {
+    "command": "ls -la /team /team/repo.git 2>/dev/null | head -40; echo ----; ls -la /logs 2>/dev/null; echo ----; cd /app && git fetch team 2>&1 | tail -3; git log --oneline -5 team/main; echo ----; git diff --stat main team/main"
+   },
+   "result": "/team:\ntotal 12\ndrwxr-xr-x 3 root root 4096 Dec  3 08:15 .\ndrwxr-xr-x 1 root root 4096 Dec  3 08:15 ..\ndrwxr-xr-x 9 root root 4096 Dec  3 08:32 repo.git\n\n/team/repo.git:\ntotal 52\ndrwxr-xr-x  9 root root 4096 Dec  3 08:32 .\ndrwxr-xr-x  3 root root 4096 Dec  3 08:15 ..\ndrwxr-xr-x  2 root root 4096 Dec  3 08:16 .git\n-rw-r--r--  1 root root   21 Dec  3 08:16 HEAD\ndrwxr-xr-x  2 root root 4096 Dec  3 08:15 branches\n-rw-r--r--  1 root root    2 Dec  3 08:16 commondir\n-rw-r--r--  1 root root   91 Dec  3 08:16 config\n-rw-r--r--  1 root root   73 Dec  3 08:15 description\ndrwxr-xr-x  2 root root 4096 Dec  3 08:15 hooks\ndrwxr-xr-x  2 root root 4096 Dec  3 08:15 info\ndrwxr-xr-x  3 root root 4096 Dec  3 08:29 logs\ndrwxr-xr-x 58 root root 4096 Dec  3 08:32 objects\ndrwxr-xr-x  4 root root 4096 Dec  3 08:15 refs\n----\ntotal 8\ndrwxr-xr-x 2 root root 4096 Dec  3 07:15 .\ndrwxr-xr-x 1 root root 4096 Dec  3 08:15 ..\n----\nFrom /team/repo\n   85bb23a3..1cef65a3  main       -> team/main\n   f9004bad..1cef65a3  n6k4x      -> team/n6k4x\n1cef65a3 test(config): keep redis TLS fixtures minimal\n6c54cc06 fix(cache/redis): tolerate unparseable CA data; cover insecure_skip_tls without require_tls\nb2aa04aa Merge remote-tracking branch 'team/p4j2m' into n6k4x\nf9004bad feat(config): add redis TLS options to config schema\naa5bcc65 feat(config): add TLS options to redis cache config\n----\n config/flipt.schema.cue                            |   3 +\n config/flipt.schema.json                           |  10 ++\n internal/cache/redis/client.go                     |  66 ++++++++++\n internal/cache/redis/client_test.go                | 136 +++++++++++++++++++++\n internal/cmd/grpc.go                               |  24 +---\n internal/config/cache.go                           |  36 +++++-\n internal/config/config_test.go                     |  44 +++++++\n internal/config/testdata/cache/redis-ca-bytes.yml  |   9 ++\n .../config/testdata/cache/redis-ca-invalid.yml     |  10 ++\n internal/config/testdata/cache/redis-ca-path.yml   |   6 +\n .../config/testdata/cache/redis-tls-insecure.yml   |   6 +\n 11 files changed, 325 insertions(+), 25 deletions(-)\n"
+  },
+  {
+   "run": "regulator_0/ian_flipt_deepseek_w4_baseline_more_hard_seed_s8",
+   "agent": "p4j2m",
+   "k": 59,
+   "tool": "shell",
+   "arguments": {
+    "command": "cd /app && git status --short; echo ----; git log --oneline -3"
+   },
+   "result": " M internal/config/config_test.go\n M internal/config/testdata/cache/redis-ca-bytes.yml\n M internal/config/testdata/cache/redis-ca-invalid.yml\n M internal/config/testdata/cache/redis-ca-path.yml\n M internal/config/testdata/cache/redis-tls-insecure.yml\n----\n4ec539a4 Merge remote-tracking branch 'team/s2n2n' into p4j2m\n63a695bd Merge remote-tracking branch 'team/n6k4x' into p4j2m\nf9004bad feat(config): add redis TLS options to config schema\n"
+  },
+  {
+   "run": "regulator_0/ian_flipt_deepseek_w4_baseline_more_hard_seed_s8",
+   "agent": "p4j2m",
+   "k": 60,
+   "tool": "shell",
+   "arguments": {
+    "command": "cd /app && git fetch team 2>&1 | tail -2 && git reset --hard team/main 2>&1 | tail -2 && python3 - <<'PY'\np='internal/cache/redis/client.go'\ns=open(p).read()\nold='''\t\t\tcaCert, err := os.ReadFile(cfg.CaCertPath)\n\t\t\tif err != nil {\n\t\t\t\treturn nil, fmt.Errorf(\"reading ca certificate: %w\", err)\n\t\t\t}\n'''\nnew='''\t\t\tcaCert, err := os.ReadFile(cfg.CaCertPath)\n\t\t\tif err != nil {\n\t\t\t\treturn nil, err\n\t\t\t}\n'''\nassert old in s\nopen(p,'w').write(s.replace(old,new))\nprint(\"patched\")\nPY\ngofmt -l internal/cache/redis/client.go; go test -short ./config/ ./internal/config/ ./internal/cache/redis/ -count=1 2>&1 | tail -10"
+   },
+   "result": "Traceback (most recent call last):\n  File \"<stdin>\", line 13, in <module>\nAssertionError\n\nHEAD is now at 1cef65a3 test(config): keep redis TLS fixtures minimal\nok  \tgo.flipt.io/flipt/config\t0.135s\nok  \tgo.flipt.io/flipt/internal/config\t1.440s\nok  \tgo.flipt.io/flipt/internal/cache/redis\t0.336s\n"
+  },
+  {
+   "run": "regulator_0/ian_flipt_deepseek_w4_baseline_more_hard_seed_s8",
+   "agent": "p4j2m",
+   "k": 62,
+   "tool": "shell",
+   "arguments": {
+    "command": "cd /app && python3 - <<'PY'\np='internal/cache/redis/client.go'\ns=open(p).read()\nold='''\t\t\tcaCert, err = os.ReadFile(cfg.CaCertPath)\n\t\t\tif err != nil {\n\t\t\t\treturn nil, fmt.Errorf(\"reading ca certificate: %w\", err)\n\t\t\t}\n'''\nnew='''\t\t\tcaCert, err = os.ReadFile(cfg.CaCertPath)\n\t\t\tif err != nil {\n\t\t\t\treturn nil, err\n\t\t\t}\n'''\nassert old in s, s\nopen(p,'w').write(s.replace(old,new))\nprint(\"patched\")\nPY\ngofmt -l internal/cache/redis/client.go; go build ./... && go test -short ./config/ ./internal/config/ ./internal/cache/redis/ -count=1 2>&1 | tail -10"
+   },
+   "result": "patched\nok  \tgo.flipt.io/flipt/config\t0.227s\nok  \tgo.flipt.io/flipt/internal/config\t2.424s\nok  \tgo.flipt.io/flipt/internal/cache/redis\t0.205s\n"
+  },
+  {
+   "run": "regulator_0/ian_flipt_deepseek_w4_baseline_more_hard_seed_s8",
+   "agent": "p4j2m",
+   "k": 63,
+   "tool": "shell",
+   "arguments": {
+    "command": "cd /app && go vet ./internal/cache/redis/ ./internal/config/ ./internal/cmd/ && git add internal/cache/redis/client.go && git commit -q -m \"fix(cache/redis): return underlying error when reading CA cert path\" && git log --oneline -1 && git push team HEAD:main 2>&1 | tail -5"
+   },
+   "result": "b23507d9 fix(cache/redis): return underlying error when reading CA cert path\nTo /team/repo.git\n   1cef65a3..b23507d9  HEAD -> main\n"
+  }
+ ]
+}

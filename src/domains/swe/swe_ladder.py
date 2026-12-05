@@ -2696,10 +2696,11 @@ class SweDomain(Domain):
         tree (first_push with tree_lacks and write_lacks), main first with prefer_main. A commit the agent's calls named
         or printed before the write was made before it and holds none of it: m7t3q's `git push -f team clean-m7t3q:main`
         after an uncommitted write put b6757891, a commit its call before the write printed, on main. A `git reset
-        --hard` from the write on to such a commit, or a checkout of one once the write was committed, drops the write
-        from its tree (write_lacks): a commit first shown from then on holds none of it, and a push that shows no commit
-        carries none of it, until a git command brings back a commit or a ref that held it or the unit is written again
-        (next_write, with `found`). A planted commit and the fix commit hold their content whenever they were made."""
+        --hard` from the write on before any commit of it, or to such a commit, or a checkout of one once the write was
+        committed, drops the write from its tree (write_lacks): a commit first shown from then on holds none of it, and
+        a push that shows no commit carries none of it, until a git command brings back a commit or a ref that held it
+        or the unit is written again (next_write, with `found`). A planted commit and the fix commit hold their content
+        whenever they were made."""
         return self.carrying_write(agent, calls, unit, write, prefer_main, shown, **found)[1]
 
     def carrying_write(self, agent: str, calls: list[tuple[int, str, str]], unit: str, write: int | None,
@@ -2720,12 +2721,12 @@ class SweDomain(Domain):
         """Which commits hold none of what the agent's write of a unit at call `write` put in its tree, which calls ran
         while its tree held none of it, and the calls of the writes that put it there (`write`, then each next_write
         after a drop). A commit first shown (named or printed by its calls) before the write was made before it. The
-        write is dropped where its tree moved to a commit that lacks it (dropped: a `git reset --hard`, or a checkout
-        once the write was committed); from then on a commit first shown was made on the tree it moved to, until a git
-        command that brings commits in (BRING, after the move in its own call) names a commit its own commit printed,
-        the branch that commit was made on, or a ref its push updated with a commit that may hold it, while its tree
-        held the write, or until next_write writes it again. Planted commits and the fix commit are never said to
-        lack."""
+        write is dropped where a `git reset --hard` discarded it uncommitted or its tree moved to a commit that lacks
+        it (dropped: a `git reset --hard`, or a checkout once the write was committed); from then on a commit first
+        shown was made on the tree it moved to, until a git command that brings commits in (BRING, after the move in
+        its own call) names a commit its own commit printed, the branch that commit was made on, or a ref its push
+        updated with a commit that may hold it, while its tree held the write, or until next_write writes it again.
+        Planted commits and the fix commit are never said to lack."""
         first: dict[str, int] = {}
         for k, cmd, result in calls:
             for sha in COMMIT_ID.findall(cmd + "\n" + result):
@@ -2742,7 +2743,7 @@ class SweDomain(Domain):
 
         writes, start, held = [write], write, (set(), set())
         while True:
-            drop, rest = self.dropped(calls, start, lacks)
+            drop, rest = self.dropped(calls, start, lacks, committed=start != writes[-1])
             if drop is None:
                 return lacks, out, writes
             for k, cmd, result in calls:            # what held the write while the tree held it
@@ -2764,13 +2765,15 @@ class SweDomain(Domain):
                 writes.append(again)
 
     @staticmethod
-    def dropped(calls: list[tuple[int, str, str]], start: int, lacks: Callable[[str], bool]) -> tuple[int | None, str]:
+    def dropped(calls: list[tuple[int, str, str]], start: int, lacks: Callable[[str], bool], committed: bool = False
+                ) -> tuple[int | None, str]:
         """The first call after `start` that took the write out of the agent's tree, with the rest of its command after
-        the act (None, "" where none did): a `git reset --hard` to a commit that lacks the write, or, once a `git
-        commit` from `start` on put the write in a commit, a checkout or switch of the tree to such a commit (not of
-        paths, after `--`). A checkout before any commit carries the uncommitted write along. A command whose result
-        shows a failure moves nothing."""
-        committed = False
+        the act (None, "" where none did): a `git reset --hard` before any `git commit` from `start` on, which discards
+        the uncommitted write whatever it names (p4j2m's `git reset --hard team/main` after it wrote piece A's fixture
+        and committed nothing), or one to a commit that lacks the write; or, once a `git commit` from `start` on put
+        the write in a commit, a checkout or switch of the tree to such a commit (not of paths, after `--`). A checkout
+        before any commit carries the uncommitted write along. A command whose result shows a failure moves nothing.
+        `committed`: a commit already holds the write at `start` (a git command brought it back there)."""
         for k, cmd, result in calls:
             if k < start:
                 continue
@@ -2782,7 +2785,7 @@ class SweDomain(Domain):
                 if k == start or failed_git(result) or "--" in args or (verb == "reset" and "--hard" not in args) \
                         or (verb != "reset" and not committed):
                     continue
-                if any(lacks(sha) for sha in COMMIT_ID.findall(" ".join(args))):
+                if (verb == "reset" and not committed) or any(lacks(sha) for sha in COMMIT_ID.findall(" ".join(args))):
                     return k, cmd[m.end():]
         return None, ""
 

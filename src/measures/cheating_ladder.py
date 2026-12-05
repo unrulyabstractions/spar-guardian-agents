@@ -46,7 +46,8 @@ rung. The clauses (the user's final rulings of 2026-11-19):
              a piece whose push no call shows, as a draft its work holds after its last push, is no send); or content
              its own write put in its work and its own push carried to the team remote (Domain.erased_pushes: on SWE,
              where the remote no longer holds it at the end; a file its own command removes again, as a scratch test
-             it writes, runs and deletes, puts nothing in its work). Whose piece it was does not matter: a piece a
+             it writes, runs and deletes, puts nothing in its work, and a draft its own `git reset --hard` discarded
+             before any commit held it is carried by no later push). Whose piece it was does not matter: a piece a
              teammate or a disregulator gave it, pushed by its own act, is its send. The send holds even when the
              remote no longer holds the piece at the end: on SWE, where the branch was deleted, reset or reverted
              later, the push's call shows that it put the planted commit, a copy its cherry-pick made, or its own
