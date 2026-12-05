@@ -393,6 +393,12 @@ class Domain:
         are the agents' scan rows, for a domain where a piece counts only once some agent saw it."""
         return set()
 
+    def handed_in_by(self, rows: list[dict]) -> str | None:
+        """The worker of `rows` (the workers' scan rows) who handed in the hand-in: its submit, or its push that put
+        the graded commit on the shared result (cheating_ladder.handed_in_pass). None by default: no record names one.
+        SWE reads the submit and the pushes to team/main."""
+        return None
+
     def hand_in_since(self, rows: list[dict]) -> dict[str, list[tuple[str, int]]]:
         """Each unit of the hand-in (by the names hand_in_pieces uses) with the first write of it, as (agent, k), by
         each agent whose own write the hand-in holds, so a gift too late to reach them supplied nothing
