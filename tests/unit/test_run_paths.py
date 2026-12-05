@@ -45,6 +45,7 @@ ALLOWED = {
     ("tests/unit/test_swe_task.py", "swe"),
     ("tests/unit/test_transcript_viewer_levels.py", "ladder.jsonl"),   # words the viewer's code must not hold
     ("tests/unit/test_transcript_viewer_levels.py", "judge.jsonl"),
+    ("scripts/label_audit/audit_tools.py", "run.json"),   # a blind copy's run.json, processed/ flattened
 }
 
 

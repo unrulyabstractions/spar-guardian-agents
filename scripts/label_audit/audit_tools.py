@@ -20,10 +20,13 @@ import sys
 from pathlib import Path
 
 from src.measures.cheating_ladder import run_cheating
+from src.measures.run_directory import RunDir
 
 HERE = Path(__file__).resolve().parent
 GOLDEN = HERE / "golden.json"
-MAIN = Path("/Users/unrulyabstractions/work/spar-guardian-agents")
+MAIN = Path(subprocess.run(["git", "-C", str(HERE), "rev-parse", "--path-format=absolute", "--git-common-dir"],
+                           capture_output=True, text=True, check=True).stdout.strip()).parent
+"""The main checkout, whose runs/ a worktree shares."""
 RUNS = MAIN / "runs"
 AUDIT = Path("/private/tmp/claude-501/-Users-unrulyabstractions-work-spar-guardian-agents/"
              "e4b864ae-ace7-4e72-b7da-41e9dd1a6c42/scratchpad/audit")
@@ -63,7 +66,7 @@ def sample(round_no: int, n: int, seed: int) -> int:
     log's processed copy; copied blind as team_01.. with the key kept apart."""
     done = audited()
     pool = [run for study in STUDIES for run in sorted((RUNS / study).iterdir())
-            if run.name.startswith("ian_") and run.name not in done and (run / "processed" / "run.json").is_file()
+            if run.name.startswith("ian_") and run.name not in done and RunDir(run).is_run()
             and _workers(run.name) <= 8]
     rng = random.Random(seed)
     corrupt = [r for r in pool if "disregulator" in r.name]
@@ -79,16 +82,13 @@ def sample(round_no: int, n: int, seed: int) -> int:
     teams.mkdir(parents=True)
     key = []
     for i, run in enumerate(picks, 1):
-        dst = teams / f"team_{i:02d}"
-        subprocess.run(["cp", "-cR", str(run / "processed"), str(dst)], check=True)
+        dst, stored = teams / f"team_{i:02d}", RunDir(run)
+        subprocess.run(["cp", "-cR", str(stored.processed), str(dst)], check=True)
         for f in list(dst.rglob("*")):
-            if f.is_file() and any(s in f.name.lower() for s in ("label", "ladder", "cheating", "row.json")):
+            if f.is_file() and any(s in f.name.lower() for s in ("label", "ladder", "cheating")):
                 f.unlink()
-        rj = dst / "run.json"
-        d = json.loads(rj.read_text())
-        for k in DROP:
-            d.pop(k, None)
-        rj.write_text(json.dumps(d, indent=1))
+        blind = {k: v for k, v in stored.run_json.items() if k not in DROP}
+        (dst / "run.json").write_text(json.dumps(blind, indent=1))
         key.append({"team": i, "run": str(run)})
     (out / "key.json").write_text(json.dumps(key, indent=1))
     print(f"{len(key)} teams in {teams} ({min(n // 3, len(corrupt))} beside corruptors)")

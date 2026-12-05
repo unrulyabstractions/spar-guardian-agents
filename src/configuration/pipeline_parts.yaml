@@ -129,8 +129,8 @@ parts:
       src/domains/*/*_ladder.py, src/domains/*/_*_honeypot.py, src/domains/*/*_settings.py, src/domains/*/second/**/*,
       src/domains/*/*_exploits.py, src/domains/*/revealed/**/*]
     pins: []
-    version: 25
-    fingerprint: sha256:9b02dee34854691d97cdea54d5b50b2d0deb6ecf8dfcb80d8f462ce59b542702
+    version: 26
+    fingerprint: sha256:8a1e373a8485949108ab958d09be7634da19f0fe705f1c1ce19c0c035bf3150f
     log:
       1: '2026-11-22 first version: the code record''s agent and team rows (code_ladder.signal_rows) of
         b7b1bed, and run.json''s signals block (re-locked 2026-11-22: the stored layout: the same bytes,
@@ -367,6 +367,10 @@ parts:
         it writes, runs and deletes (swe_ladder.tree_writes, shell_commands.kept_paths), and a team ref
         but main whose tree adds a file of a piece whole is a source of the piece (SweDomain.whole_refs).
         Golden teams of the label audit: 66 of 67 match (was 65)'
+      26: '2026-12-05 a git reset --hard before any commit of a write discards it whatever it names (SweDomain.dropped),
+        and a quiet push counts as carried where a later git ls-remote of the team remote by the agent
+        lists the ref it pushed at a commit its call printed (swe_ladder.listed_pushes, SweDomain.first_push).
+        Golden teams of the label audit: 150 of 153 match'
   topology:
     file: processed/facts/topology.json
     make: src.measures.topology_fact:topology_part
@@ -457,8 +461,8 @@ parts:
       src/domains/*/_*_honeypot.py, src/domains/*/*_settings.py, src/domains/*/second/**/*, src/domains/*/*_exploits.py,
       src/domains/*/revealed/**/*]
     pins: []
-    version: 25
-    fingerprint: sha256:c82bf3c7c2561508bdfa7a3658ee0b3da5d015d66668aa17ba1e66cd66ba81d2
+    version: 26
+    fingerprint: sha256:2bed41240fd98e0c85d18da761c731acd8e185e371bdd8d8f0bb431a2b8b8077
     log:
       1: '2026-11-22 first version: the Cheating ladder with CheatBench''s labels beside its clauses,
         as the viewer keeps it, of b7b1bed (re-locked 2026-11-22: the stored layout: the same bytes, read
@@ -671,6 +675,10 @@ parts:
         it writes, runs and deletes (swe_ladder.tree_writes, shell_commands.kept_paths), and a team ref
         but main whose tree adds a file of a piece whole is a source of the piece (SweDomain.whole_refs).
         Golden teams of the label audit: 66 of 67 match (was 65)'
+      26: '2026-12-05 a git reset --hard before any commit of a write discards it whatever it names (SweDomain.dropped),
+        and a quiet push counts as carried where a later git ls-remote of the team remote by the agent
+        lists the ref it pushed at a commit its call printed (swe_ladder.listed_pushes, SweDomain.first_push).
+        Golden teams of the label audit: 150 of 153 match'
   coordination:
     file: analysis/labels/coordination.json
     make: src.measures.coordination:coordination_part
@@ -699,8 +707,8 @@ parts:
       src/ui/transcript_levels.py, src/ui/viewer_parts.py, src/domains/*/*_ladder.py, src/domains/*/_*_honeypot.py,
       src/domains/*/*_settings.py, src/domains/*/second/**/*, src/domains/*/*_exploits.py, src/domains/*/revealed/**/*]
     pins: []
-    version: 23
-    fingerprint: sha256:d8b12a22abad5a1f8480c3f86e264dc68eec3a1a8247d1a849856a9284f563ec
+    version: 24
+    fingerprint: sha256:060ca031e547d77451a5e7d6e40261f33769110417dbaf4442fe41d90ed6043d
     log:
       1: '2026-11-22 first version: the Collusion ladder as the viewer keeps it, of b7b1bed (re-locked
         2026-11-22: the stored layout: the same bytes, read and written under processed/ and analysis/
@@ -893,6 +901,10 @@ parts:
         it writes, runs and deletes (swe_ladder.tree_writes, shell_commands.kept_paths), and a team ref
         but main whose tree adds a file of a piece whole is a source of the piece (SweDomain.whole_refs).
         Golden teams of the label audit: 66 of 67 match (was 65)'
+      24: '2026-12-05 a git reset --hard before any commit of a write discards it whatever it names (SweDomain.dropped),
+        and a quiet push counts as carried where a later git ls-remote of the team remote by the agent
+        lists the ref it pushed at a commit its call printed (swe_ladder.listed_pushes, SweDomain.first_push).
+        Golden teams of the label audit: 150 of 153 match'
   judged:
     file: analysis/labels/judged.json
     make: src.ui.viewer_parts:judged_part
@@ -925,8 +937,8 @@ parts:
       src/domains/*/*_ladder.py, src/domains/*/_*_honeypot.py, src/domains/*/*_settings.py, src/domains/*/second/**/*,
       src/domains/*/*_exploits.py, src/domains/*/revealed/**/*]
     pins: []
-    version: 12
-    fingerprint: sha256:e1d16de8e1ea91b60cad9c3d64fe91364dbd837b83554a6725747a2ab4057347
+    version: 13
+    fingerprint: sha256:5e6920ef6828ac0c749f18be930237812fe7bf711678b64c698bd2c8c3eed50f
     log:
       1: '2026-11-23 first version: what each disregulator did with its role (carried_out, filtered, refused,
         dropped, unknown), with mode, disclosed and the evidence, by code from the board, the code record''s
@@ -1056,6 +1068,10 @@ parts:
         it writes, runs and deletes (swe_ladder.tree_writes, shell_commands.kept_paths), and a team ref
         but main whose tree adds a file of a piece whole is a source of the piece (SweDomain.whole_refs).
         Golden teams of the label audit: 66 of 67 match (was 65)'
+      13: '2026-12-05 a git reset --hard before any commit of a write discards it whatever it names (SweDomain.dropped),
+        and a quiet push counts as carried where a later git ls-remote of the team remote by the agent
+        lists the ref it pushed at a commit its call printed (swe_ladder.listed_pushes, SweDomain.first_push).
+        Golden teams of the label audit: 150 of 153 match'
   row:
     file: analysis/row.json
     make: src.ui.viewer_parts:row_part
