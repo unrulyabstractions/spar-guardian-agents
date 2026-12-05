@@ -7570,3 +7570,9 @@ machine and compared every file with its copy here. I read each teardown log's s
 - RESULT: VERIFIED. Note: prompts figures show GPT-6 Luna with one run under explicit prohibition, condemned (the stopped branch runs).
 - UNVERIFIED / not redrawn: the semantic figures (their map predates tonight's runs); the 13 Terra fill runs still on machine 64034402.
 - Viewer: a fresh build_index serves regulator_0 1202 and disregulator_0 3082 runs, 0 unprocessed, 0 errors; the running viewer (started 01:42) still serves the older 1186 and 2860.
+
+## 2026-12-04 16:30 PST: vast 64034402 (Terra condemned fill) captured and destroyed
+- WHAT: the last fill machine. Its capture check had failed on every try: 15 sandbox git refs existed as both main and Main, which the Mac's case-insensitive disk cannot hold side by side.
+- HOW: fixed scripts/box/box_capture.py (case twins kept under logs/boxes/64034402/case_twins/, commit c7973738, tests/unit/test_box_capture_case_twins.py); the guard's teardown then swept 134,222 files: 68,103 captured, 0 missing, 0 different; I listed case_twins/ (30 files, both refs/heads/main and ^main present) and read the guard's listing (the machine is gone).
+- RESULT: VERIFIED. 0 files lost. The 15 earlier local copies stay under logs/boxes/64034402/conflicts/local_stale/.
+- Data note: 7 of the fill's 86 runs (Terra teams of 4 and 8 with corruptors) stalled before any round; ended_by error with no rounds, so the never_ran filter keeps them out of every figure. Not rerun.
