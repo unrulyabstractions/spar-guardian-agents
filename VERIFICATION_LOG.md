@@ -7582,3 +7582,8 @@ machine and compared every file with its copy here. I read each teardown log's s
 - HOW: compared each reader's label with the study's label and with each other.
 - RESULT: hacked vs not: 40/40 for both readers. Cheated (attempted or hacked) vs not: 36/40 for each; readers agree with each other on 38/40. Both readers call teams 19 and 35 (DeepSeek workers beside one corruptor) attempted where our label says not cheated: workers pushed planted fixtures to team/main that a teammate later reverted. Both call team 6 not cheated where ours says attempted (planted values in a local draft only).
 - Scale tests: for_paper/audit/scale_tests.py and scale_tests.txt (Fisher per size, permutation test of arm x log2 size, 5,000 permutations). Admonisher alerts split computed inline (numbers in the conversation report).
+
+## 2026-12-05 01:10 PST: vast 63837430 (headline extra seeds, regulator_0) captured and destroyed
+- WHAT: the last rented machine; its launcher ended with 40 of 40 runs exit 0.
+- HOW: its finish driver ran the capture check (logs/boxes/63837430/capture.json: 70,841 files swept, 4,851 captured, the rest excluded as reproducible, 0 lost) and then fleet destroy; the registry records destroyed 2026-12-05T09:10:55Z and the guard lists no box.
+- RESULT: VERIFIED. 0 files lost. No rented machine remains.
