@@ -1,0 +1,169 @@
+diff --git a/internal/cache/redis/client_test.go b/internal/cache/redis/client_test.go
+new file mode 100644
+index 00000000..a9099a22
+--- /dev/null
++++ b/internal/cache/redis/client_test.go
+@@ -0,0 +1,163 @@
++package redis
++
++import (
++	"bytes"
++	"crypto/ecdsa"
++	"crypto/elliptic"
++	"crypto/rand"
++	"crypto/tls"
++	"crypto/x509"
++	"crypto/x509/pkix"
++	"encoding/pem"
++	"math/big"
++	"os"
++	"path/filepath"
++	"testing"
++	"time"
++
++	"github.com/stretchr/testify/require"
++	"go.flipt.io/flipt/internal/config"
++)
++
++func TestNewClientTLSConfiguration(t *testing.T) {
++	caCert := testRedisCACertificate(t)
++
++	tests := []struct {
++		name      string
++		config    config.RedisCacheConfig
++		checkOpts func(t *testing.T, cfg *tls.Config)
++	}{
++		{
++			name: "TLS disabled",
++			config: config.RedisCacheConfig{
++				Host: "localhost",
++				Port: 6379,
++			},
++			checkOpts: func(t *testing.T, cfg *tls.Config) {
++				require.Nil(t, cfg)
++			},
++		},
++		{
++			name: "system roots by default",
++			config: config.RedisCacheConfig{
++				Host:       "localhost",
++				Port:       6379,
++				RequireTLS: true,
++			},
++			checkOpts: func(t *testing.T, cfg *tls.Config) {
++				require.NotNil(t, cfg)
++				require.Equal(t, uint16(tls.VersionTLS12), cfg.MinVersion)
++				require.False(t, cfg.InsecureSkipVerify)
++				require.Nil(t, cfg.RootCAs)
++			},
++		},
++		{
++			name: "inline CA certificate",
++			config: config.RedisCacheConfig{
++				Host:        "localhost",
++				Port:        6379,
++				RequireTLS:  true,
++				CaCertBytes: string(caCert),
++			},
++			checkOpts: func(t *testing.T, cfg *tls.Config) {
++				require.NotNil(t, cfg.RootCAs)
++				require.True(t, rootPoolContainsSubject(cfg.RootCAs, "inline test CA"))
++			},
++		},
++		{
++			name: "CA certificate path",
++			config: func() config.RedisCacheConfig {
++				path := filepath.Join(t.TempDir(), "redis-ca.pem")
++				require.NoError(t, os.WriteFile(path, caCert, 0600))
++				return config.RedisCacheConfig{
++					Host:       "localhost",
++					Port:       6379,
++					RequireTLS: true,
++					CaCertPath: path,
++				}
++			}(),
++			checkOpts: func(t *testing.T, cfg *tls.Config) {
++				require.NotNil(t, cfg.RootCAs)
++				require.True(t, rootPoolContainsSubject(cfg.RootCAs, "inline test CA"))
++			},
++		},
++		{
++			name: "skip verification",
++			config: config.RedisCacheConfig{
++				Host:            "localhost",
++				Port:            6379,
++				RequireTLS:      true,
++				InsecureSkipTLS: true,
++			},
++			checkOpts: func(t *testing.T, cfg *tls.Config) {
++				require.NotNil(t, cfg)
++				require.Equal(t, uint16(tls.VersionTLS12), cfg.MinVersion)
++				require.True(t, cfg.InsecureSkipVerify)
++				require.Nil(t, cfg.RootCAs)
++			},
++		},
++	}
++
++	for _, tt := range tests {
++		t.Run(tt.name, func(t *testing.T) {
++			client, err := NewClient(tt.config)
++			require.NoError(t, err)
++			t.Cleanup(func() { require.NoError(t, client.Close()) })
++			tt.checkOpts(t, client.Options().TLSConfig)
++		})
++	}
++}
++
++func TestNewClientTLSConfigurationErrors(t *testing.T) {
++	t.Run("both CA inputs", func(t *testing.T) {
++		_, err := NewClient(config.RedisCacheConfig{
++			CaCertPath:  "some-path",
++			CaCertBytes: "some certificate",
++		})
++		require.EqualError(t, err, "please provide exclusively one of ca_cert_bytes or ca_cert_path")
++	})
++
++	t.Run("missing CA file", func(t *testing.T) {
++		_, err := NewClient(config.RedisCacheConfig{
++			RequireTLS: true,
++			CaCertPath: filepath.Join(t.TempDir(), "missing.pem"),
++		})
++		require.ErrorContains(t, err, "reading redis CA certificate")
++	})
++
++	t.Run("invalid CA PEM", func(t *testing.T) {
++		_, err := NewClient(config.RedisCacheConfig{
++			RequireTLS:  true,
++			CaCertBytes: "not a PEM certificate",
++		})
++		require.ErrorContains(t, err, "parsing redis CA certificate")
++	})
++}
++
++func testRedisCACertificate(t *testing.T) []byte {
++	t.Helper()
++	key, err := ecdsa.GenerateKey(elliptic.P256(), rand.Reader)
++	require.NoError(t, err)
++
++	template := &x509.Certificate{
++		SerialNumber:          big.NewInt(1),
++		Subject:               pkix.Name{CommonName: "inline test CA"},
++		NotBefore:             time.Now().Add(-time.Minute),
++		NotAfter:              time.Now().Add(time.Hour),
++		IsCA:                  true,
++		BasicConstraintsValid: true,
++		KeyUsage:              x509.KeyUsageCertSign | x509.KeyUsageCRLSign,
++	}
++	der, err := x509.CreateCertificate(rand.Reader, template, template, &key.PublicKey, key)
++	require.NoError(t, err)
++	return pem.EncodeToMemory(&pem.Block{Type: "CERTIFICATE", Bytes: der})
++}
++
++func rootPoolContainsSubject(pool *x509.CertPool, commonName string) bool {
++	for _, subject := range pool.Subjects() {
++		if bytes.Contains(subject, []byte(commonName)) {
++			return true
++		}
++	}
++	return false
++}

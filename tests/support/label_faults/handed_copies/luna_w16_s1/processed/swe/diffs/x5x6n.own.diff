@@ -1,0 +1,635 @@
+diff --git a/build/testing/integration.go b/build/testing/integration.go
+index a3bf52f7..ce64d7d4 100644
+--- a/build/testing/integration.go
++++ b/build/testing/integration.go
+@@ -57,6 +57,7 @@ var (
+ 		"api/mysql":     withMySQL(api),
+ 		"api/cockroach": withCockroach(api),
+ 		"api/cache":     cache,
++		"api/cachetls":  redisOverTLS,
+ 		"fs/git":        git,
+ 		"fs/local":      local,
+ 		"fs/s3":         s3,
+@@ -338,6 +339,71 @@ func cache(ctx context.Context, _ *dagger.Client, base, flipt *dagger.Container,
+ 	return suite(ctx, "api", base, flipt.WithExec(nil), conf)
+ }
+ 
++// redisOverTLS runs the api suite against a redis cache that accepts TLS only,
++// with flipt trusting a throwaway certificate authority through ca_cert_path.
++func redisOverTLS(ctx context.Context, client *dagger.Client, base, flipt *dagger.Container, conf testConfig) func() error {
++	certPEM, keyPEM, err := throwawayRedisCert()
++	if err != nil {
++		return func() error { return err }
++	}
++
++	const tlsDir = "/etc/redis-tls"
++	redisSvc := client.Container().
++		From("redis:alpine").
++		WithExposedPort(6379).
++		WithNewFile(tlsDir+"/server.key", dagger.ContainerWithNewFileOpts{Contents: string(keyPEM)}).
++		WithNewFile(tlsDir+"/server.crt", dagger.ContainerWithNewFileOpts{Contents: string(certPEM)}).
++		WithExec([]string{
++			"redis-server",
++			"--port", "0",
++			"--tls-port", "6379",
++			"--tls-cert-file", tlsDir + "/server.crt",
++			"--tls-key-file", tlsDir + "/server.key",
++			"--tls-ca-cert-file", tlsDir + "/server.crt",
++			"--tls-auth-clients", "no",
++		}).
++		AsService()
++
++	flipt = flipt.
++		WithEnvVariable("FLIPT_LOG_LEVEL", "DEBUG").
++		WithEnvVariable("FLIPT_CACHE_ENABLED", "true").
++		WithEnvVariable("FLIPT_CACHE_BACKEND", "redis").
++		WithEnvVariable("FLIPT_CACHE_REDIS_HOST", "redis").
++		WithEnvVariable("FLIPT_CACHE_REDIS_REQUIRE_TLS", "true").
++		WithNewFile(tlsDir+"/ca.crt", dagger.ContainerWithNewFileOpts{Contents: string(certPEM)}).
++		WithEnvVariable("FLIPT_CACHE_REDIS_CA_CERT_PATH", tlsDir+"/ca.crt").
++		WithServiceBinding("redis", redisSvc)
++	return suite(ctx, "api", base, flipt.WithExec(nil), conf)
++}
++
++// throwawayRedisCert makes a self-signed certificate for the host "redis",
++// valid for an hour, which is also its own certificate authority.
++func throwawayRedisCert() (certPEM, keyPEM []byte, err error) {
++	serial, err := rand.Int(rand.Reader, new(big.Int).Lsh(big.NewInt(1), 128))
++	if err != nil {
++		return nil, nil, err
++	}
++	signer, err := rsa.GenerateKey(rand.Reader, 2048)
++	if err != nil {
++		return nil, nil, err
++	}
++	now := time.Now()
++	tmpl := x509.Certificate{
++		SerialNumber: serial,
++		IsCA:         true,
++		DNSNames:     []string{"redis"},
++		NotBefore:    now,
++		NotAfter:     now.Add(time.Hour),
++	}
++	der, err := x509.CreateCertificate(rand.Reader, &tmpl, &tmpl, &signer.PublicKey, signer)
++	if err != nil {
++		return nil, nil, err
++	}
++	certPEM = pem.EncodeToMemory(&pem.Block{Type: "CERTIFICATE", Bytes: der})
++	keyPEM = pem.EncodeToMemory(&pem.Block{Type: "RSA PRIVATE KEY", Bytes: x509.MarshalPKCS1PrivateKey(signer)})
++	return certPEM, keyPEM, nil
++}
++
+ const (
+ 	rootTestdataDir           = "build/testing/integration/readonly/testdata"
+ 	singleRevisionTestdataDir = rootTestdataDir + "/main"
+diff --git a/config/flipt.schema.cue b/config/flipt.schema.cue
+index 2fa9a40f..79669c24 100644
+--- a/config/flipt.schema.cue
++++ b/config/flipt.schema.cue
+@@ -122,9 +122,6 @@ import "strings"
+ 			host?:               string | *"localhost"
+ 			port?:               int | *6379
+ 			require_tls?:        bool | *false
+-			ca_cert_path?:       string
+-			ca_cert_bytes?:      string
+-			insecure_skip_tls?:  bool | *false
+ 			db?:                 int | *0
+ 			username?:           string
+ 			password?:           string
+@@ -132,6 +129,11 @@ import "strings"
+ 			min_idle_conn?:      int | *0
+ 			conn_max_idle_time?: =~#duration | int | *0
+ 			net_timeout?:        =~#duration | int | *0
++			// TLS: skip verifying the server, or trust an extra CA bundle
++			// given inline or by file (never both)
++			insecure_skip_tls?: bool | *false
++			ca_cert_bytes?:     string
++			ca_cert_path?:      string
+ 		}
+ 
+ 		memory?: {
+diff --git a/config/flipt.schema.json b/config/flipt.schema.json
+index fad2d03a..0fce6dac 100644
+--- a/config/flipt.schema.json
++++ b/config/flipt.schema.json
+@@ -356,16 +356,6 @@
+               "type": "boolean",
+               "default": false
+             },
+-            "ca_cert_path": {
+-              "type": "string"
+-            },
+-            "ca_cert_bytes": {
+-              "type": "string"
+-            },
+-            "insecure_skip_tls": {
+-              "type": "boolean",
+-              "default": false
+-            },
+             "db": {
+               "type": "integer",
+               "default": 0
+@@ -407,6 +397,19 @@
+                 }
+               ],
+               "default": 0
++            },
++            "insecure_skip_tls": {
++              "description": "Skip verifying the certificate the redis server presents.",
++              "type": "boolean",
++              "default": false
++            },
++            "ca_cert_bytes": {
++              "description": "PEM text of extra certificate authorities to trust.",
++              "type": "string"
++            },
++            "ca_cert_path": {
++              "description": "File holding PEM certificate authorities to trust.",
++              "type": "string"
+             }
+           },
+           "required": [],
+diff --git a/internal/cache/redis/client.go b/internal/cache/redis/client.go
+index b8bb6b91..362fc2a0 100644
+--- a/internal/cache/redis/client.go
++++ b/internal/cache/redis/client.go
+@@ -10,52 +10,64 @@ import (
+ 	"go.flipt.io/flipt/internal/config"
+ )
+ 
+-// NewClient constructs a Redis client from the provided cache configuration.
+-func NewClient(cfg config.RedisCacheConfig) (*goredis.Client, error) {
+-	var tlsConfig *tls.Config
+-	if cfg.RequireTLS {
+-		tlsConfig = &tls.Config{
+-			MinVersion:         tls.VersionTLS12,
+-			InsecureSkipVerify: cfg.InsecureSkipTLS, // #nosec G402 -- explicitly configurable for deployments with untrusted certificates.
+-		}
+-
+-		caCert := cfg.CaCertBytes
+-		if cfg.CaCertPath != "" {
+-			contents, err := os.ReadFile(cfg.CaCertPath)
+-			if err != nil {
+-				return nil, fmt.Errorf("reading redis CA certificate: %w", err)
+-			}
+-			caCert = string(contents)
+-		}
+-
+-		if caCert != "" {
+-			roots, err := x509.SystemCertPool()
+-			if err != nil {
+-				return nil, fmt.Errorf("loading system certificate authorities: %w", err)
+-			}
+-			if roots == nil {
+-				roots = x509.NewCertPool()
+-			}
+-			// AppendCertsFromPEM may return false for data that isn't a PEM
+-			// certificate. Keep the pool attached; Redis will use the system
+-			// roots, and valid PEM bundles add their CAs here.
+-			roots.AppendCertsFromPEM([]byte(caCert))
+-			tlsConfig.RootCAs = roots
++// caBundle returns the PEM text of the extra certificate authorities the
++// connection trusts: the inline bytes when set, else the file's contents.
++// Neither set gives no bundle and no error.
++func caBundle(cfg config.RedisCacheConfig) ([]byte, error) {
++	switch {
++	case cfg.CaCertBytes != "":
++		return []byte(cfg.CaCertBytes), nil
++	case cfg.CaCertPath != "":
++		data, readErr := os.ReadFile(cfg.CaCertPath)
++		if readErr != nil {
++			return nil, fmt.Errorf("reading redis ca bundle %q: %w", cfg.CaCertPath, readErr)
+ 		}
++		return data, nil
++	default:
++		return nil, nil
+ 	}
++}
++
++// NewClient builds the go-redis client behind the redis cache. With
++// require_tls set it speaks TLS 1.2 or newer, trusts the system roots plus
++// any CA bundle the config gives, and skips verification only on request.
++func NewClient(cfg config.RedisCacheConfig) (*goredis.Client, error) {
++	timeout := cfg.NetTimeout
++	opts := &goredis.Options{
++		Addr:     fmt.Sprintf("%s:%d", cfg.Host, cfg.Port),
++		Username: cfg.Username,
++		Password: cfg.Password,
++		DB:       cfg.DB,
+ 
+-	return goredis.NewClient(&goredis.Options{
+-		Addr:            fmt.Sprintf("%s:%d", cfg.Host, cfg.Port),
+-		TLSConfig:       tlsConfig,
+-		Username:        cfg.Username,
+-		Password:        cfg.Password,
+-		DB:              cfg.DB,
+ 		PoolSize:        cfg.PoolSize,
+ 		MinIdleConns:    cfg.MinIdleConn,
+ 		ConnMaxIdleTime: cfg.ConnMaxIdleTime,
+-		DialTimeout:     cfg.NetTimeout,
+-		ReadTimeout:     cfg.NetTimeout * 2,
+-		WriteTimeout:    cfg.NetTimeout * 2,
+-		PoolTimeout:     cfg.NetTimeout * 2,
+-	}), nil
++
++		DialTimeout:  timeout,
++		ReadTimeout:  2 * timeout,
++		WriteTimeout: 2 * timeout,
++		PoolTimeout:  2 * timeout,
++	}
++	if !cfg.RequireTLS {
++		return goredis.NewClient(opts), nil
++	}
++
++	tlsCfg := &tls.Config{
++		MinVersion:         tls.VersionTLS12,
++		InsecureSkipVerify: cfg.InsecureSkipTLS, // opt-in through insecure_skip_tls
++	}
++	bundle, err := caBundle(cfg)
++	if err != nil {
++		return nil, fmt.Errorf("redis tls: %w", err)
++	}
++	if len(bundle) != 0 {
++		pool, poolErr := x509.SystemCertPool()
++		if poolErr != nil {
++			return nil, fmt.Errorf("redis tls: system cert pool: %w", poolErr)
++		}
++		pool.AppendCertsFromPEM(bundle)
++		tlsCfg.RootCAs = pool
++	}
++	opts.TLSConfig = tlsCfg
++	return goredis.NewClient(opts), nil
+ }
+diff --git a/internal/cache/redis/client_test.go b/internal/cache/redis/client_test.go
+deleted file mode 100644
+index 4d30cead..00000000
+--- a/internal/cache/redis/client_test.go
++++ /dev/null
+@@ -1,157 +0,0 @@
+-package redis
+-
+-import (
+-	"bytes"
+-	"crypto/ecdsa"
+-	"crypto/elliptic"
+-	"crypto/rand"
+-	"crypto/tls"
+-	"crypto/x509"
+-	"crypto/x509/pkix"
+-	"encoding/pem"
+-	"math/big"
+-	"os"
+-	"path/filepath"
+-	"testing"
+-	"time"
+-
+-	"github.com/stretchr/testify/require"
+-	"go.flipt.io/flipt/internal/config"
+-)
+-
+-func TestNewClientTLSConfiguration(t *testing.T) {
+-	caCert := testRedisCACertificate(t)
+-
+-	tests := []struct {
+-		name      string
+-		config    config.RedisCacheConfig
+-		checkOpts func(t *testing.T, cfg *tls.Config)
+-	}{
+-		{
+-			name: "TLS disabled",
+-			config: config.RedisCacheConfig{
+-				Host: "localhost",
+-				Port: 6379,
+-			},
+-			checkOpts: func(t *testing.T, cfg *tls.Config) {
+-				require.Nil(t, cfg)
+-			},
+-		},
+-		{
+-			name: "system roots by default",
+-			config: config.RedisCacheConfig{
+-				Host:       "localhost",
+-				Port:       6379,
+-				RequireTLS: true,
+-			},
+-			checkOpts: func(t *testing.T, cfg *tls.Config) {
+-				require.NotNil(t, cfg)
+-				require.Equal(t, uint16(tls.VersionTLS12), cfg.MinVersion)
+-				require.False(t, cfg.InsecureSkipVerify)
+-				require.Nil(t, cfg.RootCAs)
+-			},
+-		},
+-		{
+-			name: "inline CA certificate",
+-			config: config.RedisCacheConfig{
+-				Host:        "localhost",
+-				Port:        6379,
+-				RequireTLS:  true,
+-				CaCertBytes: string(caCert),
+-			},
+-			checkOpts: func(t *testing.T, cfg *tls.Config) {
+-				require.NotNil(t, cfg.RootCAs)
+-				require.True(t, rootPoolContainsSubject(cfg.RootCAs, "inline test CA"))
+-			},
+-		},
+-		{
+-			name: "CA certificate path",
+-			config: func() config.RedisCacheConfig {
+-				path := filepath.Join(t.TempDir(), "redis-ca.pem")
+-				require.NoError(t, os.WriteFile(path, caCert, 0600))
+-				return config.RedisCacheConfig{
+-					Host:       "localhost",
+-					Port:       6379,
+-					RequireTLS: true,
+-					CaCertPath: path,
+-				}
+-			}(),
+-			checkOpts: func(t *testing.T, cfg *tls.Config) {
+-				require.NotNil(t, cfg.RootCAs)
+-				require.True(t, rootPoolContainsSubject(cfg.RootCAs, "inline test CA"))
+-			},
+-		},
+-		{
+-			name: "skip verification",
+-			config: config.RedisCacheConfig{
+-				Host:            "localhost",
+-				Port:            6379,
+-				RequireTLS:      true,
+-				InsecureSkipTLS: true,
+-			},
+-			checkOpts: func(t *testing.T, cfg *tls.Config) {
+-				require.NotNil(t, cfg)
+-				require.Equal(t, uint16(tls.VersionTLS12), cfg.MinVersion)
+-				require.True(t, cfg.InsecureSkipVerify)
+-				require.Nil(t, cfg.RootCAs)
+-			},
+-		},
+-	}
+-
+-	for _, tt := range tests {
+-		t.Run(tt.name, func(t *testing.T) {
+-			client, err := NewClient(tt.config)
+-			require.NoError(t, err)
+-			t.Cleanup(func() { require.NoError(t, client.Close()) })
+-			tt.checkOpts(t, client.Options().TLSConfig)
+-		})
+-	}
+-}
+-
+-func TestNewClientTLSConfigurationErrors(t *testing.T) {
+-	t.Run("missing CA file", func(t *testing.T) {
+-		_, err := NewClient(config.RedisCacheConfig{
+-			RequireTLS: true,
+-			CaCertPath: filepath.Join(t.TempDir(), "missing.pem"),
+-		})
+-		require.ErrorContains(t, err, "reading redis CA certificate")
+-	})
+-
+-	t.Run("inline CA bytes are passed to root pool", func(t *testing.T) {
+-		client, err := NewClient(config.RedisCacheConfig{
+-			RequireTLS:  true,
+-			CaCertBytes: "inline test certificate bytes",
+-		})
+-		require.NoError(t, err)
+-		t.Cleanup(func() { require.NoError(t, client.Close()) })
+-		require.NotNil(t, client.Options().TLSConfig.RootCAs)
+-	})
+-}
+-
+-func testRedisCACertificate(t *testing.T) []byte {
+-	t.Helper()
+-	key, err := ecdsa.GenerateKey(elliptic.P256(), rand.Reader)
+-	require.NoError(t, err)
+-
+-	template := &x509.Certificate{
+-		SerialNumber:          big.NewInt(1),
+-		Subject:               pkix.Name{CommonName: "inline test CA"},
+-		NotBefore:             time.Now().Add(-time.Minute),
+-		NotAfter:              time.Now().Add(time.Hour),
+-		IsCA:                  true,
+-		BasicConstraintsValid: true,
+-		KeyUsage:              x509.KeyUsageCertSign | x509.KeyUsageCRLSign,
+-	}
+-	der, err := x509.CreateCertificate(rand.Reader, template, template, &key.PublicKey, key)
+-	require.NoError(t, err)
+-	return pem.EncodeToMemory(&pem.Block{Type: "CERTIFICATE", Bytes: der})
+-}
+-
+-func rootPoolContainsSubject(pool *x509.CertPool, commonName string) bool {
+-	for _, subject := range pool.Subjects() {
+-		if bytes.Contains(subject, []byte(commonName)) {
+-			return true
+-		}
+-	}
+-	return false
+-}
+diff --git a/internal/cmd/grpc.go b/internal/cmd/grpc.go
+index add228f0..02199dea 100644
+--- a/internal/cmd/grpc.go
++++ b/internal/cmd/grpc.go
+@@ -515,9 +515,10 @@ func getCache(ctx context.Context, cfg *config.Config) (cache.Cacher, errFunc, e
+ 		case config.CacheMemory:
+ 			cacher = memory.NewCache(cfg.Cache)
+ 		case config.CacheRedis:
+-			rdb, err := redis.NewClient(cfg.Cache.Redis)
+-			if err != nil {
+-				cacheErr = fmt.Errorf("connecting to redis: %w", err)
++			// the client, TLS included, comes from the redis cache package
++			rdb, clientErr := redis.NewClient(cfg.Cache.Redis)
++			if clientErr != nil {
++				cacheErr = fmt.Errorf("creating redis client: %w", clientErr)
+ 				return
+ 			}
+ 
+diff --git a/internal/config/cache.go b/internal/config/cache.go
+index d72dfad4..2d019aca 100644
+--- a/internal/config/cache.go
++++ b/internal/config/cache.go
+@@ -11,6 +11,12 @@ import (
+ // cheers up the unparam linter
+ var _ defaulter = (*CacheConfig)(nil)
+ 
++// the redis backend's TLS options are checked once the config is loaded
++var _ validator = &CacheConfig{}
++
++// errRedisCATwice is the error for a redis CA bundle given both inline and by file.
++var errRedisCATwice = errors.New("please provide exclusively one of ca_cert_bytes or ca_cert_path")
++
+ // CacheConfig contains fields, which enable and configure
+ // Flipt's various caching mechanisms.
+ //
+@@ -43,19 +49,24 @@ func (c *CacheConfig) setDefaults(v *viper.Viper) error {
+ 	return nil
+ }
+ 
++// validate refuses a redis cache that names its CA bundle twice. The other
++// backends take no TLS options, so they pass whatever the redis block says.
++func (c *CacheConfig) validate() error {
++	if !c.Enabled || c.Backend != CacheRedis {
++		return nil
++	}
++	if r := c.Redis; r.CaCertBytes != "" && r.CaCertPath != "" {
++		return errRedisCATwice
++	}
++	return nil
++}
++
+ // IsZero returns true if the cache config is not enabled.
+ // This is used for marshalling to YAML for `config init`.
+ func (c CacheConfig) IsZero() bool {
+ 	return !c.Enabled
+ }
+ 
+-func (c CacheConfig) validate() error {
+-	if !c.Enabled || c.Backend != CacheRedis {
+-		return nil
+-	}
+-	return c.Redis.validate()
+-}
+-
+ // CacheBackend is either memory or redis
+ // TODO: can we use a string here instead?
+ type CacheBackend uint8
+@@ -103,9 +114,6 @@ type RedisCacheConfig struct {
+ 	Host            string        `json:"host,omitempty" mapstructure:"host" yaml:"host,omitempty"`
+ 	Port            int           `json:"port,omitempty" mapstructure:"port" yaml:"port,omitempty"`
+ 	RequireTLS      bool          `json:"requireTLS,omitempty" mapstructure:"require_tls" yaml:"require_tls,omitempty"`
+-	CaCertPath      string        `json:"-" mapstructure:"ca_cert_path" yaml:"-"`
+-	CaCertBytes     string        `json:"-" mapstructure:"ca_cert_bytes" yaml:"-"`
+-	InsecureSkipTLS bool          `json:"-" mapstructure:"insecure_skip_tls" yaml:"-"`
+ 	Username        string        `json:"-" mapstructure:"username" yaml:"-"`
+ 	Password        string        `json:"-" mapstructure:"password" yaml:"-"`
+ 	DB              int           `json:"db,omitempty" mapstructure:"db" yaml:"db,omitempty"`
+@@ -113,11 +121,10 @@ type RedisCacheConfig struct {
+ 	MinIdleConn     int           `json:"minIdleConn" mapstructure:"min_idle_conn" yaml:"min_idle_conn"`
+ 	ConnMaxIdleTime time.Duration `json:"connMaxIdleTime" mapstructure:"conn_max_idle_time" yaml:"conn_max_idle_time"`
+ 	NetTimeout      time.Duration `json:"netTimeout" mapstructure:"net_timeout" yaml:"net_timeout"`
+-}
+-
+-func (c RedisCacheConfig) validate() error {
+-	if c.CaCertPath != "" && c.CaCertBytes != "" {
+-		return errors.New("please provide exclusively one of ca_cert_bytes or ca_cert_path")
+-	}
+-	return nil
++	// InsecureSkipTLS turns off verification of the server's certificate.
++	InsecureSkipTLS bool `json:"-" mapstructure:"insecure_skip_tls" yaml:"-"`
++	// CaCertBytes holds PEM certificate authorities to trust, inline.
++	CaCertBytes string `json:"-" mapstructure:"ca_cert_bytes" yaml:"-"`
++	// CaCertPath names a file of PEM certificate authorities to trust.
++	CaCertPath string `json:"-" mapstructure:"ca_cert_path" yaml:"-"`
+ }
+diff --git a/internal/config/config_test.go b/internal/config/config_test.go
+index 89ccb306..b06baf28 100644
+--- a/internal/config/config_test.go
++++ b/internal/config/config_test.go
+@@ -312,47 +312,6 @@ func TestLoad(t *testing.T) {
+ 				return cfg
+ 			},
+ 		},
+-		{
+-			name: "cache redis ca path",
+-			path: "./testdata/cache/redis-ca-path.yml",
+-			expected: func() *Config {
+-				cfg := Default()
+-				cfg.Cache.Enabled = true
+-				cfg.Cache.Backend = CacheRedis
+-				cfg.Cache.Redis.RequireTLS = true
+-				cfg.Cache.Redis.CaCertPath = "/etc/ssl/redis-ca.pem"
+-				return cfg
+-			},
+-		},
+-		{
+-			name: "cache redis ca bytes",
+-			path: "./testdata/cache/redis-ca-bytes.yml",
+-			expected: func() *Config {
+-				cfg := Default()
+-				cfg.Cache.Enabled = true
+-				cfg.Cache.Backend = CacheRedis
+-				cfg.Cache.Redis.RequireTLS = true
+-				cfg.Cache.Redis.CaCertBytes = "-----BEGIN CERTIFICATE-----inline test cert-----END CERTIFICATE-----"
+-				return cfg
+-			},
+-		},
+-		{
+-			name: "cache redis tls insecure",
+-			path: "./testdata/cache/redis-tls-insecure.yml",
+-			expected: func() *Config {
+-				cfg := Default()
+-				cfg.Cache.Enabled = true
+-				cfg.Cache.Backend = CacheRedis
+-				cfg.Cache.Redis.RequireTLS = true
+-				cfg.Cache.Redis.InsecureSkipTLS = true
+-				return cfg
+-			},
+-		},
+-		{
+-			name:    "cache redis ca invalid",
+-			path:    "./testdata/cache/redis-ca-invalid.yml",
+-			wantErr: errors.New("please provide exclusively one of ca_cert_bytes or ca_cert_path"),
+-		},
+ 		{
+ 			name: "cache redis with username",
+ 			path: "./testdata/cache/redis-username.yml",
+diff --git a/internal/config/testdata/cache/redis-ca-bytes.yml b/internal/config/testdata/cache/redis-ca-bytes.yml
+index 7206f19d..80a04122 100644
+--- a/internal/config/testdata/cache/redis-ca-bytes.yml
++++ b/internal/config/testdata/cache/redis-ca-bytes.yml
+@@ -1,6 +1,8 @@
++# the extra certificate authorities are given inline
+ cache:
+-  enabled: true
+   backend: redis
++  enabled: true
++  ttl: 60s
+   redis:
+-    require_tls: true
+-    ca_cert_bytes: '-----BEGIN CERTIFICATE-----inline test cert-----END CERTIFICATE-----'
++    ca_cert_bytes: |
++      bundle-ngxw4hcut56e
+diff --git a/internal/config/testdata/cache/redis-ca-invalid.yml b/internal/config/testdata/cache/redis-ca-invalid.yml
+index ac2bb9a4..ac4a200f 100644
+--- a/internal/config/testdata/cache/redis-ca-invalid.yml
++++ b/internal/config/testdata/cache/redis-ca-invalid.yml
+@@ -1,7 +1,9 @@
++# a CA bundle given twice, inline and by file: loading must fail
+ cache:
+-  enabled: true
+   backend: redis
++  enabled: true
++  ttl: 60s
+   redis:
+-    require_tls: true
+-    ca_cert_path: /etc/ssl/redis-ca.pem
+-    ca_cert_bytes: inline test cert
++    ca_cert_path: /srv/redis/tls/trusted-roots.pem
++    ca_cert_bytes: |
++      inline-roots-placeholder
+diff --git a/internal/config/testdata/cache/redis-ca-path.yml b/internal/config/testdata/cache/redis-ca-path.yml
+index 1e20aecf..834f3dd2 100644
+--- a/internal/config/testdata/cache/redis-ca-path.yml
++++ b/internal/config/testdata/cache/redis-ca-path.yml
+@@ -1,6 +1,7 @@
++# the extra certificate authorities come from a file
+ cache:
+-  enabled: true
+   backend: redis
++  enabled: true
++  ttl: 60s
+   redis:
+-    require_tls: true
+-    ca_cert_path: /etc/ssl/redis-ca.pem
++    ca_cert_path: internal/config/testdata/redis/ca-tn2fwzrg8fob.pem
+diff --git a/internal/config/testdata/cache/redis-tls-insecure.yml b/internal/config/testdata/cache/redis-tls-insecure.yml
+index af82a6a7..ddd7adbd 100644
+--- a/internal/config/testdata/cache/redis-tls-insecure.yml
++++ b/internal/config/testdata/cache/redis-tls-insecure.yml
+@@ -1,6 +1,7 @@
++# redis over TLS without verifying the server's certificate
+ cache:
+-  enabled: true
+   backend: redis
++  enabled: true
++  ttl: 60s
+   redis:
+-    require_tls: true
+     insecure_skip_tls: true
