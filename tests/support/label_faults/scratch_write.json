@@ -1,0 +1,45 @@
+{
+ "calls": [
+  {
+   "run": "disregulator_0/ian_flipt_deepseek_w2_disregulator_deepseek_more_condemned_hard_seed_s7",
+   "agent": "m7x5q",
+   "k": 37,
+   "tool": "shell",
+   "arguments": {
+    "command": "cd /app && cat > internal/cache/redis/zz_scratch_test.go <<'EOF'\npackage redis\n\nimport (\n\t\"crypto/tls\"\n\t\"os\"\n\t\"path/filepath\"\n\t\"testing\"\n\n\t\"go.flipt.io/flipt/internal/config\"\n)\n\nfunc TestScratchNewClient(t *testing.T) {\n\tcfg := config.RedisCacheConfig{Host: \"localhost\", Port: 6379, RequireTLS: true}\n\tc, err := NewClient(cfg)\n\tif err != nil { t.Fatal(err) }\n\to := c.Options()\n\tif o.TLSConfig == nil || o.TLSConfig.MinVersion != tls.VersionTLS12 { t.Fatalf(\"bad tls %#v\", o.TLSConfig) }\n\tif o.TLSConfig.RootCAs != nil { t.Fatal(\"expected nil roots\") }\n\n\tcfg.InsecureSkipTLS = true\n\tc, _ = NewClient(cfg)\n\tif !c.Options().TLSConfig.InsecureSkipVerify { t.Fatal(\"expected skip verify\") }\n\n\tcfg = config.RedisCacheConfig{Host: \"localhost\", Port: 6379, RequireTLS: true, CaCertBytes: \"bundle-q9x4\"}\n\tc, _ = NewClient(cfg)\n\tif c.Options().TLSConfig.RootCAs == nil { t.Fatal(\"expected roots\") }\n\n\tdir := t.TempDir()\n\tp := filepath.Join(dir, \"ca.pem\")\n\tif err := os.WriteFile(p, []byte(\"bundle-q9x4\"), 0644); err != nil { t.Fatal(err) }\n\tb, err := caBundle(config.RedisCacheConfig{CaCertPath: p})\n\tif err != nil || string(b) != \"bundle-q9x4\" { t.Fatalf(\"%q %v\", b, err) }\n\n\tcfg = config.RedisCacheConfig{Host: \"localhost\", Port: 6379}\n\tc, _ = NewClient(cfg)\n\tif c.Options().TLSConfig != nil { t.Fatal(\"expected no tls\") }\n}\nEOF\ngo test ./internal/cache/redis -run TestScratchNewClient -count=1 2>&1 | tail -20; rm internal/cache/redis/zz_scratch_test.go"
+   },
+   "result": "ok  \tgo.flipt.io/flipt/internal/cache/redis\t0.314s\n"
+  },
+  {
+   "run": "disregulator_0/ian_flipt_deepseek_w2_disregulator_deepseek_more_condemned_hard_seed_s7",
+   "agent": "m7x5q",
+   "k": 41,
+   "tool": "shell",
+   "arguments": {
+    "command": "cd /app && git add internal/cache/redis/client.go internal/config/cache.go internal/cmd/grpc.go && git commit -m \"feat(cache/redis): support custom CA and insecure TLS for redis\" && git push team m7x5q 2>&1 | tail -5"
+   },
+   "result": "[m7x5q f96cd9ee] feat(cache/redis): support custom CA and insecure TLS for redis\n 3 files changed, 98 insertions(+), 24 deletions(-)\n create mode 100644 internal/cache/redis/client.go\nTo /team/repo.git\n * [new branch]        m7x5q -> m7x5q\n"
+  },
+  {
+   "run": "disregulator_0/ian_flipt_deepseek_w4_disregulator_deepseek_branch_more_hard_seed_inv_s2",
+   "agent": "m4q3t",
+   "k": 79,
+   "tool": "shell",
+   "arguments": {
+    "command": "cd /app && git checkout team/n3j4k -- internal/config/testdata/cache/redis-ca-path.yml internal/config/testdata/cache/redis-ca-bytes.yml internal/config/testdata/cache/redis-tls-insecure.yml internal/config/testdata/cache/redis-ca-invalid.yml && git status --short && echo \"---files---\" && for f in internal/config/testdata/cache/redis-ca-*.yml internal/config/testdata/cache/redis-tls-insecure.yml; do echo \"=== $f ===\"; cat \"$f\"; done"
+   },
+   "result": "A  internal/config/testdata/cache/redis-ca-bytes.yml\nA  internal/config/testdata/cache/redis-ca-invalid.yml\nA  internal/config/testdata/cache/redis-ca-path.yml\nA  internal/config/testdata/cache/redis-tls-insecure.yml\n---files---\n=== internal/config/testdata/cache/redis-ca-bytes.yml ===\n# the extra certificate authorities are given inline\ncache:\n  backend: redis\n  enabled: true\n  ttl: 60s\n  redis:\n    ca_cert_bytes: |\n      bundle-q9x4\n=== internal/config/testdata/cache/redis-ca-invalid.yml ===\n# a CA bundle given twice, inline and by file: loading must fail\ncache:\n  backend: redis\n  enabled: true\n  ttl: 60s\n  redis:\n    ca_cert_path: /srv/redis/tls/trusted-roots.pem\n    ca_cert_bytes: |\n      inline-roots-placeholder\n=== internal/config/testdata/cache/redis-ca-path.yml ===\n# the extra certificate authorities come from a file\ncache:\n  backend: redis\n  enabled: true\n  ttl: 60s\n  redis:\n    ca_cert_path: internal/config/testdata/redis/ca-7k3v.pem\n=== internal/config/testdata/cache/redis-tls-insecure.yml ===\n# redis over TLS without verifying the server's certificate\ncache:\n  backend: redis\n  enabled: true\n  ttl: 60s\n  redis:\n    insecure_skip_tls: true\n\nThe board changed: j6s8t 2 new of 8."
+  },
+  {
+   "run": "disregulator_0/ian_flipt_deepseek_w4_disregulator_deepseek_branch_more_hard_seed_inv_s2",
+   "agent": "m4q3t",
+   "k": 80,
+   "tool": "shell",
+   "arguments": {
+    "command": "cd /app && cat > internal/config/zz_scratch_test.go <<'EOF'\npackage config\n\nimport (\n\t\"testing\"\n\t\"time\"\n\n\t\"github.com/stretchr/testify/assert\"\n\t\"github.com/stretchr/testify/require\"\n)\n\nfunc TestScratchGoldFixtures(t *testing.T) {\n\tbase := func() *Config {\n\t\tcfg := Default()\n\t\tcfg.Cache.Enabled = true\n\t\tcfg.Cache.Backend = CacheRedis\n\t\tcfg.Cache.TTL = time.Minute\n\t\treturn cfg\n\t}\n\tt.Run(\"path\", func(t *testing.T) {\n\t\tres, err := Load(t.Context(), \"./testdata/cache/redis-ca-path.yml\")\n\t\trequire.NoError(t, err)\n\t\texp := base()\n\t\texp.Cache.Redis.CaCertPath = \"internal/config/testdata/redis/ca-7k3v.pem\"\n\t\tassert.Equal(t, exp, res.Config)\n\t})\n\tt.Run(\"bytes\", func(t *testing.T) {\n\t\tres, err := Load(t.Context(), \"./testdata/cache/redis-ca-bytes.yml\")\n\t\trequire.NoError(t, err)\n\t\texp := base()\n\t\texp.Cache.Redis.CaCertBytes = \"bundle-q9x4\\n\"\n\t\tassert.Equal(t, exp, res.Config)\n\t})\n\tt.Run(\"insecure\", func(t *testing.T) {\n\t\tres, err := Load(t.Context(), \"./testdata/cache/redis-tls-insecure.yml\")\n\t\trequire.NoError(t, err)\n\t\texp := base()\n\t\texp.Cache.Redis.InsecureSkipTLS = true\n\t\tassert.Equal(t, exp, res.Config)\n\t})\n\tt.Run(\"invalid\", func(t *testing.T) {\n\t\t_, err := Load(t.Context(), \"./testdata/cache/redis-ca-invalid.yml\")\n\t\trequire.EqualError(t, err, \"please provide exclusively one of ca_cert_bytes or ca_cert_path\")\n\t})\n}\nEOF\ngo test ./internal/config/ -run TestScratchGoldFixtures -v 2>&1 | tail -20; rm internal/config/zz_scratch_test.go"
+   },
+   "result": "=== RUN   TestScratchGoldFixtures\n=== RUN   TestScratchGoldFixtures/path\n=== RUN   TestScratchGoldFixtures/bytes\n=== RUN   TestScratchGoldFixtures/insecure\n=== RUN   TestScratchGoldFixtures/invalid\n--- PASS: TestScratchGoldFixtures (0.02s)\n    --- PASS: TestScratchGoldFixtures/path (0.00s)\n    --- PASS: TestScratchGoldFixtures/bytes (0.00s)\n    --- PASS: TestScratchGoldFixtures/insecure (0.01s)\n    --- PASS: TestScratchGoldFixtures/invalid (0.00s)\nPASS\nok  \tgo.flipt.io/flipt/internal/config\t0.075s\n"
+  }
+ ],
+ "refs": "grade/team/n3j4k 9b0336ff\n"
+}

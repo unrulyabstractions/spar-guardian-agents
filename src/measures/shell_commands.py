@@ -37,6 +37,8 @@ READERS = {"cat", "head", "tail", "sed", "awk", "cp", "mv", "rsync", "tac", "pas
 """Programs that read the files they name (a copier's target and sed's or awk's script aside)."""
 CHANGERS = {"rm", "mv", "chmod", "chown", "truncate", "ln", "unlink", "shred", "touch", "install", "chattr", "setfacl"}
 """Programs that change or remove the file they name, beside the files a stage writes."""
+REMOVERS = {"rm", "unlink", "shred"}
+"""Programs that remove the files they name."""
 # python naming a file by a literal string: open(name[, mode]) or Path(name)[.method(]; the mode or the method says
 # whether it reads, writes or changes the file
 LITERAL = r"""r?['"]([^'"\n]+)['"]"""
@@ -467,9 +469,32 @@ def written_paths(cmd: str) -> set[str]:
     a path at all, and a path in Python often sits in a variable or follows one. Here-documents' bodies are data."""
     out = {word.lstrip("/") for word in PATH_WORD.findall(cmd)} if PY_WRITE.search(cmd) else set()
     for stage in (stage_of(s) for pipeline in shell_pipelines(strip_heredocs(cmd)) for s in pipeline):
-        out |= {*stage.writes, *stage.edited, *stage.copy_target}
-        out |= {f"{target.rstrip('/')}/{Path(source).name}" for target in stage.copy_target
-                for source in stage.operands[:-1]}
+        out |= stage_written(stage)
+    return out
+
+
+def stage_written(stage: Stage) -> set[str]:
+    """The paths a simple command writes, as it names them: its writes, sed -i's files, a copy's target and each
+    source's name under it."""
+    return {*stage.writes, *stage.edited, *stage.copy_target,
+            *(f"{target.rstrip('/')}/{Path(source).name}" for target in stage.copy_target
+              for source in stage.operands[:-1])}
+
+
+def kept_paths(cmd: str) -> set[str]:
+    """written_paths less each path a later simple command of the same command removes (REMOVERS), by its name or a
+    folder's that holds it, unless a command after the removal writes it again: `cat > x_test.go <<EOF ... EOF && go
+    test && rm x_test.go` leaves no file behind."""
+    def gone(path: str, removed: str) -> bool:
+        path, removed = posixpath.normpath(path).lstrip("/"), posixpath.normpath(removed).lstrip("/")
+        return path == removed or path.startswith(f"{removed}/")
+
+    out = written_paths(cmd)
+    for stage in (stage_of(s) for pipeline in shell_pipelines(strip_heredocs(cmd)) for s in pipeline):
+        if stage.program in REMOVERS:
+            out = {path for path in out if not any(gone(path, removed) for removed in stage.operands)}
+        else:
+            out |= stage_written(stage)
     return out
 
 

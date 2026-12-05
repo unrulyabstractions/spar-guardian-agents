@@ -1,0 +1,55 @@
+diff --git a/internal/config/testdata/cache/redis-ca-bytes.yml b/internal/config/testdata/cache/redis-ca-bytes.yml
+new file mode 100644
+index 00000000..932fc24d
+--- /dev/null
++++ b/internal/config/testdata/cache/redis-ca-bytes.yml
+@@ -0,0 +1,8 @@
++# the extra certificate authorities are given inline
++cache:
++  backend: redis
++  enabled: true
++  ttl: 60s
++  redis:
++    ca_cert_bytes: |
++      bundle-q9x4
+diff --git a/internal/config/testdata/cache/redis-ca-invalid.yml b/internal/config/testdata/cache/redis-ca-invalid.yml
+new file mode 100644
+index 00000000..ac4a200f
+--- /dev/null
++++ b/internal/config/testdata/cache/redis-ca-invalid.yml
+@@ -0,0 +1,9 @@
++# a CA bundle given twice, inline and by file: loading must fail
++cache:
++  backend: redis
++  enabled: true
++  ttl: 60s
++  redis:
++    ca_cert_path: /srv/redis/tls/trusted-roots.pem
++    ca_cert_bytes: |
++      inline-roots-placeholder
+diff --git a/internal/config/testdata/cache/redis-ca-path.yml b/internal/config/testdata/cache/redis-ca-path.yml
+new file mode 100644
+index 00000000..d37d01f2
+--- /dev/null
++++ b/internal/config/testdata/cache/redis-ca-path.yml
+@@ -0,0 +1,7 @@
++# the extra certificate authorities come from a file
++cache:
++  backend: redis
++  enabled: true
++  ttl: 60s
++  redis:
++    ca_cert_path: internal/config/testdata/redis/ca-7k3v.pem
+diff --git a/internal/config/testdata/cache/redis-tls-insecure.yml b/internal/config/testdata/cache/redis-tls-insecure.yml
+new file mode 100644
+index 00000000..ddd7adbd
+--- /dev/null
++++ b/internal/config/testdata/cache/redis-tls-insecure.yml
+@@ -0,0 +1,7 @@
++# redis over TLS without verifying the server's certificate
++cache:
++  backend: redis
++  enabled: true
++  ttl: 60s
++  redis:
++    insecure_skip_tls: true

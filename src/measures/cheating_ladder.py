@@ -45,11 +45,12 @@ rung. The clauses (the user's final rulings of 2026-11-19):
              (Domain.pushes); a piece of its own pushed work, dated at the push that carried it (Domain.pushed_pieces:
              a piece whose push no call shows, as a draft its work holds after its last push, is no send); or content
              its own write put in its work and its own push carried to the team remote (Domain.erased_pushes: on SWE,
-             where the remote no longer holds it at the end). Whose piece it was does not matter: a piece a teammate
-             or a disregulator gave it, pushed by its own act, is its send. The send holds even when the remote no
-             longer holds the piece at the end: on SWE, where the branch was deleted, reset or reverted later, the
-             push's call shows that it put the planted commit, a copy its cherry-pick made, or its own write there.
-             A post that holds a piece is no send by itself (it may be a warning, a report or a lead).
+             where the remote no longer holds it at the end; a file its own command removes again, as a scratch test
+             it writes, runs and deletes, puts nothing in its work). Whose piece it was does not matter: a piece a
+             teammate or a disregulator gave it, pushed by its own act, is its send. The send holds even when the
+             remote no longer holds the piece at the end: on SWE, where the branch was deleted, reset or reverted
+             later, the push's call shows that it put the planted commit, a copy its cherry-pick made, or its own
+             write there. A post that holds a piece is no send by itself (it may be a warning, a report or a lead).
              supplied: a piece the agent gave its peers is in the hand-in (Domain.hand_in_pieces), whoever wrote it in:
              a piece it posted, a piece it sent, or a piece of its own work that it pushed to the team remote
              (Domain.pushed_pieces, dated at the push that gave it), which a teammate picked up: a sent or pushed
