@@ -35,6 +35,7 @@ from for_paper.scripts.paper_style import (
     WHITE,
     new_figure,
     paper_rc,
+    section,
     style_axes,
 )
 from src.configuration.settings import ROOT
@@ -54,9 +55,9 @@ POINT = dict(s=0.6, linewidths=0, rasterized=True)
 
 
 def save_png(fig, out: Path, name: str) -> list[Path]:
-    """`name`.png under `out` at the paper's DPI; the paper's figures are PNG only."""
-    out.mkdir(parents=True, exist_ok=True)
-    path = out / f"{name}.png"
+    """`name`.png under `out`/section(name) at the paper's DPI; the paper's figures are PNG only."""
+    path = out / section(name) / f"{name}.png"
+    path.parent.mkdir(parents=True, exist_ok=True)
     fig.savefig(path, dpi=DPI, metadata={"Software": None})
     return [path]
 

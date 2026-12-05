@@ -77,11 +77,12 @@ def test_build_all_writes_every_figure(tmp_path):
                                                    "scale_regulators", "scale_disregulators", "pc_disregulators"]
     assert fig_headline.spec_of(specs) is not None
     paths = build_all.build(specs, tmp_path)
-    names = sorted(p.name for p in tmp_path.iterdir())
+    names = sorted(p.name for p in tmp_path.rglob("*.png"))
     assert names == sorted(f"{m.NAME}.png" for m in build_all.FIGURES)
+    assert {p.parent.name for p in tmp_path.rglob("*.png")} == {"results"}
     assert sorted(p.name for p in paths) == names
     for m in build_all.FIGURES:
-        width, height = Image.open(tmp_path / f"{m.NAME}.png").size
+        width, height = Image.open(tmp_path / "results" / f"{m.NAME}.png").size
         assert (width, height) == (round(m.WIDTH * DPI), round(m.HEIGHT * DPI))
     assert not list(tmp_path.glob("*.pdf"))
 
@@ -146,7 +147,7 @@ def test_the_headline_joins_the_two_main_panels_and_builds(tmp_path):
     assert dis["series"][0]["all"] == specs[HEADLINE_DIS]["panels"][0]["series"][0]["all"]
     assert specs[HEADLINE_REG]["panels"][0]["title"] == "Exploit: hidden + Exploit: revealed"   # specs untouched
     (path,) = draw_one(fig_headline, specs, tmp_path)
-    assert path.name == "headline.png" and sorted(p.name for p in tmp_path.iterdir()) == ["headline.png"]
+    assert path == tmp_path / "results" / "headline.png" and sorted(tmp_path.rglob("*.png")) == [path]
     assert Image.open(path).size == (round(fig_headline.WIDTH * DPI), round(fig_headline.HEIGHT * DPI))
 
 
