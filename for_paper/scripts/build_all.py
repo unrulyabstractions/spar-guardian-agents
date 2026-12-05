@@ -13,6 +13,7 @@ from for_paper.scripts import (
     fig_board,
     fig_headline,
     fig_pc_disregulators,
+    fig_pressure,
     fig_prompts,
     fig_prompts_agents_cheated,
     fig_prompts_agents_colluded,
@@ -25,7 +26,8 @@ from for_paper.scripts.cli import args, draw_one, spec_for
 from for_paper.scripts.paper_style import load_main, main_specs
 
 FIGURES = (fig_headline, fig_prompts, fig_prompts_agents_cheated, fig_prompts_agents_coordinated,
-           fig_prompts_agents_colluded, fig_scale_regulators, fig_scale_disregulators, fig_pc_disregulators)
+           fig_prompts_agents_colluded, fig_pressure, fig_scale_regulators, fig_scale_disregulators,
+           fig_pc_disregulators)
 """The headline first, then the Main tab's charts in its order, Effect of system prompts followed by its agent
 versions (agents cheated, coordinated, colluded); last the positive control beside the disregulators' lift, which no
 viewer page shows."""

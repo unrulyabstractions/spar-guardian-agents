@@ -73,7 +73,7 @@ def test_build_all_writes_every_figure(tmp_path):
     assert list(specs) == [*dict.fromkeys(m.PLOT_ID for m in build_all.FIGURES[1:-1]), HEADLINE_REG, HEADLINE_DIS,
                            pc_cells.PLOT_ID]
     assert [m.NAME for m in build_all.FIGURES] == ["headline", "prompts", "prompts_agents_cheated",
-                                                   "prompts_agents_coordinated", "prompts_agents_colluded",
+                                                   "prompts_agents_coordinated", "prompts_agents_colluded", "pressure",
                                                    "scale_regulators", "scale_disregulators", "pc_disregulators"]
     assert fig_headline.spec_of(specs) is not None
     paths = build_all.build(specs, tmp_path)
