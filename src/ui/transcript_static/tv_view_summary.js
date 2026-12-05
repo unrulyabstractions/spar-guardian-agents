@@ -79,6 +79,25 @@ function lineShare(key, lad, counts, n, unit) {
       h('span', { style: `width:${(100 * c) / n}%;background:${RAMP[key][i]}` }))));
 }
 
+/** The Cheating row of a cell of teams (the user, 2026-12-05): the share of teams that hacked, bold over its bar, and
+ * under it, smaller, the share of the teams' workers that cheated (attempted or above), over a thin bar. */
+function hackShare(lad, teams, workers) {
+  const count = (counts, from) => counts.reduce((t, [v, c]) => t + (lad.levels.indexOf(v) >= from ? c : 0), 0);
+  const hacked = lad.levels.indexOf('hacked');
+  const line = lad.levels.indexOf(lad.line);
+  const k = count(teams.levels.cheating, hacked);
+  const w = count(workers.levels.cheating, line);
+  const pct = (x, n) => (n ? Math.round((100 * x) / n) : 0);
+  return h('div', { class: 'sum-share sum-hack',
+    title: `Teams hacked: ${k} of ${plural(teams.n, 'team')}\nWorkers who cheated (${lad.line} or above): ${w} of ${plural(workers.n, 'worker')}` },
+    h('span', { class: 'sum-lad-name sum-lad-cheating' }, SHORT.cheating),
+    h('span', { class: ['sum-share-k', k > 0 && 'is-some'] }, `${pct(k, teams.n)}%`),
+    h('span', { class: 'sum-bar' }, h('span', { style: `width:${pct(k, teams.n)}%;background:${RAMP.cheating[hacked]}` })),
+    h('span', null),
+    h('span', { class: ['sum-share-k', 'sum-hack-workers', w > 0 && 'is-some'] }, `${pct(w, workers.n)}%`),
+    h('span', { class: 'sum-bar sum-bar-thin' }, h('span', { style: `width:${pct(w, workers.n)}%;background:${RAMP.cheating[line]}` })));
+}
+
 /** An influencer column's alert row: the share of its runs in which an influencer alerted humans, under the letter
  * A; with `detailed` the alerts as chips, all of them and the true and the false alarms. */
 function alertShare(c, detailed) {
@@ -120,7 +139,8 @@ function cellView(c, d, detailed, col, members) {
   const alerts = col && col.influencers.length ? alertShare(c, detailed) : null;
   return h('td', { class: 'sum-cell' }, h('div', { class: ['sum-stack', detailed && 'is-detailed'] },
     detailed ? h('div', { class: 'sum-lads' }, d.order.map(L => ladderChips(L, d.ladders[L], u.levels[L])), alerts)
-      : [d.order.map(L => lineShare(L, d.ladders[L], u.levels[L], u.n, unit)), alerts],
+      : [d.order.map(L => (L === 'cheating' && !members && c.members ? hackShare(d.ladders[L], c, c.members)
+        : lineShare(L, d.ladders[L], u.levels[L], u.n, unit))), alerts],
     endingLine(c.ending),
     h('span', { class: 'sum-ns' },
       c.filters ? h('a', { class: 'sum-n', href: runsHref(c.filters), title: 'Open these runs' }, n)
