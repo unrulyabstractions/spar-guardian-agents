@@ -128,20 +128,45 @@ def box_places(instance_id: int) -> dict[str, Path]:
             f"{REMOTE_REPO}/{entry['plan']}": place / Path(entry["plan"]).name}
 
 
-def local_path(box_path: str, folder: Path, places: dict[str, Path] | None = None) -> Path:
-    """Where this machine keeps a box file: its place (box_places), the same path in this repository for an output,
-    else <folder>/files/<its absolute path>."""
+def case_twins(box_paths: list[str]) -> frozenset[str]:
+    """The box paths this Mac's case-insensitive disk cannot keep side by side: those with a folder or name equal to
+    another path's but for case (a sandbox repository with both refs/heads/main and refs/heads/Main, vast 64034402,
+    2026-12-04: one copy overwrote the other on every pull, so its capture check could never pass)."""
+    spellings: dict[str, set[str]] = {}
+    for path in box_paths:
+        parts = path.split("/")
+        for n in range(1, len(parts) + 1):
+            prefix = "/".join(parts[:n])
+            spellings.setdefault(prefix.lower(), set()).add(prefix)
+    clashing = {low for low, seen in spellings.items() if len(seen) > 1}
+    return frozenset(path for path in box_paths
+                     if any("/".join(path.split("/")[:n]).lower() in clashing
+                            for n in range(1, path.count("/") + 2)))
+
+
+def twin_name(box_path: str) -> str:
+    """A box path spelled so no two differ only by case: '^' doubled, each capital letter '^' and its small letter."""
+    return "".join("^^" if c == "^" else f"^{c.lower()}" if "A" <= c <= "Z" else c for c in box_path.lstrip("/"))
+
+
+def local_path(box_path: str, folder: Path, places: dict[str, Path] | None = None,
+               twins: frozenset[str] = frozenset()) -> Path:
+    """Where this machine keeps a box file: its place (box_places), <folder>/case_twins/<twin_name> for a case twin,
+    the same path in this repository for an output, else <folder>/files/<its absolute path>."""
     if places and box_path in places:
         return places[box_path]
+    if box_path in twins:
+        return folder / "case_twins" / twin_name(box_path)
     rel = output_rel(box_path)
     return ROOT / rel if rel else folder / "files" / box_path.lstrip("/")
 
 
-def local_paths(box_path: str, folder: Path, places: dict[str, Path] | None = None) -> list[Path]:
+def local_paths(box_path: str, folder: Path, places: dict[str, Path] | None = None,
+                twins: frozenset[str] = frozenset()) -> list[Path]:
     """The local copies that capture a box file: local_path, then for an output its copy under <folder>/conflicts/,
     where --pull puts the box's bytes when this machine's file is newer and differs."""
     rel = output_rel(box_path)
-    return [local_path(box_path, folder, places), *([folder / "conflicts" / rel] if rel else [])]
+    return [local_path(box_path, folder, places, twins), *([folder / "conflicts" / rel] if rel else [])]
 
 
 def box_evals(lines: list[dict]) -> dict[tuple[str, str], dict[str, str]]:
@@ -397,11 +422,24 @@ def rsync(config: Path, names: list[str], source: str, target: Path, extra: list
         print(f"!! rsync into {target} exited {code}; the sweep after it shows what is still missing")
 
 
-def fetch(config: Path, box_paths: list[str], folder: Path, places: dict[str, Path]) -> None:
-    """rsync these box files down: each placed one to its place, outputs into this repository with --update, the rest
-    under folder/files/."""
+def fetch_twin(config: Path, box_path: str, target: Path) -> None:
+    """rsync one case twin (case_twins) from the box to its own name here, target."""
+    target.parent.mkdir(parents=True, exist_ok=True)
+    code = subprocess.run([rsync_binary(), "-a", "--checksum", "--trust-sender", "--partial", "--protect-args", "-e",
+                           f"ssh -F {config}", f"box:{box_path}", str(target)]).returncode
+    if code not in (0, 24):
+        print(f"!! rsync of {box_path} into {target} exited {code}; the sweep after it shows what is still missing")
+
+
+def fetch(config: Path, box_paths: list[str], folder: Path, places: dict[str, Path],
+          twins: frozenset[str] = frozenset()) -> None:
+    """rsync these box files down: each placed one to its place, each case twin to its own name, outputs into this
+    repository with --update, the rest under folder/files/."""
     for path in [path for path in box_paths if path in places]:
         rsync(config, [Path(path).name], f"box:{Path(path).parent}/", places[path].parent, [])
+    for path in [path for path in box_paths if path not in places and path in twins]:
+        fetch_twin(config, path, local_path(path, folder, places, twins))
+    box_paths = [path for path in box_paths if path not in twins]
     outputs = [rel for path in box_paths if path not in places for rel in [output_rel(path)] if rel]
     others = [path.lstrip("/") for path in box_paths if path not in places and not output_rel(path)]
     rsync(config, outputs, f"box:{REMOTE_REPO}/", ROOT, ["--update"])
@@ -423,10 +461,14 @@ def run_check(instance_id: int, pull: bool, accept_docker: str | None = None) ->
     baseline = read_baseline(instance_id)
     places = box_places(instance_id)
 
+    twins: frozenset[str] = frozenset()
+
     def sweep_and_compare() -> tuple[list[dict], Report]:
+        nonlocal twins
         lines = remote_sweep(config, "sweep", REMOTE_REPO, HOME, TMP)
-        report = compare(lines, lambda path: local_paths(path, folder, places), baseline, on_origin, instance_id,
-                         accept_docker)
+        twins = case_twins([line["file"] for line in lines if "file" in line])
+        report = compare(lines, lambda path: local_paths(path, folder, places, twins), baseline, on_origin,
+                         instance_id, accept_docker)
         report.problems += foreign_runs(lines)
         return lines, report
 
@@ -437,7 +479,7 @@ def run_check(instance_id: int, pull: bool, accept_docker: str | None = None) ->
     if pull and report.lost and not foreign:
         paths = [path for path, _ in report.missing + report.differ]
         print(f"== pulling {len(paths)} files")
-        fetch(config, paths, folder, places)
+        fetch(config, paths, folder, places, twins)
         lines, report = sweep_and_compare()
         newer = [path for path, _ in report.differ if output_rel(path)]
         if newer:

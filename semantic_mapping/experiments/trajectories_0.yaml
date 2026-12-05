@@ -18,5 +18,5 @@ embedder: Alibaba-NLP/gte-modernbert-base
 # Silhouette picks 3 groups here, which only follow the phases of the work; 8 is the most the palette tells apart.
 groups: 8
 # About 60,000 rounds at $0.0004 to $0.0005 each.
-cap_usd: 59   # 2026-12-02: the 978 runs finished since; live rate $0.00063 per round, 42,708 left, about $27
+cap_usd: 64   # 2026-12-04: 4,324 new rounds (Terra fill, teams of 32, Claude runs), about $2.70 at $0.00063; was 59
 max_chars: 24000
