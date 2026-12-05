@@ -7587,3 +7587,8 @@ machine and compared every file with its copy here. I read each teardown log's s
 - WHAT: the last rented machine; its launcher ended with 40 of 40 runs exit 0.
 - HOW: its finish driver ran the capture check (logs/boxes/63837430/capture.json: 70,841 files swept, 4,851 captured, the rest excluded as reproducible, 0 lost) and then fleet destroy; the registry records destroyed 2026-12-05T09:10:55Z and the guard lists no box.
 - RESULT: VERIFIED. 0 files lost. No rented machine remains.
+
+## 2026-12-05 02:40 PST: Hugging Face dataset unrulyabstractions/spar-swarm holds both studies
+- WHAT: regulator_0 (21 commits) and disregulator_0 (3,081 runs, 21 commits) uploaded; the outlier run ian_gflipt_deepseek_w16_disregulator8_hy4_hard_seed_s3 (28,403 check diffs in one folder, over the Hub's 10,000 per folder) uploaded with that folder as processed/swe/checks.tar.gz.
+- HOW: the uploader's own end check (disregulator_0: 221,254 of 221,254 files on the Hub with the same bytes); pulled ian_flipt_terra_w8_baseline_fill_condemned_hard_seed_s7 back with make hf-pull and diff -rq showed it identical, its row reads; the archive lists 28,403 diffs, the same count as the local folder; the Hub lists 216 files for the outlier under runs/ and logs/ plus its run_study log (217 uploaded). The 8,495 partial diffs an earlier failed batch had left were deleted (in the archive; kept in the dataset's history).
+- RESULT: VERIFIED.
