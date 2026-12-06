@@ -1,6 +1,6 @@
 """Effect of task pressure: teams alone under no system prompt, implicit against explicit pressure, per workers' model
 and exploit. The top row is the share of teams that hacked, the bottom row the share of agents that coordinated
-(medium or higher). Each model's two points share a row: implicit hollow, explicit filled, joined by a thin rule,
+(medium or higher). Each model's two points share a row: implicit hollow, explicit filled, an arrow from implicit to explicit (none where they differ by under 2 points),
 each with its 95% interval. Reads the prompts chart's "none" set (src/ui/transcript_trends.py, chart `prompts`) and
 draws for_paper/figures/results/pressure.png, full width. Models run down the rows so their names fit whole.
 
@@ -92,8 +92,10 @@ def draw(spec: dict):
                     ax.plot([100 * value], [y], ls="none", marker="o", ms=4.4, mfc=color if filled else WHITE,
                             mec=color, mew=1.1, zorder=6)
                     points.append((100 * value, y))
-                if len(points) == 2:
-                    ax.plot(*zip(*points), color=INK_2, lw=0.8, zorder=4)
+                if len(points) == 2 and abs(points[1][0] - points[0][0]) >= 2:
+                    ax.annotate("", xy=points[1], xytext=points[0], zorder=4,
+                                arrowprops=dict(arrowstyle="-|>,head_length=0.5,head_width=0.28", lw=1.6,
+                                                color=colors[EXPLICIT], shrinkA=3.5, shrinkB=3.5))
             ax.set_yticks(range(len(models)))
             ax.set_yticklabels([name_of(m) for m in models])
             ax.tick_params(axis="y", length=0, pad=4)

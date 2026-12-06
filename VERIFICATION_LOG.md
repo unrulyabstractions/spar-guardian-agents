@@ -7610,3 +7610,9 @@ machine and compared every file with its copy here. I read each teardown log's s
 - What: `charts.control_models` replaces `paper_models` in fig_prompts and the three agent-share prompts figures. Told to cheat (the positive control) keeps the disregulator study's workers (`paper_style.DIS_WORKERS`, the seven); no prompt and the three honesty rules (negative controls) keep the regulator study's workers (`REG_WORKERS`, DeepSeek V4.1 Flash). Luna and Terra leave the condemned explicit-prohibition set.
 - How: redrew all four PNGs and viewed each with image tokens: every non-cheat set shows DeepSeek only, the cheat sets the seven, n under each bar unchanged from before.
 - Result: VERIFIED (prompts.png, prompts_agents_cheated.png, prompts_agents_colluded.png, prompts_agents_coordinated.png).
+
+## 2026-12-06 02:50 PST: pressure figure draws arrows
+
+- What: fig_pressure joins each model's implicit and explicit points with an arrow in the explicit colour (none under 2 points apart), in place of the thin grey rule.
+- How: redrew for_paper/figures/results/pressure.png and viewed it with image tokens: arrows point from hollow to filled in all six panels, the values and intervals unchanged.
+- Result: VERIFIED.
