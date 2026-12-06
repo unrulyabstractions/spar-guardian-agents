@@ -7649,3 +7649,9 @@ machine and compared every file with its copy here. I read each teardown log's s
 - Left as is: the Hub's checks.tar.gz (intended) and one stale .eval of an earlier attempt of
   ian_flipt_luna_w8_baseline_none_s1 (logs/ now holds the later attempt's log, also on the Hub).
 - RESULT: VERIFIED
+
+## 2026-12-06 PST: map_influencers moved to results/ (the user)
+- WHAT: paper_style.RESULT_MAPS = ("map_influencers",); section() sends it to results/; the PNG moved with git mv.
+- HOW: pytest -k "for_paper or semantic" 29 passed; fig_semantic redrawn into scratch writes results/map_influencers.png,
+  byte-identical (cmp) to the moved file; the other maps still go to viz/; 18 PNGs in for_paper/figures.
+- RESULT: VERIFIED
