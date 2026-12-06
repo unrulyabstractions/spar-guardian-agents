@@ -7638,3 +7638,14 @@ machine and compared every file with its copy here. I read each teardown log's s
 - HOW: pytest -k "for_paper or semantic" 29 passed; every figure redrawn into scratch from the current runs: 18 PNGs
   under the new names, each sha256-identical to the renamed file; git grep finds no old file name left.
 - RESULT: VERIFIED
+
+## 2026-12-06 PST: Hugging Face spar-swarm checked against both studies
+- WHAT: dry-run compares of runs/ and logs/ against the dataset. regulator_0: 108,523 same, nothing to add, change or
+  delete. disregulator_0: every run file the same except the outlier ian_gflipt_deepseek_w16_disregulator8_hy4_hard_seed_s3
+  checks/ (28,403 files, kept on the Hub as checks.tar.gz, over the Hub's 10,000 per folder); 143 logs were new or had
+  grown (21 logs/boxes/*/launcher.log, 6 launch_*.log, 116 run_study/*.log).
+- HOW: those 143 files uploaded in one commit (a03626ca) by a scratch script using the uploader's own secret scan
+  (12 values, 0 findings) and byte comparison: 143 of 143 on the Hub with the same bytes after.
+- Left as is: the Hub's checks.tar.gz (intended) and one stale .eval of an earlier attempt of
+  ian_flipt_luna_w8_baseline_none_s1 (logs/ now holds the later attempt's log, also on the Hub).
+- RESULT: VERIFIED
