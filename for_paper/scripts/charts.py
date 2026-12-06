@@ -144,6 +144,18 @@ def paper_models(spec: dict) -> dict:
                                for pn in spec["panels"]]}
 
 
+def control_models(spec: dict) -> dict:
+    """The spec with each prompt's models cut to the study it controls for: told to cheat, the positive control, to
+    the disregulator study's workers (paper_style.DIS_WORKERS); every other prompt, a negative control, to the
+    regulator study's workers (paper_style.REG_WORKERS)."""
+    from for_paper.scripts.paper_style import DIS_WORKERS, REG_WORKERS
+    keep = lambda g: DIS_WORKERS if g.get("key") == "told to cheat" else REG_WORKERS
+    return {**spec, "panels": [{**pn, "groups": [{**g, "models": [m for m in g.get("models", [])
+                                                                   if m.get("model") in keep(g)]}
+                                                  for g in pn.get("groups", [])]}
+                               for pn in spec["panels"]]}
+
+
 def bracket_over(ax, x0: float, x1: float, text: str, y: float = 1.02, weight="bold", key: str | None = None) -> None:
     """`text` centred over a bracket from x0 to x1 (data) at `y` (axes fraction) above the plot; a `key` (e.g.
     "Prompt") in bold on its own line above the text."""

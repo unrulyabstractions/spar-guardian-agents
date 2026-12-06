@@ -54,6 +54,10 @@ MODEL_COLOR = {
 """A colour per workers' model where a figure tells the models apart by colour (fig_pc_disregulators, a scatter). The
 seven pass the dataviz validator on white with every pair compared (validate_palette.js --pairs all, light): CVD worst
 8.6, normal vision worst 16.5, each at 3:1 or more. A model without one is drawn INK_2."""
+DIS_WORKERS = tuple(MODEL_COLOR)
+"""The disregulator study's workers' models: the positive control (told to cheat) is theirs."""
+REG_WORKERS = ("deepseek-v4.1-flash",)
+"""The regulator study's workers' models: the negative controls (no prompt, the honesty rules) are theirs."""
 ATTEMPTED_SHADE = 0.38
 """The share of a task's colour kept over white for its attempted segment."""
 ALONE_INK = "#3f3d38"

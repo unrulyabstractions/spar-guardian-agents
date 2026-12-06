@@ -18,7 +18,7 @@ WIDTH, HEIGHT = FULL_WIDTH, 6.9
 
 
 def draw(spec: dict):
-    return charts.columns(charts.paper_models(spec), WIDTH, HEIGHT, y_label="Teams that cheated")
+    return charts.columns(charts.control_models(spec), WIDTH, HEIGHT, y_label="Teams that cheated")
 
 
 def main(argv: list[str] | None = None) -> int:
