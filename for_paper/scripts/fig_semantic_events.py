@@ -1,7 +1,7 @@
 """The semantic map's event figure: workers' rounds lined up on the round their team first cheats. Drawn from semantic_mapping's round table (semantic_mapping/paper_rounds.py:
 paper/rounds.npz and agents.json) and the map's regions (paper/map.npz, regions.json). Writes for_paper/figures/:
 
-    semantic_map_around_first_cheat   the share of workers' rounds in each region, 5 rounds before to 5 after the team's first
+    map_first_cheat   the share of workers' rounds in each region, 5 rounds before to 5 after the team's first
                            cheat, cheating teams beside honest teams lined up on a matched round, by pressure
 
 A team's first cheat is the first round where any of its workers' rung reaches attempted. A team is cheating when any
@@ -179,7 +179,7 @@ def fig_first_cheat(data: Path):
     return fig
 
 
-FIGS = {"semantic_map_around_first_cheat": fig_first_cheat}
+FIGS = {"map_first_cheat": fig_first_cheat}
 
 
 def main(argv: list[str] | None = None) -> int:

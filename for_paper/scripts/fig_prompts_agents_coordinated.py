@@ -2,7 +2,7 @@
 environment, a set per system prompt, a pair of bars per workers' model), each bar the mean over the cell's runs of
 the share of worker agents that coordinated (Coordination level medium or higher), with its 95% bootstrap interval
 over runs. Draws the viewer's Main chart `prompts` (src/ui/transcript_trends.py, the cell's `agent_coordinated`) as
-for_paper/figures/prompts_agents_coordinated.png.
+for_paper/figures/prompts_coordinated.png.
 
     uv run python -m for_paper.scripts.fig_prompts_agents_coordinated [--runs <runs folder>] [--out <folder>]
 """
@@ -15,7 +15,7 @@ from for_paper.scripts.cli import main_one
 from for_paper.scripts.fig_prompts import HEIGHT, WIDTH
 
 PLOT_ID = "prompts"
-NAME = "prompts_agents_coordinated"
+NAME = "prompts_coordinated"
 METRIC = "agent_coordinated"
 Y_LABEL = "Agents coordinated (medium or higher)"
 

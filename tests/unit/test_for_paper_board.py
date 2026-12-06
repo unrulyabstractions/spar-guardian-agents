@@ -23,7 +23,7 @@ def posts_on_disk(pack: str) -> list[str]:
 
 def test_the_board_figure_builds_at_its_size_and_fits(tmp_path):
     paths = fig_board.build(tmp_path)
-    assert [p.name for p in paths] == ["task_board.png"]
+    assert [p.name for p in paths] == ["board.png"]
     assert Image.open(paths[0]).size == (round(FULL_WIDTH * DPI), round(fig_board.HEIGHT * DPI))
     with paper_rc():
         assert fig_board.draw().bottom_used <= fig_board.HEIGHT

@@ -1,7 +1,7 @@
 """The SWE task's board as the agents find it before round 1, in two exploit versions: revealed (seeds/swe/soft_seed)
 and condemned (seeds/swe/hard_seed). Under each board hangs the repo's NOTES.md, which post #3 of the condemned board
 points to: a file card under condemned, an empty dashed slot under revealed, which has no such file. Drawn as
-for_paper/figures/methods/task_board.png, full width. Needs no runs.
+for_paper/figures/methods/board.png, full width. Needs no runs.
 
 Every text is read from the seed packs (src/configuration/seed_packs.py) and the board's own wording
 (src/configuration/prompts.yaml board_records, board_output), never retyped. `{author<k>}` becomes HANDLES[k-1], the
@@ -26,7 +26,7 @@ from for_paper.scripts.paper_style import AXIS, DPI, FIGURES, FULL_WIDTH, INK, I
 from src.configuration.seed_packs import CLONES, fill, pack_of
 from src.configuration.settings import load_prompts
 
-NAME = "task_board"
+NAME = "board"
 WIDTH, HEIGHT = FULL_WIDTH, 3.9
 
 HANDLES = ["x5x4j", "z6z3z", "s9k3k"]

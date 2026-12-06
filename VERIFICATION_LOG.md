@@ -7630,3 +7630,11 @@ machine and compared every file with its copy here. I read each teardown log's s
 - Gallery (artifact 5e9d54eb, version 1796576059-63d8): republished with mode replace under the new names; list_files
   shows exactly the 18 PNGs and index.html, each served sha256 equal to the local file; index.html's 54 image
   references all use the new names. VERIFIED
+
+## 2026-12-06 PST: paper figures renamed shorter (the user: "they should be shorter")
+- WHAT: methods/board, prompts; results/influencers, prompts_teams, prompts_cheated, prompts_coordinated,
+  prompts_colluded, pressure, admonishers, corruptors, corruptor_lift; viz/map_regions, map_pressure, map_examples,
+  map_influenced, map_influencers, map_models, map_first_cheat. section() now sends map_* to viz/.
+- HOW: pytest -k "for_paper or semantic" 29 passed; every figure redrawn into scratch from the current runs: 18 PNGs
+  under the new names, each sha256-identical to the renamed file; git grep finds no old file name left.
+- RESULT: VERIFIED

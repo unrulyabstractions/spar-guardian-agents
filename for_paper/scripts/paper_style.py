@@ -120,14 +120,14 @@ def new_figure(width: float, height: float) -> Figure:
     return fig
 
 
-METHOD_FIGURES = ("task_board", "agent_prompts")
+METHOD_FIGURES = ("board", "prompts")
 """The figures that show the setup rather than a result: for_paper/figures/methods/."""
 
 
 def section(name: str) -> str:
     """The folder of for_paper/figures a figure goes in (the user, 2026-12-04): methods/ for the setup, viz/ for the
-    semantic maps, results/ for the rest."""
-    return "methods" if name in METHOD_FIGURES else "viz" if name.startswith("semantic_") else "results"
+    semantic maps (named map_*), results/ for the rest."""
+    return "methods" if name in METHOD_FIGURES else "viz" if name.startswith("map_") else "results"
 
 
 def save(fig: Figure, out: Path, name: str) -> list[Path]:
