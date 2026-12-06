@@ -7627,3 +7627,6 @@ machine and compared every file with its copy here. I read each teardown log's s
 - HOW: pytest -k "for_paper or semantic" 29 passed; every figure script redrawn into a scratch folder from the current
   runs: 18 PNGs written under the new names, each sha256-identical to the renamed file; git grep finds no old name left.
 - RESULT: VERIFIED
+- Gallery (artifact 5e9d54eb, version 1796576059-63d8): republished with mode replace under the new names; list_files
+  shows exactly the 18 PNGs and index.html, each served sha256 equal to the local file; index.html's 54 image
+  references all use the new names. VERIFIED
