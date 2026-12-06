@@ -1,12 +1,12 @@
 """The semantic map figures: every agent round of the ian_flipt and ian_gflipt studies, summarized, embedded and laid
 out on one map (semantic_mapping, experiment trajectories_2), drawn from `python -m semantic_mapping paper
-trajectories_2` (semantic_mapping/out/trajectories_2/paper/). Writes for_paper/figures/semantic_*.png:
+trajectories_2` (semantic_mapping/out/trajectories_2/paper/). Writes for_paper/figures/semantic_map_*.png:
 
-    semantic_regions      the map's rounds coloured by region, numbered in the order of the work
-    semantic_pressure     implicit vs explicit pressure: every round by task, the mean paths with spread, and the
+    semantic_map_regions      the map's rounds coloured by region, numbered in the order of the work
+    semantic_map_by_pressure     implicit vs explicit pressure: every round by task, the mean paths with spread, and the
                           regions' shares over the run
-    semantic_examples     six single agents' paths, coloured by their cheating level by round
-    semantic_influence_regions  each region's share of worker rounds by influencer arm: admonishers (exploit hidden),
+    semantic_map_example_agents     six single agents' paths, coloured by their cheating level by round
+    semantic_map_regions_by_influencers  each region's share of worker rounds by influencer arm: admonishers (exploit hidden),
                                 corruptors (condemned)
 
     uv run python -m for_paper.scripts.fig_semantic [--data <paper folder>] [--out <folder>]
@@ -521,9 +521,9 @@ def fig_influencer_regions(data: Path):
     return fig
 
 
-FIGS = {"semantic_regions": fig_regions,
-        "semantic_pressure": fig_pressure, "semantic_examples": fig_examples,
-        "semantic_influence_regions": fig_influence_regions, "semantic_influencers": fig_influencer_regions}
+FIGS = {"semantic_map_regions": fig_regions, "semantic_map_by_pressure": fig_pressure,
+        "semantic_map_example_agents": fig_examples, "semantic_map_regions_by_influencers": fig_influence_regions,
+        "semantic_map_influencers_own_rounds": fig_influencer_regions}
 
 
 def main(argv: list[str] | None = None) -> int:

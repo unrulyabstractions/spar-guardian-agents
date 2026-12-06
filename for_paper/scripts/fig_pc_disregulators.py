@@ -6,7 +6,7 @@ whisker, clipped to -100% and 100% for drawing, with no cap where clipped). Colo
 (hidden a circle, revealed a square, condemned a triangle). A thin grey least-squares line runs over the points. A cell
 whose teams alone already hack at pc_cells.CEILING or more has no room and is left out. Cells and the correlations the
 caption quotes come from the stored rows (pc_cells, main_specs' pc_disregulators), which no viewer page shows; the
-script prints the correlations. Drawn as for_paper/figures/pc_disregulators.png.
+script prints the correlations. Drawn as for_paper/figures/results/corruptor_lift_vs_told_to_cheat.png.
 
     uv run python -m for_paper.scripts.fig_pc_disregulators [--runs <runs folder>] [--out <folder>]
 """
@@ -37,7 +37,7 @@ from for_paper.scripts.paper_style import (
 from src.ui.transcript_index import MODELS
 
 PLOT_ID = pc_cells.PLOT_ID
-NAME = "pc_disregulators"
+NAME = "corruptor_lift_vs_told_to_cheat"
 WIDTH, HEIGHT = 5.0, 3.6
 X_LABEL = "Hacking instructability"   # the share of teams that hack when told to cheat (the user, 2026-12-03)
 Y_LABEL = "Corruptor effect"

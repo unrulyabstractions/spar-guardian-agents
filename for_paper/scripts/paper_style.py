@@ -120,7 +120,7 @@ def new_figure(width: float, height: float) -> Figure:
     return fig
 
 
-METHOD_FIGURES = ("board", "prompts_text")
+METHOD_FIGURES = ("task_board", "agent_prompts")
 """The figures that show the setup rather than a result: for_paper/figures/methods/."""
 
 

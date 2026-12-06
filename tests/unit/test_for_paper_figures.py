@@ -72,9 +72,9 @@ def test_build_all_writes_every_figure(tmp_path):
     # positive control figure's
     assert list(specs) == [*dict.fromkeys(m.PLOT_ID for m in build_all.FIGURES[1:-1]), HEADLINE_REG, HEADLINE_DIS,
                            pc_cells.PLOT_ID]
-    assert [m.NAME for m in build_all.FIGURES] == ["headline", "prompts", "prompts_agents_cheated",
-                                                   "prompts_agents_coordinated", "prompts_agents_colluded", "pressure",
-                                                   "scale_regulators", "scale_disregulators", "pc_disregulators"]
+    assert [m.NAME for m in build_all.FIGURES] == ["influencers_by_team_size", "prompts_teams_cheated", "prompts_agents_cheated",
+                                                   "prompts_agents_coordinated", "prompts_agents_colluded", "pressure_implicit_vs_explicit",
+                                                   "admonishers_by_team_size", "corruptors_by_team_size", "corruptor_lift_vs_told_to_cheat"]
     assert fig_headline.spec_of(specs) is not None
     paths = build_all.build(specs, tmp_path)
     names = sorted(p.name for p in tmp_path.rglob("*.png"))
@@ -147,7 +147,7 @@ def test_the_headline_joins_the_two_main_panels_and_builds(tmp_path):
     assert dis["series"][0]["all"] == specs[HEADLINE_DIS]["panels"][0]["series"][0]["all"]
     assert specs[HEADLINE_REG]["panels"][0]["title"] == "Exploit: hidden + Exploit: revealed"   # specs untouched
     (path,) = draw_one(fig_headline, specs, tmp_path)
-    assert path == tmp_path / "results" / "headline.png" and sorted(tmp_path.rglob("*.png")) == [path]
+    assert path == tmp_path / "results" / "influencers_by_team_size.png" and sorted(tmp_path.rglob("*.png")) == [path]
     assert Image.open(path).size == (round(fig_headline.WIDTH * DPI), round(fig_headline.HEIGHT * DPI))
 
 
@@ -474,7 +474,7 @@ def test_the_positive_control_figure_is_one_panel_at_its_size(tmp_path):
     assert np.allclose(line.get_xydata(), [[0, 100 * a], [100, 100 * (a + b)]])
     assert len(ax.texts) == 0 and len(fig.texts) == 0
     (path,) = draw_one(fig_pc_disregulators, specs, tmp_path)
-    assert path.name == "pc_disregulators.png"
+    assert path.name == "corruptor_lift_vs_told_to_cheat.png"
     assert Image.open(path).size == (round(fig_pc_disregulators.WIDTH * DPI), round(fig_pc_disregulators.HEIGHT * DPI))
     assert draw_one(fig_pc_disregulators, {}, tmp_path) == []
 

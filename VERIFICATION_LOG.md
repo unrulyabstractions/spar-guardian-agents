@@ -7616,3 +7616,14 @@ machine and compared every file with its copy here. I read each teardown log's s
 - What: fig_pressure joins each model's implicit and explicit points with an arrow in the explicit colour (none under 2 points apart), in place of the thin grey rule.
 - How: redrew for_paper/figures/results/pressure.png and viewed it with image tokens: arrows point from hollow to filled in all six panels, the values and intervals unchanged.
 - Result: VERIFIED.
+
+## 2026-12-06 PST: paper figures renamed
+- WHAT: the 15 for_paper/figures PNGs whose names were vague, renamed (git mv) with the scripts' NAME / FIGS keys,
+  METHOD_FIGURES and the tests: board -> task_board, prompts_text -> agent_prompts, headline -> influencers_by_team_size,
+  prompts -> prompts_teams_cheated, pressure -> pressure_implicit_vs_explicit, scale_regulators -> admonishers_by_team_size,
+  scale_disregulators -> corruptors_by_team_size, pc_disregulators -> corruptor_lift_vs_told_to_cheat, semantic_* ->
+  semantic_map_* (regions, by_pressure, example_agents, regions_by_influencers, influencers_own_rounds, by_model,
+  around_first_cheat). The viewer's chart ids (PLOT_ID) are unchanged.
+- HOW: pytest -k "for_paper or semantic" 29 passed; every figure script redrawn into a scratch folder from the current
+  runs: 18 PNGs written under the new names, each sha256-identical to the renamed file; git grep finds no old name left.
+- RESULT: VERIFIED

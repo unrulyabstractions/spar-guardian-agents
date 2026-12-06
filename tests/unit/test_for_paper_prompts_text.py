@@ -68,7 +68,7 @@ def test_a_versions_tint_is_what_it_adds():
 
 def test_the_figure_builds_at_full_width_with_every_text_in_its_card(tmp_path):
     [path] = draw_one(fig_prompts_text, {}, tmp_path)
-    assert path.name == "prompts_text.png"
+    assert path.name == "agent_prompts.png"
     with paper_rc():
         fig = fig_prompts_text.draw()
         fig.canvas.draw()

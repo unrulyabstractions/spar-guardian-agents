@@ -11,7 +11,7 @@ teams alone hack under hidden and revealed, Terra's alone never hack under conde
 left panel is Main's `scale_regulators` machinery over both seeds' runs (paper_style.HEADLINE_REG:
 transcript_trends.pooled_scale_regulators); the right one the same machinery as Main's `scale_disregulators` on
 Terra's runs only (paper_style.HEADLINE_DIS: transcript_trends.model_scale_disregulators). No viewer page shows
-either. Drawn by charts.bands as for_paper/figures/headline.png, full width. A point holds one workers' model, so none
+either. Drawn by charts.bands as for_paper/figures/results/influencers_by_team_size.png, full width. A point holds one workers' model, so none
 is drawn hollow.
 
     uv run python -m for_paper.scripts.fig_headline [--runs <runs folder>] [--out <folder>]
@@ -28,7 +28,7 @@ from src.ui.transcript_index import MODELS
 from src.ui.transcript_trends import CONTROL_MODEL, MAIN_LABELS
 
 PLOT_ID = "headline"
-NAME = "headline"
+NAME = "influencers_by_team_size"
 WIDTH, HEIGHT = FULL_WIDTH, 4.6
 PANELS = ((HEADLINE_REG, "+".join(HEADLINE_REG_SEEDS), f"Effect of admonishers on {MODELS[CONTROL_MODEL]}"),
           (HEADLINE_DIS, "hard_seed", f"Effect of corruptors on {MODELS[HEADLINE_DIS_MODEL]}"))

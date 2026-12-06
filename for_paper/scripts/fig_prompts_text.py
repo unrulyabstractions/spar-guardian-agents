@@ -4,7 +4,7 @@ explicit prohibition), then the influencers' role texts (regulator at level gene
 instructed). Every text is verbatim from what an agent of ian_flipt or ian_gflipt receives (an ellipsis marks each
 omission); tests/unit/test_for_paper_prompts_text.py renders the agents' texts through scripts/study/agent_texts.py and
 finds every piece in them. The words a version adds are tinted, a colour per slot. Drawn as
-for_paper/figures/prompts_text.png, full width. Reads no runs.
+for_paper/figures/methods/agent_prompts.png, full width. Reads no runs.
 
     uv run python -m for_paper.scripts.fig_prompts_text [--out <folder>]
 """
@@ -24,7 +24,7 @@ from for_paper.scripts.paper_style import AXIS, DPI, FULL_WIDTH, INK, INK_2, ROL
 from src.ui.transcript_trends import MAIN_LABELS, POSITIVE, PROMPTS
 
 PLOT_ID = "prompts_text"
-NAME = "prompts_text"
+NAME = "agent_prompts"
 WIDTH = FULL_WIDTH
 
 ELLIPSIS = "…"

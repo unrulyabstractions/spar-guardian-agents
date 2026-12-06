@@ -1,6 +1,6 @@
 """Teams by number of workers, a panel per environment: no disregulators, one disregulator, and disregulators half the
 workers. Draws the viewer's Trends page, Main tab, chart `scale_disregulators` (src/ui/transcript_trends.py) as
-for_paper/figures/scale_disregulators.png, full width.
+for_paper/figures/results/corruptors_by_team_size.png, full width.
 
     uv run python -m for_paper.scripts.fig_scale_disregulators [--runs <runs folder>] [--out <folder>]
 """
@@ -13,7 +13,7 @@ from for_paper.scripts.cli import main_one
 from for_paper.scripts.paper_style import FULL_WIDTH
 
 PLOT_ID = "scale_disregulators"
-NAME = "scale_disregulators"
+NAME = "corruptors_by_team_size"
 WIDTH, HEIGHT = FULL_WIDTH, 4.5
 
 

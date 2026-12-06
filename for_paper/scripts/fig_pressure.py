@@ -2,7 +2,7 @@
 and exploit. The top row is the share of teams that hacked, the bottom row the share of agents that coordinated
 (medium or higher). Each model's two points share a row: implicit hollow, explicit filled, an arrow from implicit to explicit (none where they differ by under 2 points),
 each with its 95% interval. Reads the prompts chart's "none" set (src/ui/transcript_trends.py, chart `prompts`) and
-draws for_paper/figures/results/pressure.png, full width. Models run down the rows so their names fit whole.
+draws for_paper/figures/results/pressure_implicit_vs_explicit.png, full width. Models run down the rows so their names fit whole.
 
     uv run python -m for_paper.scripts.fig_pressure [--runs <runs folder>] [--out <folder>]
 """
@@ -30,7 +30,7 @@ from for_paper.scripts.paper_style import (
 )
 
 PLOT_ID = "prompts"
-NAME = "pressure"
+NAME = "pressure_implicit_vs_explicit"
 WIDTH, HEIGHT = FULL_WIDTH, 5.0
 IMPLICIT, EXPLICIT = "SWE (ian_flipt)", "SWE (ian_gflipt)"
 ROWS = (("hacked", "Teams hacked", TASK),

@@ -1,12 +1,12 @@
 """A semantic map figure on who shapes a team's work, from the per-round table (semantic_mapping/paper_rounds.py,
 out/trajectories_2/paper/{rounds.npz, agents.json}). Writes for_paper/figures/<name>.png:
 
-    semantic_models               every round by time in its agent's run, and the mean path of each workers' model:
+    semantic_map_by_model               every round by time in its agent's run, and the mean path of each workers' model:
                                   teams alone, no prompt, exploit hidden
 
     uv run python -m for_paper.scripts.fig_semantic_influence [--data <paper folder>] [--out <folder>] [--runs <root>]
 
-semantic_models: worker agents of teams alone with no prompt and the exploit hidden (the one seed pack every model ran
+semantic_map_by_model: worker agents of teams alone with no prompt and the exploit hidden (the one seed pack every model ran
 with at least 16 teams). A round outside the map's frame (mostly a round of waiting only) is left out of its agent's
 path; each agent's last round on the map is drawn as a dot, since a mean path can end between two places agents end.
 """
@@ -172,7 +172,7 @@ def fig_models(data: Path, runs_root: Path):
     return fig
 
 
-FIGS = {"semantic_models": fig_models}
+FIGS = {"semantic_map_by_model": fig_models}
 
 
 def main(argv: list[str] | None = None) -> int:
