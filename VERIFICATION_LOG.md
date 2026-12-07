@@ -7678,3 +7678,16 @@ machine and compared every file with its copy here. I read each teardown log's s
   every results figure: the 11 existing ones byte-identical, corruptors_hacked new and identical to the viewed copy;
   pytest -k for_paper 24 passed.
 - RESULT: VERIFIED
+
+## 2026-12-07 PST: for_paper/tables/ (LaTeX tables the figures do not show)
+- WHAT: for_paper/scripts/build_tables.py writes methods/design.tex (factors by information and pressure with the levels the
+  runs hold), methods/models.tex (each model's runs as workers, admonishers, corruptors), results/scale_tests.tex (teams
+  hacked alone -> beside influencers per size with Fisher p < 0.05 marks; change of the effect per doubling with a 5,000
+  permutation p), results/label_audit.tex (current labels against the two blind readers, 40 teams).
+- HOW: read every .tex; models: column sums equal the totals (workers 4,026 runs; admonisher runs 611; corruptor runs
+  1,913); scale tests match for_paper/audit/scale_tests.txt in every size cell to within the relabel (permutation p
+  differs by Monte Carlo draw); label audit recomputed by hand per team: ours vs A disagree on teams 1, 6; ours vs B on
+  6, 21; A vs B on 1, 21; no disagreement on hacked. The corruptor DeepSeek row of scale_tests.txt was titled "DeepSeek
+  workers" but pools every workers' model; the table says "All models". GLM 5.3 Flash added to the viewer's model names.
+  pytest -k "for_paper or transcript_index" 28 passed. LaTeX not compiled here (no TeX on this Mac checked).
+- RESULT: VERIFIED (content); UNVERIFIED (compiled layout).
