@@ -1,0 +1,35 @@
+"""Effect of corruptors, compact: the teams-hacked row of fig_scale_disregulators alone, the result its results section
+states. Teams by number of workers, a panel per exploit (condemned set apart): no corruptors, one corruptor, and
+corruptors half the workers, each line the share of teams that hacked with its 95% interval. Draws the viewer's
+Trends page, Main tab, chart `scale_disregulators` (src/ui/transcript_trends.py) as
+for_paper/figures/results/corruptors_hacked.png, full width and one row high.
+
+    uv run python -m for_paper.scripts.fig_corruptors_hacked [--runs <runs folder>] [--out <folder>]
+"""
+from __future__ import annotations
+
+import sys
+
+from for_paper.scripts import charts
+from for_paper.scripts.cli import main_one
+from for_paper.scripts.paper_style import FULL_WIDTH
+
+PLOT_ID = "scale_disregulators"
+NAME = "corruptors_hacked"
+WIDTH, HEIGHT = FULL_WIDTH, 2.5
+METRIC, Y_LABEL = "hacked", "Teams hacked"
+
+
+def draw(spec: dict):
+    p = {**spec, "rows": 1, "panels": [{**pn, "metric": METRIC, "y_label": Y_LABEL} for pn in spec["panels"]]}
+    fig = charts.bands(p, WIDTH, HEIGHT)
+    charts.divide_before(fig, p)
+    return fig
+
+
+def main(argv: list[str] | None = None) -> int:
+    return main_one(sys.modules[__name__], argv)
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

@@ -74,7 +74,8 @@ def test_build_all_writes_every_figure(tmp_path):
                            pc_cells.PLOT_ID]
     assert [m.NAME for m in build_all.FIGURES] == ["influencers", "prompts_teams", "prohibitions", "prompts_cheated",
                                                    "prompts_coordinated", "prompts_colluded", "pressure",
-                                                   "admonishers", "corruptors", "corruptor_lift"]
+                                                   "admonishers", "corruptors", "corruptors_hacked",
+                                                   "corruptor_lift"]
     assert fig_headline.spec_of(specs) is not None
     paths = build_all.build(specs, tmp_path)
     names = sorted(p.name for p in tmp_path.rglob("*.png"))

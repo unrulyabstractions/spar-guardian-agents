@@ -7670,3 +7670,11 @@ machine and compared every file with its copy here. I read each teardown log's s
 - HOW: viewed the PNG with image tokens (panels apart, no overlaps, legend whole, values match the full prompts figure);
   pytest -k for_paper 24 passed.
 - RESULT: VERIFIED
+
+## 2026-12-07 PST: new figure results/corruptors_hacked.png (the user: show the corruptor plots more nicely)
+- WHAT: fig_corruptors_hacked: the teams-hacked row of the corruptors figure alone, one row, 6.9 x 2.5 in, for the
+  main text above corruptor_lift.
+- HOW: viewed the PNG with image tokens (panels, legend and the condemned divider whole, no overlaps); build_all redrew
+  every results figure: the 11 existing ones byte-identical, corruptors_hacked new and identical to the viewed copy;
+  pytest -k for_paper 24 passed.
+- RESULT: VERIFIED
