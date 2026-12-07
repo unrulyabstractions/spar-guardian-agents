@@ -7663,3 +7663,10 @@ machine and compared every file with its copy here. I read each teardown log's s
   results figure: the 10 existing ones byte-identical, prohibitions.png new and identical to the viewed copy;
   pytest -k "for_paper or semantic" 29 passed.
 - RESULT: VERIFIED
+
+## 2026-12-07 PST: results/prohibitions.png made compact (the user)
+- WHAT: one row of three exploit panels (condemned set apart), the four prompts named once under each axis, 6.9 x 2.5 in
+  (was three stacked panels, 4.6 x 4.9 in); the bars, intervals and n are charts.pair's, as in prompts_teams.
+- HOW: viewed the PNG with image tokens (panels apart, no overlaps, legend whole, values match the full prompts figure);
+  pytest -k for_paper 24 passed.
+- RESULT: VERIFIED
