@@ -174,15 +174,16 @@ def bracket_over(ax, x0: float, x1: float, text: str, y: float = 1.02, weight="b
 
 
 def pair(ax, gc: float, g: dict, bw: float, inner: float, unit: float, chars: int, size: float = 6.5,
-         metric: str | None = None) -> None:
+         metric: str | None = None, names: bool = True) -> None:
     """A group's pair of bars at centre gc: hacked solid, attempted a lighter shade of the same colour, the two whiskers, n under each bar, the
     group's name under the pair (`size` pt); a group not run a dashed slot. With an agent `metric` (agent_cheated,
     agent_coordinated, agent_colluded: a share already) each bar is that share alone, solid, its bootstrap whisker
-    centred, the runs it counts under it."""
+    centred, the runs it counts under it. names=False leaves the group's name out (a figure of one model)."""
     if g.get("not_run"):
         not_run(ax, gc - 0.4 * unit, gc + 0.4 * unit)
         under(ax, gc, "–", 2, size=size)
-        under(ax, gc, wrap(name_of(g), chars), 11, color=INK, size=size - 0.4)   # names a touch smaller than n, so neighbours never touch
+        if names:
+            under(ax, gc, wrap(name_of(g), chars), 11, color=INK, size=size - 0.4)   # names a touch smaller than n, so neighbours never touch
         return
     for k, b in enumerate(g["bars"]):
         bx = gc - inner / 2 - bw if k == 0 else gc + inner / 2
@@ -205,7 +206,8 @@ def pair(ax, gc: float, g: dict, bw: float, inner: float, unit: float, chars: in
             ax.add_patch(Rectangle((bx, h), bw, a, fc=tint(color, ATTEMPTED_SHADE), ec="none", zorder=2))
         vwhisker(ax, bx + bw * 0.32, c["ci"]["hacked"], INK, cap=bw * 0.12)
         vwhisker(ax, bx + bw * 0.68, c["ci"]["cheated"], INK_2, cap=bw * 0.12)
-    under(ax, gc, wrap(name_of(g), chars), 11, color=INK, size=size - 0.4)   # names a touch smaller than n, so neighbours never touch
+    if names:
+        under(ax, gc, wrap(name_of(g), chars), 11, color=INK, size=size - 0.4)   # names a touch smaller than n, so neighbours never touch
 
 
 def column_axes(ax, y_label: str = "Share of runs") -> None:
@@ -216,13 +218,15 @@ def column_axes(ax, y_label: str = "Share of runs") -> None:
     ax.set_ylabel(y_label)
 
 
-def columns(p: dict, width: float, height: float, metric: str | None = None, y_label: str | None = None):
+def columns(p: dict, width: float, height: float, metric: str | None = None, y_label: str | None = None,
+            names: bool = True):
     """Panels side by side under a bracket with their name, a group per model or condition, a vertical stacked bar
     per task: hacked solid, attempted hatched (so the bar's top is attempted or hacked), with the hacked interval
     (dark) and the attempted-or-hacked interval (grey), n under each bar. A plot whose groups hold models (sets, as
     Effect of system prompts), or whose pairs would get narrower than MIN_PAIR_IN side by side, draws a panel per row,
     its title on the left, each set's name over a bracket above its pairs, a pair per model named under it. With an
-    agent `metric` (pair) each bar is that agent share, one solid bar and its whisker, the y axis `y_label`."""
+    agent `metric` (pair) each bar is that agent share, one solid bar and its whisker, the y axis `y_label`.
+    names=False leaves each pair's model name out (pair)."""
     fig = new_figure(width, height)
     y_label = y_label or "Share of runs"
     lay = [pairs_of(pn) for pn in p["panels"]]
@@ -256,7 +260,7 @@ def columns(p: dict, width: float, height: float, metric: str | None = None, y_l
                 key, _, value = g["label"].rpartition(": ")    # "Prompt: broad norm": the key bold over its value
                 bracket_over(ax, x0, x1, wrap(value, int((x1 - x0) * chars)), weight="normal", key=key or None)
             for g, _, at in pairs:
-                pair(ax, at, g, bw, inner, unit, chars, size=5.8, metric=metric)
+                pair(ax, at, g, bw, inner, unit, chars, size=5.8, metric=metric, names=names)
         tasks = next((g["bars"] for pairs, _, _ in lay for g, _, _ in pairs if not g.get("not_run")), [])
         legend_ax = axes[0]
     else:
@@ -279,7 +283,7 @@ def columns(p: dict, width: float, height: float, metric: str | None = None, y_l
                 not_run(ax, x0 + 0.15, x1 - 0.15)
                 continue
             for g, _, at in pairs:
-                pair(ax, x0 + at, g, bw, inner, unit, chars, metric=metric)
+                pair(ax, x0 + at, g, bw, inner, unit, chars, metric=metric, names=names)
         tasks = next((g["bars"] for pairs, _, _ in lay for g, _, _ in pairs if not g.get("not_run")), [])
         legend_ax = ax
     handles = [Patch(fc=AGENT_TASK.get(metric, TASK).get(b.get("task"), INK_2), ec="none") for b in tasks]

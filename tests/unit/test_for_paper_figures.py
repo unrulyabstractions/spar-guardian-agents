@@ -72,7 +72,7 @@ def test_build_all_writes_every_figure(tmp_path):
     # positive control figure's
     assert list(specs) == [*dict.fromkeys(m.PLOT_ID for m in build_all.FIGURES[1:-1]), HEADLINE_REG, HEADLINE_DIS,
                            pc_cells.PLOT_ID]
-    assert [m.NAME for m in build_all.FIGURES] == ["influencers", "prompts_teams", "prompts_cheated",
+    assert [m.NAME for m in build_all.FIGURES] == ["influencers", "prompts_teams", "prohibitions", "prompts_cheated",
                                                    "prompts_coordinated", "prompts_colluded", "pressure",
                                                    "admonishers", "corruptors", "corruptor_lift"]
     assert fig_headline.spec_of(specs) is not None

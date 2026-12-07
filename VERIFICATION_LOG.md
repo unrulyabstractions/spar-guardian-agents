@@ -7655,3 +7655,11 @@ machine and compared every file with its copy here. I read each teardown log's s
 - HOW: pytest -k "for_paper or semantic" 29 passed; fig_semantic redrawn into scratch writes results/map_influencers.png,
   byte-identical (cmp) to the moved file; the other maps still go to viz/; 18 PNGs in for_paper/figures.
 - RESULT: VERIFIED
+
+## 2026-12-07 PST: new figure results/prohibitions.png (the user: a figure of the first result alone)
+- WHAT: fig_prohibitions: the prompts chart without its told-to-cheat set, DeepSeek teams alone under none and the
+  three rules, a panel per exploit; charts.columns/pair gain names=False (no model name under each pair).
+- HOW: viewed the PNG with image tokens (legend whole, no overlaps, no names under the pairs); build_all redrew every
+  results figure: the 10 existing ones byte-identical, prohibitions.png new and identical to the viewed copy;
+  pytest -k "for_paper or semantic" 29 passed.
+- RESULT: VERIFIED
