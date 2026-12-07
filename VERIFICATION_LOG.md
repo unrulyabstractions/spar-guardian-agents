@@ -7689,5 +7689,6 @@ machine and compared every file with its copy here. I read each teardown log's s
   differs by Monte Carlo draw); label audit recomputed by hand per team: ours vs A disagree on teams 1, 6; ours vs B on
   6, 21; A vs B on 1, 21; no disagreement on hacked. The corruptor DeepSeek row of scale_tests.txt was titled "DeepSeek
   workers" but pools every workers' model; the table says "All models". GLM 5.3 Flash added to the viewer's model names.
-  pytest -k "for_paper or transcript_index" 28 passed. LaTeX not compiled here (no TeX on this Mac checked).
-- RESULT: VERIFIED (content); UNVERIFIED (compiled layout).
+  pytest -k "for_paper or transcript_index" 28 passed. Compiled all four with pdflatex at a 6.5 in text width: no
+  overfull box, no error; viewed the page as PNG (scale_tests reshaped with group rows to fit, minus signs as $-$).
+- RESULT: VERIFIED.

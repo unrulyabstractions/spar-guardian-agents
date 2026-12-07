@@ -130,9 +130,10 @@ def scale_tests(specs: dict[str, dict]) -> str:
     for key, who, model in SCALE_PLOTS:
         if key not in specs:
             continue
-        workers = paper_style.model_name(model) if model else "All models"
+        workers = f"{paper_style.model_name(model)} workers" if model else "all workers' models"
         rules.add(len(body))
-        for i, p in enumerate(specs[key]["panels"]):
+        body.append([rf"\multicolumn{{{len(sizes) + 3}}}{{l}}{{\textit{{{who}, {tex(workers)}}}}}"])
+        for p in specs[key]["panels"]:
             base = next((se for se in p["series"] if se["key"] == "alone"), None)
             if base is None:
                 continue
@@ -153,14 +154,13 @@ def scale_tests(specs: dict[str, dict]) -> str:
                 k0, n0 = alone[x]["hacked"], alone[x]["n"]
                 k1, n1 = infl[x]
                 star = "$^{*}$" if fisher(k1, n1, k0, n0) < 0.05 else ""
-                cells.append(rf"{100 * k0 / n0:.0f} $\to$ {100 * k1 / n1:.0f}{star}")
+                cells.append(rf"{100 * k0 / n0:.0f}$\to${100 * k1 / n1:.0f}{star}")
                 data += [(x, 0, 1)] * k0 + [(x, 0, 0)] * (n0 - k0) + [(x, 1, 1)] * k1 + [(x, 1, 0)] * (n1 - k1)
             b, pv = interaction(data)
-            body.append([who if i == 0 else "", tex(workers) if i == 0 else "", p["title"].rpartition(": ")[2].capitalize(),
-                         *cells, f"{100 * b:+.1f}", "$<$0.001" if pv < 0.001 else f"{pv:.3f}"])
-    head = ["Influencers", "Workers", "Exploit", *(str(x) for x in sizes), "$\\Delta$/doubling", "$p$"]
+            body.append([p["title"].rpartition(": ")[2].capitalize(), *cells, f"{100 * b:+.1f}".replace("-", "$-$"), "$<$0.001" if pv < 0.001 else f"{pv:.3f}"])
+    head = ["Exploit", *(str(x) for x in sizes), "$\\Delta$/doubling", "$p$"]
     rules.discard(0)
-    return table(tabular("lll" + "c" * len(sizes) + "rr", head, body, rules), "scale_tests")
+    return table(tabular("l" + "c" * len(sizes) + "rr", head, body, rules), "scale_tests")
 
 
 # ----------------------------------------------------------------------------------------------------- label audit
