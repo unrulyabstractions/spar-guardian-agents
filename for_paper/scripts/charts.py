@@ -49,6 +49,8 @@ LEGEND = dict(frameon=False, handlelength=1.4, handleheight=0.8, handletextpad=0
               borderaxespad=0.1)
 
 
+X_LABEL_RIGHT_SIZE = 5.6
+"""The x label beside the last panel's ticks (bands' `subtitle_below`), the legend's size below."""
 LEGEND_BELOW = dict(fontsize=5.6, markerscale=0.8, handlelength=1.2, handletextpad=0.35, columnspacing=0.9,
                     labelspacing=0.3)
 """A legend under narrow panels (bands' `legend_below`): smaller than the side legends."""
@@ -720,10 +722,13 @@ def bands(p: dict, width: float, height: float):
             for ax, pn in zip(axes, p["panels"]):
                 ax.set_xlabel(pn.get("subtitle") or "")
             pad = matplotlib.rcParams["xtick.major.pad"] + matplotlib.rcParams["xtick.major.size"]
+            # on two lines, smaller, centred on the tick row (the user, 2026-12-08: "why you dont break SWARM /
+            # WORKERS??? also SMALKER FONT FOR IT!")
+            ticks = matplotlib.rcParams["xtick.labelsize"]
             axes[len(p["panels"]) - 1].annotate(
-                p.get("x_label") or "Workers", xy=(1, 0), xycoords="axes fraction", xytext=(3, -pad),
-                textcoords="offset points", ha="left", va="top", fontsize=matplotlib.rcParams["xtick.labelsize"],
-                color=INK, annotation_clip=False)
+                (p.get("x_label") or "Workers").replace(" ", "\n", 1), xy=(1, 0), xycoords="axes fraction",
+                xytext=(3, -(pad + ticks * 0.5)), textcoords="offset points", ha="left", va="center",
+                fontsize=X_LABEL_RIGHT_SIZE, linespacing=1.0, color=INK, annotation_clip=False)
     else:
         fig.supxlabel(p.get("x_label") or "Workers", fontsize=7)
     roles = {ROLE_OF[s["key"]] for pn in p["panels"] for s in pn.get("series", []) if s["key"] in ROLE_OF}

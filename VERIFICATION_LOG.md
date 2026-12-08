@@ -7950,3 +7950,8 @@ machine and compared every file with its copy here. I read each teardown log's s
 - HOW: viewed influencers.png with image tokens (a first build had the title lines swapped and panels squeezed;
   fixed and viewed again); build_all changed no other PNG; tests pass (16).
 - RESULT: VERIFIED.
+
+## 2026-12-08 headline x label on two lines, smaller
+- WHAT: "Swarm / workers" on two lines at 5.6 pt, centred on the tick row right of the last panel.
+- HOW: viewed influencers.png with image tokens; panels wider; build_all changed no other PNG; tests pass (16).
+- RESULT: VERIFIED.
