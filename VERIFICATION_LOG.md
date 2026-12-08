@@ -7770,3 +7770,10 @@ machine and compared every file with its copy here. I read each teardown log's s
 - HOW: rebuilt; 49 PNGs under the two new folders, old folders gone; tmp/latex/detailed_appendix.tex has 49 paths into
   them and none with a study name; viewed admonishers/deepseek-v4.1-flash/prompts.png (new blue/orange); tests pass.
 - RESULT: VERIFIED.
+
+## 2026-12-08 UTC: faint frame around the condemned column (the user)
+- WHAT: charts.divide_before also draws a rounded frame (grey, alpha 0.35) around the condemned column, kept inside the
+  canvas; admonishers, corruptors, corruptors_hacked, prohibitions, pressure and the detailed appendix redrawn.
+- HOW: viewed admonishers, corruptors, corruptors_hacked, prohibitions, pressure (frame whole, nothing cut or covered);
+  detailed appendix figures rebuilt but NOT each viewed (UNVERIFIED individually); for_paper tests pass.
+- RESULT: VERIFIED for the five results figures; detailed appendix UNVERIFIED.

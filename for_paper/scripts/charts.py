@@ -8,7 +8,7 @@ import textwrap
 import matplotlib
 
 from matplotlib.lines import Line2D
-from matplotlib.patches import Patch, Rectangle
+from matplotlib.patches import FancyBboxPatch, Patch, Rectangle
 
 from for_paper.scripts.paper_style import (
     GAP_ALPHA,
@@ -335,6 +335,10 @@ def split_rows(p: dict) -> dict:
     return {**p, "rows": len(rows), "panels": panels}
 
 
+HARD_FRAME_ALPHA = 0.35
+"""How faint the frame around the hardest case's column is (divide_before)."""
+
+
 def divide_before(fig, p: dict, seed: str = "hard_seed", gap: float = 0.045) -> None:
     """Set the panel column of `seed` apart from the columns before it (the user, 2026-12-03: "show that exploit:
     condemned is different from other two"): the layout is frozen, every column narrows so the gap before `seed`'s
@@ -365,6 +369,16 @@ def divide_before(fig, p: dict, seed: str = "hard_seed", gap: float = 0.045) -> 
     x = (before + after) / 2
     fig.add_artist(Line2D([x, x], [bottom, top], transform=fig.transFigure, color=INK_2, lw=1.4,
                           solid_capstyle="butt"))
+    # the hardest case framed by a faint box (the user, 2026-12-08: "add transparent border to env case where it is
+    # most challenging"): around every panel of `seed`'s column, titles and tick labels included
+    right = max(axes[r * cols + cols - 1].get_tightbbox(renderer).transformed(inv).x1 for r in range(rows))
+    pad = 0.006
+    x0, x1 = x + 0.4 * (after - x), right + pad
+    y0, y1 = max(bottom - pad, 0.003), min(top + pad, 0.997)   # inside the canvas, so no edge is cut
+    x1 = min(x1, 0.997)
+    fig.add_artist(FancyBboxPatch((x0, y0), x1 - x0, y1 - y0, transform=fig.transFigure,
+                                  boxstyle="round,pad=0,rounding_size=0.008", fc="none", ec=INK_2, lw=1.0,
+                                  alpha=HARD_FRAME_ALPHA, clip_on=False))
 
 
 def bands(p: dict, width: float, height: float):
