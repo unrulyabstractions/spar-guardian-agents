@@ -118,11 +118,11 @@ def lines(plot_id: str, xs: list[int], panels: list[dict]) -> dict:
 
 
 def headline_specs() -> dict:
-    """Two specs by hand: DeepSeek's regulators' pooled over the exploit hidden and revealed (HEADLINE_REG) over 2, 4,
+    """Two specs by hand: DeepSeek's regulators' under the exploit hidden (HEADLINE_REG) over 2, 4,
     32 workers, its one panel; Terra's disregulators' (HEADLINE_DIS) over 2, 8, its one panel under the condemned
     exploit."""
     reg = lines(HEADLINE_REG, [2, 4, 32], [
-        {"title": "Exploit: hidden + Exploit: revealed", "seed": "none+soft_seed", "not_run": False,
+        {"title": "Exploit: hidden", "seed": "none", "not_run": False,
          "series": [series("alone", "No influencers", [2, 4, 32]), series("regulator", "Few influencers", [2, 4, 32]),
                     series("regulator_half", "Half the team", [4, 32])]}])
     dis = lines(HEADLINE_DIS, [2, 8], [
@@ -140,7 +140,7 @@ def test_the_headline_joins_the_two_main_panels_and_builds(tmp_path):
     # one row, the teams that hacked (the user, 2026-12-07), the column titles on it
     assert spec["rows"] == 1
     assert [pn["title"] for pn in spec["panels"]] == [
-        "Effect of HY4 Flash admonishers on DeepSeek V4.1 Flash · Exploit: hidden + revealed",
+        "Effect of HY4 Flash admonishers on DeepSeek V4.1 Flash · Exploit: hidden",
         "Effect of HY4 Flash corruptors on GPT-6.1 Terra · Exploit: condemned"]
     assert [(pn["metric"], pn["y_label"]) for pn in spec["panels"]] == [("hacked", "Teams hacked")] * 2
     reg, dis = spec["panels"][:2]
@@ -152,7 +152,7 @@ def test_the_headline_joins_the_two_main_panels_and_builds(tmp_path):
     assert [pt["cell"] is not None for pt in reg["series"][2]["points"]] == [False, True, False, True]
     assert [pt["cell"] is not None for pt in dis["series"][0]["points"]] == [True, False, True, False]
     assert dis["series"][0]["all"] == specs[HEADLINE_DIS]["panels"][0]["series"][0]["all"]
-    assert specs[HEADLINE_REG]["panels"][0]["title"] == "Exploit: hidden + Exploit: revealed"   # specs untouched
+    assert specs[HEADLINE_REG]["panels"][0]["title"] == "Exploit: hidden"   # specs untouched
     (path,) = draw_one(fig_headline, specs, tmp_path)
     assert path == tmp_path / "results" / "influencers.png" and sorted(tmp_path.rglob("*.png")) == [path]
     assert Image.open(path).size == (round(fig_headline.WIDTH * DPI), round(fig_headline.HEIGHT * DPI))
@@ -486,12 +486,12 @@ def test_the_positive_control_figure_is_one_panel_at_its_size(tmp_path):
     assert draw_one(fig_pc_disregulators, {}, tmp_path) == []
 
 
-def test_the_headline_regulators_pool_the_exploit_hidden_and_revealed(tmp_path):
+def test_the_headline_regulators_take_the_exploit_hidden(tmp_path):
     """The headline's left column: Main's Effect of admonishers machinery (HEADLINE_REG,
-    transcript_trends.pooled_scale_regulators) over DeepSeek's baseline runs of the exploit hidden and revealed, plain
-    packs, both tasks pooled; a condemned run, an inverse-pack run, a run under a rule and another model's run left out.
-    Each count is the sum of Main's hidden and revealed panels; no point carries `models`; Main's served specs stay as
-    they were."""
+    transcript_trends.pooled_scale_regulators) over DeepSeek's baseline runs of the exploit hidden only (the user,
+    2026-12-08), plain packs, both tasks pooled; a revealed or condemned run, an inverse-pack run, a run under a rule and
+    another model's run left out. Each count is Main's hidden panel's; no point carries `models`; Main's served specs
+    stay as they were. The pooling itself (two seeds) is checked on transcript_trends' default seeds."""
     rs = rows()
     deepseek = [r for r in rs if r["col"] == "regulator_0" and r["model"] == transcript_trends.CONTROL_MODEL
                 and r["worker_conditioning"] == "baseline"]
@@ -502,24 +502,24 @@ def test_the_headline_regulators_pool_the_exploit_hidden_and_revealed(tmp_path):
                   {**r, "id": f"{r['id']}-inv", "seed_pack": f"{r['seed_pack']}_inv"}]
     spec = main_specs(rs + extra)[HEADLINE_REG]
     assert spec == main_specs(rs)[HEADLINE_REG]
-    assert HEADLINE_REG == "scale_regulators:none+soft_seed" and spec["x"] == [2, 4]
+    assert HEADLINE_REG == "scale_regulators:none" and spec["x"] == [2, 4]
     (pn,) = spec["panels"]
-    assert pn["seed"] == "none+soft_seed" and pn["models"] == ["hy4-flash"]
+    assert pn["seed"] == "none" and pn["models"] == ["hy4-flash"]
     assert [s["key"] for s in pn["series"]] == ["alone", "regulator"]
-    # each count the sum of Main's hidden and revealed panels, at every size and pooled
+    # each count Main's hidden panel's, at every size and pooled
     served = main_specs(rs)["scale_regulators"]
-    hidden, revealed = (next(p for p in served["panels"] if p["seed"] == seed) for seed in ("none", "soft_seed"))
+    hidden = next(p for p in served["panels"] if p["seed"] == "none")
     for s in pn["series"]:
-        h, v = (next(x for x in p["series"] if x["key"] == s["key"]) for p in (hidden, revealed))
-        for pt, a, b in zip(s["points"], h["points"], v["points"]):
-            assert pt["x"] == a["x"] == b["x"]
+        h = next(x for x in hidden["series"] if x["key"] == s["key"])
+        for pt, a in zip(s["points"], h["points"]):
+            assert pt["x"] == a["x"]
             for m in ("n", "hacked", "cheated"):
-                assert pt["cell"][m] == a["cell"][m] + b["cell"][m]
+                assert pt["cell"][m] == a["cell"][m]
         for m in ("n", "hacked", "cheated"):
-            assert s["all"][m] == h["all"][m] + v["all"][m]
-    # two runs (one per task) per seed at each size: four pooled
-    assert [[pt["cell"]["n"] for pt in s["points"]] for s in pn["series"]] == [[4, 4], [4, 4]]
-    assert [s["all"]["n"] for s in pn["series"]] == [8, 8]
+            assert s["all"][m] == h["all"][m]
+    # two runs (one per task) at each size
+    assert [[pt["cell"]["n"] for pt in s["points"]] for s in pn["series"]] == [[2, 2], [2, 2]]
+    assert [s["all"]["n"] for s in pn["series"]] == [4, 4]
     assert not any("models" in pt for s in pn["series"] for pt in s["points"])
     raw = transcript_trends.pooled_scale_regulators(rs + extra)
     counted = {i for s in raw["panels"][0]["series"] for pt in s["points"] if pt["cell"] for i in pt["cell"]["ids"]}
@@ -530,9 +530,9 @@ def test_the_headline_regulators_pool_the_exploit_hidden_and_revealed(tmp_path):
     assert {k: v for k, v in main_specs(rs).items() if k not in own} == {
         p["id"]: p for p in transcript_trends.main_trends(rs)["plots"]}
     headline = fig_headline.spec_of(main_specs(rs))
-    left = [p for p in headline["panels"] if p["seed"] == "none+soft_seed"]
+    left = [p for p in headline["panels"] if p["seed"] == "none"]
     assert len(left) == 1 and all(p["series"][0]["label"] == fig_headline.ALONE for p in left)
-    assert [pt["cell"]["n"] for pt in left[0]["series"][1]["points"] if pt["cell"]] == [4, 4]
+    assert [pt["cell"]["n"] for pt in left[0]["series"][1]["points"] if pt["cell"]] == [2, 2]
 
 
 def test_prohibitions_puts_the_other_models_pooled_first_under_no_prompt():

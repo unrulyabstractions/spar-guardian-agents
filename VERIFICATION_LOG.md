@@ -7867,3 +7867,11 @@ machine and compared every file with its copy here. I read each teardown log's s
   magenta, no blue left on any prompt. Figure tests pass (16). The dataviz validator was not found on this machine,
   so the new pair was not run through it: UNVERIFIED for CVD.
 - RESULT: VERIFIED for the six figures; palette check UNVERIFIED.
+
+## 2026-12-08 headline admonisher column: exploit hidden only
+- WHAT: paper_style.HEADLINE_REG_SEEDS ("none",) (was none + soft_seed); influencers.png rebuilt; left title
+  "Exploit: hidden".
+- HOW: printed every series' hacked/n per size from the spec (alone 27/27, 30/30, 21/21, 22/22, 4/4; told to cheat
+  8/9, 8/9, 8/8, 8/8; prohibition 0/10 x4; few admonishers 0/20, 4/20, 11/20, 15/20, 2/3; half 0/2, 4/20, 1/2, 0/2,
+  1/2); viewed the PNG with image tokens; figure tests pass (16).
+- RESULT: VERIFIED. Half-team points at 2, 8, 16, 32 rest on 2 runs each.

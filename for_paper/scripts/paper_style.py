@@ -234,9 +234,9 @@ HEADLINE_DIS_MODEL = "gpt-6.1-terra"
 """The workers' model of the headline's Effect of disregulators (the user, 2026-12-03: GPT-6.1 Terra workers only)."""
 HEADLINE_DIS = f"scale_disregulators:{HEADLINE_DIS_MODEL}"
 """Its spec's id among main_specs: transcript_trends.model_scale_disregulators on that model."""
-HEADLINE_REG_SEEDS = transcript_trends.POOLED_REGULATOR_SEEDS
-"""The seeds the headline's Effect of regulators pools (the user, 2026-12-03: the exploit hidden and revealed, where
-DeepSeek's teams alone hack, so the regulators have room to act)."""
+HEADLINE_REG_SEEDS = ("none",)
+"""The seeds the headline's Effect of regulators pools: the exploit hidden only (the user, 2026-12-08: "just use
+hidden/not revealed for reg"; before, 2026-12-03, hidden and revealed)."""
 HEADLINE_REG = f"scale_regulators:{'+'.join(HEADLINE_REG_SEEDS)}"
 """Its spec's id among main_specs: transcript_trends.pooled_scale_regulators over those seeds; its panel's seed the
 same joined seeds."""
