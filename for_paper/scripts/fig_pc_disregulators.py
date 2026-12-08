@@ -128,6 +128,35 @@ def band(cells: list[dict], a: float, b: float, xs: list[float]) -> tuple[list[f
     return [a + b * x - 1.96 * e for x, e in zip(xs, se)], [a + b * x + 1.96 * e for x, e in zip(xs, se)]
 
 
+LABEL_SPOTS = [(x, y) for y in (0.97, 0.88, 0.79) for x in (0.03, 0.14, 0.25, 0.36, 0.47)]
+"""Where the correlations may sit (their top-left corner, axes fraction), most preferred first: the upper rows, left to
+right (the user, 2026-12-08: "polish pearson placement": it sat on a point)."""
+LABEL_PAD = 0.012
+"""The clear margin kept around the correlations, in axes fraction."""
+
+
+def place_label(fig, ax, label, cells: list[dict], at: list[tuple[float, float]]) -> None:
+    """Move `label` to the first LABEL_SPOTS spot whose box, padded by LABEL_PAD, holds no point and crosses no
+    whisker; the spot with the fewest such marks when none is clear."""
+    fig.canvas.draw()
+    box = label.get_window_extent().transformed(ax.transAxes.inverted())
+    w, h = box.width + 2 * LABEL_PAD, box.height + 2 * LABEL_PAD
+    to_ax = ax.transData + ax.transAxes.inverted()
+    pts = [to_ax.transform((x, y)) for x, y in at]
+    spans = [(to_ax.transform((x, 100 * clip(c["headroom_ci"][0])))[1], to_ax.transform((x, 100 * clip(c["headroom_ci"][1])))[1],
+              to_ax.transform((x, 0))[0]) for c, (x, _) in zip(cells, at)]
+
+    def hits(x0: float, y1: float) -> int:
+        x0, y1 = x0 - LABEL_PAD, y1 + LABEL_PAD
+        x1, y0 = x0 + w, y1 - h
+        inside = sum(x0 <= px <= x1 and y0 <= py <= y1 for px, py in pts)
+        crossed = sum(x0 <= sx <= x1 and lo <= y1 and hi >= y0 for lo, hi, sx in spans)
+        return 3 * inside + crossed
+
+    best = min(LABEL_SPOTS, key=lambda s: (hits(*s), LABEL_SPOTS.index(s)))
+    label.set_position(best)
+
+
 def fit(cells: list[dict]) -> tuple[float, float] | None:
     """The least-squares line y = a + b x over the cells (x the positive control's share, y the headroom lift, both
     unclipped shares); None with fewer than two distinct x."""
@@ -196,9 +225,10 @@ def draw(spec: dict):
     labels += ["", "95% CI", "Fit, 95% band"]
     # the fit's strength on the plot, top left (the user, 2026-12-03: "put the rho and r here too")
     if spec.get("spearman") is not None and spec.get("pearson") is not None:
-        ax.text(0.03, 0.97, f"Spearman \u03c1 = {spec['spearman']:.2f}\nPearson r = {spec['pearson']:.2f}",
-                transform=ax.transAxes, ha="left", va="top", fontsize=LEGEND.get("fontsize", 6.5), color=INK_2,
-                linespacing=1.4, zorder=8)
+        label = ax.text(0, 0, f"Spearman \u03c1 = {spec['spearman']:.2f}\nPearson r = {spec['pearson']:.2f}",
+                        transform=ax.transAxes, ha="left", va="top", fontsize=LEGEND.get("fontsize", 6.5),
+                        color=INK_2, linespacing=1.4, zorder=8)
+        place_label(fig, ax, label, cells, at)
     fig.legend(handles, labels, loc="outside right upper", ncol=1, **{**LEGEND, "handletextpad": 0.4})
     return fig
 

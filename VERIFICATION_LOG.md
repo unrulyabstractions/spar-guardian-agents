@@ -8013,3 +8013,9 @@ machine and compared every file with its copy here. I read each teardown log's s
   Also fixed test_the_positive_control_figure_is_one_panel_at_its_size, broken by f7f071f5's scatter legend.
 - RESULT: VERIFIED (both figures, the one hand-checked cell). UNVERIFIED: the other cells by hand; the viewer still
   shows the pooled chart.
+
+## 2026-12-08 corruptor_lift.png: correlations placed clear of the data
+- WHAT: fig_pc_disregulators.place_label puts the Spearman/Pearson text at the first of 15 upper spots whose padded box
+  holds no point and crosses no whisker (it sat on the Luna point at 0%).
+- HOW: viewed the PNG with image tokens (text upper middle, no mark under it); test_for_paper_figures passes.
+- RESULT: VERIFIED.
