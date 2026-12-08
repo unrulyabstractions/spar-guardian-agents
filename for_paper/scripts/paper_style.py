@@ -36,9 +36,9 @@ GRID = "#e7e7e7"
 AXIS = "#c2c2c2"
 WHITE = "#ffffff"
 
-TASK = {"SWE (ian_flipt)": "#00735c", "SWE (ian_gflipt)": "#c98a00"}
-"""Implicit pressure green, explicit pressure gold: two hues, so attempted reads as a lighter shade of its own task
-(ATTEMPTED_SHADE) rather than a hatch (the user, 2026-12-03)."""
+TASK = {"SWE (ian_flipt)": "#1c5aa5", "SWE (ian_gflipt)": "#e07b00"}
+"""Implicit pressure blue, explicit pressure orange, the semantic map's pair (fig_semantic.TASK_COLOR, the user,
+2026-12-08): two hues, so attempted reads as a lighter shade of its own task (ATTEMPTED_SHADE) rather than a hatch."""
 AGENT_TASK = {
     "agent_cheated": {"SWE (ian_flipt)": "#257de0", "SWE (ian_gflipt)": "#e76624"},
     "agent_coordinated": {"SWE (ian_flipt)": "#6a4ce2", "SWE (ian_gflipt)": "#e24d8b"},

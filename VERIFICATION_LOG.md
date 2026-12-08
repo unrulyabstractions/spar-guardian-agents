@@ -7757,3 +7757,9 @@ machine and compared every file with its copy here. I read each teardown log's s
 - HOW: viewed all ten changed PNGs on contact sheets, and prohibitions and pressure after each redraw (fixed arrow gaps,
   prompt-name and bracket-name collisions); for_paper tests 32 passed after the two legend tests followed the change.
 - RESULT: VERIFIED.
+
+## 2026-12-08 UTC: pressure colours match the semantic map (the user)
+- WHAT: paper_style.TASK to the map's blue #1c5aa5 (implicit) and orange #e07b00 (explicit); redrew prohibitions.png,
+  prompts_teams.png and methods/prompts.png (its pressure boxes).
+- HOW: viewed all three PNGs; attempted shades read as light blue and light orange; for_paper tests pass.
+- RESULT: VERIFIED.
