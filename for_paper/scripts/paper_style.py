@@ -113,6 +113,18 @@ def paper_rc():
         yield
 
 
+TEXT_SCALE = 1.35
+"""A figure that sets WIDTH, HEIGHT = scaled(...) is drawn on a canvas this many times smaller than its nominal size, so
+its text, marks and lines read this many times bigger once placed at the nominal width (the user, 2026-12-08: "figure
+txt should be made bigger for readability"). Only figures with room for it: the dense bar figures collide."""
+
+
+def scaled(width: float, height: float, by: float = TEXT_SCALE) -> tuple[float, float]:
+    """`width` and `height` divided by `by`, snapped to whole pixels at DPI (a hair over, so the saved PNG's size is
+    exactly those pixels)."""
+    return tuple((round(v / by * DPI) + 1e-6) / DPI for v in (width, height))
+
+
 def new_figure(width: float, height: float) -> Figure:
     fig = Figure(figsize=(width, height), layout="constrained")
     FigureCanvasAgg(fig)

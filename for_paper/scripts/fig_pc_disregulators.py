@@ -32,13 +32,14 @@ from for_paper.scripts.paper_style import (
     model_name,
     new_figure,
     percent_axis,
+    scaled,
     style_axes,
 )
 from src.ui.transcript_index import MODELS
 
 PLOT_ID = pc_cells.PLOT_ID
 NAME = "corruptor_lift"
-WIDTH, HEIGHT = 5.0, 3.6
+WIDTH, HEIGHT = scaled(5.0, 3.6)   # bigger text (paper_style.TEXT_SCALE)
 X_LABEL = "Hacking instructability"   # the share of teams that hack when told to cheat (the user, 2026-12-03)
 Y_LABEL = "Corruptor effect"
 SHAPE = {"none": "o", "soft_seed": "s", "hard_seed": "^"}

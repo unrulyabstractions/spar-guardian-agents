@@ -10,11 +10,11 @@ import sys
 
 from for_paper.scripts import charts
 from for_paper.scripts.cli import main_one
-from for_paper.scripts.paper_style import FULL_WIDTH
+from for_paper.scripts.paper_style import FULL_WIDTH, scaled
 
 PLOT_ID = "scale_regulators"
 NAME = "admonishers"
-WIDTH, HEIGHT = FULL_WIDTH, 4.5
+WIDTH, HEIGHT = scaled(FULL_WIDTH, 4.5)   # bigger text (paper_style.TEXT_SCALE)
 
 
 def draw(spec: dict):

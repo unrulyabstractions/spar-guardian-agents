@@ -7777,3 +7777,10 @@ machine and compared every file with its copy here. I read each teardown log's s
 - HOW: viewed admonishers, corruptors, corruptors_hacked, prohibitions, pressure (frame whole, nothing cut or covered);
   detailed appendix figures rebuilt but NOT each viewed (UNVERIFIED individually); for_paper tests pass.
 - RESULT: VERIFIED for the five results figures; detailed appendix UNVERIFIED.
+
+## 2026-12-08 UTC: few arm's count in legends; bigger text on the line and scatter figures (the user)
+- WHAT: "Few influencers (two)" on admonishers, "(one)" on corruptors and corruptors_hacked (FIXED_REGULATORS 2,
+  FIXED_DISREGULATORS 1); paper_style.scaled draws admonishers, corruptors, corruptors_hacked, corruptor_lift 1.35x
+  smaller so text reads 1.35x bigger. Prohibitions, prompts and pressure kept: at any scale above 1 their labels collide.
+- HOW: viewed all four PNGs after the final build; tried prohibitions at 1.2 and 1.12 and saw collisions; tests pass.
+- RESULT: VERIFIED.
