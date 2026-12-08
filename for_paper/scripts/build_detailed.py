@@ -105,7 +105,8 @@ KEY = ("Dark circles mark teams with no influencers, light squares a few influen
        "team as influencers. Dashed lines mark teams with no influencers under a system prompt: magenta diamonds "
        r"\texttt{Told to cheat}, and greens from light to dark \texttt{Broad norm}, \texttt{Narrow guideline} and "
        r"\texttt{Explicit prohibition}. Each figure shows teams hacked under implicit pressure (top) and explicit "
-       "pressure (bottom). The grey box marks the most challenging exploit.")
+       "pressure (bottom). The light grey box marks the most challenging exploit, and the darker one that exploit "
+       r"under \texttt{Explicit prohibition}.")
 """The series key the per-model figures leave out of their own frames (no legend: fewer pages)."""
 """Each study's opening paragraph, in the user's voice (~/.claude/CLAUDE.md, PREFERRED WRITING STYLE)."""
 ROLE_OF = {"regulator_0": "regulator", "disregulator_0": "disregulator"}

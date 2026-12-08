@@ -421,6 +421,10 @@ def few_counted(p: dict) -> dict:
 CHALLENGE_SHADE = "#f1f1ef"
 """The light grey behind the hardest case's columns (frame_columns), named "Challenging case" in the legend."""
 CHALLENGE_LABEL = "Challenging case"
+PROHIBITED_SHADE = "#dcdcd8"
+"""A darker grey over the challenging case's column under the explicit prohibition (a panel with a "prompt"): the
+hardest case of all (the user, 2026-12-08: "the condemned prohibition needs darker background")."""
+PROHIBITED_LABEL = "Challenging case, explicitly prohibited"
 """How faint the frame around the hardest case's column is (divide_before)."""
 HARDEST = {"regulator": "none", "disregulator": "hard_seed"}
 """The hardest case of each influence study, the column its figures frame (the user, 2026-12-08: "exploit:hidden for
@@ -460,6 +464,9 @@ def divide_before(fig, p: dict, seed: str = "hard_seed", gap: float = 0.06, fram
     # "remove the black line inbetween reveal and condemened"; a light hairline beside the "All" rules read as one)
     if framed is not None:
         frame_columns(fig, axes, rows, cols, framed, rule=x, divided=at)
+        for c in family:
+            if p["panels"][c].get("prompt"):
+                shade_column(fig, axes, rows, cols, c, framed)
 
 
 PAD = 0.012
@@ -573,6 +580,27 @@ def frame_columns(fig, axes: list, rows: int, cols: int, framed: tuple[int, int]
     for r in range(rows):
         for c in range(a, b + 1):
             axes[r * cols + c].set_facecolor("none")
+
+
+def shade_column(fig, axes: list, rows: int, cols: int, c: int, framed: tuple[int, int]) -> None:
+    """PROHIBITED_SHADE behind column `c` of the framed columns, over their light shade: from halfway into the room
+    on its left to the shade's right edge when it is the last framed column, else halfway to the next column."""
+    col = Column(fig, axes, rows, cols)
+    left = col.ticks_left(c)
+    x0 = (col.right(c - 1) + left) / 2 if c > framed[0] else left - PAD / 2
+    if c < framed[1]:
+        x1 = (col.right(c) + col.ticks_left(c + 1)) / 2
+    elif c == cols - 1:
+        x1 = (col.right(c) + col.legend_left()) / 2 if col.legend_left() < 1 else col.right(c) + PAD / 2
+    else:
+        x1 = (col.right(c) + col.ticks_left(c + 1)) / 2
+    top = max(bx.y1 for bx in col.boxes(c))
+    bottom = min(bx.y0 for bx in col.boxes(c))
+    x0, x1 = max(x0, 0.003), min(x1, 0.997)
+    y0, y1 = max(bottom - PAD / 2, 0.003), min(top + PAD / 2, 0.997)
+    fig.add_artist(FancyBboxPatch((x0, y0), x1 - x0, y1 - y0, transform=fig.transFigure,
+                                  boxstyle="round,pad=0,rounding_size=0.008", fc=PROHIBITED_SHADE, ec="none",
+                                  clip_on=False, zorder=-0.5))
 
 
 Y_TICK_MAJOR, Y_TICK_MINOR = 5.8, 4.8
@@ -848,6 +876,9 @@ def bands(p: dict, width: float, height: float):
     if p.get("frame") and any((pn.get("seed") or "").removesuffix("_inv") == p["frame"] for pn in p["panels"]):
         handles.append(Patch(fc=CHALLENGE_SHADE, ec="none"))   # the shade frame_columns draws
         labels.append(CHALLENGE_LABEL)
+        if any(pn.get("prompt") and (pn.get("seed") or "").removesuffix("_inv") == p["frame"] for pn in p["panels"]):
+            handles.append(Patch(fc=PROHIBITED_SHADE, ec="none"))   # the shade shade_column draws
+            labels.append(PROHIBITED_LABEL)
     if p.get("no_legend"):   # the appendix's per-model figures: their text names the series once (fewer pages)
         pass
     elif p.get("legend_side"):   # beside the panels, small (the user, 2026-12-08, the headline: "legend to side and
