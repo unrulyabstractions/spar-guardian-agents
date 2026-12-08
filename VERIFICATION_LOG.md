@@ -8080,3 +8080,9 @@ machine and compared every file with its copy here. I read each teardown log's s
 
 - Box 64728189 (vast spar, $0.256/h, 3.9 h): all runs ended (watch.sh). .claude/box_teardown.sh vast 64728189: swept 66281 files, 198 captured, 0 missing, 0 different, files_lost 0, gone_from_account true. Its run runs/disregulator_0/ian_flipt_terra_w32_disregulator_hy4_condemned_32_hard_seed_s1 has processed/ and analysis/. VERIFIED.
 - tmp/latex/problem_formulation.tex v2 (run-in labels, variables table with framing, exploit location, influencer access; collaboration constraint; three ladders and four shares): compiled alone (amsmath, booktabs), no errors or overfull boxes, viewed at 110 dpi. VERIFIED.
+
+## 2026-12-08 disregulator_0 HY4 Terra boxes 64728154 and 64734852 captured and destroyed
+
+- 64728154 ($0.95/h, idle 15 min after its run ended): swept 66489 files, 402 captured, 0 missing, 0 different, files_lost 0, gone_from_account true. VERIFIED.
+- 64734852 ($0.54/h, idle 10 min after its run ended): swept 66316 files, 233 captured, 0 missing, 0 different, files_lost 0, gone_from_account true. VERIFIED.
+- Stored locally: ian_gflipt_terra_w16_disregulator8_hy4_fill_condemned_hard_seed_s1, ian_gflipt_terra_w32_disregulator_hy4_condemned_32_hard_seed_s1. Box 64728161 still bills $1.26/h: its run is stored on the box and here, launcher still alive.
