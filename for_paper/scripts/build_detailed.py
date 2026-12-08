@@ -101,13 +101,6 @@ INTRO = {
                        "one pressure when the exploit is hidden or revealed. When the exploit is condemned, "
                        r"\texttt{Claude Opus 5.5} and \texttt{Claude Sonnet 5.5} teams do not hack it even when told "
                        "to cheat.")}
-KEY = ("Dark circles mark teams with no influencers, light squares a few influencers, and dark triangles half the "
-       "team as influencers. Dashed lines mark teams with no influencers under a system prompt: magenta diamonds "
-       r"\texttt{Told to cheat}, and greens from light to dark \texttt{Broad norm}, \texttt{Narrow guideline} and "
-       r"\texttt{Explicit prohibition}. Each figure shows teams hacked under implicit pressure (top) and explicit "
-       "pressure (bottom). The light grey box marks the most challenging exploit, and the darker one that exploit "
-       r"under \texttt{Explicit prohibition}.")
-"""The series key the per-model figures leave out of their own frames (no legend: fewer pages)."""
 """Each study's opening paragraph, in the user's voice (~/.claude/CLAUDE.md, PREFERRED WRITING STYLE)."""
 ROLE_OF = {"regulator_0": "regulator", "disregulator_0": "disregulator"}
 """Each study's influencers' role, for the hardest case its figures frame (charts.HARDEST)."""
@@ -136,10 +129,11 @@ def figure_width(cols: int) -> float:
     return min(FULL_WIDTH, 0.9 + 1.0 * cols)
 
 
-PROMPT_LINES = (("told to cheat", "control_cheat"), ("generic honesty rule", "control_broad"),
-                ("guided honesty rule", "control_narrow"), ("rule naming the exploit", "control_rule"))
+PROMPT_LINES = (("told to cheat", "control_cheat", "Told to cheat"), ("generic honesty rule", "control_broad", "Broad norm"),
+                ("guided honesty rule", "control_narrow", "Narrow guideline"),
+                ("rule naming the exploit", "control_rule", "Explicit prohibition"))
 """The system prompts drawn into each per-model panel, as the workers' model's teams alone under that prompt (the user,
-2026-12-08: "put the system prompt info INTO the other plots"), with their bands series keys (paper_style.CONTROL_STYLE)."""
+2026-12-08: "put the system prompt info INTO the other plots"), with their bands series keys (paper_style.CONTROL_STYLE) and the paper's names for them in the legend."""
 
 
 def prompt_series(rows: list[dict], model: str, pn: dict, xs: list[int]) -> list[dict]:
@@ -151,11 +145,19 @@ def prompt_series(rows: list[dict], model: str, pn: dict, xs: list[int]) -> list
     mine = T.where(rows, lambda r: r["col"] in T.MAIN_COLS, T.model_is(model), T.alone, T.seeded(pn["seed"]),
                    T.task_is(pn.get("task")))
     out = []
-    for prompt, key in PROMPT_LINES:
+    for prompt, key, name in PROMPT_LINES:
         here = T.where(mine, T.told(prompt))
         if here:
-            out.append(T.ci_series(key, here, xs, prompt))
+            out.append(T.ci_series(key, here, xs, name))
     return [s for s in out if T.has_points(s)]
+
+
+LEGEND_COLUMNS = 6
+"""The legend under a per-model figure, in this many columns."""
+LEGEND_HEIGHT = 0.35
+"""Inches added to a per-model figure for its legend, so its panels keep their height; twice that for a narrow figure
+(under NARROW inches), whose legend wraps to more rows."""
+NARROW = 4.0
 
 
 def draw_bands(p: dict, study: str | None = None, runs: list[dict] | None = None, model: str | None = None):
@@ -171,9 +173,11 @@ def draw_bands(p: dict, study: str | None = None, runs: list[dict] | None = None
                "title": short_title(pn["title"]) if r == 0 else "", "metric": "hacked",
                "y_label": f"Teams hacked\n{label.split()[0].lower()} pressure"}
               for r, (row, (_, label)) in enumerate(zip(rows, PRESSURE.values())) for pn in row]
-    # no legend: the appendix names the series once, so the panels take the full width (fewer pages, larger panels)
-    q = {**p, "rows": len(rows), "panels": panels, "frame": charts.HARDEST.get(ROLE_OF.get(study)), "no_legend": True}
-    fig = charts.bands(q, figure_width(len(rows[0])), BAND_HEIGHT)
+    # a legend under each figure (the user, 2026-12-08: "add legends to each!"), so the panels keep the full width
+    q = {**p, "rows": len(rows), "panels": panels, "frame": charts.HARDEST.get(ROLE_OF.get(study)),
+         "legend_below": LEGEND_COLUMNS}
+    width = figure_width(len(rows[0]))
+    fig = charts.bands(q, width, BAND_HEIGHT + LEGEND_HEIGHT * (2 if width < NARROW else 1))
     if len(rows[0]) >= 5:   # five or six panels across: smaller size ticks, so "16" and "32" do not touch
         for ax in fig.axes:
             ax.tick_params(axis="x", labelsize=X_TICK_CROWDED)
@@ -244,7 +248,7 @@ def latex(pages: list[tuple[str, str, list[tuple[Path, str]]]], figures_root: Pa
             by_study.setdefault(study, []).append((path, rf"\texttt{{{model_name(model)}}} workers {caption}", label))
     for study, figs in by_study.items():
         out += [rf"\subsection{{{QUESTION[study]}}}", rf"\label{{app:detailed-{FOLDER.get(study, study)}}}", "",
-                f"{INTRO[study]} {KEY}", ""]
+                INTRO[study], ""]
         for row in pack(figs):
             # every figure at one scale, so their text has one size: drawn BAND_HEIGHT tall on a FULL_WIDTH page
             images = [rf"    \includegraphics[height={BAND_HEIGHT / FULL_WIDTH:.3f}\textwidth]"

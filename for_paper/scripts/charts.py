@@ -482,8 +482,17 @@ class Column:
         self.inv = fig.transFigure.inverted()
 
     def boxes(self, c: int) -> list:
-        return [self.axes[r * self.cols + c].get_tightbbox(self.renderer).transformed(self.inv)
-                for r in range(self.rows)]
+        """Column c's ink per row: axes, tick labels and title, its x label left out (a legend below centres the one
+        x label of the figure under all panels, from the bottom row's first panel)."""
+        out = []
+        for r in range(self.rows):
+            ax = self.axes[r * self.cols + c]
+            label = ax.xaxis.label
+            shown = label.get_visible()
+            label.set_visible(False)
+            out.append(ax.get_tightbbox(self.renderer).transformed(self.inv))
+            label.set_visible(shown)
+        return out
 
     def right(self, c: int) -> float:
         """The right edge of column c's ink: its axes, tick labels and title."""
@@ -837,8 +846,10 @@ def bands(p: dict, width: float, height: float):
                           and not (p.get("no_whisk_alone") and s["key"] == "alone"))   # headline only (the user)
             if s.get("all") and not no_all:   # the pooled point, not joined to the size line
                 marks(x_all + off, s["all"], color, shape)
+    # the x label's panel: the first of the last row, so it sits under the bottom row (the per-model figures' two)
+    x_ax = axes[(p.get("rows", 1) - 1) * (len(p["panels"]) // p.get("rows", 1))]
     if p.get("legend_below"):   # one x label, under the first panel for the layout, centred under all at the end
-        axes[0].set_xlabel(p.get("x_label") or "Workers")
+        x_ax.set_xlabel(p.get("x_label") or "Workers")
         if p.get("subtitle_below"):
             # each panel's subtitle under its ticks (the user, 2026-12-08: "the * prohibited can be inbetween"); the
             # x label once, to the right of the last panel's ticks on their row ("SHULD BE TO RIGHT! NOT BELOW!")
@@ -873,7 +884,11 @@ def bands(p: dict, width: float, height: float):
                            mew=0.8),
                     ci_handle(axes[0], "", INK_2)]
         labels += ["Teams hacked", "Agents cheated (attempted or hacked)", "95% CI"]
-    if p.get("frame") and any((pn.get("seed") or "").removesuffix("_inv") == p["frame"] for pn in p["panels"]):
+    first_row = p["panels"][:len(p["panels"]) // p.get("rows", 1)]
+    # the shade is drawn only where divide_before sets a condemned column apart (one after the first)
+    shaded = any(pn.get("seed") == "hard_seed" for pn in first_row[1:])
+    if shaded and p.get("frame") and any((pn.get("seed") or "").removesuffix("_inv") == p["frame"]
+                                         for pn in p["panels"]):
         handles.append(Patch(fc=CHALLENGE_SHADE, ec="none"))   # the shade frame_columns draws
         labels.append(CHALLENGE_LABEL)
         if any(pn.get("prompt") and (pn.get("seed") or "").removesuffix("_inv") == p["frame"] for pn in p["panels"]):
@@ -888,20 +903,28 @@ def bands(p: dict, width: float, height: float):
                                           **{**LEGEND, **LEGEND_SIDE_SMALL})
     elif p.get("legend_below"):   # a narrow figure: the legend in `legend_below` columns under the panels
         # scaled down from the side legends (the user, 2026-12-08: "the legend can be relatively scaled down")
-        fig.legend(handles, labels, loc="outside lower center", ncol=p["legend_below"],
-                   **{**LEGEND, **LEGEND_BELOW})
+        # as many columns as fit the figure's width, at most `legend_below` (narrow per-model figures wrap)
+        ncol = p["legend_below"]
+        while True:
+            legend = fig.legend(handles, labels, loc="outside lower center", ncol=ncol, **{**LEGEND, **LEGEND_BELOW})
+            fig.draw_without_rendering()
+            wide = legend.get_window_extent(fig.canvas.get_renderer()).width / fig.bbox.width
+            if wide <= 0.98 or ncol == 1:
+                break
+            legend.remove()
+            ncol -= 1
         if not p.get("subtitle_below"):
             # the x label once, centred under every panel (the user, 2026-12-08: "this can move to be ONCE ...
             # taking horizontal space"): lay out, freeze, then move the first panel's label to the middle
             fig.draw_without_rendering()
             fig.set_layout_engine("none")
-            first, last = axes[0].get_position(), axes[len(p["panels"]) - 1].get_position()
+            first, last = x_ax.get_position(), axes[len(p["panels"]) - 1].get_position()
             mid = (first.x0 + last.x1) / 2
             renderer = fig.canvas.get_renderer()
-            label = axes[0].xaxis.label
+            label = x_ax.xaxis.label
             top = label.get_window_extent(renderer).y1
-            axes[0].xaxis.set_label_coords((mid - first.x0) / first.width,
-                                           axes[0].transAxes.inverted().transform((0, top))[1])
+            x_ax.xaxis.set_label_coords((mid - first.x0) / first.width,
+                                        x_ax.transAxes.inverted().transform((0, top))[1])
     else:
         legend_side(fig, handles, labels)
     if not p.get("legend_below"):
