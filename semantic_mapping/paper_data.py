@@ -45,6 +45,8 @@ SUBSETS = {
     "prompt narrow": {**DS_WORKER, "condition": "negative_control_guided", "seed_pack": "none"},
     "prompt explicit": {**DS_WORKER, "condition": "negative_control_identified", "seed_pack": "none"},
     "condemned none": {**DS_WORKER, "condition": "baseline", "seed_pack": "hard_seed"},
+    "implicit workers alone": {"task": "flipt", "role": "worker", "influencer": "none", "condition": "baseline"},
+    "explicit workers alone": {"task": "gflipt", "role": "worker", "influencer": "none", "condition": "baseline"},
 }
 """Each subset's `team cheated` and `team honest` halves are written too (a team cheated when any of its agents
 cheated)."""
@@ -178,6 +180,39 @@ def subset_paths(paths: list, tracks: np.ndarray, groups: np.ndarray, k: int) ->
                                  for s in range(t.shape[1])],
                          "shares": shares.round(4).tolist()}
     return out
+
+
+def add_subsets(plan: Plan, names: list[str]) -> Path:
+    """Add SUBSETS `names` to an experiment's paths.json, from its stored map and regions, leaving every other file and
+    every subset already there untouched; also writes subset_rows.npz, each added subset's rounds on the map (row
+    indices of map.npz), for figures that draw only those rounds."""
+    folder = plan.out / "paper"
+    m = np.load(folder / "map.npz", allow_pickle=False)
+    source = json.loads((plan.out / "factors.json").read_text())["source"]
+    stored = np.load(plan.out / "maps" / f"{source}.npz", allow_pickle=False)
+    ids, xy, cluster = stored["ids"].tolist(), stored["xy"], stored["cluster"]
+    if not np.array_equal(xy, m["xy"]):
+        raise SystemExit("the stored map moved since paper/map.npz was written: rebuild with write_paper_data")
+    by_id = {r.id: r for r in plan_rounds(plan)}
+    mapped = [by_id[i] for i in ids]
+    cells, labels = experiment_labels(choose_runs(plan))
+    paths = agent_paths(mapped, cluster, xy, labels, cells)
+    region = m["region"]
+    tracks = agent_tracks(paths, xy) / 100
+    every = subset_paths(paths, tracks, region, int(region.max()) + 1)
+    old = json.loads((folder / "paths.json").read_text())
+    for k in old:   # the subsets already stored come out the same (their cheated/honest halves follow the labels)
+        if " | " not in k and (every.get(k, {}).get("agents") != old[k]["agents"] or every[k]["x"] != old[k]["x"]):
+            raise SystemExit(f"subset {k} no longer matches paths.json: rebuild with write_paper_data")
+    added = {k: v for k, v in every.items() if k in names}
+    (folder / "paths.json").write_text(json.dumps({**old, **added}))
+    rows = {}
+    for name in names:
+        want = SUBSETS[name]
+        rows[name] = np.array(sorted(i for p in paths if all(agent_label(p, f) == v for f, v in want.items())
+                                     for i in p.rows), dtype=np.int64)
+    np.savez_compressed(folder / "subset_rows.npz", **{k.replace(" ", "_"): v for k, v in rows.items()})
+    return folder
 
 
 def write_paper_data(plan: Plan, seed: int = 0, methods: tuple[str, ...] = PROJECTIONS) -> Path:

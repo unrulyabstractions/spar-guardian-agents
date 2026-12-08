@@ -7724,3 +7724,12 @@ machine and compared every file with its copy here. I read each teardown log's s
   no overfull box or float too large, 29 pages, every page viewed at low resolution. tests/unit/test_for_paper_detailed.py
   3 passed.
 - RESULT: VERIFIED. Sparse pages (GLM 5.3 Flash, GPT-6.2 Sol, Qwen 3.8 Flash: 1 or 2 runs a cell) are drawn as they are.
+
+## 2026-12-08 UTC: for_paper/figures/viz/map_pressure_workers.png, workers alone (the user)
+- WHAT: map_pressure redrawn from workers only, in teams with no influencer and no system prompt (2,313 implicit and
+  2,192 explicit agents; 22,095 and 42,769 rounds). paper_data.add_subsets added the two subsets to
+  semantic_mapping/out/trajectories_2/paper/paths.json and wrote subset_rows.npz.
+- HOW: copied the paper folder to the scratchpad first; after the run every other file there is byte-identical
+  (cmp), paths.json's old keys equal the copy's, the recomputed base subsets matched the stored ones before writing;
+  map_pressure.png's hash unchanged; viewed the new PNG.
+- RESULT: VERIFIED.

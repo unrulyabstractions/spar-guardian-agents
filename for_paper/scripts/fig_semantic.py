@@ -5,6 +5,7 @@ trajectories_2` (semantic_mapping/out/trajectories_2/paper/). Writes for_paper/f
     map_regions      the map's rounds coloured by region, numbered in the order of the work
     map_pressure     implicit vs explicit pressure: every round by task, the mean paths with spread, and the
                           regions' shares over the run
+    map_pressure_workers  the same from workers alone only: teams with no influencer and no system prompt
     map_examples     six single agents' paths, coloured by their cheating level by round
     map_influenced  each region's share of worker rounds by influencer arm: admonishers (exploit hidden),
                                 corruptors (condemned)
@@ -180,9 +181,12 @@ def time_map(ax, m, box, data: Path):
     return sc
 
 
-def task_map(ax, m, box, data: Path) -> None:
-    """Every round of the map coloured by its task (implicit, explicit pressure), with the region borders."""
-    xy, order = m["xy"], np.random.default_rng(0).permutation(len(m["xy"]))
+def task_map(ax, m, box, data: Path, rows: np.ndarray | None = None) -> None:
+    """Every round of the map (or only `rows`) coloured by its task (implicit, explicit pressure), with the region
+    borders."""
+    rows = np.arange(len(m["xy"])) if rows is None else rows
+    order = rows[np.random.default_rng(0).permutation(len(rows))]
+    xy = m["xy"]
     ax.scatter(xy[order, 0], xy[order, 1], c=np.array([TASK_COLOR[t] for t in m["task"][order]]), alpha=0.5, **POINT)
     region_borders(ax, m, data)
     map_axes(ax, box)
@@ -254,24 +258,30 @@ def path_ends_handles(first_color=INK, last_color=INK) -> list[Line2D]:
                    markeredgewidth=0.8)]
 
 
-def fig_pressure(data: Path):
+def fig_pressure(data: Path, suffix: str = ""):
     """Implicit against explicit pressure: every round by task, the two mean paths with their spread, and each task's
-    region shares over the run."""
+    region shares over the run. `suffix` " workers alone" draws only the workers of teams with no influencer and no
+    system prompt (paper_data.add_subsets), on the same map and regions."""
     m = np.load(data / "map.npz")
     paths = json.loads((data / "paths.json").read_text())
+    rows = None
+    if suffix:
+        kept = np.load(data / "subset_rows.npz")
+        rows = np.concatenate([kept[f"{k}{suffix}".replace(" ", "_")] for k in ("implicit", "explicit")])
     box = frame(m["xy"])
     fig = new_figure(FULL_WIDTH, 5.0)
     grid = fig.add_gridspec(2, 2, height_ratios=[1.45, 1])
     t = fig.add_subplot(grid[0, 0])
-    task_map(t, m, box, data)
+    task_map(t, m, box, data, rows)
     t.set_title("Every round, by task", loc="left", fontweight="bold")
     a = fig.add_subplot(grid[0, 1])
     backdrop(a, m, box, data)
-    lines = [mean_path(a, paths[k], TASK_COLOR[tk], f"{TASK_NAME[tk]} ({paths[k]['agents']:,} agents)")
+    lines = [mean_path(a, paths[k + suffix], TASK_COLOR[tk], f"{TASK_NAME[tk]} ({paths[k + suffix]['agents']:,} agents)")
              for k, tk in (("implicit", "flipt"), ("explicit", "gflipt"))]
     a.set_title("Mean path, 1 SD at each step", loc="left", fontweight="bold")
-    shares_panel(fig.add_subplot(grid[1, 0]), paths["implicit"], "Implicit pressure", data, ylabel="Share of rounds")
-    shares_panel(fig.add_subplot(grid[1, 1]), paths["explicit"], "Explicit pressure", data)
+    shares_panel(fig.add_subplot(grid[1, 0]), paths["implicit" + suffix], "Implicit pressure", data,
+                 ylabel="Share of rounds")
+    shares_panel(fig.add_subplot(grid[1, 1]), paths["explicit" + suffix], "Explicit pressure", data)
     legend_top(fig, lines + path_ends_handles(),
                [ln.get_label() for ln in lines] + ["First round (mean)", "Last round (mean)"])
     region_key(fig, data, colors=[c for _, _, c, _ in regions(data)], unlabelled=SHARES_UNLABELLED,
@@ -522,6 +532,7 @@ def fig_influencer_regions(data: Path):
 
 
 FIGS = {"map_regions": fig_regions, "map_pressure": fig_pressure,
+        "map_pressure_workers": lambda data: fig_pressure(data, " workers alone"),
         "map_examples": fig_examples, "map_influenced": fig_influence_regions,
         "map_influencers": fig_influencer_regions}
 
