@@ -51,10 +51,12 @@ LEGEND = dict(frameon=False, handlelength=1.4, handleheight=0.8, handletextpad=0
 
 Y_LABEL_SMALL, Y_NOTE_SIZE = 6.3, 5.4
 """A y label with a note under it (a panel's `y_note`): the label, then the note smaller."""
-WATERMARK_SIZE, WATERMARK_ALPHA, WATERMARK_PER_POINT = 15, 0.13, 0.13
+WATERMARK_SIZE, WATERMARK_ALPHA, WATERMARK_KNOCKOUT_ALPHA = 10.5, 0.16, 0.75
 """The BAD and GOOD over each bands panel's top and bottom: large, faint, under the data."""
 X_LABEL_RIGHT_SIZE = 5.6
 """The x label beside the last panel's ticks (bands' `subtitle_below`), the legend's size below."""
+LEGEND_SIDE_SMALL = dict(fontsize=5.0, markerscale=0.75, handlelength=1.1, handletextpad=0.35, labelspacing=0.35)
+"""A small legend at the side (bands' `legend_side`)."""
 LEGEND_BELOW = dict(fontsize=5.6, markerscale=0.8, handlelength=1.2, handletextpad=0.35, columnspacing=0.9,
                     labelspacing=0.3)
 """A legend under narrow panels (bands' `legend_below`): smaller than the side legends."""
@@ -572,6 +574,71 @@ def frame_columns(fig, axes: list, rows: int, cols: int, framed: tuple[int, int]
             axes[r * cols + c].set_facecolor("none")
 
 
+Y_TICK_MAJOR, Y_TICK_MINOR = 5.8, 4.8
+"""Bold y tick labels, 0%, 50% and 100% larger than 25% and 75% (the user, 2026-12-08, the headline)."""
+
+
+def emphasize_y_ticks(fig, axes):
+    fig.canvas.draw()
+    for ax in axes:
+        lim = ax.get_ylim()
+        locs = [v for v in ax.get_yticks() if lim[0] - 1e-9 <= v <= lim[1] + 1e-9]
+        texts = {v: l.get_text() for v, l in zip(ax.get_yticks(), ax.get_yticklabels())}
+        ax.set_yticks(locs, [texts[v] for v in locs])
+        ax.set_ylim(lim)
+        for label in ax.get_yticklabels():
+            major = label.get_text().replace("\u2009", "") in ("0%", "50%", "100%")
+            label.set(fontweight="bold", fontsize=Y_TICK_MAJOR if major else Y_TICK_MINOR)
+
+
+def place_watermarks(fig, axes):
+    """A faint BAD in each panel's top half and GOOD in its bottom half, each at the emptiest spot of its half (the
+    user, 2026-12-08: "place them strategically within each region"; only the headline asks for them). The figure is
+    rendered once; a spot's cost is the ink under the word's box, where lines, markers and error bars weigh far more
+    than a light fill, and a small pull toward the half's centre breaks ties."""
+    import numpy as np
+    fig.canvas.draw()
+    img = np.asarray(fig.canvas.buffer_rgba())[..., :3].astype(float) / 255
+    # cost = edges: a word may sit on a flat fill (it is then knocked out in white) but never across a line, a
+    # marker, an error bar or the border of a fill
+    lum = img.mean(axis=2)
+    ink = np.zeros_like(lum)
+    ink[:, 1:] += abs(np.diff(lum, axis=1))
+    ink[1:, :] += abs(np.diff(lum, axis=0))
+    ink = ink ** 2                                               # a bold line costs far more than a faint error bar
+    h_img = ink.shape[0]
+    renderer = fig.canvas.get_renderer()
+    for ax in axes:
+        box = ax.get_window_extent(renderer)
+        x0, x1 = int(box.x0), int(box.x1)
+        y0, y1 = h_img - int(box.y1), h_img - int(box.y0)       # image rows run top down
+        sub = ink[y0:y1, x0:x1]
+        integral = np.pad(sub.cumsum(0).cumsum(1), ((1, 0), (1, 0)))
+        H, W = sub.shape
+        for word, top in (("BAD", True), ("GOOD", False)):
+            t = ax.text(0.5, 0.5, word, transform=ax.transAxes, ha="center", va="center", fontsize=WATERMARK_SIZE,
+                        fontweight="bold", color=INK, alpha=WATERMARK_ALPHA, zorder=0.6)
+            t.set_in_layout(False)
+            ext = t.get_window_extent(renderer)
+            w, h = int(ext.width) + 6, int(ext.height) + 6
+            rows = range(0, int(H * 0.4) - h) if top else range(int(H * 0.6), H - h)   # well clear of the middle
+            best = None
+            for r in rows[::2]:
+                for c in range(int(W * 0.04), W - w - int(W * 0.04), 2):   # clear of the panel's sides
+                    cost = integral[r + h, c + w] - integral[r, c + w] - integral[r + h, c] + integral[r, c]
+                    cy, cx = (r + h / 2) / H, (c + w / 2) / W
+                    cost += 0.02 * w * h * ((cx - 0.5) ** 2 + (cy - (0.15 if top else 0.85)) ** 2)
+                    if best is None or cost < best[0]:
+                        best = (cost, (c + w / 2) / W, 1 - (r + h / 2) / H)
+            if best:
+                t.set_position(best[1:])
+                # on a coloured fill a grey word reads muddy: knock it out in white over the fill instead
+                cx, cy = int(best[1] * W), int((1 - best[2]) * H)
+                patch = img[y0:y1, x0:x1][max(cy - h // 2, 0):cy + h // 2, max(cx - w // 2, 0):cx + w // 2]
+                if patch.size and np.median(patch.mean(axis=2)) < 0.93:
+                    t.set(color="white", alpha=WATERMARK_KNOCKOUT_ALPHA, zorder=1.5)
+
+
 def bands(p: dict, width: float, height: float):
     """A panel per seed over the number of workers: per series its teams' hacked share as a solid line with a filled
     marker and its 95% whisker (Wilson), and its agents' cheated share (AGENT) as a thinner dashed line with a hollow
@@ -745,17 +812,6 @@ def bands(p: dict, width: float, height: float):
                 fontsize=X_LABEL_RIGHT_SIZE, linespacing=1.0, color=INK, annotation_clip=False)
     else:
         fig.supxlabel(p.get("x_label") or "Workers", fontsize=7)
-    # a faint BAD over the panel's top and GOOD over its bottom, under the data (the user, 2026-12-08: "add GOOD and
-    # BAD light watermarks in regions for each plot? so it is super clear to skim reader"): every share drawn here
-    # counts cheating, so higher is worse
-    for ax, pn in zip(axes, p["panels"]):
-        if pn.get("not_run"):
-            continue
-        # at most WATERMARK_SIZE, smaller where panels are narrow, so GOOD stays inside its panel
-        size = min(WATERMARK_SIZE, width / cols * 72 * WATERMARK_PER_POINT)
-        for word, y in (("BAD", 0.84), ("GOOD", 0.16)):
-            ax.text(0.5, y, word, transform=ax.transAxes, ha="center", va="center", fontsize=size,
-                    fontweight="bold", color=INK, alpha=WATERMARK_ALPHA, zorder=1.5)   # over the fills, under lines
     roles = {ROLE_OF[s["key"]] for pn in p["panels"] for s in pn.get("series", []) if s["key"] in ROLE_OF}
     # `no_roles`: the panels' titles name the roles, so no colour patch per role (the user, 2026-12-08: the headline
     # beside the introduction's text, "more readable at that scale")
@@ -778,7 +834,10 @@ def bands(p: dict, width: float, height: float):
     if p.get("frame") and any((pn.get("seed") or "").removesuffix("_inv") == p["frame"] for pn in p["panels"]):
         handles.append(Patch(fc=CHALLENGE_SHADE, ec="none"))   # the shade frame_columns draws
         labels.append(CHALLENGE_LABEL)
-    if p.get("legend_below"):   # a narrow figure: the legend in `legend_below` columns under the panels
+    if p.get("legend_side"):   # beside the panels, small (the user, 2026-12-08, the headline: "legend to side and
+        # smaller"); the x label stays as `legend_below` lays it out
+        legend_side(fig, handles, labels, **LEGEND_SIDE_SMALL)
+    elif p.get("legend_below"):   # a narrow figure: the legend in `legend_below` columns under the panels
         # scaled down from the side legends (the user, 2026-12-08: "the legend can be relatively scaled down")
         fig.legend(handles, labels, loc="outside lower center", ncol=p["legend_below"],
                    **{**LEGEND, **LEGEND_BELOW})
@@ -796,4 +855,8 @@ def bands(p: dict, width: float, height: float):
                                            axes[0].transAxes.inverted().transform((0, top))[1])
     else:
         legend_side(fig, handles, labels)
+    if p.get("y_ticks_emph"):
+        emphasize_y_ticks(fig, axes)
+    if p.get("watermarks"):
+        place_watermarks(fig, [ax for ax, pn in zip(axes, p["panels"]) if not pn.get("not_run")])
     return fig

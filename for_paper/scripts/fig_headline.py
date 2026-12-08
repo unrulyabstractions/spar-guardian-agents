@@ -35,7 +35,7 @@ from src.ui.transcript_trends import CONTROL_MODEL, MAIN_LABELS
 
 PLOT_ID = "headline"
 NAME = "influencers"
-WIDTH, HEIGHT = 3.3, 2.2
+WIDTH, HEIGHT = 4.2, 1.9   # wider, shorter: the legend moved from under the panels to their side (2026-12-08)
 """Drawn at the size it prints, half the text width beside the introduction's text (the user, 2026-12-08: "re-design
 figure so it is more readable at that scale"): the paper's 7 pt text stays 7 pt."""
 ONE = MODELS[HEADLINE_INFLUENCER]
@@ -94,7 +94,7 @@ def spec_of(specs: dict[str, dict]) -> dict | None:
                            "y_label": y_label})
     return {"id": PLOT_ID, "kind": "bands", "x": xs, "x_labels": [str(x) for x in xs] + [all_label],
             "x_label": "Swarm workers", "y_label": "Teams", "rows": len(ROWS), "panels": panels,
-            "no_all": True, "legend_below": 2, "subtitle_below": True, "no_roles": True}   # no pooled "All" column in the headline (the user, 2026-12-03: "unnecessary")
+            "no_all": True, "legend_below": 2, "subtitle_below": True, "no_roles": True, "watermarks": True, "y_ticks_emph": True, "legend_side": True}   # no pooled "All" column in the headline (the user, 2026-12-03: "unnecessary")
 
 
 def draw(spec: dict):

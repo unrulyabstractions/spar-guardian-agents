@@ -16,7 +16,7 @@ from for_paper.scripts.paper_style import FULL_WIDTH, model_name, paper_rc
 from src.ui import transcript_trends as T
 
 DETAILED = Path(__file__).resolve().parents[1] / "figures" / "detailed"
-TEX = Path(__file__).resolve().parents[2] / "tmp" / "latex" / "detailed_appendix.tex"
+TEX = Path(__file__).resolve().parents[2] / "tmp" / "latex" / "detailed_results.tex"
 FOLDER = {"regulator_0": "admonishers", "disregulator_0": "corruptors"}
 """Each study's folder and label name: the influencers' names in the paper, not the study's (the user, 2026-12-08)."""
 PRESSURE = {"SWE (ian_flipt)": ("implicit", "Implicit pressure"), "SWE (ian_gflipt)": ("explicit", "Explicit pressure")}
@@ -28,10 +28,10 @@ BAND_HEIGHT = 4.0
 def chart_name(plot_id: str) -> tuple[str, str]:
     """(file stem, caption name) of a page plot: prompts, admonishers, corruptors_<model>."""
     if plot_id == "prompts":
-        return "prompts", "Effect of system prompts"
+        return "prompts", "under each system prompt"
     role, _, m = plot_id.removeprefix("scale_").partition(":by:")
     name = {"regulators": "admonishers", "disregulators": "corruptors"}[role]
-    return (f"{name}_{m}", f"Effect of {model_name(m)} {name}") if m else (name, f"Effect of {name}")
+    return (f"{name}_{m}", f"beside {model_name(m)} {name}") if m else (name, f"beside {name}")
 
 
 def by_influencer_model(p: dict) -> list[dict]:
@@ -76,6 +76,14 @@ def short_title(title: str) -> str:
     return exploit.replace(" (", "\n(") if "(" in exploit else exploit
 
 
+QUESTION = {"regulator_0": "How do admonishers change each workers' model?",
+            "disregulator_0": "How do corruptors change each workers' model?"}
+"""Each study's subsection, as a question (the user's style: results subsections are questions)."""
+INTRO = ("We show every workers' model of each study on its own. For each model, we first show how teams cheat under "
+         "each system prompt. We then show how each influencer model changes them, once under implicit and once under "
+         "explicit pressure. A panel with no runs is left out. These figures carry every cell the main results pool, "
+         "so a reader can check that no single model drives a pooled effect.")
+"""The section's opening paragraph, in the user's voice (~/.claude/CLAUDE.md, PREFERRED WRITING STYLE)."""
 ROLE_OF = {"regulator_0": "regulator", "disregulator_0": "disregulator"}
 """Each study's influencers' role, for the hardest case its figures frame (charts.HARDEST)."""
 
@@ -100,7 +108,7 @@ def page_figures(rows: list[dict], study: str, model: str, out: Path) -> list[tu
         if p["kind"] == "columns":
             figs = [(stem, draw_prompts(p), name)]
         else:
-            figs = [(f"{stem}_{key}", draw_bands(p, task, study), f"{name}, {label.lower()}")
+            figs = [(f"{stem}_{key}", draw_bands(p, task, study), f"{name}, under {label.lower()}")
                     for task, (key, label) in PRESSURE.items()]
         for file, fig, caption in figs:
             if fig is None:
@@ -114,18 +122,18 @@ def page_figures(rows: list[dict], study: str, model: str, out: Path) -> list[tu
 
 def latex(pages: list[tuple[str, str, list[tuple[Path, str]]]], figures_root: Path) -> str:
     out = ["% Needs \\usepackage{float} in the preamble. Figures under figures/detailed/<influencers>/<model>/.",
-           r"\section{Detailed results by study}", r"\label{app:detailed}", ""]
+           r"\section{Detailed results}", r"\label{app:detailed}", "", INTRO, ""]
     study_now = None
     for study, model, figs in pages:
         if study != study_now:
-            out += [rf"\subsection{{{T.MAIN_GROUPS[study]}}}", rf"\label{{app:detailed-{FOLDER.get(study, study)}}}", ""]
+            out += [rf"\subsection{{{QUESTION[study]}}}", rf"\label{{app:detailed-{FOLDER.get(study, study)}}}", ""]
             study_now = study
         out += [rf"\subsubsection{{{model_name(model)} workers}}", ""]
         for path, caption in figs:
             rel = path.relative_to(figures_root.parent).as_posix()
             label = f"fig:detailed-{FOLDER.get(study, study)}-{model}-{path.stem}".replace("_", "-").replace(".", "-")
             out += [r"\begin{figure}[H]", r"    \centering", rf"    \includegraphics[width=\columnwidth,height=0.85\textheight,keepaspectratio]{{{rel}}}",
-                    rf"    \caption{{{caption}, {model_name(model)} workers.}}", rf"    \label{{{label}}}",
+                    rf"    \caption{{{model_name(model)} workers {caption}, by exploit.}}", rf"    \label{{{label}}}",
                     r"\end{figure}", ""]
     return "\n".join(out)
 

@@ -7969,3 +7969,14 @@ machine and compared every file with its copy here. I read each teardown log's s
 - HOW: viewed influencers, admonishers, corruptors, corruptors_hacked, map_influenced, map_influencers and
   detailed/corruptors/gpt-6.1-terra/corruptors_hy4-flash_explicit.png with image tokens; tests pass (16).
 - RESULT: VERIFIED for those 7. UNVERIFIED: the other 48 detailed PNGs (a verifier agent is checking them).
+
+## 2026-12-08 Watermarks on the headline only, placed in each half's emptiest spot; headline ticks and side legend
+- WHAT: GOOD/BAD removed from admonishers, corruptors, corruptors_hacked and the detailed figures (the user: "DID NOT
+  TELL U NTO ADD WATERMARK TO THESSE"); on influencers.png each word is placed at the spot of its half with the fewest
+  edges, in white where it sits on a fill; y ticks bold, 0/50/100% larger; legend small at the side, figure 4.2x1.9 in.
+  The detailed captions are sentences, sections questions (tmp/latex/detailed_results.tex).
+- HOW: viewed influencers, admonishers, corruptors, corruptors_hacked and detailed/corruptors/gpt-6.1-terra/
+  corruptors_hy4-flash_explicit.png with image tokens; tests pass (16).
+- RESULT: VERIFIED for those 5. Known flaw: on the left headline panel the G of GOOD touches the rising line near
+  2-4 workers (no clear spot is wide enough). The other 48 detailed PNGs only lost the watermarks: UNVERIFIED by eye
+  this round; the 16|32 tick overlap in 8 six-panel corruptor figures predates this change and is not fixed.
