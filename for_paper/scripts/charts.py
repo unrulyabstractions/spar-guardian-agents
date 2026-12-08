@@ -367,7 +367,7 @@ HARDEST = {"regulator": "none", "disregulator": "hard_seed"}
 admonishing influence and exploit:condemned for corrupting influence")."""
 
 
-def divide_before(fig, p: dict, seed: str = "hard_seed", gap: float = 0.045, frame: str | None = None) -> None:
+def divide_before(fig, p: dict, seed: str = "hard_seed", gap: float = 0.06, frame: str | None = None) -> None:
     """Set the panel column of `seed` apart from the columns before it (the user, 2026-12-03: "show that exploit:
     condemned is different from other two"): the layout is frozen, every column narrows so the gap before `seed`'s
     column widens by `gap` (a figure fraction), and a thin grey rule stands in the middle of that gap, from the top of
@@ -395,11 +395,8 @@ def divide_before(fig, p: dict, seed: str = "hard_seed", gap: float = 0.045, fra
     inv = fig.transFigure.inverted()
     before = max(axes[r * cols + at - 1].get_tightbbox(renderer).transformed(inv).x1 for r in range(rows))
     after = min(axes[r * cols + at].get_tightbbox(renderer).transformed(inv).x0 for r in range(rows))
-    top = axes[at].get_tightbbox(renderer).transformed(inv).y1
-    bottom = axes[(rows - 1) * cols + at].get_tightbbox(renderer).transformed(inv).y0
-    x = (before + after) / 2
-    fig.add_artist(Line2D([x, x], [bottom, top], transform=fig.transFigure, color=INK_2, lw=1.4,
-                          solid_capstyle="butt"))
+    x = (before + after) / 2   # no rule there: the wider gap alone sets the column apart (the user, 2026-12-08:
+    # "remove the black line inbetween reveal and condemened"; a light hairline beside the "All" rules read as one)
     if framed is not None:
         frame_columns(fig, axes, rows, cols, framed, rule=x, divided=at)
 
@@ -640,7 +637,11 @@ def bands(p: dict, width: float, height: float):
                     marks(X, c, color, shape, X in banded, s["key"] != "alone" and len(pt.get("models") or ()) == 1)
             if s.get("all") and not no_all:   # the pooled point, not joined to the size line
                 marks(x_all + off, s["all"], color, shape)
-    fig.supxlabel(p.get("x_label") or "Workers", fontsize=7)
+    if p.get("legend_below"):   # each panel its own x label, so the legend underneath cannot cover it
+        for ax in axes:
+            ax.set_xlabel(p.get("x_label") or "Workers")
+    else:
+        fig.supxlabel(p.get("x_label") or "Workers", fontsize=7)
     roles = {ROLE_OF[s["key"]] for pn in p["panels"] for s in pn.get("series", []) if s["key"] in ROLE_OF}
     handles, labels = dose_role_legend(seen, roles)
     for name in p.get("not_run") or []:
@@ -658,5 +659,8 @@ def bands(p: dict, width: float, height: float):
                            mew=0.8),
                     ci_handle(axes[0], "", INK_2)]
         labels += ["Teams hacked", "Agents cheated (attempted or hacked)", "95% CI"]
-    legend_side(fig, handles, labels)
+    if p.get("legend_below"):   # a narrow figure: the legend in `legend_below` columns under the panels
+        fig.legend(handles, labels, loc="outside lower center", ncol=p["legend_below"], **LEGEND)
+    else:
+        legend_side(fig, handles, labels)
     return fig

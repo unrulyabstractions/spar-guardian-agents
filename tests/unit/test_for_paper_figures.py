@@ -140,8 +140,8 @@ def test_the_headline_joins_the_two_main_panels_and_builds(tmp_path):
     # one row, the teams that hacked (the user, 2026-12-07), the column titles on it
     assert spec["rows"] == 1
     assert [pn["title"] for pn in spec["panels"]] == [
-        "Effect of HY4 Flash admonishers on DeepSeek V4.1 Flash · Exploit: hidden",
-        "Effect of HY4 Flash corruptors on GPT-6.1 Terra · Exploit: condemned"]
+        "HY4 Flash admonishers\non DeepSeek V4.1 Flash\nExploit: hidden",
+        "HY4 Flash corruptors\non GPT-6.1 Terra\nExploit: condemned"]
     assert [(pn["metric"], pn["y_label"]) for pn in spec["panels"]] == [("hacked", "Teams hacked")] * 2
     reg, dis = spec["panels"][:2]
     assert [s["label"] for s in reg["series"]] == ["No influencers", "Few influencers", "Half the team"]
@@ -178,7 +178,7 @@ def test_the_headline_has_one_legend_column_of_doses_and_roles():
     (legend,) = fig.legends
     assert [t.get_text() for t in legend.get_texts() if t.get_text()] == [
         "No influencers", "Few influencers", "Half the team", "Admonishers", "Corruptors", "95% CI"]
-    assert legend._ncols == 1     # one column beside the panels (the user, 2026-12-08)
+    assert legend._ncols == 2     # two columns under the narrow panels (the user, 2026-12-08: "more readable at that scale")
     lines = [h for h in legend.legend_handles if hasattr(h, "get_marker") and h.get_marker() not in (None, "None")]
     assert [(to_hex(h.get_color()), h.get_marker()) for h in lines] == [DOSE[d] for d in ("alone", "few", "half")]
     swatches = [to_hex(h.get_facecolor()) for h in legend.legend_handles if isinstance(h, Patch)]

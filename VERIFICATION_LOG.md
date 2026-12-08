@@ -7881,3 +7881,11 @@ machine and compared every file with its copy here. I read each teardown log's s
 - HOW: viewed influencers.png with image tokens (left: dotted prohibition line at 0%, no told-to-cheat; right: dashed
   told-to-cheat at 100%, no prohibition); figure tests pass (16).
 - RESULT: VERIFIED.
+
+## 2026-12-08 headline at print size; no divider before condemned
+- WHAT: influencers.png drawn at 3.3 x 2.9 in (the size it prints at half the text width): three-line titles, a
+  two-column legend under the panels, an x label per panel. charts.divide_before draws no rule (gap 0.06): rebuilt
+  admonishers, corruptors, corruptors_hacked, pressure, prohibitions.
+- HOW: viewed all six PNGs with image tokens: no overlap, no rule between revealed and condemned, the gap reads as
+  the separation; figure tests pass (16).
+- RESULT: VERIFIED.

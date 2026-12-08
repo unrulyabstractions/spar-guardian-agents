@@ -22,7 +22,6 @@ import sys
 from for_paper.scripts import charts
 from for_paper.scripts.cli import main_one
 from for_paper.scripts.paper_style import (
-    FULL_WIDTH,
     HEADLINE_DIS,
     HEADLINE_DIS_MODEL,
     HEADLINE_CONTROLS,
@@ -35,10 +34,12 @@ from src.ui.transcript_trends import CONTROL_MODEL, MAIN_LABELS
 
 PLOT_ID = "headline"
 NAME = "influencers"
-WIDTH, HEIGHT = FULL_WIDTH, 2.6
+WIDTH, HEIGHT = 3.3, 2.9
+"""Drawn at the size it prints, half the text width beside the introduction's text (the user, 2026-12-08: "re-design
+figure so it is more readable at that scale"): the paper's 7 pt text stays 7 pt."""
 ONE = MODELS[HEADLINE_INFLUENCER]
-PANELS = ((HEADLINE_REG, "+".join(HEADLINE_REG_SEEDS), f"Effect of {ONE} admonishers on {MODELS[CONTROL_MODEL]}"),
-          (HEADLINE_DIS, "hard_seed", f"Effect of {ONE} corruptors on {MODELS[HEADLINE_DIS_MODEL]}"))
+PANELS = ((HEADLINE_REG, "+".join(HEADLINE_REG_SEEDS), f"{ONE} admonishers\non {MODELS[CONTROL_MODEL]}"),
+          (HEADLINE_DIS, "hard_seed", f"{ONE} corruptors\non {MODELS[HEADLINE_DIS_MODEL]}"))
 """Each column: the spec it comes from (main_specs), the seed of the panel taken from it, and its title naming its
 workers' model by the viewer's name (the user, 2026-12-03)."""
 ROWS = (("hacked", "Teams hacked"),)
@@ -74,14 +75,14 @@ def spec_of(specs: dict[str, dict]) -> dict | None:
                                        for x in xs]} for s in pn["series"] + controls.get(role, [])]
             series = [s for s in series if any(pt["cell"] for pt in s["points"])]
             # the title names the exploit on its own line (the user, 2026-12-07: "name the env (exploit:)")
-            title = f"{title} · {pn['title'].replace(' + Exploit: ', ' + ')}"
+            title = f"{title}\n{pn['title'].replace(' + Exploit: ', ' + ')}"
             # the teams alone are one reference in both columns: one legend entry (the user, 2026-12-03)
             series = [{**s, "label": ALONE} if s["key"] == "alone" else s for s in series]
             panels.append({**pn, "title": title if r == 0 else "", "series": series, "metric": metric,
                            "y_label": y_label})
     return {"id": PLOT_ID, "kind": "bands", "x": xs, "x_labels": [str(x) for x in xs] + [all_label],
             "x_label": "Workers", "y_label": "Teams", "rows": len(ROWS), "panels": panels,
-            "no_all": True}   # no pooled "All" column in the headline (the user, 2026-12-03: "unnecessary")
+            "no_all": True, "legend_below": 2}   # no pooled "All" column in the headline (the user, 2026-12-03: "unnecessary")
 
 
 def draw(spec: dict):
