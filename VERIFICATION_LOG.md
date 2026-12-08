@@ -7826,3 +7826,14 @@ machine and compared every file with its copy here. I read each teardown log's s
   from the seed packs via fig_board.board_texts; every tinted phrase asserted present.
 - HOW: viewed the PNG; figure tests pass.
 - RESULT: VERIFIED.
+
+## 2026-12-07 detailed appendix pages: frame over the whole hardest-case family
+- WHAT: the 34 rebuilt PNGs under for_paper/figures/detailed/{admonishers,corruptors}/<worker>/ after charts.divide_before
+  began framing every column of the hardest family (hidden for admonishers; condemned folder, branch and prohibition for
+  corruptors).
+- HOW: opened each of the 34 PNGs with image tokens (6 admonisher pages; 4 each for haiku, opus, sonnet, deepseek, luna,
+  terra, muse-ember corruptor pages). Checked that the frame holds every framed column, clears the titles, the
+  neighbours' tick labels, the grey divider and the legend. "Hidden, prohibition" on DeepSeek-worker corruptor pages
+  stays outside the frame, which is right.
+- RESULT: VERIFIED (34 of 34). Pre-existing, not changed: on the HY4 admonisher pages the "Revealed (branch)" 100% label
+  sits close to the previous column's "All".

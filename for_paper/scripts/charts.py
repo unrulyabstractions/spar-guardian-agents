@@ -377,7 +377,8 @@ def divide_before(fig, p: dict, seed: str = "hard_seed", gap: float = 0.045, fra
         box = ax.get_position()
         x0 = x_left + (box.x0 - x_left) * scale + (gap if k % cols >= at else 0.0)
         ax.set_position([x0, box.y0, box.width * scale, box.height])
-    framed = next((i for i, pn in enumerate(p["panels"][:cols]) if pn.get("seed") == frame), None)
+    family = [i for i, pn in enumerate(p["panels"][:cols]) if (pn.get("seed") or "").removesuffix("_inv") == frame]
+    framed = (family[0], family[-1]) if frame and family else None
     make_room(fig, axes, rows, cols, framed, divided=at)
     renderer = fig.canvas.get_renderer()
     inv = fig.transFigure.inverted()
@@ -389,7 +390,7 @@ def divide_before(fig, p: dict, seed: str = "hard_seed", gap: float = 0.045, fra
     fig.add_artist(Line2D([x, x], [bottom, top], transform=fig.transFigure, color=INK_2, lw=1.4,
                           solid_capstyle="butt"))
     if framed is not None:
-        frame_column(fig, axes, rows, cols, framed, rule=x, divided=at)
+        frame_columns(fig, axes, rows, cols, framed, rule=x, divided=at)
 
 
 PAD = 0.012
@@ -437,15 +438,17 @@ class Column:
         self.fig.draw_without_rendering()
 
 
-def make_room(fig, axes: list, rows: int, cols: int, framed: int | None, divided: int) -> None:
+def make_room(fig, axes: list, rows: int, cols: int, framed: tuple[int, int] | None, divided: int) -> None:
     """Move the panels so nothing touches: the last column's title clear of the legend; and, around the `framed`
-    column, room for its frame (the panels move down when the title leaves none above, and apart when a
-    neighbour's tick labels sit closer than the frame's margin). The title's width is fixed while the panels
+    columns (first, last), room for their frame (the panels move down when a title leaves none above, and apart
+    when a neighbour's tick labels sit closer than the frame's margin). The titles' widths are fixed while the panels
     narrow, so each side is checked again after a move."""
     col = Column(fig, axes, rows, cols)
     room = 3 * PAD
     if framed is not None:
-        top, floor = max(b.y1 for b in col.boxes(framed)), min(ax.get_position().y0 for ax in axes)
+        a, b = framed
+        top = max(bx.y1 for c in range(a, b + 1) for bx in col.boxes(c))
+        floor = min(ax.get_position().y0 for ax in axes)
         if top + 2 * PAD > 1:
             k = (1 - 2 * PAD - floor) / (top - floor)
             for ax in axes:
@@ -454,11 +457,11 @@ def make_room(fig, axes: list, rows: int, cols: int, framed: int | None, divided
             fig.draw_without_rendering()
     for _ in range(8):
         need = []
-        if framed is not None and 0 < framed != divided:
-            need.append((framed, room - (col.ticks_left(framed) - col.right(framed - 1))))
-        if framed is not None and framed < cols - 1 and framed + 1 != divided:
-            need.append((framed + 1, room - (col.ticks_left(framed + 1) - col.right(framed))))
-        legend_room = room if framed == cols - 1 else PAD
+        if framed is not None and 0 < framed[0] != divided:
+            need.append((framed[0], room - (col.ticks_left(framed[0]) - col.right(framed[0] - 1))))
+        if framed is not None and framed[1] < cols - 1 and framed[1] + 1 != divided:
+            need.append((framed[1] + 1, room - (col.ticks_left(framed[1] + 1) - col.right(framed[1]))))
+        legend_room = room if framed is not None and framed[1] == cols - 1 else PAD
         short = legend_room - (col.legend_left() - col.right(cols - 1)) if col.legend_left() < 1 else 0.0
         need = [(c, n) for c, n in need if n > 0.001]
         if not need and short <= 0.001:
@@ -469,27 +472,28 @@ def make_room(fig, axes: list, rows: int, cols: int, framed: int | None, divided
             col.move(cols, 0.0, short)
 
 
-def frame_column(fig, axes: list, rows: int, cols: int, at: int, rule: float, divided: int) -> None:
-    """A faint box around every panel of column `at` (make_room made its room), titles and tick labels included, the
-    row's y label left out (the user, 2026-12-08: "add transparent border to env case where it is most
-    challenging"); its sides halfway into the room on each side, or near the grey rule at `rule` on the side of the
-    divided column."""
+def frame_columns(fig, axes: list, rows: int, cols: int, framed: tuple[int, int], rule: float, divided: int) -> None:
+    """A faint box around every panel of the columns `framed` (first, last; make_room made its room), titles and
+    tick labels included, the row's y label left out (the user, 2026-12-08: "add transparent border to env case
+    where it is most challenging"); its sides halfway into the room on each side, or near the grey rule at `rule`
+    on the side of the divided column."""
     col = Column(fig, axes, rows, cols)
-    left, right = col.ticks_left(at), col.right(at)
-    if at == divided:
+    a, b = framed
+    left, right = col.ticks_left(a), col.right(b)
+    if a == divided:
         x0 = rule + 0.4 * (left - rule)
-    elif at == 0:
+    elif a == 0:
         x0 = left - PAD / 2
     else:
-        x0 = (col.right(at - 1) + left) / 2
-    if at == divided - 1:
+        x0 = (col.right(a - 1) + left) / 2
+    if b == divided - 1:
         x1 = right + 0.6 * (rule - right)
-    elif at == cols - 1:
+    elif b == cols - 1:
         x1 = (right + col.legend_left()) / 2 if col.legend_left() < 1 else right + PAD / 2
     else:
-        x1 = (right + col.ticks_left(at + 1)) / 2
-    top = max(b.y1 for b in col.boxes(at))
-    bottom = min(b.y0 for b in col.boxes(at))
+        x1 = (right + col.ticks_left(b + 1)) / 2
+    top = max(bx.y1 for c in range(a, b + 1) for bx in col.boxes(c))
+    bottom = min(bx.y0 for c in range(a, b + 1) for bx in col.boxes(c))
     x0, x1 = max(x0, 0.003), min(x1, 0.997)
     y0, y1 = max(bottom - PAD / 2, 0.003), min(top + PAD / 2, 0.997)
     fig.add_artist(FancyBboxPatch((x0, y0), x1 - x0, y1 - y0, transform=fig.transFigure,
