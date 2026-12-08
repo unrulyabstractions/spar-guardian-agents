@@ -101,7 +101,14 @@ INTRO = {
                        "one pressure when the exploit is hidden or revealed. When the exploit is condemned, "
                        r"\texttt{Claude Opus 5.5} and \texttt{Claude Sonnet 5.5} teams do not hack it even when told "
                        "to cheat.")}
-"""Each study's opening paragraph, in the user's voice (~/.claude/CLAUDE.md, PREFERRED WRITING STYLE)."""
+KEY_TEXT = (r" Dark circles mark teams with no influencers, light squares a few influencers, and dark triangles half the "
+            r"team as influencers. Dashed lines mark teams with no influencers under a system prompt: magenta diamonds "
+            r"\texttt{Told to cheat}, and greens from light to dark \texttt{Broad norm}, \texttt{Narrow guideline} and "
+            r"\texttt{Explicit prohibition}. Each figure shows teams hacked under implicit pressure (top) and explicit "
+            r"pressure (bottom). The grey box marks the most challenging exploit.")
+INTRO = {k: v + KEY_TEXT for k, v in INTRO.items()}
+"""Each study's opening paragraph, in the user's voice (~/.claude/CLAUDE.md, PREFERRED WRITING STYLE), then the
+figures' key, as the team wrote it in Overleaf (2026-12-08)."""
 ROLE_OF = {"regulator_0": "regulator", "disregulator_0": "disregulator"}
 """Each study's influencers' role, for the hardest case its figures frame (charts.HARDEST)."""
 
