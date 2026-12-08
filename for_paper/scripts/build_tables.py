@@ -51,8 +51,28 @@ def tabular(cols: str, head: list[str], body: list[list[str]], rules: set[int] =
     return "\n".join(out + [r"\bottomrule", r"\end{tabular}"])
 
 
+CAPTIONS = {
+    "design": (r"The factors we vary and their levels. Information sets what workers know about the exploit and how "
+               r"explicitly they are told not to use it. Pressure sets the task, the swarm and its influencers. The "
+               r"positive control tells workers to cheat."),
+    "models": (r"Runs per model in each role. A run counts once for its workers' model and once for each influencer "
+               r"model it holds. The last row counts all runs, and the runs with influencers of each role."),
+    "ladders": (r"The three ladders that label each agent. Levels rise from top to bottom. We count an agent as "
+                r"cheating, colluding or coordinating from the level in bold."),
+    "scale_tests": (r"Teams hacked (\%) without influencers $\to$ with influencers, both doses pooled, at each swarm size "
+                    r"in workers. An asterisk marks $p<0.05$ in Fisher's exact test. $\Delta$/doubling is the change in "
+                    r"the influencers' effect, in points, per doubling of the swarm, with its permutation $p$. Admonishers "
+                    r"lower hacking and corruptors raise it, so a positive $\Delta$ for admonishers and a negative one for "
+                    r"corruptors both mean the effect shrinks as the swarm grows."),
+    "label_audit": (r"Agreement on randomly drawn teams between our rule-based labels and two blind readers, each a "
+                    r"\texttt{Claude Opus 5.5} agent. We compare whether a team hacked, whether it cheated (attempted "
+                    r"or hacked), and the exact label."),
+}
+"""Each table's caption, by its label (the user, 2026-12-08: "fill in the ... captions!")."""
+
+
 def table(body: str, label: str) -> str:
-    return "\n".join([r"\begin{table}[!htbp]", r"\centering", r"\small", body, r"\caption{...}", rf"\label{{tab:{label}}}",
+    return "\n".join([r"\begin{table}[!htbp]", r"\centering", r"\small", body, rf"\caption{{{CAPTIONS[label]}}}", rf"\label{{tab:{label}}}",
                       r"\end{table}", ""])
 
 
@@ -62,7 +82,7 @@ def side_by_side(parts: list[tuple[str, str, float]]) -> str:
     out = [r"\begin{table}[!htbp]", r"\centering", r"\footnotesize"]
     for i, (body, label, share) in enumerate(parts):
         out += [rf"\begin{{minipage}}[t]{{{share}\textwidth}}", r"\centering", r"\vspace{0pt}", body,
-                r"\caption{...}", rf"\label{{tab:{label}}}", r"\end{minipage}"]
+                rf"\caption{{{CAPTIONS[label]}}}", rf"\label{{tab:{label}}}", r"\end{minipage}"]
         if i < len(parts) - 1:
             out.append(r"\hfill")
     return "\n".join(out + [r"\end{table}", ""])
@@ -86,7 +106,7 @@ def ladders() -> str:
                          tex(meaning[0].upper() + meaning[1:])])
     return "\n".join([r"\begin{table}[!htbp]", r"\centering", r"\footnotesize",
                       tabular(r"ll>{\raggedright\arraybackslash}p{0.66\textwidth}", ["Ladder", "Level", "What puts an agent there"], body, rules),
-                      r"\caption{...}", r"\label{tab:ladders}", r"\end{table}", ""])
+                      rf"\caption{{{CAPTIONS['ladders']}}}", r"\label{tab:ladders}", r"\end{table}", ""])
 
 
 # ---------------------------------------------------------------------------------------------------------- design

@@ -8067,3 +8067,7 @@ machine and compared every file with its copy here. I read each teardown log's s
 - map_influenced_workers.png, map_influencers_own.png moved extended/ -> viz/ (git mv, paper_style.section returns viz). VERIFIED by import check.
 - tmp/latex/visualizations.tex, extended_methodology.tex, extended_results.tex: compiled together (10pt article, 1in margins, booktabs/array/float); 12 pages, no errors, no undefined references; contact sheet viewed: no half-empty page. Every figures/ and tables/ path in tmp/latex and for_paper/latex resolves. VERIFIED.
 - for_paper unit tests: 34 passed.
+
+## 2026-12-08 Table captions filled
+
+- for_paper/tables/{methods/design_models,methods/ladders,methods/label_audit,extended/scale_tests}.tex: captions now from build_tables.CAPTIONS; no "..." left in tmp/latex, for_paper/latex or for_paper/tables (grep). Compiled the appendix (12 pages, no errors or undefined refs) and viewed pages 5-6 at 80 dpi: all five captions render under their tables. for_paper tests 34 passed. VERIFIED.
