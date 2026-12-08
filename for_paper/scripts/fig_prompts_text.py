@@ -270,12 +270,13 @@ def para_height(ts: Typesetter, para: Para, inner: float) -> float:
     return len(ts.lines(para, inner, BODY)) * BODY * LEADING + 1.2
 
 
-def draw_card(ax, ts: Typesetter, card: Card, x: float, y: float, width: float, height: float | None = None) -> dict:
-    """The card at (x, y), its top left, in points, `height` tall (its text's height when None); returns its box and
-    its slots' boxes."""
+def draw_card(ax, ts: Typesetter, card: Card, x: float, y: float, width: float, height: float | None = None,
+              fill: str | tuple = WHITE) -> dict:
+    """The card at (x, y), its top left, in points, `height` tall (its text's height when None), `fill` behind its
+    text; returns its box and its slots' boxes."""
     height = height or card_height(ts, card, width)
     ax.add_patch(FancyBboxPatch((x, y), width, height, boxstyle="round,pad=0,rounding_size=2.5",
-                                fc=WHITE, ec=AXIS, lw=0.6, ls=(0, (3, 2)) if card.empty else "-", zorder=1))
+                                fc=fill, ec=AXIS, lw=0.6, ls=(0, (3, 2)) if card.empty else "-", zorder=1))
     label_ink = INK if card.color == INK else darker(card.color)
     ax.text(x + PAD, y + PAD, card.label, fontsize=LABEL, fontweight="bold", color=label_ink, va="top", ha="left",
             zorder=3)

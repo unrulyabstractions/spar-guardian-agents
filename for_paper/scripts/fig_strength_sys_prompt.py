@@ -7,20 +7,40 @@ the cards of the prompts figure (fig_prompts_text) stacked, each rule's added wo
 from __future__ import annotations
 
 import sys
+from dataclasses import replace
 
 from matplotlib.backends.backend_agg import FigureCanvasAgg
 from matplotlib.figure import Figure
 
+from for_paper.scripts.charts import TONES
 from for_paper.scripts.cli import args, draw_one
-from for_paper.scripts.fig_prompts_text import CONDITIONING_CARDS, MARGIN, Typesetter, column_height, place
-from for_paper.scripts.paper_style import DPI, WHITE
-from src.ui.transcript_trends import POSITIVE
+from for_paper.scripts.fig_prompts_text import (
+    CONDITIONING_CARDS,
+    GAP,
+    MARGIN,
+    Typesetter,
+    card_height,
+    column_height,
+    draw_card,
+)
+from for_paper.scripts.paper_style import DPI, WHITE, tint
+from src.ui.transcript_trends import POSITIVE, PROMPT_TONE
 
 PLOT_ID = "strength_sys_prompt"
 NAME = "strength_sys_prompt"
-WIDTH = 4.6
-"""Narrower than the prompts figure, so its text reads bigger at the same placed width."""
-CARDS = [c for c in CONDITIONING_CARDS if c.setting != POSITIVE]
+WIDTH = 1.7
+"""Narrow and tall, to stand beside the prohibitions figure (the user, 2026-12-08: "more verticle, so it goes side to
+side with" it)."""
+TONE_INK = TONES[1][0]
+"""The rules' colour: each card wears its prompt's tone of it, the one behind its bars in the prohibitions figure
+(charts.TONES by transcript_trends.PROMPT_TONE), so the stronger the rule the deeper its card (the user, 2026-12-08:
+"color smartly")."""
+CARDS = [replace(c, color=TONE_INK) for c in CONDITIONING_CARDS if c.setting != POSITIVE]
+
+
+def fill_of(card) -> str | tuple:
+    tone = TONES.get(PROMPT_TONE[card.setting])
+    return tint(*tone) if tone else WHITE
 
 
 def spec_of(_specs: dict) -> dict:
@@ -39,7 +59,11 @@ def draw(_spec: dict | None = None) -> Figure:
     ax.set_xlim(0, WIDTH * 72)
     ax.set_ylim(height, 0)
     ax.axis("off")
-    fig.placed = place(ax, ts, [CARDS], MARGIN, width)
+    y, placed = MARGIN, []
+    for card in CARDS:
+        placed.append({"card": card, **draw_card(ax, ts, card, MARGIN, y, width, fill=fill_of(card))})
+        y += card_height(ts, card, width) + GAP
+    fig.placed = placed
     return fig
 
 

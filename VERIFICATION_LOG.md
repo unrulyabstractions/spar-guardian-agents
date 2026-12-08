@@ -7799,3 +7799,9 @@ machine and compared every file with its copy here. I read each teardown log's s
 - HOW: computed each influencer model's rates from load_main rows; viewed the PNG; tests pass.
 - RESULT: VERIFIED. Tables not committed: a rebuild shows a "model" row (16 worker runs, 8 corruptor runs) in
   models.tex, a data fault to look at; tables left as committed.
+
+## 2026-12-08 UTC: strength_sys_prompt narrow and tinted by strength (the user)
+- WHAT: strength_sys_prompt.png at 1.7 in wide (510 x 847 px), each card filled with its prompt's tone from the
+  prohibitions figure (none white, then deeper blue per rule), titles and added words in that blue.
+- HOW: viewed the PNG; prompts.png unchanged after draw_card gained a fill argument (git shows no change); tests pass.
+- RESULT: VERIFIED.
