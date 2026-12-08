@@ -1,8 +1,8 @@
 """The system prompts of the prohibitions experiment alone: none, broad norm, narrow guideline, explicit prohibition,
 the cards of the prompts figure (fig_prompts_text) stacked, each rule's added words tinted (the user, 2026-12-08:
-"make a new figure of just this"). Drawn as for_paper/figures/methods/prohibition_prompts.png. Reads no runs.
+"make a new figure of just this"). Drawn as for_paper/figures/methods/strength_sys_prompt.png. Reads no runs.
 
-    uv run python -m for_paper.scripts.fig_prohibition_prompts [--out <folder>]
+    uv run python -m for_paper.scripts.fig_strength_sys_prompt [--out <folder>]
 """
 from __future__ import annotations
 
@@ -16,8 +16,8 @@ from for_paper.scripts.fig_prompts_text import CONDITIONING_CARDS, MARGIN, Types
 from for_paper.scripts.paper_style import DPI, WHITE
 from src.ui.transcript_trends import POSITIVE
 
-PLOT_ID = "prohibition_prompts"
-NAME = "prohibition_prompts"
+PLOT_ID = "strength_sys_prompt"
+NAME = "strength_sys_prompt"
 WIDTH = 4.6
 """Narrower than the prompts figure, so its text reads bigger at the same placed width."""
 CARDS = [c for c in CONDITIONING_CARDS if c.setting != POSITIVE]

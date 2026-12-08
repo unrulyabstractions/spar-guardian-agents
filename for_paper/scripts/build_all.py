@@ -15,7 +15,6 @@ from for_paper.scripts import (
     fig_headline,
     fig_pc_disregulators,
     fig_pressure,
-    fig_prohibition_prompts,
     fig_prohibitions,
     fig_prompts,
     fig_prompts_agents_cheated,
@@ -24,6 +23,7 @@ from for_paper.scripts import (
     fig_prompts_text,
     fig_scale_disregulators,
     fig_scale_regulators,
+    fig_strength_sys_prompt,
 )
 from for_paper.scripts.cli import args, draw_one, spec_for
 from for_paper.scripts.paper_style import load_main, main_specs
@@ -37,7 +37,7 @@ followed by its teams-hacked row alone (corruptors_hacked); last the positive co
 disregulators' lift, which no viewer page shows."""
 METHOD = (fig_board,)
 """The figures of the method, drawn from the repository's own files with no runs: each module's build(out)."""
-TEXTS = (fig_prompts_text, fig_prohibition_prompts)
+TEXTS = (fig_prompts_text, fig_strength_sys_prompt)
 """The figures of fixed texts, drawn whatever the runs, after the charts: the prompts and their versions."""
 
 

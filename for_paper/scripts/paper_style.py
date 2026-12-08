@@ -132,7 +132,7 @@ def new_figure(width: float, height: float) -> Figure:
     return fig
 
 
-METHOD_FIGURES = ("board", "prompts", "prohibition_prompts")
+METHOD_FIGURES = ("board", "prompts", "strength_sys_prompt")
 """The figures that show the setup rather than a result: for_paper/figures/methods/."""
 RESULT_MAPS = ("map_influencers",)
 """The semantic maps that go with the results rather than in viz/ (the user, 2026-12-06)."""
