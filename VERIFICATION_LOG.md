@@ -7692,3 +7692,12 @@ machine and compared every file with its copy here. I read each teardown log's s
   pytest -k "for_paper or transcript_index" 28 passed. Compiled all four with pdflatex at a 6.5 in text width: no
   overfull box, no error; viewed the page as PNG (scale_tests reshaped with group rows to fit, minus signs as $-$).
 - RESULT: VERIFIED.
+
+## 2026-12-07 PST: admonishers.png without "Half the team" below the fixed dose (the user)
+- WHAT: transcript_trends.regulator_series(half_from_fixed=True) from main_scale_regulators only: the half arm keeps teams
+  of 4 workers or more, where half the workers is at least the fixed 2 admonishers (at 2 workers it was 1 admonisher, 6
+  runs). The headline's pooled chart (pooled_scale_regulators) is unchanged.
+- HOW: build_all redrew every results figure: admonishers.png changed, the other 10 (influencers.png included)
+  byte-identical; viewed the new PNG (the half line starts at 4 in all three panels, its All point recomputed);
+  pytest -k "trends or for_paper or transcript" passed.
+- RESULT: VERIFIED.

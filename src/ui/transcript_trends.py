@@ -733,12 +733,16 @@ def regulator_arms(here: list[dict]) -> tuple[list[dict], list[dict], list[dict]
     return where(here, alone), fixed, half
 
 
-def regulator_series(here: list[dict], xs: list[int]) -> list[dict]:
+def regulator_series(here: list[dict], xs: list[int], half_from_fixed: bool = False) -> list[dict]:
     """No regulators, then the fixed arm (FIXED_REGULATORS) and, when run, the half arm, the regulator models pooled,
-    over `here` (one panel's runs) at the team sizes `xs`; [] without a regulator run."""
+    over `here` (one panel's runs) at the team sizes `xs`; [] without a regulator run. With `half_from_fixed` the half
+    arm keeps only teams where half the workers is at least the fixed arm's number, so "Half the team" never holds
+    fewer regulators than "Few influencers" (the user, 2026-12-07: at 2 workers half is 1 regulator against 2)."""
     if not where(here, influenced_by("regulator")):
         return []
     ref, fixed, half = regulator_arms(here)
+    if half_from_fixed:
+        half = [r for r in half if r["workers"] >= 2 * FIXED_REGULATORS]
     series = [ci_series("alone", ref, xs, MAIN_LABELS["no_influencers"]),
               ci_series("regulator", fixed, xs, MAIN_LABELS["few_influencers"])]
     if half:
@@ -779,7 +783,7 @@ def main_scale_regulators(rows: list[dict], split: bool = False, by_model: bool 
         if regs and by_model:
             series = [ci_series("alone", ref, xs, MAIN_LABELS["no_influencers"]), *per_regulator_model(regs, xs)]
         elif regs:
-            series = regulator_series(here, xs)
+            series = regulator_series(here, xs, half_from_fixed=True)
         panels.append(pane(task, seed, split, models=influencer_models(regs, "regulator"), series=series))
     return lines_of("scale_regulators", "Effect of admonishers", f"{CONTROL_MODEL} · baseline workers", panels)
 
