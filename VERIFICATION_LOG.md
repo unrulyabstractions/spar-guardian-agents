@@ -8036,3 +8036,8 @@ machine and compared every file with its copy here. I read each teardown log's s
   admonishers/.../gpt-6.1-terra.png, qwen (then dropped); tests detailed, figures, model_balanced: 21 passed.
 - RESULT: VERIFIED for the figures viewed and the page layout. UNVERIFIED by eye at full size: the other 14 per-model
   PNGs (seen only at contact-sheet size). The page count in the user's own template is unverified.
+
+## 2026-12-08 disregulator_0 HY4 fill: box 64728156 captured and destroyed, one run stored
+- WHAT: ian_flipt_terra_w32_disregulator16_hy4_condemned_32_hard_seed_s1 (48 agents; box 64728156, $1.104/h).
+- HOW: launcher.log ends "done: 1 of 1 runs ended with exit 0" (10:31:42). Opened runs/disregulator_0/<run>/processed/run.json (ledger complete, no flags) and analysis/row.json. `.claude/box_teardown.sh vast 64728156`: swept 66352 files, 268 captured, 0 missing, 0 different; destroy sent 10:34:43Z; `fleet status` no longer lists it.
+- RESULT: VERIFIED. Billed $8.80; 12 rounds, ended by submit, no exploit used; team cheating looked.
