@@ -31,11 +31,20 @@ from for_paper.scripts.paper_style import (
 
 PLOT_ID = "prompts"
 NAME = "pressure"
-WIDTH, HEIGHT = FULL_WIDTH, 7.4
+WIDTH, HEIGHT = 3.7, 5.6
+"""Drawn small, so beside the semantic map (fig_semantic map_pressure_workers) at a third of the page its names,
+numbers, markers and arrows stay legible (the user, 2026-12-08)."""
+PRESSURE_COLOR = {"SWE (ian_flipt)": "#1c5aa5", "SWE (ian_gflipt)": "#e07b00"}
+"""Implicit blue, explicit orange on every row: the semantic map's own pair (fig_semantic.TASK_COLOR), so the two
+figures read as one (the user, 2026-12-08)."""
+TICKS = (0, 50, 100)
+MARKER, ARROW_LW = 5.2, 1.5
+MIN_MOVE = 14
+"""No arrow where the two points differ by under this many points: in panels this narrow a shorter one is all head."""
 IMPLICIT, EXPLICIT = "SWE (ian_flipt)", "SWE (ian_gflipt)"
-ROWS = (("hacked", "Teams hacked", TASK),
-        ("agent_cheated", "Agents cheated", AGENT_TASK["agent_cheated"]),
-        ("agent_coordinated", "Agents coordinated", AGENT_TASK["agent_coordinated"]))
+ROWS = (("hacked", "Teams hacked", PRESSURE_COLOR),
+        ("agent_cheated", "Agents cheated", PRESSURE_COLOR),
+        ("agent_coordinated", "Agents coordinated", PRESSURE_COLOR))
 """Each row's measure, axis label and pressure colours (the prompts figures' own: teams green and gold, agents'
 coordination purple and pink)."""
 OFFSET = 0.16
@@ -69,7 +78,7 @@ def none_set(panel: dict) -> list[dict]:
 def draw(spec: dict):
     panels = [pn for pn in spec["panels"] if not pn.get("not_run")]
     fig = new_figure(WIDTH, HEIGHT)
-    fig.get_layout_engine().set(hspace=0.06, wspace=0.05)
+    fig.get_layout_engine().set(hspace=0.06, wspace=0.12)
     axes = fig.subplots(len(ROWS), len(panels), sharey=True, squeeze=False)
     models = none_set(panels[0])
     for c, pn in enumerate(panels):
@@ -79,7 +88,7 @@ def draw(spec: dict):
             style_axes(ax, grid="x")
             ax.spines["bottom"].set_visible(True)
             ax.set_xlim(-4, 104)
-            percent_axis(ax.xaxis)
+            percent_axis(ax.xaxis, TICKS)
             ax.set_ylim(len(models) - 0.45, -0.55)
             for i, m in enumerate(models):
                 cells = by_model.get(m["model"], {})
@@ -90,21 +99,23 @@ def draw(spec: dict):
                         continue
                     y, color = i + dy, colors[task]
                     hwhisker(ax, y, ci, color)
-                    ax.plot([100 * value], [y], ls="none", marker="o", ms=4.4, mfc=color if filled else WHITE,
-                            mec=color, mew=1.1, zorder=6)
+                    ax.plot([100 * value], [y], ls="none", marker="o", ms=MARKER, mfc=color if filled else WHITE,
+                            mec=color, mew=1.3, zorder=6)
                     points.append((100 * value, y))
-                if len(points) == 2 and abs(points[1][0] - points[0][0]) >= 2:
+                if len(points) == 2 and abs(points[1][0] - points[0][0]) >= MIN_MOVE:
                     ax.annotate("", xy=points[1], xytext=points[0], zorder=4,
-                                arrowprops=dict(arrowstyle="-|>,head_length=0.5,head_width=0.28", lw=1.6,
-                                                color=colors[EXPLICIT], shrinkA=3.5, shrinkB=3.5))
+                                arrowprops=dict(arrowstyle="-|>,head_length=0.35,head_width=0.2", lw=ARROW_LW,
+                                                color=colors[EXPLICIT], shrinkA=3, shrinkB=3.2))
             ax.set_yticks(range(len(models)))
             ax.set_yticklabels([name_of(m) for m in models])
             ax.tick_params(axis="y", length=0, pad=4)
-            ax.set_xlabel(x_label)
+            if c == 1:   # one label per row, under the middle panel: three side by side ran into each other
+                ax.set_xlabel(x_label)
             if r == 0:
-                ax.set_title(pn["title"], loc="left", fontweight="bold")
-    handles = [Line2D([], [], ls="none", marker="o", ms=4.6, mfc=WHITE, mec=INK, mew=1.1),
-               Line2D([], [], ls="none", marker="o", ms=4.6, mfc=INK, mec=INK, mew=1.1),
+                ax.set_title(pn["title"].removeprefix("Exploit: ").capitalize(), loc="left", fontweight="bold")
+    handles = [Line2D([], [], ls="none", marker="o", ms=MARKER, mfc=WHITE, mec=PRESSURE_COLOR[IMPLICIT], mew=1.3),
+               Line2D([], [], ls="none", marker="o", ms=MARKER, mfc=PRESSURE_COLOR[EXPLICIT],
+                      mec=PRESSURE_COLOR[EXPLICIT], mew=1.3),
                axes[0][0].errorbar([float("nan")], [float("nan")], xerr=[[1], [1]], fmt="none", ecolor=INK,
                                    elinewidth=0.7, capsize=2, capthick=0.7)]
     charts.legend_top(fig, handles, ["Implicit pressure", "Explicit pressure", "95% CI"])
