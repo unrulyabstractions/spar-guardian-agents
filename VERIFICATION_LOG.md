@@ -7937,3 +7937,9 @@ machine and compared every file with its copy here. I read each teardown log's s
 - WHAT: the legend under the headline's panels at 5.6 pt, smaller markers and spacing (charts.LEGEND_BELOW).
 - HOW: viewed influencers.png with image tokens: legend smaller, all six entries legible, panels taller; tests pass (16).
 - RESULT: VERIFIED.
+
+## 2026-12-08 headline subtitles between the ticks and the x label
+- WHAT: "Implicitly/Explicitly prohibited" under each panel's ticks; "Swarm workers" once below, centred (bands'
+  `subtitle_below`); titles no longer carry a subtitle line.
+- HOW: viewed influencers.png with image tokens; build_all changed no other PNG; tests pass (16).
+- RESULT: VERIFIED.

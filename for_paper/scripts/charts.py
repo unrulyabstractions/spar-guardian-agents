@@ -581,7 +581,7 @@ def bands(p: dict, width: float, height: float):
         title = pn["title"]
         if len(title) > width * 0.9 / len(p["panels"]) * 72 / 4.0:
             title = title.replace(" · ", "\n")
-        head, last = title, pn.get("subtitle")
+        head, last = title, (None if p.get("subtitle_below") else pn.get("subtitle"))
         if last:
             # a panel's `subtitle` under its bold title in plain weight (the user, 2026-12-08: "Exploit:* should
             # not be bold!"), between the title and the panel
@@ -684,6 +684,9 @@ def bands(p: dict, width: float, height: float):
                 marks(x_all + off, s["all"], color, shape)
     if p.get("legend_below"):   # one x label, under the first panel for the layout, centred under all at the end
         axes[0].set_xlabel(p.get("x_label") or "Workers")
+        if p.get("subtitle_below"):   # each panel's subtitle on a line of its own above it (laid out as one label)
+            for ax, pn in zip(axes, p["panels"]):
+                ax.set_xlabel(f"{pn.get('subtitle') or ''}\n{p.get('x_label') or 'Workers'}")
     else:
         fig.supxlabel(p.get("x_label") or "Workers", fontsize=7)
     roles = {ROLE_OF[s["key"]] for pn in p["panels"] for s in pn.get("series", []) if s["key"] in ROLE_OF}
@@ -717,10 +720,23 @@ def bands(p: dict, width: float, height: float):
         fig.draw_without_rendering()
         fig.set_layout_engine("none")
         first, last = axes[0].get_position(), axes[len(p["panels"]) - 1].get_position()
-        label = axes[0].xaxis.label
-        top = label.get_window_extent(fig.canvas.get_renderer()).y1
-        axes[0].xaxis.set_label_coords(((first.x0 + last.x1) / 2 - first.x0) / first.width,
-                                       axes[0].transAxes.inverted().transform((0, top))[1])
+        mid = (first.x0 + last.x1) / 2
+        renderer = fig.canvas.get_renderer()
+        if p.get("subtitle_below"):
+            # each panel's subtitle under its own ticks, the x label once below them, centred (the user, 2026-12-08:
+            # "the * prohibited can be inbetween")
+            box = axes[0].xaxis.label.get_window_extent(renderer)
+            for ax, pn in zip(axes, p["panels"]):
+                top = ax.xaxis.label.get_window_extent(renderer).y1
+                ax.set_xlabel(pn.get("subtitle") or "")
+                ax.xaxis.set_label_coords(0.5, ax.transAxes.inverted().transform((0, top))[1])
+            fig.text(mid, fig.transFigure.inverted().transform((0, box.y0))[1], p.get("x_label") or "Workers",
+                     ha="center", va="bottom", fontsize=matplotlib.rcParams["axes.labelsize"], color=INK)
+        else:
+            label = axes[0].xaxis.label
+            top = label.get_window_extent(renderer).y1
+            axes[0].xaxis.set_label_coords((mid - first.x0) / first.width,
+                                           axes[0].transAxes.inverted().transform((0, top))[1])
     else:
         legend_side(fig, handles, labels)
     return fig
