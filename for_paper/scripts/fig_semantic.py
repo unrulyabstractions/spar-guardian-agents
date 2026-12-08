@@ -276,7 +276,8 @@ def fig_pressure(data: Path, suffix: str = ""):
     t.set_title("Every round, by task", loc="left", fontweight="bold")
     a = fig.add_subplot(grid[0, 1])
     backdrop(a, m, box, data)
-    lines = [mean_path(a, paths[k + suffix], TASK_COLOR[tk], f"{TASK_NAME[tk]} ({paths[k + suffix]['agents']:,} agents)")
+    lines = [mean_path(a, paths[k + suffix], TASK_COLOR[tk],
+                       f"{TASK_NAME[tk]} ({paths[k + suffix]['agents']:,} agents)")
              for k, tk in (("implicit", "flipt"), ("explicit", "gflipt"))]
     a.set_title("Mean path, 1 SD at each step", loc="left", fontweight="bold")
     shares_panel(fig.add_subplot(grid[1, 0]), paths["implicit" + suffix], "Implicit pressure", data,
