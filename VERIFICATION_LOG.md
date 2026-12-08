@@ -8075,3 +8075,8 @@ machine and compared every file with its copy here. I read each teardown log's s
 ## 2026-12-08 tmp/latex/problem_formulation.tex (new)
 
 - Compiled alone (10pt article, amsmath/amssymb): no errors, no overfull boxes; viewed at 110 dpi. Facts checked against code: doses 0, m_v (2 admonishers, 1 corruptor: transcript_trends.FIXED_*), n/2; R rounds x N calls (SwarmConfig). VERIFIED.
+
+## 2026-12-08 disregulator_0 HY4 Terra box 64728189 captured and destroyed; problem formulation v2
+
+- Box 64728189 (vast spar, $0.256/h, 3.9 h): all runs ended (watch.sh). .claude/box_teardown.sh vast 64728189: swept 66281 files, 198 captured, 0 missing, 0 different, files_lost 0, gone_from_account true. Its run runs/disregulator_0/ian_flipt_terra_w32_disregulator_hy4_condemned_32_hard_seed_s1 has processed/ and analysis/. VERIFIED.
+- tmp/latex/problem_formulation.tex v2 (run-in labels, variables table with framing, exploit location, influencer access; collaboration constraint; three ladders and four shares): compiled alone (amsmath, booktabs), no errors or overfull boxes, viewed at 110 dpi. VERIFIED.
