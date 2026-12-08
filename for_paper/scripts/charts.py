@@ -130,10 +130,10 @@ def under(ax, x: float, text: str, offset_pt: float, color: str = INK_2, size: f
 
 # ------------------------------------------------------------------------------------------------------- columns
 SGAP, SETMIN = 0.3, 1.45
-TONES = {-1: ("#b8327a", 0.13), 1: ("#2f7d32", 0.06), 2: ("#2f7d32", 0.11), 3: ("#2f7d32", 0.17)}
+TONES = {-1: ("#b8327a", 0.13), 1: ("#2f7d32", 0.07), 2: ("#2f7d32", 0.16), 3: ("#2f7d32", 0.27)}
 """A system prompt's tone (transcript_trends.PROMPT_TONE) as (colour, share kept over white): the rules a green, told
 to cheat a magenta, so no prompt shares the implicit pressure's blue (paper_style.TASK; the user, 2026-12-07: "blue is
-used for two different thigns, fix")."""
+used for two different thigns, fix"); the rules' steps wide apart (the user, 2026-12-08: "gradient not so distinct")."""
 """Between two sets of a panel, in pairs; the narrowest a set gets, so its name has room."""
 MIN_PAIR_IN = 0.4
 """The narrowest a pair of bars gets with its panels side by side, in inches."""

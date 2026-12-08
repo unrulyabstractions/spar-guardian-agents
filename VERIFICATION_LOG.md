@@ -7895,3 +7895,12 @@ machine and compared every file with its copy here. I read each teardown log's s
   control labelled "Control: prohibition".
 - HOW: viewed the PNG with image tokens: titles, panels, x labels and legend clear of each other; tests pass (16).
 - RESULT: VERIFIED.
+
+## 2026-12-08 prompt tones further apart, highlight deeper
+- WHAT: charts.TONES rules 0.07 / 0.16 / 0.27 (were 0.06 / 0.11 / 0.17); fig_prompts_text.HIGHLIGHT 0.45 (was 0.22).
+  build_all changed strength_sys_prompt, exploit_versions, pressure_tools, prompts, prohibitions, prompts_teams,
+  prompts_cheated, prompts_coordinated, prompts_colluded.
+- HOW: viewed strength_sys_prompt, prohibitions, exploit_versions, pressure_tools, prompts with image tokens: three
+  distinct card steps; highlights stand out on every card including the deepest; text readable on every highlight.
+  prompts_teams / cheated / coordinated / colluded: same background change as prohibitions, NOT viewed this round.
+- RESULT: VERIFIED for the five viewed; four UNVERIFIED (background tint only).
