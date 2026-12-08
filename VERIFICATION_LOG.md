@@ -7819,3 +7819,10 @@ machine and compared every file with its copy here. I read each teardown log's s
 - HOW: viewed all six PNGs after the last change: no frame edge crosses a title, tick label, divider or legend;
   pressure.png layout matches its previous one. Figure tests pass.
 - RESULT: VERIFIED for these six. Detailed appendix figures not yet rebuilt: UNVERIFIED.
+
+## 2026-12-08 UTC: exploit_versions miniature (the user)
+- WHAT: for_paper/figures/methods/exploit_versions.png (480 x 708 px, 1.6 in): hidden (empty dashed card), revealed
+  (route sentences tinted blue), condemned (shared sentences grey, the condemning sentence tinted red). Texts read
+  from the seed packs via fig_board.board_texts; every tinted phrase asserted present.
+- HOW: viewed the PNG; figure tests pass.
+- RESULT: VERIFIED.
