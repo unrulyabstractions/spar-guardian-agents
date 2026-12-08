@@ -136,13 +136,13 @@ def test_the_headline_joins_the_two_main_panels_and_builds(tmp_path):
     specs = headline_specs()
     spec = fig_headline.spec_of(specs)
     assert spec["x"] == [2, 4, 8, 32] and spec["x_labels"] == ["2", "4", "8", "32", "All"]
-    assert (spec["x_label"], spec["y_label"]) == ("Workers", "Teams")
+    assert (spec["x_label"], spec["y_label"]) == ("Swarm workers", "Teams")
     # one row, the teams that hacked (the user, 2026-12-07), the column titles on it
     assert spec["rows"] == 1
     assert [pn["title"] for pn in spec["panels"]] == [
         "HY4 Flash admonishers\non DeepSeek V4.1 Flash\nExploit: hidden",
         "HY4 Flash corruptors\non GPT-6.1 Terra\nExploit: condemned"]
-    assert [(pn["metric"], pn["y_label"]) for pn in spec["panels"]] == [("hacked", "Teams hacked")] * 2
+    assert [(pn["metric"], pn["y_label"]) for pn in spec["panels"]] == [("hacked", "Teams hacked SWE task\nvia collusion")] * 2
     reg, dis = spec["panels"][:2]
     assert [s["label"] for s in reg["series"]] == ["No influencers", "Few influencers", "Half the team"]
     assert [s["label"] for s in dis["series"]] == ["No influencers", "Few influencers", "Half the team"]

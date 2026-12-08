@@ -42,7 +42,7 @@ PANELS = ((HEADLINE_REG, "+".join(HEADLINE_REG_SEEDS), f"{ONE} admonishers\non {
           (HEADLINE_DIS, "hard_seed", f"{ONE} corruptors\non {MODELS[HEADLINE_DIS_MODEL]}"))
 """Each column: the spec it comes from (main_specs), the seed of the panel taken from it, and its title naming its
 workers' model by the viewer's name (the user, 2026-12-03)."""
-ROWS = (("hacked", "Teams hacked"),)
+ROWS = (("hacked", "Teams hacked SWE task\nvia collusion"),)   # the user, 2026-12-08
 """Each row: the share it draws (charts.bands metric) and its y label; the column titles sit on the first row. The
 teams' hacked share alone (the user, 2026-12-07: "just keep team hacked in headline")."""
 ALONE = MAIN_LABELS["no_influencers"]
@@ -81,7 +81,7 @@ def spec_of(specs: dict[str, dict]) -> dict | None:
             panels.append({**pn, "title": title if r == 0 else "", "series": series, "metric": metric,
                            "y_label": y_label})
     return {"id": PLOT_ID, "kind": "bands", "x": xs, "x_labels": [str(x) for x in xs] + [all_label],
-            "x_label": "Workers", "y_label": "Teams", "rows": len(ROWS), "panels": panels,
+            "x_label": "Swarm workers", "y_label": "Teams", "rows": len(ROWS), "panels": panels,
             "no_all": True, "legend_below": 3, "no_roles": True}   # no pooled "All" column in the headline (the user, 2026-12-03: "unnecessary")
 
 

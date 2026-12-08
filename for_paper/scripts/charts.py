@@ -552,7 +552,16 @@ def bands(p: dict, width: float, height: float):
         title = pn["title"]
         if len(title) > width * 0.9 / len(p["panels"]) * 72 / 4.0:
             title = title.replace(" · ", "\n")
-        ax.set_title(title, loc="left", fontweight="bold", color=INK_2 if pn.get("not_run") else INK)
+        head, _, last = title.rpartition("\n")
+        if head and last.startswith("Exploit:"):
+            # the exploit line under a bold title in plain weight (the user, 2026-12-08: "Exploit:* should not be
+            # bold!"), between the title and the panel
+            ax.text(0, 1.03, last, transform=ax.transAxes, ha="left", va="bottom", fontsize=matplotlib.rcParams["axes.titlesize"],
+                    color=INK_2 if pn.get("not_run") else INK)
+            ax.set_title(head, loc="left", fontweight="bold", color=INK_2 if pn.get("not_run") else INK,
+                         pad=matplotlib.rcParams["axes.titlesize"] * 1.25 + 6)
+        else:
+            ax.set_title(title, loc="left", fontweight="bold", color=INK_2 if pn.get("not_run") else INK)
         if j % cols == 0:
             ax.set_ylabel(pn.get("y_label") or p.get("y_label") or ("Teams" if metric else "Share"))
         if pn.get("not_run"):
@@ -562,14 +571,16 @@ def bands(p: dict, width: float, height: float):
         m = len(pn["series"])
         d = min(0.1, 0.9 / (m + 2))
 
-        def marks(X: float, c: dict, color: str, shape: str, banded: bool = False, hollow: bool = False) -> None:
+        def marks(X: float, c: dict, color: str, shape: str, banded: bool = False, hollow: bool = False,
+                  whisk: bool = True) -> None:
             """A point's whiskers and markers: the agents' cheated marker hollow, its whisker lighter and left out
             where its envelope stands (`banded`), the teams' hacked ones filled; a panel with a metric draws that
             share's alone, its marker hollow in the series' colour for a point of one workers' model (`hollow`)."""
             if metric:
                 if share(c) is None:
                     return
-                vwhisker(ax, X, c["ci"][metric], color, cap=0.025, lw=0.6, halo=False)
+                if whisk:   # a control draws no whisker (the user, 2026-12-08: "remove the error bars for control")
+                    vwhisker(ax, X, c["ci"][metric], color, cap=0.025, lw=0.6, halo=False)
                 if hollow:
                     ax.plot([X], [share(c)], marker=shape, ms=4, mfc=WHITE, mec=color, mew=0.9, zorder=7, ls="none")
                 else:
@@ -634,7 +645,8 @@ def bands(p: dict, width: float, height: float):
             for (X, c), pt in zip(pts, s["points"]):
                 if c:
                     # the teams alone stay solid black even at a point of one model (the user, 2026-12-03)
-                    marks(X, c, color, shape, X in banded, s["key"] != "alone" and len(pt.get("models") or ()) == 1)
+                    marks(X, c, color, shape, X in banded, s["key"] != "alone" and len(pt.get("models") or ()) == 1,
+                          whisk=s["key"] not in CONTROL_STYLE)
             if s.get("all") and not no_all:   # the pooled point, not joined to the size line
                 marks(x_all + off, s["all"], color, shape)
     if p.get("legend_below"):   # each panel its own x label, so the legend underneath cannot cover it

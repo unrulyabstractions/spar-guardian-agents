@@ -7904,3 +7904,9 @@ machine and compared every file with its copy here. I read each teardown log's s
   distinct card steps; highlights stand out on every card including the deepest; text readable on every highlight.
   prompts_teams / cheated / coordinated / colluded: same background change as prohibitions, NOT viewed this round.
 - RESULT: VERIFIED for the five viewed; four UNVERIFIED (background tint only).
+
+## 2026-12-08 headline labels, plain exploit line, no control whiskers
+- WHAT: influencers.png: exploit line in plain weight under the bold title; controls without whiskers; y label "Teams
+  hacked SWE task via collusion"; x label "Swarm workers".
+- HOW: viewed the PNG with image tokens; build_all changed no other figure; tests pass (16).
+- RESULT: VERIFIED.
