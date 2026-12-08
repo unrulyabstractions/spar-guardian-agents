@@ -25,6 +25,7 @@ from for_paper.scripts.paper_style import (
     FULL_WIDTH,
     HEADLINE_DIS,
     HEADLINE_DIS_MODEL,
+    HEADLINE_CONTROLS,
     HEADLINE_INFLUENCER,
     HEADLINE_REG,
     HEADLINE_REG_SEEDS,
@@ -65,10 +66,15 @@ def spec_of(specs: dict[str, dict]) -> dict | None:
     xs = sorted({x for spec, _, _ in picked for x in spec["x"]})
     all_label = picked[0][0]["x_labels"][-1]
     panels = []
+    controls = specs.get(HEADLINE_CONTROLS) or {}
     for r, (metric, y_label) in enumerate(ROWS):
-        for _, pn, title in picked:
+        for (_, pn, title), role in zip(picked, ("regulator", "disregulator")):
+            # the column's controls after its arms (paper_style.CONTROLS; the user, 2026-12-07: "show controls")
             series = [{**s, "points": [next((pt for pt in s["points"] if pt["x"] == x), {"x": x, "cell": None})
-                                       for x in xs]} for s in pn["series"]]
+                                       for x in xs]} for s in pn["series"] + controls.get(role, [])]
+            series = [s for s in series if any(pt["cell"] for pt in s["points"])]
+            # the title names the exploit on its own line (the user, 2026-12-07: "name the env (exploit:)")
+            title = f"{title} · {pn['title'].replace(' + Exploit: ', ' + ')}"
             # the teams alone are one reference in both columns: one legend entry (the user, 2026-12-03)
             series = [{**s, "label": ALONE} if s["key"] == "alone" else s for s in series]
             panels.append({**pn, "title": title if r == 0 else "", "series": series, "metric": metric,

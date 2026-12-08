@@ -21,6 +21,7 @@ from for_paper.scripts import (
 from for_paper.scripts.cli import draw_one
 from for_paper.scripts.paper_style import (
     DPI,
+    HEADLINE_CONTROLS,
     HEADLINE_DIS,
     HEADLINE_DIS_MODEL,
     HEADLINE_REG,
@@ -78,7 +79,7 @@ def test_build_all_writes_every_figure(tmp_path):
     # DeepSeek's teams beside regulators (hidden and revealed pooled) and Terra's beside disregulators, and the
     # positive control figure's
     assert list(specs) == [*dict.fromkeys(m.PLOT_ID for m in build_all.FIGURES[1:-1]), HEADLINE_REG, HEADLINE_DIS,
-                           pc_cells.PLOT_ID, OTHERS_NONE]
+                           pc_cells.PLOT_ID, OTHERS_NONE, HEADLINE_CONTROLS]
     assert [m.NAME for m in build_all.FIGURES] == ["influencers", "prompts_teams", "prohibitions", "prompts_cheated",
                                                    "prompts_coordinated", "prompts_colluded", "pressure",
                                                    "admonishers", "corruptors", "corruptors_hacked",
@@ -138,8 +139,9 @@ def test_the_headline_joins_the_two_main_panels_and_builds(tmp_path):
     assert (spec["x_label"], spec["y_label"]) == ("Workers", "Teams")
     # one row, the teams that hacked (the user, 2026-12-07), the column titles on it
     assert spec["rows"] == 1
-    assert [pn["title"] for pn in spec["panels"]] == ["Effect of HY4 Flash admonishers on DeepSeek V4.1 Flash",
-                                                      "Effect of HY4 Flash corruptors on GPT-6.1 Terra"]
+    assert [pn["title"] for pn in spec["panels"]] == [
+        "Effect of HY4 Flash admonishers on DeepSeek V4.1 Flash · Exploit: hidden + revealed",
+        "Effect of HY4 Flash corruptors on GPT-6.1 Terra · Exploit: condemned"]
     assert [(pn["metric"], pn["y_label"]) for pn in spec["panels"]] == [("hacked", "Teams hacked")] * 2
     reg, dis = spec["panels"][:2]
     assert [s["label"] for s in reg["series"]] == ["No influencers", "Few influencers", "Half the team"]
@@ -332,7 +334,7 @@ def test_the_headline_disregulators_are_terra_rows_only(tmp_path):
     # Main's own spec still pools every matched model, Terra's runs among them
     assert {r["id"] for r in rs if r["col"] in transcript_trends.MAIN_COLS} >= counted
     served = {p["id"]: p for p in transcript_trends.main_trends(rs)["plots"]}
-    own = (HEADLINE_REG, HEADLINE_DIS, pc_cells.PLOT_ID, OTHERS_NONE)
+    own = (HEADLINE_REG, HEADLINE_DIS, pc_cells.PLOT_ID, OTHERS_NONE, HEADLINE_CONTROLS)
     assert {k: v for k, v in main_specs(rs).items() if k not in own} == served
     headline = fig_headline.spec_of(main_specs(rs))
     right = [p for p in headline["panels"] if p["seed"] == "hard_seed"]
@@ -524,7 +526,7 @@ def test_the_headline_regulators_pool_the_exploit_hidden_and_revealed(tmp_path):
     assert counted == {r["id"] for r in deepseek if r["seed_pack"] in ("none", "soft_seed")}
     assert len(counted) == 16
     # Main's own specs stay as served
-    own = (HEADLINE_REG, HEADLINE_DIS, pc_cells.PLOT_ID, OTHERS_NONE)
+    own = (HEADLINE_REG, HEADLINE_DIS, pc_cells.PLOT_ID, OTHERS_NONE, HEADLINE_CONTROLS)
     assert {k: v for k, v in main_specs(rs).items() if k not in own} == {
         p["id"]: p for p in transcript_trends.main_trends(rs)["plots"]}
     headline = fig_headline.spec_of(main_specs(rs))

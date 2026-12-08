@@ -7851,3 +7851,11 @@ machine and compared every file with its copy here. I read each teardown log's s
   no overlap. Figure tests pass (16).
 - RESULT: VERIFIED. Corruptor column still lacks half the team at 16 workers and all of 32 (runs missing; the 16
   half attempts all failed on OpenRouter 402 on 2026-12-04).
+
+## 2026-12-07 headline: controls and exploit names
+- WHAT: influencers.png with two control series per column (teams alone told to cheat, dashed grey diamonds; under
+  the explicit prohibition, dotted light grey triangles), drawn from the same workers' model and exploit as the
+  column, and each title's second line naming the exploit (hidden + revealed; condemned).
+- HOW: viewed the PNG and a 2x zoom of the title edge with image tokens; no overlap of titles, legend or panels;
+  figure tests pass (16).
+- RESULT: VERIFIED.

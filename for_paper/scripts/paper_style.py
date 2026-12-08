@@ -87,6 +87,15 @@ ROLE_OF = {"regulator": "regulator", "regulator_half": "regulator", "disregulato
 """Each influenced bands series key, by its role."""
 SERIES = {"alone": DOSE["alone"],
           **{key: (ROLE_SHADE[role][DOSE_OF[key]], DOSE[DOSE_OF[key]][1]) for key, role in ROLE_OF.items()}}
+CONTROLS = (("told to cheat", "control_cheat", "Control: told to cheat"),
+            ("rule naming the exploit", "control_rule", "Control: explicit prohibition"))
+"""The headline's controls (the user, 2026-12-07: "show controls"): the teams alone under a workers' prompt, by the
+prompt (transcript_trends' worker_conditioning), its bands series key and its legend name. Told to cheat is the
+positive control, the explicit prohibition the negative one."""
+CONTROL_STYLE = {"control_cheat": ("#777777", "D", (0, (3.2, 1.6))), "control_rule": ("#a6a6a6", "v", (0, (1, 1.2)))}
+"""Each control series' colour, marker and line dash: greys, so they read as references beside the roles' hues."""
+SERIES.update({key: (color, shape) for key, (color, shape, _) in CONTROL_STYLE.items()})
+DOSE_OF.update({key: key for key in CONTROL_STYLE})
 """Each bands series' colour and marker, by its series key: its role's shade of its dose (ROLE_SHADE), its dose's
 marker (DOSE)."""
 ENVELOPE_ALPHA = 0.12
@@ -274,4 +283,27 @@ def main_specs(rows: list[dict]) -> dict[str, dict]:
         transcript_trends.pooled_scale_regulators(one_influencer(rows, "regulator"), HEADLINE_REG_SEEDS),
         transcript_trends.model_scale_disregulators(one_influencer(rows, "disregulator"), HEADLINE_DIS_MODEL)])
     pc = pc_cells.spec(rows)
-    return {**specs, **{p["id"]: p for p in extra}, **({pc["id"]: pc} if pc else {}), OTHERS_NONE: others_none(rows)}
+    return {**specs, **{p["id"]: p for p in extra}, **({pc["id"]: pc} if pc else {}), OTHERS_NONE: others_none(rows),
+            HEADLINE_CONTROLS: headline_controls(rows)}
+
+
+HEADLINE_CONTROLS = "headline:controls"
+"""The spec id of the headline's control series (CONTROLS), by column: "regulator" over HEADLINE_REG's runs' workers
+and seeds, "disregulator" over HEADLINE_DIS's."""
+
+
+def headline_controls(rows: list[dict]) -> dict:
+    """Each headline column's control series: its workers' model's teams alone under each CONTROLS prompt, its seeds
+    pooled, every task together, at every size they ran (transcript_trends.ci_series)."""
+    T = transcript_trends
+    mine = [r for r in rows if r["col"] in T.MAIN_COLS]
+    out = {"id": HEADLINE_CONTROLS}
+    for role, model, seeds in (("regulator", T.CONTROL_MODEL, HEADLINE_REG_SEEDS),
+                               ("disregulator", HEADLINE_DIS_MODEL, ("hard_seed",))):
+        series = []
+        for prompt, key, label in CONTROLS:
+            here = T.where(mine, T.model_is(model), T.seeded(*seeds), T.alone, T.told(prompt))
+            if here:
+                series.append(T.ci_series(key, here, sorted({r["workers"] for r in here}), label))
+        out[role] = series
+    return out

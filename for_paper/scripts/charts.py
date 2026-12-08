@@ -11,6 +11,7 @@ from matplotlib.lines import Line2D
 from matplotlib.patches import FancyBboxPatch, Patch, Rectangle
 
 from for_paper.scripts.paper_style import (
+    CONTROL_STYLE,
     GAP_ALPHA,
     ATTEMPTED_SHADE,
     ATTEMPTED_DASH,
@@ -99,6 +100,8 @@ def dose_role_legend(doses: dict[str, list[str]], roles, line: bool | None = Non
     ms = ms or (4 if line else 4.7)
     handles, labels = [], []
     for dose, names in doses.items():
+        if dose in CONTROL_STYLE:
+            continue
         color, shape = DOSE.get(dose) or SERIES.get(dose, (INK_2, "o"))
         if len(roles) == 1 and dose in ROLE_SHADE[roles[0]]:
             color = ROLE_SHADE[roles[0]][dose]
@@ -109,6 +112,12 @@ def dose_role_legend(doses: dict[str, list[str]], roles, line: bool | None = Non
         for role in roles:
             handles.append(Patch(fc=ROLE[role][0], ec="none"))
             labels.append(ROLE_LABEL[role])
+    # the controls last, each on its own dashed line (paper_style.CONTROL_STYLE)
+    for dose in (d for d in doses if d in CONTROL_STYLE):
+        color, shape, dash = CONTROL_STYLE[dose]
+        handles.append(Line2D([], [], color=color, lw=1.0, ls=dash, marker=shape, ms=ms - 0.6, mfc=color, mec=WHITE,
+                              mew=0.5))
+        labels.append(" / ".join(doses[dose]))
     return handles, labels
 
 
@@ -586,7 +595,7 @@ def bands(p: dict, width: float, height: float):
                 seen[DOSE_OF.get(s["key"], s["key"])].append(s["label"])
             off = (k - (m - 1) / 2) * d
             pts = [(i + off, pt["cell"]) for i, pt in enumerate(s["points"])]
-            if base and s is not alone:
+            if base and s is not alone and s["key"] not in CONTROL_STYLE:   # a control is no influence
                 gap: list = []
                 for i, pt in enumerate(s["points"] + [{"cell": None}]):
                     v = share(pt["cell"]) if pt["cell"] else None
@@ -619,7 +628,9 @@ def bands(p: dict, width: float, height: float):
                         ax.plot(rx, [share_of(r[1], AGENT) for r in run], color=color, lw=0.7, zorder=3,
                                 ls=ATTEMPTED_DASH)
                         banded.update(rx)
-                    ax.plot(rx, [share(r[1]) for r in run], color=color, lw=1.1, zorder=3, solid_joinstyle="round")
+                    dash = CONTROL_STYLE[s["key"]][2] if s["key"] in CONTROL_STYLE else "-"
+                    ax.plot(rx, [share(r[1]) for r in run], color=color, lw=1.0 if dash != "-" else 1.1, ls=dash,
+                            zorder=2.5 if dash != "-" else 3, solid_joinstyle="round")
                 run = []
             for (X, c), pt in zip(pts, s["points"]):
                 if c:
