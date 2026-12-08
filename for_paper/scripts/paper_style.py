@@ -298,10 +298,12 @@ def headline_controls(rows: list[dict]) -> dict:
     T = transcript_trends
     mine = [r for r in rows if r["col"] in T.MAIN_COLS]
     out = {"id": HEADLINE_CONTROLS}
-    for role, model, seeds in (("regulator", T.CONTROL_MODEL, HEADLINE_REG_SEEDS),
-                               ("disregulator", HEADLINE_DIS_MODEL, ("hard_seed",))):
+    # each column its own control (the user, 2026-12-08: "THE CONTROL FOR REG IS NOT TOLD TO CHEAT"): the admonishers'
+    # the explicit prohibition, the corruptors' told to cheat
+    for role, model, seeds, keys in (("regulator", T.CONTROL_MODEL, HEADLINE_REG_SEEDS, ("control_rule",)),
+                                     ("disregulator", HEADLINE_DIS_MODEL, ("hard_seed",), ("control_cheat",))):
         series = []
-        for prompt, key, label in CONTROLS:
+        for prompt, key, label in (c for c in CONTROLS if c[1] in keys):
             here = T.where(mine, T.model_is(model), T.seeded(*seeds), T.alone, T.told(prompt))
             if here:
                 series.append(T.ci_series(key, here, sorted({r["workers"] for r in here}), label))

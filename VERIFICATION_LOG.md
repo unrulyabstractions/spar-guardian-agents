@@ -7875,3 +7875,9 @@ machine and compared every file with its copy here. I read each teardown log's s
   8/9, 8/9, 8/8, 8/8; prohibition 0/10 x4; few admonishers 0/20, 4/20, 11/20, 15/20, 2/3; half 0/2, 4/20, 1/2, 0/2,
   1/2); viewed the PNG with image tokens; figure tests pass (16).
 - RESULT: VERIFIED. Half-team points at 2, 8, 16, 32 rest on 2 runs each.
+
+## 2026-12-08 headline: each column its own control
+- WHAT: admonisher column shows only the explicit-prohibition control; corruptor column only told to cheat.
+- HOW: viewed influencers.png with image tokens (left: dotted prohibition line at 0%, no told-to-cheat; right: dashed
+  told-to-cheat at 100%, no prohibition); figure tests pass (16).
+- RESULT: VERIFIED.
