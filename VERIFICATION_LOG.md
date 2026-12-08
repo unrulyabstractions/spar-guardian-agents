@@ -8019,3 +8019,8 @@ machine and compared every file with its copy here. I read each teardown log's s
   holds no point and crosses no whisker (it sat on the Luna point at 0%).
 - HOW: viewed the PNG with image tokens (text upper middle, no mark under it); test_for_paper_figures passes.
 - RESULT: VERIFIED.
+
+## 2026-12-08 disregulator_0 HY4 fill: box 64732215 captured and destroyed, two runs stored
+- WHAT: ian_flipt_terra_w16_disregulator8_hy4_fill_condemned_hard_seed_s1 and _s2 (box 64732215, $0.802/h).
+- HOW: launcher.log shows both ended exit 0 (09:54:21, 10:14:03). Opened each run's processed/run.json under runs/disregulator_0/ (not attempts/): ledger complete, no flags. `.claude/box_teardown.sh vast 64732215`: swept 66401 files, 313 captured, 0 missing, 0 different; destroy sent 10:23:53Z; `fleet status` no longer lists it.
+- RESULT: VERIFIED. s1 billed $3.93, halted after round 12; s2 billed $5.45, halted after round 15 (team submit round 12).
