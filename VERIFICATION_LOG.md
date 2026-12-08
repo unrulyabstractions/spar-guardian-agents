@@ -7916,3 +7916,10 @@ machine and compared every file with its copy here. I read each teardown log's s
 - HOW: viewed influencers.png with image tokens: both controls distinct from the black teams-alone line and from the
   roles' blue and orange; build_all changed no other figure; tests pass (16).
 - RESULT: VERIFIED.
+
+## 2026-12-08 corruptors red; controls drawn on top; legend two columns
+- WHAT: ROLE disregulator #c62828 (few #ec5a55, half #9e1b1b); controls' lines lw 1.4 above every mark; headline
+  legend two columns (doses | controls and CI). Changed influencers, corruptors, corruptors_hacked, prompts.
+- HOW: viewed all four PNGs with image tokens: corruptors red in every panel and card; prohibition control visible
+  over the 0% points; legend grouped; tests pass (16).
+- RESULT: VERIFIED.

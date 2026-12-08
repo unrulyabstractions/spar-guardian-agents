@@ -584,7 +584,8 @@ def bands(p: dict, width: float, height: float):
                 if hollow:
                     ax.plot([X], [share(c)], marker=shape, ms=4, mfc=WHITE, mec=color, mew=0.9, zorder=7, ls="none")
                 else:
-                    ax.plot([X], [share(c)], marker=shape, ms=4, mfc=color, mec=WHITE, mew=0.5, zorder=7, ls="none")
+                    ax.plot([X], [share(c)], marker=shape, ms=4 if whisk else 4.6, mfc=color, mec=WHITE, mew=0.5,
+                            zorder=7 if whisk else 8.5, ls="none")
                 return
             agents = share_of(c, AGENT)
             if agents is not None and not banded:
@@ -639,8 +640,10 @@ def bands(p: dict, width: float, height: float):
                                 ls=ATTEMPTED_DASH)
                         banded.update(rx)
                     dash = CONTROL_STYLE[s["key"]][2] if s["key"] in CONTROL_STYLE else "-"
-                    ax.plot(rx, [share(r[1]) for r in run], color=color, lw=1.0 if dash != "-" else 1.1, ls=dash,
-                            zorder=2.5 if dash != "-" else 3, solid_joinstyle="round")
+                    # a control's line over every other mark, so one lying on another line still shows (the user,
+                    # 2026-12-08: "contorl prohibition is still not visible")
+                    ax.plot(rx, [share(r[1]) for r in run], color=color, lw=1.4 if dash != "-" else 1.1, ls=dash,
+                            zorder=8 if dash != "-" else 3, solid_joinstyle="round")
                 run = []
             for (X, c), pt in zip(pts, s["points"]):
                 if c:

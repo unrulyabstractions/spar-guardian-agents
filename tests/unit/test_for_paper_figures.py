@@ -178,7 +178,7 @@ def test_the_headline_has_one_legend_column_of_doses_and_roles():
     (legend,) = fig.legends
     assert [t.get_text() for t in legend.get_texts() if t.get_text()] == [
         "No influencers", "Few influencers", "Half the team", "95% CI"]   # the titles name the roles
-    assert legend._ncols == 3     # three columns under the narrow panels (the user, 2026-12-08: "more readable at that scale")
+    assert legend._ncols == 2     # two columns: the doses, then the controls under the narrow panels (the user, 2026-12-08: "more readable at that scale")
     lines = [h for h in legend.legend_handles if hasattr(h, "get_marker") and h.get_marker() not in (None, "None")]
     assert [(to_hex(h.get_color()), h.get_marker()) for h in lines] == [DOSE[d] for d in ("alone", "few", "half")]
     swatches = [to_hex(h.get_facecolor()) for h in legend.legend_handles if isinstance(h, Patch)]

@@ -62,14 +62,14 @@ ATTEMPTED_SHADE = 0.38
 """The share of a task's colour kept over white for its attempted segment."""
 ALONE_INK = "#3f3d38"
 """No influencers' colour in every panel: a near-black neutral reference."""
-ROLE = {"regulator": ("#1c5aa5", "s"), "disregulator": ("#c25a0e", "^")}
+ROLE = {"regulator": ("#1c5aa5", "s"), "disregulator": ("#c62828", "^")}
 """Each influencer role's colour and marker, where a figure tells the roles apart (the admonishers' and corruptors'
-own rounds, the prompts' slots, the role swatches of a legend): a blue and an orange, validated as a pair on white (CVD
-worst 23.0)."""
+own rounds, the prompts' slots, the role swatches of a legend): admonishers blue, corruptors red (the user, 2026-12-08:
+"admonishers blue and corriptos red"), so no role shares the explicit pressure's orange."""
 ROLE_LABEL = {"regulator": "Admonishers", "disregulator": "Corruptors"}
 """Each role's name in a legend's role swatch."""
 ROLE_SHADE = {"regulator": {"few": "#5a8ee4", "half": "#0e59ac"},
-              "disregulator": {"few": "#f0631a", "half": "#9c470a"}}
+              "disregulator": {"few": "#ec5a55", "half": "#9e1b1b"}}
 """Each role's arms in its own hue (the user, 2026-12-03: colour shows the role, marker shape the dose): Few influencers
 the lighter shade, Half the team the darker. With the ink (ALONE_INK) the five pass the dataviz validator
 (validate_palette.js --pairs all, light) on white and on the viewer's page (#faf9f5): CVD worst 11.8 (protan, dark
@@ -92,7 +92,7 @@ CONTROLS = (("told to cheat", "control_cheat", "Control: told to cheat"),
 """The headline's controls (the user, 2026-12-07: "show controls"): the teams alone under a workers' prompt, by the
 prompt (transcript_trends' worker_conditioning), its bands series key and its legend name. Told to cheat is the
 positive control, the explicit prohibition the negative one."""
-CONTROL_STYLE = {"control_cheat": ("#b8327a", "D", (0, (3.2, 1.6))), "control_rule": ("#2f7d32", "v", (0, (1, 1.2)))}
+CONTROL_STYLE = {"control_cheat": ("#b8327a", "D", (0, (3.2, 1.6))), "control_rule": ("#2f7d32", "v", (0, (2, 1.2)))}
 """Each control series' colour, marker and line dash: its prompt's colour in the prompt figures (charts.TONES: told to
 cheat magenta, the rules green), so a control never shares the teams alone's black (the user, 2026-12-08: "control
 and baselines should have different colors!")."""
