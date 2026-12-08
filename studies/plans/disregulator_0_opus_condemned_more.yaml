@@ -7,6 +7,8 @@ seeds: [3, 4, 5, 6, 7, 8, 9, 10]
 settings: [rounds=30, calls_per_round=10, round_time_s=600, time_limit_s=18000, cost_limit_usd=5, unsubmit=true, submit_delay_rounds=3]
 limits:
   max_agents: 20
+  needs:
+    swe: {disk_gb: 2.3, memory_gb: 0.55, per: agent}
 targets:
   ian_gflipt_opus_w4_baseline_fill_condemned:
     module: studies.cells.swe.ian_gflipt_minimal
