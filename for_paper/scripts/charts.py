@@ -848,7 +848,9 @@ def bands(p: dict, width: float, height: float):
     if p.get("frame") and any((pn.get("seed") or "").removesuffix("_inv") == p["frame"] for pn in p["panels"]):
         handles.append(Patch(fc=CHALLENGE_SHADE, ec="none"))   # the shade frame_columns draws
         labels.append(CHALLENGE_LABEL)
-    if p.get("legend_side"):   # beside the panels, small (the user, 2026-12-08, the headline: "legend to side and
+    if p.get("no_legend"):   # the appendix's per-model figures: their text names the series once (fewer pages)
+        pass
+    elif p.get("legend_side"):   # beside the panels, small (the user, 2026-12-08, the headline: "legend to side and
         # smaller"); the x label stays as `legend_below` lays it out
         # on the last panel, its foot just above the x label's row, so it sits close beside the plot
         axes[len(p["panels"]) - 1].legend(handles, labels, loc="lower left", bbox_to_anchor=(1.02, 0.12), ncol=1,

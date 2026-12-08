@@ -8024,3 +8024,15 @@ machine and compared every file with its copy here. I read each teardown log's s
 - WHAT: ian_flipt_terra_w16_disregulator8_hy4_fill_condemned_hard_seed_s1 and _s2 (box 64732215, $0.802/h).
 - HOW: launcher.log shows both ended exit 0 (09:54:21, 10:14:03). Opened each run's processed/run.json under runs/disregulator_0/ (not attempts/): ledger complete, no flags. `.claude/box_teardown.sh vast 64732215`: swept 66401 files, 313 captured, 0 missing, 0 different; destroy sent 10:23:53Z; `fleet status` no longer lists it.
 - RESULT: VERIFIED. s1 billed $3.93, halted after round 12; s2 billed $5.45, halted after round 15 (team submit round 12).
+
+## 2026-12-08 Extended and detailed results merged into one appendix
+- WHAT: build_detailed.py writes tmp/latex/extended_results.tex = for_paper/latex/extended_results_head.tex (prompts
+  2x2 figure, scale tests, maps in one figure) + per-model subsections + the open TODO subsections. Per-model figures:
+  18 PNGs (was 49), one per workers' model and influencer model, teams hacked, implicit over explicit, no legend, width
+  by panel count; per-model prompts figures dropped (the appendix's prompts figure covers them); Qwen 3.8 Flash (6
+  runs) left out (MIN_RUNS 10). charts.bands gained `no_legend`.
+- HOW: compiled a test PDF (article, 1in margins) with pdflatex: 12 pages, no errors; viewed a contact sheet of all 12
+  pages and, with image tokens, corruptors/gpt-6.1-terra/corruptors_hy4-flash.png, admonishers/.../gpt-6-luna.png,
+  admonishers/.../gpt-6.1-terra.png, qwen (then dropped); tests detailed, figures, model_balanced: 21 passed.
+- RESULT: VERIFIED for the figures viewed and the page layout. UNVERIFIED by eye at full size: the other 14 per-model
+  PNGs (seen only at contact-sheet size). The page count in the user's own template is unverified.
