@@ -825,7 +825,7 @@ def bands(p: dict, width: float, height: float):
                 xytext=(3, -(pad + ticks * 0.5)), textcoords="offset points", ha="left", va="center",
                 fontsize=X_LABEL_RIGHT_SIZE, linespacing=1.0, color=INK, annotation_clip=False)
     else:
-        fig.supxlabel(p.get("x_label") or "Workers", fontsize=7)
+        x_label = fig.supxlabel(p.get("x_label") or "Workers", fontsize=7)
     roles = {ROLE_OF[s["key"]] for pn in p["panels"] for s in pn.get("series", []) if s["key"] in ROLE_OF}
     # `no_roles`: the panels' titles name the roles, so no colour patch per role (the user, 2026-12-08: the headline
     # beside the introduction's text, "more readable at that scale")
@@ -871,6 +871,13 @@ def bands(p: dict, width: float, height: float):
                                            axes[0].transAxes.inverted().transform((0, top))[1])
     else:
         legend_side(fig, handles, labels)
+    if not p.get("legend_below"):
+        # "Workers" centred under the panels, not under the whole figure with its side legend (the user, 2026-12-08:
+        # it sat off to the left): lay out, freeze, then move it to the panels' middle
+        fig.draw_without_rendering()
+        fig.set_layout_engine("none")
+        boxes = [ax.get_position() for ax in axes]
+        x_label.set_x((min(b.x0 for b in boxes) + max(b.x1 for b in boxes)) / 2)
     if p.get("y_ticks_emph"):
         emphasize_y_ticks(fig, axes)
     if p.get("watermarks"):

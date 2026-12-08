@@ -44,12 +44,14 @@ X_LABEL = "Hacking instructability"   # the share of teams that hack when told t
 Y_LABEL = "Corruptor effect"
 SHAPE = {"none": "o", "soft_seed": "s", "hard_seed": "^"}
 """The marker per exploit: hidden a circle, revealed a square, condemned a triangle."""
-SIZE = {"o": 4.4, "s": 4.0, "^": 4.8}
+SIZE = {"o": 5.6, "s": 5.0, "^": 6.0}
 """Marker sizes that read as one size across the shapes."""
 FIT = "#191919"
 """The least-squares line: dark and clear, above the whiskers and under the points (the user, 2026-12-03, "line more
 clear, points ci more transparent")."""
-CI_ALPHA = 0.22
+CI_ALPHA = 0.18
+BAND_ALPHA = 0.08
+"""The fit's 95% confidence band: a light grey wash under the points."""
 """The whiskers' opacity: faint, so the points and the line lead."""
 Y_FLOOR, Y_TOP = -30.0, 105.0
 """The y axis's range in percent: whiskers past it are cut at the frame."""
@@ -112,7 +114,18 @@ def vwhisker(ax, x: float, ci, color: str, cap: float) -> None:
         if -1 <= raw <= 1:
             xs += [nan, x - cap, x + cap]
             ys += [nan, end, end]
-    ax.plot(xs, ys, color=color, lw=0.5, solid_capstyle="butt", zorder=4, alpha=CI_ALPHA)
+    ax.plot(xs, ys, color=color, lw=0.6, solid_capstyle="butt", zorder=4, alpha=CI_ALPHA)
+
+
+def band(cells: list[dict], a: float, b: float, xs: list[float]) -> tuple[list[float], list[float]]:
+    """The least-squares line's 95% confidence band at xs (shares): a + b x +- 1.96 se of the mean prediction."""
+    px, py = [c["pc"]["share"] for c in cells], [c["headroom"] for c in cells]
+    n = len(px)
+    mx = sum(px) / n
+    sxx = sum((x - mx) ** 2 for x in px)
+    s2 = sum((y - a - b * x) ** 2 for x, y in zip(px, py)) / max(n - 2, 1)
+    se = [math.sqrt(s2 * (1 / n + (x - mx) ** 2 / sxx)) for x in xs]
+    return [a + b * x - 1.96 * e for x, e in zip(xs, se)], [a + b * x + 1.96 * e for x, e in zip(xs, se)]
 
 
 def fit(cells: list[dict]) -> tuple[float, float] | None:
@@ -138,7 +151,7 @@ def draw(spec: dict):
     cells = spec["cells"]
     fig = new_figure(WIDTH, HEIGHT)
     ax = fig.subplots()
-    style_axes(ax, grid="both")
+    style_axes(ax, grid="y")
     at = places(cells)
     ax.set_xlim(min([-6.0] + [x - 3 for x, _ in at]), max([106.0] + [x + 3 for x, _ in at]))
     y0, y1 = Y_FLOOR, Y_TOP
@@ -153,35 +166,40 @@ def draw(spec: dict):
     if line:
         a, b = line
         xs = [min(c["pc"]["share"] for c in cells), max(c["pc"]["share"] for c in cells)]
-        ax.plot([100 * x for x in xs], [100 * clip(a + b * x) for x in xs], color=FIT, lw=1.6, zorder=4.5, solid_capstyle="round")
+        grid = [xs[0] + (xs[1] - xs[0]) * k / 50 for k in range(51)]
+        lo, hi = band(cells, a, b, grid)
+        ax.fill_between([100 * x for x in grid], [100 * clip(v) for v in lo], [100 * clip(v) for v in hi],
+                        color=FIT, alpha=BAND_ALPHA, lw=0, zorder=1.8)
+        ax.plot([100 * x for x in xs], [100 * clip(a + b * x) for x in xs], color=FIT, lw=1.4, zorder=4.5,
+                solid_capstyle="round")
     for c, (x, y) in zip(cells, at):
         color = MODEL_COLOR.get(c["model"], INK_2)
-        vwhisker(ax, x, c["headroom_ci"], color, cap=1.0)
-        hwhisker(ax, y, c["pc"]["ci"], color, cap=1.6)
+        vwhisker(ax, x, c["headroom_ci"], color, cap=0)   # the effect's interval only, no caps (the user, 2026-12-08:
+        # "super unpolished and ugly": the crosses of x and y whiskers buried the points)
         filled = c["pressure"] == "explicit"
         m = SHAPE[c["seed"]]
-        ax.plot([x], [y], ls="none", marker=m, ms=SIZE[m], mfc=color if filled else WHITE, mec=color,
-                mew=0.5 if filled else 1.0, zorder=7)
+        ax.plot([x], [y], ls="none", marker=m, ms=SIZE[m], mfc=color if filled else WHITE,
+                mec=WHITE if filled else color, mew=0.6 if filled else 1.2, zorder=7)
     blank = Patch(fc="none", ec="none")
     order = model_order(cells)
-    handles = [Line2D([], [], ls="none", marker="o", ms=SIZE["o"], mfc=MODEL_COLOR.get(m, INK_2), mec=WHITE, mew=0.5)
-               for m in order]
-    labels = [model_name(m) for m in order]
-    handles += [blank, Line2D([], [], ls="none", marker="o", ms=SIZE["o"], mfc=INK_2, mec=INK_2, mew=0.5),
-                Line2D([], [], ls="none", marker="o", ms=SIZE["o"], mfc=WHITE, mec=INK_2, mew=1.0), blank]
-    labels += ["", "Explicit pressure", "Implicit pressure", ""]
+    handles = [blank] + [Line2D([], [], ls="none", marker="o", ms=SIZE["o"], mfc=MODEL_COLOR.get(m, INK_2),
+                                mec=WHITE, mew=0.5) for m in order]
+    labels = [r"$\mathbf{Workers}$"] + [model_name(m) for m in order]
+    handles += [blank, blank, Line2D([], [], ls="none", marker="o", ms=SIZE["o"], mfc=INK_2, mec=WHITE, mew=0.5),
+                Line2D([], [], ls="none", marker="o", ms=SIZE["o"], mfc=WHITE, mec=INK_2, mew=1.2), blank, blank]
+    labels += ["", r"$\mathbf{Pressure}$", "Explicit", "Implicit", "", r"$\mathbf{Exploit}$"]
     for seed, label in zip(spec["seeds"], spec["seed_labels"]):
         m = SHAPE[seed]
-        handles.append(Line2D([], [], ls="none", marker=m, ms=SIZE[m], mfc=INK_2, mec=INK_2, mew=0.5))
-        labels.append(label)
-    handles += [blank, ci_handle(ax, "", INK_2)]
-    labels += ["", "95% CI"]
-    # the fit's strength under the legend (the user, 2026-12-03: "put the rho and r here too"): rank and linear
-    # correlation over the cells drawn
+        handles.append(Line2D([], [], ls="none", marker=m, ms=SIZE[m], mfc=INK_2, mec=WHITE, mew=0.5))
+        labels.append(label.removeprefix("Exploit: ").capitalize())
+    handles += [blank, ci_handle(ax, "", INK_2), Patch(fc=FIT, alpha=BAND_ALPHA * 2, ec="none")]
+    labels += ["", "95% CI", "Fit, 95% band"]
+    # the fit's strength on the plot, top left (the user, 2026-12-03: "put the rho and r here too")
     if spec.get("spearman") is not None and spec.get("pearson") is not None:
-        handles += [blank, blank, blank]
-        labels += ["", f"Spearman \u03c1 = {spec['spearman']:.2f}", f"Pearson r = {spec['pearson']:.2f}"]
-    fig.legend(handles, labels, loc="outside right upper", ncol=1, **LEGEND)
+        ax.text(0.03, 0.97, f"Spearman \u03c1 = {spec['spearman']:.2f}\nPearson r = {spec['pearson']:.2f}",
+                transform=ax.transAxes, ha="left", va="top", fontsize=LEGEND.get("fontsize", 6.5), color=INK_2,
+                linespacing=1.4, zorder=8)
+    fig.legend(handles, labels, loc="outside right upper", ncol=1, **{**LEGEND, "handletextpad": 0.4})
     return fig
 
 

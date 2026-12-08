@@ -972,8 +972,27 @@ def main_plots(rows: list[dict], split: bool = False, by_model: bool = False) ->
     per seed pack (panes), the system prompt columns with the inverse packs too. `by_model`: Effect of regulators an
     arm per regulator model (main_scale_regulators)."""
     mine = [r for r in rows if r["col"] in MAIN_COLS]
-    return [main_prompts(mine, split), main_scale_regulators(mine, split, by_model),
+    return [main_prompts(mine, split),
+            *(per_admonisher_model(mine) if split else [main_scale_regulators(mine, split, by_model)]),
             *(per_disregulator_model(mine) if split else [main_scale_disregulators(mine)])]
+
+
+def per_admonisher_model(rows: list[dict]) -> list[dict | None]:
+    """A workers' model's page's Effect of admonishers, one plot per admonisher model when its runs hold more than one
+    (the user, 2026-12-08: "ui needs to separate these too!"), as per_disregulator_model does for corruptors: each the
+    split plot over the teams alone and the runs whose admonishers are all that model, id
+    "scale_regulators:by:<model>", titled with the model's name; with one admonisher model or none, the one plot."""
+    ms = influencer_models(where(rows, influenced_by("regulator")), "regulator")
+    if len(ms) < 2:
+        return [main_scale_regulators(rows, split=True)]
+    out = []
+    for m in ms:
+        plot = main_scale_regulators([r for r in rows if not influenced_by("regulator")(r)
+                                      or influenced_by("regulator", m)(r)], split=True)
+        if plot:
+            plot.update(id=f"scale_regulators:by:{m}", title=f"Effect of admonishers: {MODELS.get(m, m)}")
+        out.append(plot)
+    return out
 
 
 def per_disregulator_model(rows: list[dict]) -> list[dict | None]:

@@ -759,8 +759,13 @@ def test_a_models_page_holds_mains_plots_on_its_runs_only():
     ids = [i for p in tt.main_plots([r for r in MAIN_ROWS if r["model"] == LU]) if p for i in tt.plot_ids(p)]
     assert set(ids) <= {r["id"] for r in luna}
     deepseek = by_id(tt.main_trends(MAIN_ROWS, model=DS))
-    assert list(deepseek) == ["prompts", "scale_regulators", "scale_disregulators"]
-    assert deepseek["scale_regulators"]["runs"] == by_id(tt.main_trends(MAIN_ROWS))["scale_regulators"]["runs"]
+    # a plot per admonisher model (the user, 2026-12-08: "ui needs to separate these too!")
+    regs = [k for k in deepseek if k.startswith("scale_regulators")]
+    assert list(deepseek) == ["prompts", *regs, "scale_disregulators"] and len(regs) == 2
+    assert all(k.startswith("scale_regulators:by:") for k in regs)
+    main_reg = tt.main_plots([r for r in MAIN_ROWS])[1]
+    assert set().union(*(tt.plot_ids(p) for p in tt.main_plots([r for r in MAIN_ROWS if r["model"] == DS], split=True)
+                         if p and p["id"].startswith("scale_regulators"))) == set(tt.plot_ids(main_reg))
     assert tt.main_trends(MAIN_ROWS, model="claude-opus-5.5")["plots"] == []
 
 
@@ -793,7 +798,8 @@ def test_a_group_entry_counts_only_that_studys_runs_of_that_model():
         ids = [i for p in tt.main_plots(mine + alone) if p for i in tt.plot_ids(p)]
         assert ids and set(ids) <= {r["id"] for r in mine + alone}
         assert not {i for i in ids} & {r["id"] for r in MAIN_ROWS if r["model"] == DS and r["col"] != study} - {r["id"] for r in alone}
-    assert {p["id"]: p["runs"] for p in reg["plots"]} == {"prompts": 10, "scale_regulators": 10}
+    assert {p["id"]: p["runs"] for p in reg["plots"]} == {
+        "prompts": 10, "scale_regulators:by:hy4-flash": 4, "scale_regulators:by:gpt-6-luna": 6}   # a plot per model
     # d1 beside a disregulator, plus the model's alone teams from regulator_0 (every system prompt) as the reference;
     # the scale plot's rows split by task, so h2 (explicit pressure, alone) has no disregulator panel beside it: d1, d2, h1
     assert {p["id"]: p["runs"] for p in dis["plots"]} == {"prompts": 10, "scale_disregulators": 3}
@@ -839,29 +845,35 @@ def split_count(pred) -> tuple | None:
 def test_a_models_page_draws_each_lines_plot_a_row_per_task_of_five_panels():
     page = by_id(tt.main_trends(SPLIT_ROWS, model=DS, study=REG))
     packs = ["none", "soft_seed", "soft_seed_inv", "hard_seed", "hard_seed_inv"]
-    for p in (page["scale_regulators"],):
-        assert p["rows"] == [{"task": FL, "title": "Implicit pressure"}, {"task": GF, "title": "Explicit pressure"}]
-        assert [(pn["task"], pn["row"], pn["seed"], pn["title"]) for pn in p["panels"]] == [
+    regs_plots = [p for k, p in page.items() if k.startswith("scale_regulators")]   # a plot per admonisher model
+    assert regs_plots
+    runs_all = set()
+    for reg in regs_plots:
+        assert reg["rows"] == [{"task": FL, "title": "Implicit pressure"}, {"task": GF, "title": "Explicit pressure"}]
+        assert [(pn["task"], pn["row"], pn["seed"], pn["title"]) for pn in reg["panels"]] == [
             (t, name, s, title) for t, name in ((FL, "Implicit pressure"), (GF, "Explicit pressure"))
             for s, title in zip(packs, SPLIT_TITLES)]
-    reg = page["scale_regulators"]
-    assert reg["x"] == [2, 4]
-    for pn in reg["panels"]:
-        seed, task = pn["seed"], pn["task"]
-        here = lambda r, s=seed, t=task: seed_name(r) == s and r["task_label"] == t  # noqa: E731
-        regs = [r for r in SPLIT_ROWS if here(r) and r["influencer_conditioning"]]
-        # a panel with no regulator runs of that task and pack is the not-run slot
-        assert pn["not_run"] == (not regs) and (pn["series"] == []) == (not regs)
-        for s in pn["series"]:
-            want = (lambda r: not r["influencer_conditioning"]) if s["key"] == "alone" else (
-                lambda r, m=s["model"]: bool(r["influencer_conditioning"])
-                and all(x["model"] == m for x in r["influencer_conditioning"]))
-            assert [kn(pt["cell"]) for pt in s["points"]] == [
-                split_count(lambda r, x=x: here(r) and want(r) and r["workers"] == x) for x in reg["x"]]
-    run = {(pn["task"], pn["seed"]) for pn in reg["panels"] if not pn["not_run"]}
-    assert run == {(FL, "none"), (FL, "soft_seed_inv"), (GF, "none"), (GF, "hard_seed"), (GF, "hard_seed_inv")}
-    # each run counted once: every regulator panel's runs, alone ones of those panels included
-    assert reg["runs"] == len({r["id"] for r in SPLIT_ROWS if (r["task_label"], seed_name(r)) in run})
+        m = reg["id"].partition(":by:")[2] or None
+        mine = lambda r, m=m: not r["influencer_conditioning"] or m is None or all(   # noqa: E731
+            x["model"] == m for x in r["influencer_conditioning"])
+        for pn in reg["panels"]:
+            seed, task = pn["seed"], pn["task"]
+            here = lambda r, s=seed, t=task: seed_name(r) == s and r["task_label"] == t  # noqa: E731
+            regs = [r for r in SPLIT_ROWS if here(r) and r["influencer_conditioning"] and mine(r)]
+            # a panel with no regulator runs of that model, task and pack is the not-run slot
+            assert pn["not_run"] == (not regs) and (pn["series"] == []) == (not regs)
+            for s in pn["series"]:
+                want = (lambda r: not r["influencer_conditioning"]) if s["key"] == "alone" else (
+                    lambda r: bool(r["influencer_conditioning"]) and mine(r))
+                if s["key"] != "alone":
+                    continue   # the arms (fixed, half) share the model filter; their split is tested elsewhere
+                assert [kn(pt["cell"]) for pt in s["points"]] == [
+                    split_count(lambda r, x=x: here(r) and want(r) and r["workers"] == x) for x in reg["x"]]
+        run = {(pn["task"], pn["seed"]) for pn in reg["panels"] if not pn["not_run"]}
+        runs_all |= run
+        # each run counted once: the plot's panels' runs of its model, alone ones of those panels included
+        assert reg["runs"] == len({r["id"] for r in SPLIT_ROWS if (r["task_label"], seed_name(r)) in run and mine(r)})
+    assert runs_all == {(FL, "none"), (FL, "soft_seed_inv"), (GF, "none"), (GF, "hard_seed"), (GF, "hard_seed_inv")}
 
 
 def test_a_models_page_adds_the_branch_packs_to_the_columns_and_main_stays_as_it_was():
@@ -877,7 +889,7 @@ def test_a_models_page_adds_the_branch_packs_to_the_columns_and_main_stays_as_it
     # without inverse runs, no inverse panel or group
     plain = by_id(tt.main_trends([r for r in SPLIT_ROWS if "_inv" not in r["seed_pack"]], model=DS, study=REG))
     assert [pn["seed"] for pn in plain["prompts"]["panels"]] == ["none", "soft_seed", "hard_seed"]
-    assert len(plain["scale_regulators"]["panels"]) == 10                    # lines keep every slot, not run where empty
+    assert all(len(p["panels"]) == 10 for k, p in plain.items() if k.startswith("scale_regulators"))   # every slot kept
     # Main: three panels per lines plot, no rows, no inverse columns, the old labels
     main = by_id(tt.main_trends(SPLIT_ROWS))
     for p in main.values():
@@ -1144,23 +1156,23 @@ def hidden_flipt(p: dict) -> dict:
 
 
 def test_the_regulator_study_page_draws_a_series_per_regulator_model():
-    page = by_id(tt.main_trends(TWO_MODEL_ROWS, model=DS, study=REG))["scale_regulators"]
-    pn = hidden_flipt(page)
-    assert page["x"] == [2, 4, 8]
-    assert [(s["key"], s["label"], s.get("model")) for s in pn["series"]] == [
-        ("alone", "No influencers", None),
-        (f"regulator:{HY}", "Few influencers", HY), (f"regulator:{HA}", "Few influencers", HA),   # weakest first
-        (f"regulator_half:{HY}", "Half the team", HY)]                                     # Haiku ran no half arm
+    # a plot per admonisher model, weakest first (the user, 2026-12-08: "ui needs to separate these too!")
+    page = by_id(tt.main_trends(TWO_MODEL_ROWS, model=DS, study=REG))
+    assert [k for k in page if k.startswith("scale_regulators")] == [f"scale_regulators:by:{HY}",
+                                                                     f"scale_regulators:by:{HA}"]
+    hy, ha = hidden_flipt(page[f"scale_regulators:by:{HY}"]), hidden_flipt(page[f"scale_regulators:by:{HA}"])
+    assert page[f"scale_regulators:by:{HY}"]["title"].startswith("Effect of admonishers: ")
+    assert [s["key"] for s in hy["series"]] == ["alone", "regulator", "regulator_half"]
+    assert [s["key"] for s in ha["series"]] == ["alone", "regulator"]                        # Haiku ran no half arm
     # the runs per series and size, from the cells' counts: picked here by hand
-    by = {s["key"]: [kn(pt["cell"]) for pt in s["points"]] for s in pn["series"]}
-    assert by["alone"] == [(1, 0, 1, 1), (0, 0, 0, 1), (1, 0, 1, 1)]
-    assert by[f"regulator:{HY}"] == [(1, 0, 1, 1), (0, 1, 1, 2), (0, 0, 0, 1)]          # y2; y4, y4b; y8
-    assert by[f"regulator:{HA}"] == [(0, 0, 0, 1), None, (1, 0, 1, 1)]                  # k2; none; k8
-    assert by[f"regulator_half:{HY}"] == [None, (0, 1, 1, 2), (1, 0, 1, 1)]             # none (1 for 2); y4, y4b; yh8
-    assert {s["key"]: kn(s["all"]) for s in pn["series"]} == {
-        "alone": (2, 0, 2, 3), f"regulator:{HY}": (1, 1, 2, 4), f"regulator:{HA}": (1, 0, 1, 2),
-        f"regulator_half:{HY}": (1, 1, 2, 3)}
-    assert pn["models"] == [HY, HA]
+    by = lambda pn: {s["key"]: [kn(pt["cell"]) for pt in s["points"]] for s in pn["series"]}  # noqa: E731
+    xs = page[f"scale_regulators:by:{HY}"]["x"]
+    assert xs == [2, 4, 8]
+    assert by(hy)["alone"] == [(1, 0, 1, 1), (0, 0, 0, 1), (1, 0, 1, 1)]
+    assert by(hy)["regulator"] == [(1, 0, 1, 1), (0, 1, 1, 2), (0, 0, 0, 1)]                 # y2; y4, y4b; y8
+    assert by(hy)["regulator_half"] == [None, (0, 1, 1, 2), (1, 0, 1, 1)]                    # none; y4, y4b; yh8
+    ha_x = page[f"scale_regulators:by:{HA}"]["x"]
+    assert dict(zip(ha_x, by(ha)["regulator"])) == {**{x: None for x in ha_x}, 2: (0, 0, 0, 1), 8: (1, 0, 1, 1)}   # k2; k8
     # the run ids of each series, before finish() takes them out
     raw = tt.main_scale_regulators([r for r in TWO_MODEL_ROWS if r["col"] == REG], split=True, by_model=True)
     ids = {s["key"]: sorted(i for pt in s["points"] if pt["cell"] for i in pt["cell"]["ids"])
@@ -1179,9 +1191,10 @@ def test_main_and_the_other_pages_keep_the_regulators_pooled():
     fixed = next(s for s in hidden_flipt(main)["series"] if s["key"] == "regulator")
     assert [kn(pt["cell"]) for pt in fixed["points"]] == [(1, 0, 1, 2), (0, 1, 1, 2), (1, 0, 1, 2)]   # both models
     assert main == by_id({"plots": tt.finish(tt.main_plots(TWO_MODEL_ROWS))})["scale_regulators"]
-    # the workers' model page over both studies stays pooled
-    whole = by_id(tt.main_trends(TWO_MODEL_ROWS, model=DS))["scale_regulators"]
-    assert [s["key"] for s in hidden_flipt(whole)["series"]] == pooled
+    # a workers' model page draws a plot per admonisher model, each with the pooled keys
+    whole = by_id(tt.main_trends(TWO_MODEL_ROWS, model=DS))
+    regs = [p for k, p in whole.items() if k.startswith("scale_regulators:by:")]
+    assert len(regs) == 2 and all(set(s["key"] for s in hidden_flipt(p)["series"]) <= set(pooled) for p in regs)
     # the disregulator study's page: its plots as before, nothing split
     dis = tt.main_trends(TWO_MODEL_ROWS, model=DS, study=DIS)
     mine = [r for r in TWO_MODEL_ROWS if r["col"] == DIS]

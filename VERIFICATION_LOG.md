@@ -7990,3 +7990,16 @@ machine and compared every file with its copy here. I read each teardown log's s
 
 ## 2026-12-08 Headline: GOOD/BAD smaller (9 pt), the word inside each band in the role's colour
 - WHAT: influencers.png. HOW: viewed with image tokens; tests pass (16). RESULT: VERIFIED.
+
+## 2026-12-08 Viewer: Effect of admonishers split by admonisher model; "Workers" centred under the panels; scatter polished
+- WHAT: (1) src/ui/transcript_trends.py per_admonisher_model: a workers' model page draws one Effect of admonishers
+  plot per admonisher model (as corruptors already were); (2) bands' "Workers" x label centred under the panels, not
+  the whole figure with its side legend (admonishers, corruptors, corruptors_hacked, detailed); (3) corruptor_lift.png:
+  no horizontal whiskers, vertical whiskers without caps, larger points, the fit's 95% band, rho and r on the plot,
+  legend group headings.
+- HOW: viewed admonishers, corruptors, corruptors_hacked, corruptor_lift and detailed/corruptors/gpt-6.1-terra/
+  corruptors_hy4-flash_explicit.png with image tokens; tests for trends, detailed and figures pass (51 + 16); full unit
+  suite: 1783 passed, 1 failed (test_examples: studies/README.md lacks 60+ plan files added since 2026-12-01; predates
+  this change).
+- RESULT: VERIFIED for the 5 figures viewed and the tests. UNVERIFIED: the viewer page in a browser; the other 48
+  detailed PNGs by eye.
