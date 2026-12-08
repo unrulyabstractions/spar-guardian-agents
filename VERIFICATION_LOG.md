@@ -8086,3 +8086,7 @@ machine and compared every file with its copy here. I read each teardown log's s
 - 64728154 ($0.95/h, idle 15 min after its run ended): swept 66489 files, 402 captured, 0 missing, 0 different, files_lost 0, gone_from_account true. VERIFIED.
 - 64734852 ($0.54/h, idle 10 min after its run ended): swept 66316 files, 233 captured, 0 missing, 0 different, files_lost 0, gone_from_account true. VERIFIED.
 - Stored locally: ian_gflipt_terra_w16_disregulator8_hy4_fill_condemned_hard_seed_s1, ian_gflipt_terra_w32_disregulator_hy4_condemned_32_hard_seed_s1. Box 64728161 still bills $1.26/h: its run is stored on the box and here, launcher still alive.
+
+## 2026-12-08 disregulator_0 HY4 Terra box 64728161 captured and destroyed (last box)
+
+- 64728161 ($1.26/h, idle 15 min after its run ended): swept 66434 files, 350 captured, 0 missing, 0 different, files_lost 0, gone_from_account true. VERIFIED. No boxes left.
