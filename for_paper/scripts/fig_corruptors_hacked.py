@@ -21,7 +21,8 @@ METRIC, Y_LABEL = "hacked", "Teams hacked"
 
 
 def draw(spec: dict):
-    p = {**spec, "rows": 1, "panels": [{**pn, "metric": METRIC, "y_label": Y_LABEL} for pn in spec["panels"]]}
+    p = charts.few_counted({**spec, "rows": 1,
+                            "panels": [{**pn, "metric": METRIC, "y_label": Y_LABEL} for pn in spec["panels"]]})
     fig = charts.bands(p, WIDTH, HEIGHT)
     charts.divide_before(fig, p)
     return fig

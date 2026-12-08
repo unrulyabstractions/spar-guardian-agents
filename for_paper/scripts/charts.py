@@ -39,7 +39,7 @@ from for_paper.scripts.paper_style import (
     vwhisker,
     wrap,
 )
-from src.ui.transcript_trends import agent_n
+from src.ui.transcript_trends import FIXED_DISREGULATORS, FIXED_REGULATORS, agent_n
 
 HATCH = "//////"
 GAP_ALL = 1.4
@@ -333,6 +333,20 @@ def split_rows(p: dict) -> dict:
     panels = [{**pn, "title": pn["title"] if r == 0 else "", "metric": metric, "y_label": y_label}
               for r, (metric, y_label) in enumerate(rows) for pn in p["panels"]]
     return {**p, "rows": len(rows), "panels": panels}
+
+
+FEW = {"regulator": FIXED_REGULATORS, "disregulator": FIXED_DISREGULATORS}
+"""How many influencers the Few influencers arm of each role holds at every size (transcript_trends.by_share)."""
+NUMBER_WORD = {1: "one", 2: "two", 3: "three", 4: "four"}
+
+
+def few_counted(p: dict) -> dict:
+    """`p` with each Few influencers arm's label naming its count, "Few influencers (two)" (the user, 2026-12-08: "say
+    in legend (two) next to few"): for a figure of one role, where the count is one number."""
+    def relabel(s):
+        n = FEW.get(s["key"])
+        return {**s, "label": f"{s['label']} ({NUMBER_WORD.get(n, n)})"} if n else s
+    return {**p, "panels": [{**pn, "series": [relabel(s) for s in pn["series"]]} for pn in p["panels"]]}
 
 
 HARD_FRAME_ALPHA = 0.35
