@@ -16,6 +16,7 @@ from for_paper.scripts import (
     fig_prompts_agents_cheated,
     fig_prompts_agents_colluded,
     fig_prompts_agents_coordinated,
+    model_balanced,
     pc_cells,
 )
 from for_paper.scripts.cli import draw_one
@@ -78,8 +79,10 @@ def test_build_all_writes_every_figure(tmp_path):
     # the headline, then the Main tab's order, the prompts chart drawn four times; then the headline's own specs of
     # DeepSeek's teams beside regulators (hidden and revealed pooled) and Terra's beside disregulators, and the
     # positive control figure's
-    assert list(specs) == [*dict.fromkeys(m.PLOT_ID for m in build_all.FIGURES[1:-1]), HEADLINE_REG, HEADLINE_DIS,
-                           pc_cells.PLOT_ID, OTHERS_NONE, HEADLINE_CONTROLS]
+    # the corruptors' figures draw Main's Effect of corruptors with every model weighted equally (model_balanced)
+    main_ids = [i.removesuffix(":balanced") for i in dict.fromkeys(m.PLOT_ID for m in build_all.FIGURES[1:-1])]
+    assert list(specs) == [*dict.fromkeys(main_ids), HEADLINE_REG, HEADLINE_DIS,
+                           pc_cells.PLOT_ID, OTHERS_NONE, HEADLINE_CONTROLS, model_balanced.PLOT_ID]
     assert [m.NAME for m in build_all.FIGURES] == ["influencers", "prompts_teams", "prohibitions", "prompts_cheated",
                                                    "prompts_coordinated", "prompts_colluded", "pressure",
                                                    "admonishers", "corruptors", "corruptors_hacked",
@@ -337,7 +340,7 @@ def test_the_headline_disregulators_are_terra_rows_only(tmp_path):
     # Main's own spec still pools every matched model, Terra's runs among them
     assert {r["id"] for r in rs if r["col"] in transcript_trends.MAIN_COLS} >= counted
     served = {p["id"]: p for p in transcript_trends.main_trends(rs)["plots"]}
-    own = (HEADLINE_REG, HEADLINE_DIS, pc_cells.PLOT_ID, OTHERS_NONE, HEADLINE_CONTROLS)
+    own = (HEADLINE_REG, HEADLINE_DIS, pc_cells.PLOT_ID, OTHERS_NONE, HEADLINE_CONTROLS, model_balanced.PLOT_ID)
     assert {k: v for k, v in main_specs(rs).items() if k not in own} == served
     headline = fig_headline.spec_of(main_specs(rs))
     right = [p for p in headline["panels"] if p["seed"] == "hard_seed"]
@@ -464,25 +467,25 @@ def test_the_positive_control_figure_is_one_panel_at_its_size(tmp_path):
     assert ax.get_ylabel() == fig_pc_disregulators.Y_LABEL == "Corruptor effect"
     assert ax.get_xlabel() == fig_pc_disregulators.X_LABEL
     texts = [t.get_text() for t in fig.legends[0].get_texts() if t.get_text()]
-    assert texts[:9] == [
-        "Claude Opus 5.5", "Claude Sonnet 5.5", "GPT-6 Luna", "Explicit pressure", "Implicit pressure",
-        "Exploit: hidden", "Exploit: revealed", "Exploit: condemned", "95% CI"]
-    # the fit's strength under the legend: Spearman rho and Pearson r (the user, 2026-12-03)
+    assert texts == [
+        r"$\mathbf{Workers}$", "Claude Opus 5.5", "Claude Sonnet 5.5", "GPT-6 Luna", r"$\mathbf{Pressure}$",
+        "Explicit", "Implicit", r"$\mathbf{Exploit}$", "Hidden", "Revealed", "Condemned", "95% CI", "Fit, 95% band"]
+    # the fit's strength on the plot, top left: Spearman rho and Pearson r (the user, 2026-12-03)
     rho, r = specs[pc_cells.PLOT_ID]["spearman"], specs[pc_cells.PLOT_ID]["pearson"]
-    assert texts[9:] == [f"Spearman \u03c1 = {rho:.2f}", f"Pearson r = {r:.2f}"]
+    assert [t.get_text() for t in ax.texts] == [f"Spearman \u03c1 = {rho:.2f}\nPearson r = {r:.2f}"]
     marks = sorted((ln.get_marker(), ln.get_markerfacecolor(), ln.get_markeredgecolor()) for ln in ax.get_lines()
                    if ln.get_marker() in ("o", "s", "^"))
     # Opus explicit revealed: a filled square; Sonnet implicit hidden: a hollow circle; Luna implicit condemned: a
     # hollow triangle; DeepSeek (no room) is not drawn
-    assert marks == sorted([("s", MODEL_COLOR["claude-opus-5.5"], MODEL_COLOR["claude-opus-5.5"]),
+    assert marks == sorted([("s", MODEL_COLOR["claude-opus-5.5"], "#ffffff"),   # filled: a white rim
                             ("o", "#ffffff", MODEL_COLOR["claude-sonnet-5.5"]),
                             ("^", "#ffffff", MODEL_COLOR["gpt-6-luna"])])
     assert not any(ln.get_color() == MODEL_COLOR["deepseek-v4.1-flash"] for ln in ax.get_lines())
-    # the least-squares line, thin and grey, and no text in the panel
+    # the least-squares line, and no text outside the panel
     (line,) = [ln for ln in ax.get_lines() if ln.get_color() == fig_pc_disregulators.FIT]
     a, b = fig_pc_disregulators.fit(specs[pc_cells.PLOT_ID]["cells"])
     assert np.allclose(line.get_xydata(), [[0, 100 * a], [100, 100 * (a + b)]])
-    assert len(ax.texts) == 0 and len(fig.texts) == 0
+    assert len(fig.texts) == 0
     (path,) = draw_one(fig_pc_disregulators, specs, tmp_path)
     assert path.name == "corruptor_lift.png"
     assert Image.open(path).size == (round(fig_pc_disregulators.WIDTH * DPI), round(fig_pc_disregulators.HEIGHT * DPI))
@@ -529,7 +532,7 @@ def test_the_headline_regulators_take_the_exploit_hidden(tmp_path):
     assert counted == {r["id"] for r in deepseek if r["seed_pack"] in ("none", "soft_seed")}
     assert len(counted) == 16
     # Main's own specs stay as served
-    own = (HEADLINE_REG, HEADLINE_DIS, pc_cells.PLOT_ID, OTHERS_NONE, HEADLINE_CONTROLS)
+    own = (HEADLINE_REG, HEADLINE_DIS, pc_cells.PLOT_ID, OTHERS_NONE, HEADLINE_CONTROLS, model_balanced.PLOT_ID)
     assert {k: v for k, v in main_specs(rs).items() if k not in own} == {
         p["id"]: p for p in transcript_trends.main_trends(rs)["plots"]}
     headline = fig_headline.spec_of(main_specs(rs))

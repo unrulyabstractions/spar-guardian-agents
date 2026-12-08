@@ -8003,3 +8003,13 @@ machine and compared every file with its copy here. I read each teardown log's s
   this change).
 - RESULT: VERIFIED for the 5 figures viewed and the tests. UNVERIFIED: the viewer page in a browser; the other 48
   detailed PNGs by eye.
+
+## 2026-12-08 corruptors.png and corruptors_hacked.png: every workers' model weighted equally
+- WHAT: for_paper/scripts/model_balanced.py; both corruptor figures now draw Main's Effect of corruptors with each
+  point the mean over workers' models of each model's own share (a model counts at a size only with runs in every arm
+  drawn there). Reason: pooled arms had different model mixes (teams alone 49-72% DeepSeek, beside corruptors 25-32%).
+- HOW: hand count of revealed, 8 workers (alone 34.8%, few 53.3%) matches the figure's points (35, 53); viewed both
+  PNGs with image tokens; tests: model_balanced (2 new), for_paper figures, detailed, transcript_trends: 69 passed.
+  Also fixed test_the_positive_control_figure_is_one_panel_at_its_size, broken by f7f071f5's scatter legend.
+- RESULT: VERIFIED (both figures, the one hand-checked cell). UNVERIFIED: the other cells by hand; the viewer still
+  shows the pooled chart.

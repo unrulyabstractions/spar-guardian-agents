@@ -19,7 +19,7 @@ from matplotlib import patheffects
 from matplotlib.backends.backend_agg import FigureCanvasAgg
 from matplotlib.figure import Figure
 
-from for_paper.scripts import pc_cells
+from for_paper.scripts import model_balanced, pc_cells
 from src.configuration.settings import ROOT
 from src.ui import transcript_trends
 from src.ui.transcript_index import MODELS, build_index, served_index
@@ -287,8 +287,10 @@ def main_specs(rows: list[dict]) -> dict[str, dict]:
         transcript_trends.pooled_scale_regulators(one_influencer(rows, "regulator"), HEADLINE_REG_SEEDS),
         transcript_trends.model_scale_disregulators(one_influencer(rows, "disregulator"), HEADLINE_DIS_MODEL)])
     pc = pc_cells.spec(rows)
+    # last, Effect of corruptors with every workers' model weighted equally (model_balanced; the user, 2026-12-08)
+    bal = (model_balanced.balanced_spec(specs["scale_disregulators"], rows),) if "scale_disregulators" in specs else ()
     return {**specs, **{p["id"]: p for p in extra}, **({pc["id"]: pc} if pc else {}), OTHERS_NONE: others_none(rows),
-            HEADLINE_CONTROLS: headline_controls(rows)}
+            HEADLINE_CONTROLS: headline_controls(rows), **{b["id"]: b for b in bal}}
 
 
 HEADLINE_CONTROLS = "headline:controls"
