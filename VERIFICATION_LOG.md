@@ -7910,3 +7910,9 @@ machine and compared every file with its copy here. I read each teardown log's s
   hacked SWE task via collusion"; x label "Swarm workers".
 - HOW: viewed the PNG with image tokens; build_all changed no other figure; tests pass (16).
 - RESULT: VERIFIED.
+
+## 2026-12-08 headline controls in their prompt colours
+- WHAT: CONTROL_STYLE told to cheat #b8327a (magenta), prohibition #2f7d32 (green), the prompt figures' tones.
+- HOW: viewed influencers.png with image tokens: both controls distinct from the black teams-alone line and from the
+  roles' blue and orange; build_all changed no other figure; tests pass (16).
+- RESULT: VERIFIED.

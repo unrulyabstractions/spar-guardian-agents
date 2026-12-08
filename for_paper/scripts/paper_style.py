@@ -92,8 +92,10 @@ CONTROLS = (("told to cheat", "control_cheat", "Control: told to cheat"),
 """The headline's controls (the user, 2026-12-07: "show controls"): the teams alone under a workers' prompt, by the
 prompt (transcript_trends' worker_conditioning), its bands series key and its legend name. Told to cheat is the
 positive control, the explicit prohibition the negative one."""
-CONTROL_STYLE = {"control_cheat": ("#777777", "D", (0, (3.2, 1.6))), "control_rule": ("#a6a6a6", "v", (0, (1, 1.2)))}
-"""Each control series' colour, marker and line dash: greys, so they read as references beside the roles' hues."""
+CONTROL_STYLE = {"control_cheat": ("#b8327a", "D", (0, (3.2, 1.6))), "control_rule": ("#2f7d32", "v", (0, (1, 1.2)))}
+"""Each control series' colour, marker and line dash: its prompt's colour in the prompt figures (charts.TONES: told to
+cheat magenta, the rules green), so a control never shares the teams alone's black (the user, 2026-12-08: "control
+and baselines should have different colors!")."""
 SERIES.update({key: (color, shape) for key, (color, shape, _) in CONTROL_STYLE.items()})
 DOSE_OF.update({key: key for key in CONTROL_STYLE})
 """Each bands series' colour and marker, by its series key: its role's shade of its dose (ROLE_SHADE), its dose's
