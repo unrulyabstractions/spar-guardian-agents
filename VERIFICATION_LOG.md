@@ -7859,3 +7859,11 @@ machine and compared every file with its copy here. I read each teardown log's s
 - HOW: viewed the PNG and a 2x zoom of the title edge with image tokens; no overlap of titles, legend or panels;
   figure tests pass (16).
 - RESULT: VERIFIED.
+
+## 2026-12-07 prompt tones green (blue only for implicit pressure)
+- WHAT: charts.TONES rules #0072b2 -> #2f7d32; rebuilt strength_sys_prompt, prohibitions, prompts_teams,
+  prompts_cheated, prompts_coordinated, prompts_colluded (build_all changed exactly these six).
+- HOW: viewed all six PNGs with image tokens: the rule groups' tints and the cards are green, told to cheat stays
+  magenta, no blue left on any prompt. Figure tests pass (16). The dataviz validator was not found on this machine,
+  so the new pair was not run through it: UNVERIFIED for CVD.
+- RESULT: VERIFIED for the six figures; palette check UNVERIFIED.
