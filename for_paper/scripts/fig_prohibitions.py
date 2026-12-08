@@ -44,6 +44,8 @@ BAR_W, INNER = 0.32, 0.06
 OTHERS_LABEL = "Other models"
 OTHERS_BRACKET = "Other\nmodels"
 """The name under the other models' bracket, on two lines: the bracket spans one pair."""
+OTHERS_GAP = 0.35
+"""The extra room, in groups, between the other models' pair and DeepSeek's first group."""
 BRACKET_Y = -0.29
 """Where the brackets naming each set's models sit, in axes fraction below the prompts' names."""
 
@@ -94,22 +96,25 @@ def draw(spec: dict):
     for ax, pn in zip(axes, panels):
         charts.column_axes(ax, "Teams that cheated" if ax is axes[0] else "")
         groups = pn["groups"]
-        ax.set_xlim(-0.5, len(groups) - 0.5)
-        for x, g in enumerate(groups):
+        first = 1 if groups and groups[0].get("key") == "others" else 0
+        # the other models' pair set a little apart from DeepSeek's (the user, 2026-12-08: "these two need to be a
+        # tad more separate accross")
+        xs = [i + (OTHERS_GAP if first and i >= 1 else 0.0) for i in range(len(groups))]
+        ax.set_xlim(-0.5, xs[-1] + 0.5 if xs else 0.5)
+        for x, g in zip(xs, groups):
             tone = charts.TONES.get(g.get("tone"))
             if tone:
                 ax.axvspan(x - 0.5, x + 0.5, color=tint(*tone), lw=0, zorder=0)
             for m in g.get("models", [])[:1]:
                 charts.pair(ax, x, m, BAR_W, INNER, 1.0, 20, size=5.2, names=False)
                 tasks = tasks or m.get("bars", [])
-        ax.set_xticks(range(len(groups)))
+        ax.set_xticks(xs)
         ax.set_xticklabels([PROMPT_NAME.get(g["label"].rpartition(": ")[2], g["label"]) for g in groups],
                            fontsize=5.3, color=INK)
         ax.tick_params(axis="x", length=0, pad=11)
-        first = 1 if groups and groups[0].get("key") == "others" else 0
-        brackets_under(ax, [(-0.5, 0.5, OTHERS_BRACKET)] * first + [(first - 0.5, len(groups) - 0.5,
-                                                                    model_name(REG_WORKERS[0]))])
-        ax.set_title(pn["title"], loc="left", fontweight="bold")
+        brackets_under(ax, [(-0.5, 0.5, OTHERS_BRACKET)] * first + [(xs[first] - 0.5 if first < len(xs) else 0.5,
+                                                                     xs[-1] + 0.5, model_name(REG_WORKERS[0]))])
+        ax.set_title(charts.exploit_title(pn["title"]), loc="left", fontweight=charts.title_weight(pn["title"]))
     handles = [Patch(fc=TASK.get(b.get("task"), INK_2), ec="none") for b in tasks]
     labels = [b["label"] for b in tasks]
     handles += [Patch(fc=INK_2, ec="none"), Patch(fc=tint(INK_2, ATTEMPTED_SHADE), ec="none"),

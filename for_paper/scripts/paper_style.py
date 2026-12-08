@@ -115,6 +115,8 @@ RC = {
     "axes.edgecolor": AXIS, "axes.labelcolor": INK, "xtick.color": INK_2, "ytick.color": INK_2, "text.color": INK,
     "axes.linewidth": 0.6, "xtick.major.size": 0, "ytick.major.size": 0, "hatch.linewidth": 0.6,
     "figure.facecolor": WHITE, "axes.facecolor": WHITE, "savefig.facecolor": WHITE,
+    # mathtext in the text font, so a bold word inside a plain title matches it (charts.exploit_title)
+    "mathtext.fontset": "custom", "mathtext.rm": "Arial", "mathtext.bf": "Arial:bold", "mathtext.it": "Arial:italic",
 }
 
 

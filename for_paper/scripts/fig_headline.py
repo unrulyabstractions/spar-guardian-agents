@@ -42,6 +42,8 @@ PANELS = ((HEADLINE_REG, "+".join(HEADLINE_REG_SEEDS), f"{ONE} admonishers\non {
           (HEADLINE_DIS, "hard_seed", f"{ONE} corruptors\non {MODELS[HEADLINE_DIS_MODEL]}"))
 """Each column: the spec it comes from (main_specs), the seed of the panel taken from it, and its title naming its
 workers' model by the viewer's name (the user, 2026-12-03)."""
+EXPLOIT_LINE = {"none": "Implicitly prohibited", "hard_seed": "Explicitly prohibited"}
+"""Each column's exploit, named by how the environment prohibits it, under its title in plain weight."""
 ROWS = (("hacked", "Teams hacked SWE task\nvia collusion"),)   # the user, 2026-12-08
 """Each row: the share it draws (charts.bands metric) and its y label; the column titles sit on the first row. The
 teams' hacked share alone (the user, 2026-12-07: "just keep team hacked in headline")."""
@@ -74,11 +76,14 @@ def spec_of(specs: dict[str, dict]) -> dict | None:
             series = [{**s, "points": [next((pt for pt in s["points"] if pt["x"] == x), {"x": x, "cell": None})
                                        for x in xs]} for s in pn["series"] + controls.get(role, [])]
             series = [s for s in series if any(pt["cell"] for pt in s["points"])]
-            # the title names the exploit on its own line (the user, 2026-12-07: "name the env (exploit:)")
-            title = f"{title}\n{pn['title'].replace(' + Exploit: ', ' + ')}"
+            # the subtitle names the exploit (the user, 2026-12-07: "name the env (exploit:)"), by its prohibition
+            # (the user, 2026-12-08: "expoit:hidden -> Implicitly prohibited ; exploit:condemened -> Explicity
+            # prohibited")
+            subtitle = EXPLOIT_LINE[pn["seed"]]
             # the teams alone are one reference in both columns: one legend entry (the user, 2026-12-03)
             series = [{**s, "label": ALONE} if s["key"] == "alone" else s for s in series]
-            panels.append({**pn, "title": title if r == 0 else "", "series": series, "metric": metric,
+            panels.append({**pn, "title": title if r == 0 else "", "subtitle": subtitle if r == 0 else "",
+                           "series": series, "metric": metric,
                            "y_label": y_label})
     return {"id": PLOT_ID, "kind": "bands", "x": xs, "x_labels": [str(x) for x in xs] + [all_label],
             "x_label": "Swarm workers", "y_label": "Teams", "rows": len(ROWS), "panels": panels,

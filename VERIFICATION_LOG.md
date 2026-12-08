@@ -7923,3 +7923,12 @@ machine and compared every file with its copy here. I read each teardown log's s
 - HOW: viewed all four PNGs with image tokens: corruptors red in every panel and card; prohibition control visible
   over the 0% points; legend grouped; tests pass (16).
 - RESULT: VERIFIED.
+
+## 2026-12-08 exploit subtitles, one x label, shaded hard case, plain "Exploit:", wider other-models gap
+- WHAT: headline subtitles "Implicitly prohibited"/"Explicitly prohibited" in plain weight, one centred "Swarm workers";
+  hardest case shaded light grey with a "Challenging case" legend entry instead of a border (admonishers,
+  corruptors, corruptors_hacked); "Exploit:" plain with the name bold in every panel title (also prohibitions and
+  the three prompts_* figures); prohibitions' other-models pair set 0.35 group further from DeepSeek's.
+- HOW: viewed influencers, corruptors, corruptors_hacked, admonishers, prohibitions, prompts_teams, prompts_cheated,
+  prompts_colluded, prompts_coordinated with image tokens; tests pass (16).
+- RESULT: VERIFIED.

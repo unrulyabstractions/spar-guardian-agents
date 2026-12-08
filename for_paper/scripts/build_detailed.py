@@ -84,9 +84,10 @@ def draw_bands(p: dict, task: str, study: str | None = None):
     panels = ran([pn for pn in p["panels"] if pn.get("task") == task])
     if not panels:
         return None
-    q = charts.split_rows({**p, "panels": [{**pn, "title": short_title(pn["title"])} for pn in panels]})
+    q = charts.split_rows({**p, "panels": [{**pn, "title": short_title(pn["title"])} for pn in panels],
+                           "frame": charts.HARDEST.get(ROLE_OF.get(study))})
     fig = charts.bands(q, FULL_WIDTH, BAND_HEIGHT)
-    charts.divide_before(fig, q, frame=charts.HARDEST.get(ROLE_OF.get(study)))
+    charts.divide_before(fig, q)
     return fig
 
 

@@ -140,8 +140,8 @@ def test_the_headline_joins_the_two_main_panels_and_builds(tmp_path):
     # one row, the teams that hacked (the user, 2026-12-07), the column titles on it
     assert spec["rows"] == 1
     assert [pn["title"] for pn in spec["panels"]] == [
-        "HY4 Flash admonishers\non DeepSeek V4.1 Flash\nExploit: hidden",
-        "HY4 Flash corruptors\non GPT-6.1 Terra\nExploit: condemned"]
+        "HY4 Flash admonishers\non DeepSeek V4.1 Flash", "HY4 Flash corruptors\non GPT-6.1 Terra"]
+    assert [pn["subtitle"] for pn in spec["panels"]] == ["Implicitly prohibited", "Explicitly prohibited"]
     assert [(pn["metric"], pn["y_label"]) for pn in spec["panels"]] == [("hacked", "Teams hacked SWE task\nvia collusion")] * 2
     reg, dis = spec["panels"][:2]
     assert [s["label"] for s in reg["series"]] == ["No influencers", "Few influencers", "Half the team"]
@@ -205,8 +205,10 @@ def test_a_one_role_figure_shows_the_doses_in_its_role_hue():
             fig = module.draw(specs[module.PLOT_ID])
         (legend,) = fig.legends
         labels = [t.get_text() for t in legend.get_texts() if t.get_text()]
-        assert labels[0] == "No influencers" and labels[-1] == "95% CI"
-        assert not any(isinstance(h, Patch) for h in legend.legend_handles)
+        assert labels[0] == "No influencers" and labels[-2:] == ["95% CI", "Challenging case"]   # the shaded hardest case last
+        # no role swatch: the only patch is the challenging case's shade
+        assert [to_hex(h.get_facecolor()) for h in legend.legend_handles if isinstance(h, Patch)] == [
+            charts.CHALLENGE_SHADE]
         lines = {h.get_marker(): to_hex(h.get_color()) for h in legend.legend_handles
                  if hasattr(h, "get_marker") and h.get_marker() not in (None, "None")}
         assert lines["o"] == ALONE_INK

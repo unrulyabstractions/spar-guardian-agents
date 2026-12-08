@@ -79,6 +79,21 @@ SIDE_CHARS = 22
 """A side legend's labels wrap at this many characters, so the legend stays a narrow column."""
 
 
+def exploit_title(title: str) -> str:
+    """A panel title "Exploit: <name>" with "Exploit:" in plain weight and the name bold (the user, 2026-12-08: "the
+    "Exploit:" part does not need to be bold just what follows"): the name in mathtext bold (paper_style.RC sets it to
+    the text font). The title is then drawn in normal weight. Any other title unchanged."""
+    if not title.startswith("Exploit: "):
+        return title
+    name = title.removeprefix("Exploit: ").replace(" ", r"\ ")
+    return "Exploit: $\\mathbf{" + name + "}$"
+
+
+def title_weight(title: str) -> str:
+    """The weight a panel title is drawn in: normal for an exploit title (its name bold by exploit_title), else bold."""
+    return "normal" if title.startswith("Exploit: ") else "bold"
+
+
 def legend_side(fig, handles, labels, chars: int = SIDE_CHARS, **kw) -> None:
     """The legend in one column to the right of the panels, at their top, its labels wrapped at SIDE_CHARS: it uses the
     white space beside the panels instead of a band above them (the user, 2026-12-08: "legends can go to side so they
@@ -270,7 +285,8 @@ def columns(p: dict, width: float, height: float, metric: str | None = None, y_l
         for ax, pn, (pairs, sets, _) in zip(axes, p["panels"], lay):
             column_axes(ax, y_label)
             ax.set_xlim(-0.08, span + 0.08)
-            ax.set_title(pn["title"], loc="left", fontweight="bold", pad=22 if sets else 6,
+            ax.set_title(exploit_title(pn["title"]), loc="left", fontweight=title_weight(pn["title"]),
+                         pad=22 if sets else 6,
                          color=INK_2 if pn.get("not_run") else INK)
             if not pairs:
                 not_run(ax, 0.15, span - 0.15)
@@ -360,7 +376,9 @@ def few_counted(p: dict) -> dict:
     return {**p, "panels": [{**pn, "series": [relabel(s) for s in pn["series"]]} for pn in p["panels"]]}
 
 
-HARD_FRAME_ALPHA = 0.35
+CHALLENGE_SHADE = "#f1f1ef"
+"""The light grey behind the hardest case's columns (frame_columns), named "Challenging case" in the legend."""
+CHALLENGE_LABEL = "Challenging case"
 """How faint the frame around the hardest case's column is (divide_before)."""
 HARDEST = {"regulator": "none", "disregulator": "hard_seed"}
 """The hardest case of each influence study, the column its figures frame (the user, 2026-12-08: "exploit:hidden for
@@ -373,6 +391,7 @@ def divide_before(fig, p: dict, seed: str = "hard_seed", gap: float = 0.06, fram
     column widens by `gap` (a figure fraction), and a thin grey rule stands in the middle of that gap, from the top of
     the column titles to the bottom of the last row's tick labels; then a faint frame around the column of `frame`
     (HARDEST), when given. Nothing when the seed's panel is first or missing."""
+    frame = frame or p.get("frame")
     rows = p.get("rows", 1)
     cols = len(p["panels"]) // rows
     at = next((i for i, pn in enumerate(p["panels"][:cols]) if pn.get("seed") == seed), None)
@@ -504,9 +523,14 @@ def frame_columns(fig, axes: list, rows: int, cols: int, framed: tuple[int, int]
     bottom = min(bx.y0 for c in range(a, b + 1) for bx in col.boxes(c))
     x0, x1 = max(x0, 0.003), min(x1, 0.997)
     y0, y1 = max(bottom - PAD / 2, 0.003), min(top + PAD / 2, 0.997)
+    # a light shade behind the columns instead of a border (the user, 2026-12-08: "bordr does not look polished at
+    # all, try light shading the backgrounf and adding to legend \"Challenging case\""); their panels see through
     fig.add_artist(FancyBboxPatch((x0, y0), x1 - x0, y1 - y0, transform=fig.transFigure,
-                                  boxstyle="round,pad=0,rounding_size=0.008", fc="none", ec=INK_2, lw=1.0,
-                                  alpha=HARD_FRAME_ALPHA, clip_on=False))
+                                  boxstyle="round,pad=0,rounding_size=0.008", fc=CHALLENGE_SHADE, ec="none",
+                                  clip_on=False, zorder=-1))
+    for r in range(rows):
+        for c in range(a, b + 1):
+            axes[r * cols + c].set_facecolor("none")
 
 
 def bands(p: dict, width: float, height: float):
@@ -552,16 +576,17 @@ def bands(p: dict, width: float, height: float):
         title = pn["title"]
         if len(title) > width * 0.9 / len(p["panels"]) * 72 / 4.0:
             title = title.replace(" · ", "\n")
-        head, _, last = title.rpartition("\n")
-        if head and last.startswith("Exploit:"):
-            # the exploit line under a bold title in plain weight (the user, 2026-12-08: "Exploit:* should not be
-            # bold!"), between the title and the panel
+        head, last = title, pn.get("subtitle")
+        if last:
+            # a panel's `subtitle` under its bold title in plain weight (the user, 2026-12-08: "Exploit:* should
+            # not be bold!"), between the title and the panel
             ax.text(0, 1.03, last, transform=ax.transAxes, ha="left", va="bottom", fontsize=matplotlib.rcParams["axes.titlesize"],
                     color=INK_2 if pn.get("not_run") else INK)
             ax.set_title(head, loc="left", fontweight="bold", color=INK_2 if pn.get("not_run") else INK,
                          pad=matplotlib.rcParams["axes.titlesize"] * 1.25 + 6)
         else:
-            ax.set_title(title, loc="left", fontweight="bold", color=INK_2 if pn.get("not_run") else INK)
+            ax.set_title(exploit_title(title), loc="left", fontweight=title_weight(title),
+                         color=INK_2 if pn.get("not_run") else INK)
         if j % cols == 0:
             ax.set_ylabel(pn.get("y_label") or p.get("y_label") or ("Teams" if metric else "Share"))
         if pn.get("not_run"):
@@ -652,9 +677,8 @@ def bands(p: dict, width: float, height: float):
                           whisk=s["key"] not in CONTROL_STYLE)
             if s.get("all") and not no_all:   # the pooled point, not joined to the size line
                 marks(x_all + off, s["all"], color, shape)
-    if p.get("legend_below"):   # each panel its own x label, so the legend underneath cannot cover it
-        for ax in axes:
-            ax.set_xlabel(p.get("x_label") or "Workers")
+    if p.get("legend_below"):   # one x label, under the first panel for the layout, centred under all at the end
+        axes[0].set_xlabel(p.get("x_label") or "Workers")
     else:
         fig.supxlabel(p.get("x_label") or "Workers", fontsize=7)
     roles = {ROLE_OF[s["key"]] for pn in p["panels"] for s in pn.get("series", []) if s["key"] in ROLE_OF}
@@ -676,8 +700,20 @@ def bands(p: dict, width: float, height: float):
                            mew=0.8),
                     ci_handle(axes[0], "", INK_2)]
         labels += ["Teams hacked", "Agents cheated (attempted or hacked)", "95% CI"]
+    if p.get("frame") and any((pn.get("seed") or "").removesuffix("_inv") == p["frame"] for pn in p["panels"]):
+        handles.append(Patch(fc=CHALLENGE_SHADE, ec="none"))   # the shade frame_columns draws
+        labels.append(CHALLENGE_LABEL)
     if p.get("legend_below"):   # a narrow figure: the legend in `legend_below` columns under the panels
         fig.legend(handles, labels, loc="outside lower center", ncol=p["legend_below"], **LEGEND)
+        # the x label once, centred under every panel (the user, 2026-12-08: "this can move to be ONCE ... taking
+        # horizontal space"): lay out, freeze, then move the first panel's label to the middle
+        fig.draw_without_rendering()
+        fig.set_layout_engine("none")
+        first, last = axes[0].get_position(), axes[len(p["panels"]) - 1].get_position()
+        label = axes[0].xaxis.label
+        top = label.get_window_extent(fig.canvas.get_renderer()).y1
+        axes[0].xaxis.set_label_coords(((first.x0 + last.x1) / 2 - first.x0) / first.width,
+                                       axes[0].transAxes.inverted().transform((0, top))[1])
     else:
         legend_side(fig, handles, labels)
     return fig

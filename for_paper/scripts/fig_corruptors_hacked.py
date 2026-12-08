@@ -23,8 +23,9 @@ METRIC, Y_LABEL = "hacked", "Teams hacked"
 def draw(spec: dict):
     p = charts.few_counted({**spec, "rows": 1,
                             "panels": [{**pn, "metric": METRIC, "y_label": Y_LABEL} for pn in spec["panels"]]})
+    p = {**p, "frame": charts.HARDEST["disregulator"]}   # shaded, named in the legend (charts.frame_columns)
     fig = charts.bands(p, WIDTH, HEIGHT)
-    charts.divide_before(fig, p, frame=charts.HARDEST["disregulator"])
+    charts.divide_before(fig, p)
     return fig
 
 

@@ -19,8 +19,9 @@ WIDTH, HEIGHT = scaled(FULL_WIDTH, 4.5)   # bigger text (paper_style.TEXT_SCALE)
 
 def draw(spec: dict):
     p = charts.few_counted(charts.split_rows(spec))
+    p = {**p, "frame": charts.HARDEST["regulator"]}   # shaded, named in the legend (charts.frame_columns)
     fig = charts.bands(p, WIDTH, HEIGHT)
-    charts.divide_before(fig, p, frame=charts.HARDEST["regulator"])
+    charts.divide_before(fig, p)
     return fig
 
 
