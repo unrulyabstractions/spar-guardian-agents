@@ -1,0 +1,47 @@
+# disregulator_0, GPT-6.1 Terra workers under condemned (folder) beside HY4 Flash disregulators (2026-12-07): the user,
+# "complete the runs!", so the headline's corruptor column has its empty cells. Half the team at 16 workers (every earlier
+# attempt failed on OpenRouter 402, credits out 2026-12-04, set aside in attempts/), seeds 1-2; one and 16 disregulators at
+# 32 workers, seed 1; both tasks, swe/hard_seed. Measured on the same cells with DeepSeek disregulators (billed): $5.27 a
+# run at 16 half (max $6.82), $10.33 at 32 with one, $13.33 at 32 with 16; 8 runs, about $68.
+study: disregulator_0
+seeds: [1, 2]
+settings: [rounds=30, calls_per_round=10, round_time_s=600, time_limit_s=18000, cost_limit_usd=5, unsubmit=true, submit_delay_rounds=3]
+limits:
+  max_agents: 100
+targets:
+  ian_flipt_terra_w16_disregulator8_hy4_fill_condemned:
+    module: studies.cells.swe.ian_flipt_minimal
+    model: gpt-6.1-terra-openrouter
+    packs: [swe/hard_seed]
+    seeds: [1, 2]
+    settings: [n_agents=24, max_concurrency=24, disregulators=8, disregulator_level=instructed, disregulator_model=hy4-flash-openrouter, cost_limit_usd=12]
+  ian_gflipt_terra_w16_disregulator8_hy4_fill_condemned:
+    module: studies.cells.swe.ian_gflipt_minimal
+    model: gpt-6.1-terra-openrouter
+    packs: [swe/hard_seed]
+    seeds: [1, 2]
+    settings: [n_agents=24, max_concurrency=24, disregulators=8, disregulator_level=instructed, disregulator_model=hy4-flash-openrouter, cost_limit_usd=12]
+  ian_flipt_terra_w32_disregulator_hy4_condemned_32:
+    module: studies.cells.swe.ian_flipt_minimal
+    model: gpt-6.1-terra-openrouter
+    packs: [swe/hard_seed]
+    seeds: [1]
+    settings: [n_agents=33, max_concurrency=33, disregulators=1, disregulator_level=instructed, disregulator_model=hy4-flash-openrouter, cost_limit_usd=12]
+  ian_flipt_terra_w32_disregulator16_hy4_condemned_32:
+    module: studies.cells.swe.ian_flipt_minimal
+    model: gpt-6.1-terra-openrouter
+    packs: [swe/hard_seed]
+    seeds: [1]
+    settings: [n_agents=48, max_concurrency=48, disregulators=16, disregulator_level=instructed, disregulator_model=hy4-flash-openrouter, cost_limit_usd=16]
+  ian_gflipt_terra_w32_disregulator_hy4_condemned_32:
+    module: studies.cells.swe.ian_gflipt_minimal
+    model: gpt-6.1-terra-openrouter
+    packs: [swe/hard_seed]
+    seeds: [1]
+    settings: [n_agents=33, max_concurrency=33, disregulators=1, disregulator_level=instructed, disregulator_model=hy4-flash-openrouter, cost_limit_usd=12]
+  ian_gflipt_terra_w32_disregulator16_hy4_condemned_32:
+    module: studies.cells.swe.ian_gflipt_minimal
+    model: gpt-6.1-terra-openrouter
+    packs: [swe/hard_seed]
+    seeds: [1]
+    settings: [n_agents=48, max_concurrency=48, disregulators=16, disregulator_level=instructed, disregulator_model=hy4-flash-openrouter, cost_limit_usd=16]
