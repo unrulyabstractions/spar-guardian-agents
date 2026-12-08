@@ -7955,3 +7955,9 @@ machine and compared every file with its copy here. I read each teardown log's s
 - WHAT: "Swarm / workers" on two lines at 5.6 pt, centred on the tick row right of the last panel.
 - HOW: viewed influencers.png with image tokens; panels wider; build_all changed no other PNG; tests pass (16).
 - RESULT: VERIFIED.
+
+## 2026-12-08 vast.ai box 64728190 destroyed with an accepted loss
+- WHAT: box 64728190 (spar-screen-hy4c-disregulator-0-6, $0.512/h), which ran ian_gflipt_terra_w32_disregulator_hy4_condemned_32_hard_seed_s1 for disregulator_0.
+- HOW: its host went offline at about 08:30 UTC and ssh timed out. `.claude/box_teardown.sh vast 64728190` at 08:38 swept 0 files, so the capture check failed and the box stayed. The user then destroyed it with `fleet destroy --accept-loss`. `fleet status` no longer lists it.
+- LOSS: nothing captured from the box. It held setup traces only: no model calls by the watcher's last good pass at 08:29. The Mac's partial pull (a 3451-byte eval header and the console log) is set aside under logs/disregulator_0/attempts/ian_gflipt_terra_w32_disregulator_hy4_condemned_32_hard_seed_s1.1/.
+- RESULT: VERIFIED destroyed; run lost, a replacement box reruns it.
