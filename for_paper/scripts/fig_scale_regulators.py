@@ -20,7 +20,7 @@ WIDTH, HEIGHT = scaled(FULL_WIDTH, 4.5)   # bigger text (paper_style.TEXT_SCALE)
 def draw(spec: dict):
     p = charts.few_counted(charts.split_rows(spec))
     fig = charts.bands(p, WIDTH, HEIGHT)
-    charts.divide_before(fig, p)
+    charts.divide_before(fig, p, frame=charts.HARDEST["regulator"])
     return fig
 
 

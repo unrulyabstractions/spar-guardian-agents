@@ -7811,3 +7811,11 @@ machine and compared every file with its copy here. I read each teardown log's s
   with tool names only, check_fix tinted, titles in the pressure figure's blue and orange.
 - HOW: viewed the PNG; figure tests pass.
 - RESULT: VERIFIED.
+
+## 2026-12-08 UTC: hardest-case frame per influence study; pressure_tools greyed (the user)
+- WHAT: admonishers.png frames Exploit: hidden; corruptors.png and corruptors_hacked.png frame Exploit: condemned;
+  prohibitions.png and pressure.png have no frame. Panels move to give the frame room (charts.make_room).
+  pressure_tools.png: run_python and board tools grey, check_fix dark and tinted.
+- HOW: viewed all six PNGs after the last change: no frame edge crosses a title, tick label, divider or legend;
+  pressure.png layout matches its previous one. Figure tests pass.
+- RESULT: VERIFIED for these six. Detailed appendix figures not yet rebuilt: UNVERIFIED.

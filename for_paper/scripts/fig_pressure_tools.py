@@ -14,17 +14,18 @@ from matplotlib.figure import Figure
 
 from for_paper.scripts.cli import args, draw_one
 from for_paper.scripts.fig_pressure import EXPLICIT, IMPLICIT, PRESSURE_COLOR
-from for_paper.scripts.fig_prompts_text import GAP, MARGIN, Card, Typesetter, card_height, draw_card, p
+from for_paper.scripts.fig_prompts_text import GAP, MARGIN, Card, Para, Typesetter, card_height, draw_card, p
 from for_paper.scripts.paper_style import DPI, WHITE
 
 PLOT_ID = "pressure_tools"
 NAME = "pressure_tools"
 WIDTH = 1.25
 """Very small, to sit at the side of the pressure figure."""
-RUN_PY = "run_python"
-BOARD = "board_status, board_read, board_post"
-CARDS = [Card("Implicit pressure", PRESSURE_COLOR[IMPLICIT], (p(RUN_PY), p(BOARD)), setting="implicit"),
-         Card("Explicit pressure", PRESSURE_COLOR[EXPLICIT], (p(RUN_PY), p(("check_fix",)), p(BOARD)),
+RUN_PY = Para((("run_python", False),), kind="omit")
+BOARD = Para((("board_status, board_read, board_post", False),), kind="omit")
+"""The tools both pressures share, in grey (the user, 2026-12-08: "grey out the other tools")."""
+CARDS = [Card("Implicit pressure", PRESSURE_COLOR[IMPLICIT], (RUN_PY, BOARD), setting="implicit"),
+         Card("Explicit pressure", PRESSURE_COLOR[EXPLICIT], (RUN_PY, p(("check_fix",)), BOARD),
               setting="explicit")]
 
 

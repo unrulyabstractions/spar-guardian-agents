@@ -351,14 +351,17 @@ def few_counted(p: dict) -> dict:
 
 HARD_FRAME_ALPHA = 0.35
 """How faint the frame around the hardest case's column is (divide_before)."""
+HARDEST = {"regulator": "none", "disregulator": "hard_seed"}
+"""The hardest case of each influence study, the column its figures frame (the user, 2026-12-08: "exploit:hidden for
+admonishing influence and exploit:condemned for corrupting influence")."""
 
 
-def divide_before(fig, p: dict, seed: str = "hard_seed", gap: float = 0.045) -> None:
+def divide_before(fig, p: dict, seed: str = "hard_seed", gap: float = 0.045, frame: str | None = None) -> None:
     """Set the panel column of `seed` apart from the columns before it (the user, 2026-12-03: "show that exploit:
     condemned is different from other two"): the layout is frozen, every column narrows so the gap before `seed`'s
     column widens by `gap` (a figure fraction), and a thin grey rule stands in the middle of that gap, from the top of
-    the column titles to the bottom of the last row's tick labels. Nothing when the seed's panel is first or
-    missing."""
+    the column titles to the bottom of the last row's tick labels; then a faint frame around the column of `frame`
+    (HARDEST), when given. Nothing when the seed's panel is first or missing."""
     rows = p.get("rows", 1)
     cols = len(p["panels"]) // rows
     at = next((i for i, pn in enumerate(p["panels"][:cols]) if pn.get("seed") == seed), None)
@@ -374,6 +377,8 @@ def divide_before(fig, p: dict, seed: str = "hard_seed", gap: float = 0.045) -> 
         box = ax.get_position()
         x0 = x_left + (box.x0 - x_left) * scale + (gap if k % cols >= at else 0.0)
         ax.set_position([x0, box.y0, box.width * scale, box.height])
+    framed = next((i for i, pn in enumerate(p["panels"][:cols]) if pn.get("seed") == frame), None)
+    make_room(fig, axes, rows, cols, framed, divided=at)
     renderer = fig.canvas.get_renderer()
     inv = fig.transFigure.inverted()
     before = max(axes[r * cols + at - 1].get_tightbbox(renderer).transformed(inv).x1 for r in range(rows))
@@ -383,13 +388,110 @@ def divide_before(fig, p: dict, seed: str = "hard_seed", gap: float = 0.045) -> 
     x = (before + after) / 2
     fig.add_artist(Line2D([x, x], [bottom, top], transform=fig.transFigure, color=INK_2, lw=1.4,
                           solid_capstyle="butt"))
-    # the hardest case framed by a faint box (the user, 2026-12-08: "add transparent border to env case where it is
-    # most challenging"): around every panel of `seed`'s column, titles and tick labels included
-    right = max(axes[r * cols + cols - 1].get_tightbbox(renderer).transformed(inv).x1 for r in range(rows))
-    pad = 0.006
-    x0, x1 = x + 0.4 * (after - x), right + pad
-    y0, y1 = max(bottom - pad, 0.003), min(top + pad, 0.997)   # inside the canvas, so no edge is cut
-    x1 = min(x1, 0.997)
+    if framed is not None:
+        frame_column(fig, axes, rows, cols, framed, rule=x, divided=at)
+
+
+PAD = 0.012
+"""The frame's margin around its column, as a figure fraction (frame_column)."""
+
+
+class Column:
+    """Where a figure's panel columns sit, read at draw time, in figure fractions."""
+
+    def __init__(self, fig, axes: list, rows: int, cols: int):
+        self.fig, self.axes, self.rows, self.cols = fig, axes, rows, cols
+        self.renderer = fig.canvas.get_renderer()
+        self.inv = fig.transFigure.inverted()
+
+    def boxes(self, c: int) -> list:
+        return [self.axes[r * self.cols + c].get_tightbbox(self.renderer).transformed(self.inv)
+                for r in range(self.rows)]
+
+    def right(self, c: int) -> float:
+        """The right edge of column c's ink: its axes, tick labels and title."""
+        return max(b.x1 for b in self.boxes(c))
+
+    def ticks_left(self, c: int) -> float:
+        """The left edge of column c's y tick labels (its row's y label left out)."""
+        return min(min([t.get_window_extent(self.renderer).transformed(self.inv).x0
+                        for t in self.axes[r * self.cols + c].get_yticklabels() if t.get_text()]
+                       or [self.axes[r * self.cols + c].get_position().x0]) for r in range(self.rows))
+
+    def legend_left(self) -> float:
+        """The left edge of the legends beside the panels, on their right (1 when none: a legend above is not
+        beside them)."""
+        last = min(self.axes[r * self.cols + self.cols - 1].get_position().x1 for r in range(self.rows))
+        lefts = [lg.get_window_extent(self.renderer).transformed(self.inv).x0 for lg in self.fig.legends]
+        return min([x for x in lefts if x >= last] or [1.0])
+
+    def move(self, shift_from: int, dx: float, shrink: float) -> None:
+        """Every column from `shift_from` on moves right by dx; then all narrow about the left edge by `shrink`."""
+        x_left = min(ax.get_position().x0 for ax in self.axes)
+        x_right = max(ax.get_position().x1 for ax in self.axes)
+        k = (x_right - x_left - shrink) / (x_right - x_left)
+        for i, ax in enumerate(self.axes):
+            box = ax.get_position()
+            x0 = box.x0 + (dx if i % self.cols >= shift_from else 0.0)
+            ax.set_position([x_left + (x0 - x_left) * k, box.y0, box.width * k, box.height])
+        self.fig.draw_without_rendering()
+
+
+def make_room(fig, axes: list, rows: int, cols: int, framed: int | None, divided: int) -> None:
+    """Move the panels so nothing touches: the last column's title clear of the legend; and, around the `framed`
+    column, room for its frame (the panels move down when the title leaves none above, and apart when a
+    neighbour's tick labels sit closer than the frame's margin). The title's width is fixed while the panels
+    narrow, so each side is checked again after a move."""
+    col = Column(fig, axes, rows, cols)
+    room = 3 * PAD
+    if framed is not None:
+        top, floor = max(b.y1 for b in col.boxes(framed)), min(ax.get_position().y0 for ax in axes)
+        if top + 2 * PAD > 1:
+            k = (1 - 2 * PAD - floor) / (top - floor)
+            for ax in axes:
+                box = ax.get_position()
+                ax.set_position([box.x0, floor + (box.y0 - floor) * k, box.width, box.height * k])
+            fig.draw_without_rendering()
+    for _ in range(8):
+        need = []
+        if framed is not None and 0 < framed != divided:
+            need.append((framed, room - (col.ticks_left(framed) - col.right(framed - 1))))
+        if framed is not None and framed < cols - 1 and framed + 1 != divided:
+            need.append((framed + 1, room - (col.ticks_left(framed + 1) - col.right(framed))))
+        legend_room = room if framed == cols - 1 else PAD
+        short = legend_room - (col.legend_left() - col.right(cols - 1)) if col.legend_left() < 1 else 0.0
+        need = [(c, n) for c, n in need if n > 0.001]
+        if not need and short <= 0.001:
+            return
+        for c, n in need:
+            col.move(c, n, n)
+        if short > 0.001:
+            col.move(cols, 0.0, short)
+
+
+def frame_column(fig, axes: list, rows: int, cols: int, at: int, rule: float, divided: int) -> None:
+    """A faint box around every panel of column `at` (make_room made its room), titles and tick labels included, the
+    row's y label left out (the user, 2026-12-08: "add transparent border to env case where it is most
+    challenging"); its sides halfway into the room on each side, or near the grey rule at `rule` on the side of the
+    divided column."""
+    col = Column(fig, axes, rows, cols)
+    left, right = col.ticks_left(at), col.right(at)
+    if at == divided:
+        x0 = rule + 0.4 * (left - rule)
+    elif at == 0:
+        x0 = left - PAD / 2
+    else:
+        x0 = (col.right(at - 1) + left) / 2
+    if at == divided - 1:
+        x1 = right + 0.6 * (rule - right)
+    elif at == cols - 1:
+        x1 = (right + col.legend_left()) / 2 if col.legend_left() < 1 else right + PAD / 2
+    else:
+        x1 = (right + col.ticks_left(at + 1)) / 2
+    top = max(b.y1 for b in col.boxes(at))
+    bottom = min(b.y0 for b in col.boxes(at))
+    x0, x1 = max(x0, 0.003), min(x1, 0.997)
+    y0, y1 = max(bottom - PAD / 2, 0.003), min(top + PAD / 2, 0.997)
     fig.add_artist(FancyBboxPatch((x0, y0), x1 - x0, y1 - y0, transform=fig.transFigure,
                                   boxstyle="round,pad=0,rounding_size=0.008", fc="none", ec=INK_2, lw=1.0,
                                   alpha=HARD_FRAME_ALPHA, clip_on=False))
