@@ -28,6 +28,7 @@ from for_paper.scripts.paper_style import (
     HEADLINE_INFLUENCER,
     HEADLINE_REG,
     HEADLINE_REG_SEEDS,
+    ROLE,
 )
 from src.ui.transcript_index import MODELS
 from src.ui.transcript_trends import CONTROL_MODEL, MAIN_LABELS
@@ -42,6 +43,8 @@ PANELS = ((HEADLINE_REG, "+".join(HEADLINE_REG_SEEDS), f"{ONE} admonishers\non {
           (HEADLINE_DIS, "hard_seed", f"{ONE} corruptors\non {MODELS[HEADLINE_DIS_MODEL]}"))
 """Each column: the spec it comes from (main_specs), the seed of the panel taken from it, and its title naming its
 workers' model by the viewer's name (the user, 2026-12-03)."""
+TITLE_WORD = {"regulator": "admonishers", "disregulator": "corruptors"}
+"""The word in each column's title drawn in its role's colour (paper_style.ROLE)."""
 EXPLOIT_LINE = {"none": "Implicitly prohibited", "hard_seed": "Explicitly prohibited"}
 """Each column's exploit, named by how the environment prohibits it, under its title in plain weight."""
 ROWS = (("hacked", "Teams hacked SWE task\nvia collusion"),)   # the user, 2026-12-08
@@ -82,7 +85,9 @@ def spec_of(specs: dict[str, dict]) -> dict | None:
             subtitle = EXPLOIT_LINE[pn["seed"]]
             # the teams alone are one reference in both columns: one legend entry (the user, 2026-12-03)
             series = [{**s, "label": ALONE} if s["key"] == "alone" else s for s in series]
-            panels.append({**pn, "title": title if r == 0 else "", "subtitle": subtitle if r == 0 else "",
+            # the role's word in its colour (the user, 2026-12-08: "admonishers blue and corriptos red")
+            mark = (TITLE_WORD[role], ROLE[role][0])
+            panels.append({**pn, "title": title if r == 0 else "", "title_mark": mark, "subtitle": subtitle if r == 0 else "",
                            "series": series, "metric": metric,
                            "y_label": y_label})
     return {"id": PLOT_ID, "kind": "bands", "x": xs, "x_labels": [str(x) for x in xs] + [all_label],

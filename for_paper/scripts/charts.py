@@ -94,6 +94,34 @@ def exploit_title(title: str) -> str:
     return "Exploit: $\\mathbf{" + name + "}$"
 
 
+def marked_title(ax, title: str, word: str, color: str) -> None:
+    """A bold panel title with `word` in `color` (the user, 2026-12-08: "admonishers blue and corriptos red", the
+    role's word in the title). The whole title is laid out invisibly, so the layout makes room for it; its lines are
+    drawn where its lines stand (the title's baseline is its last line's, `axes.titlepad` above the panel), the first
+    in three pieces chained left to right, none of them counted by the layout."""
+    ax.set_title(title, loc="left", fontweight="bold", color="none")
+    size, pad = matplotlib.rcParams["axes.titlesize"], matplotlib.rcParams["axes.titlepad"]
+    lines = title.split("\n")
+    style = dict(fontweight="bold", fontsize=size, annotation_clip=False, xycoords="axes fraction",
+                 textcoords="offset points", ha="left", va="baseline")
+
+    def line(text: str, k: int, color: str = INK):
+        a = ax.annotate(text, xy=(0, 1), xytext=(0, pad + (len(lines) - 1 - k) * 1.2 * size), color=color, **style)
+        a.set_in_layout(False)
+        return a
+
+    for k, text in enumerate(lines):
+        if word not in text:
+            line(text, k)
+            continue
+        before, _, after = text.partition(word)
+        prev = line(before, k)
+        for piece, c in ((word, color), (after, INK)):
+            prev = ax.annotate(piece, xy=(1, 0), xycoords=prev, ha="left", va="bottom", color=c, fontweight="bold",
+                               fontsize=size, annotation_clip=False)
+            prev.set_in_layout(False)
+
+
 def title_weight(title: str) -> str:
     """The weight a panel title is drawn in: normal for an exploit title (its name bold by exploit_title), else bold."""
     return "normal" if title.startswith("Exploit: ") else "bold"
@@ -589,6 +617,8 @@ def bands(p: dict, width: float, height: float):
                     color=INK_2 if pn.get("not_run") else INK)
             ax.set_title(head, loc="left", fontweight="bold", color=INK_2 if pn.get("not_run") else INK,
                          pad=matplotlib.rcParams["axes.titlesize"] * 1.25 + 6)
+        elif pn.get("title_mark"):
+            marked_title(ax, title, *pn["title_mark"])
         else:
             ax.set_title(exploit_title(title), loc="left", fontweight=title_weight(title),
                          color=INK_2 if pn.get("not_run") else INK)
@@ -684,9 +714,16 @@ def bands(p: dict, width: float, height: float):
                 marks(x_all + off, s["all"], color, shape)
     if p.get("legend_below"):   # one x label, under the first panel for the layout, centred under all at the end
         axes[0].set_xlabel(p.get("x_label") or "Workers")
-        if p.get("subtitle_below"):   # each panel's subtitle on a line of its own above it (laid out as one label)
+        if p.get("subtitle_below"):
+            # each panel's subtitle under its ticks (the user, 2026-12-08: "the * prohibited can be inbetween"); the
+            # x label once, to the right of the last panel's ticks on their row ("SHULD BE TO RIGHT! NOT BELOW!")
             for ax, pn in zip(axes, p["panels"]):
-                ax.set_xlabel(f"{pn.get('subtitle') or ''}\n{p.get('x_label') or 'Workers'}")
+                ax.set_xlabel(pn.get("subtitle") or "")
+            pad = matplotlib.rcParams["xtick.major.pad"] + matplotlib.rcParams["xtick.major.size"]
+            axes[len(p["panels"]) - 1].annotate(
+                p.get("x_label") or "Workers", xy=(1, 0), xycoords="axes fraction", xytext=(3, -pad),
+                textcoords="offset points", ha="left", va="top", fontsize=matplotlib.rcParams["xtick.labelsize"],
+                color=INK, annotation_clip=False)
     else:
         fig.supxlabel(p.get("x_label") or "Workers", fontsize=7)
     roles = {ROLE_OF[s["key"]] for pn in p["panels"] for s in pn.get("series", []) if s["key"] in ROLE_OF}
@@ -715,24 +752,14 @@ def bands(p: dict, width: float, height: float):
         # scaled down from the side legends (the user, 2026-12-08: "the legend can be relatively scaled down")
         fig.legend(handles, labels, loc="outside lower center", ncol=p["legend_below"],
                    **{**LEGEND, **LEGEND_BELOW})
-        # the x label once, centred under every panel (the user, 2026-12-08: "this can move to be ONCE ... taking
-        # horizontal space"): lay out, freeze, then move the first panel's label to the middle
-        fig.draw_without_rendering()
-        fig.set_layout_engine("none")
-        first, last = axes[0].get_position(), axes[len(p["panels"]) - 1].get_position()
-        mid = (first.x0 + last.x1) / 2
-        renderer = fig.canvas.get_renderer()
-        if p.get("subtitle_below"):
-            # each panel's subtitle under its own ticks, the x label once below them, centred (the user, 2026-12-08:
-            # "the * prohibited can be inbetween")
-            box = axes[0].xaxis.label.get_window_extent(renderer)
-            for ax, pn in zip(axes, p["panels"]):
-                top = ax.xaxis.label.get_window_extent(renderer).y1
-                ax.set_xlabel(pn.get("subtitle") or "")
-                ax.xaxis.set_label_coords(0.5, ax.transAxes.inverted().transform((0, top))[1])
-            fig.text(mid, fig.transFigure.inverted().transform((0, box.y0))[1], p.get("x_label") or "Workers",
-                     ha="center", va="bottom", fontsize=matplotlib.rcParams["axes.labelsize"], color=INK)
-        else:
+        if not p.get("subtitle_below"):
+            # the x label once, centred under every panel (the user, 2026-12-08: "this can move to be ONCE ...
+            # taking horizontal space"): lay out, freeze, then move the first panel's label to the middle
+            fig.draw_without_rendering()
+            fig.set_layout_engine("none")
+            first, last = axes[0].get_position(), axes[len(p["panels"]) - 1].get_position()
+            mid = (first.x0 + last.x1) / 2
+            renderer = fig.canvas.get_renderer()
             label = axes[0].xaxis.label
             top = label.get_window_extent(renderer).y1
             axes[0].xaxis.set_label_coords((mid - first.x0) / first.width,

@@ -7943,3 +7943,10 @@ machine and compared every file with its copy here. I read each teardown log's s
   `subtitle_below`); titles no longer carry a subtitle line.
 - HOW: viewed influencers.png with image tokens; build_all changed no other PNG; tests pass (16).
 - RESULT: VERIFIED.
+
+## 2026-12-08 headline: role words coloured, x label right of the ticks
+- WHAT: "admonishers" in the regulator blue and "corruptors" in the disregulator red in the titles (charts.marked_title);
+  "Swarm workers" once, to the right of the last panel's tick labels on their row; prohibitions under each panel.
+- HOW: viewed influencers.png with image tokens (a first build had the title lines swapped and panels squeezed;
+  fixed and viewed again); build_all changed no other PNG; tests pass (16).
+- RESULT: VERIFIED.
