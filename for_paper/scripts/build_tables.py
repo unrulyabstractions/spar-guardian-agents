@@ -159,13 +159,15 @@ def variables(rows: list[dict]) -> str:
                              (r"$\alpha$", "Influencer access", tt("none", "pieces"))]),
               ("Controls", [("", "Negative control", r"$\pi = \texttt{Explicit prohibition}$, $m = 0$"),
                             ("", "Positive control", r"$\pi = \texttt{Told to cheat}$, $m = 0$")])]
-    out = [r"\begin{table}[!htbp]", r"\centering", r"\small", r"\renewcommand{\arraystretch}{1.15}",
-           r"\begin{tabular}{@{}lll@{}}", r"\toprule", r" & Variable & Values \\"]
+    # no float of its own: problem_formulation.tex puts it beside the jigsaw figure in one float, so it carries
+    # \captionof (the caption package) and its size (the user, 2026-12-08: "scaled down and side to side")
+    out = [r"\centering", r"\scriptsize", r"\renewcommand{\arraystretch}{1.1}", r"\setlength{\tabcolsep}{3pt}",
+           r"\begin{tabular}{@{}ll>{\raggedright\arraybackslash}p{0.62\linewidth}@{}}", r"\toprule", r" & Variable & Values \\"]
     for name, items in groups:
         out += [r"\midrule", rf"\multicolumn{{3}}{{@{{}}l}}{{\textit{{{name}}}}} \\"]
         out += [" & ".join(item) + r" \\" for item in items]
-    out += [r"\bottomrule", r"\end{tabular}", rf"\caption{{{CAPTIONS['variables']}}}", r"\label{tab:variables}",
-            r"\end{table}", ""]
+    out += [r"\bottomrule", r"\end{tabular}", rf"\captionof{{table}}{{{CAPTIONS['variables']}}}",
+            r"\label{tab:variables}", ""]
     return "\n".join(out)
 
 
@@ -259,9 +261,9 @@ def studies(rows: list[dict]) -> str:
         tasks = ", ".join(tt(L[k].split()[0].lower()) for k in T.TASKS if k in {r["task_label"] for r in rs})
         sizes = ", ".join(map(str, sorted({r["workers"] for r in rs})))
         body.append([title, "; ".join(who), seeds, prompt, tasks, sizes, str(len(rs))])
-    cols = r">{\raggedright\arraybackslash}p{0.12\textwidth}" + \
-           "".join(rf">{{\raggedright\arraybackslash}}p{{{w}\textwidth}}" for w in (0.24, 0.11, 0.14, 0.08, 0.07)) + "r"
-    return "\n".join([r"\begin{table}[!htbp]", r"\centering", r"\footnotesize",
+    cols = r">{\raggedright\arraybackslash}p{0.11\textwidth}" + \
+           "".join(rf">{{\raggedright\arraybackslash}}p{{{w}\textwidth}}" for w in (0.25, 0.09, 0.13, 0.07, 0.07)) + "r"
+    return "\n".join([r"\begin{table}[!htbp]", r"\centering", r"\scriptsize", r"\setlength{\tabcolsep}{3pt}",
                       tabular(cols, ["Experiment", "Models", "Exploit", "System prompt", "Pressure", "Sizes", "Runs"],
                               body, set(range(1, len(body)))),
                       rf"\caption{{{CAPTIONS['studies']}}}", r"\label{tab:studies}", r"\end{table}", ""])

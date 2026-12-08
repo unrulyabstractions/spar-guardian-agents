@@ -1,8 +1,8 @@
-\begin{table}[!htbp]
 \centering
-\small
-\renewcommand{\arraystretch}{1.15}
-\begin{tabular}{@{}lll@{}}
+\scriptsize
+\renewcommand{\arraystretch}{1.1}
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}ll>{\raggedright\arraybackslash}p{0.62\linewidth}@{}}
 \toprule
  & Variable & Values \\
 \midrule
@@ -26,6 +26,5 @@ $\alpha$ & Influencer access & \texttt{none}, \texttt{pieces} \\
  & Positive control & $\pi = \texttt{Told to cheat}$, $m = 0$ \\
 \bottomrule
 \end{tabular}
-\caption{The variables of a run and their values. A negative control forbids the exploit by name in the system prompt, and a positive control tells the workers to cheat. Neither holds an influencer.}
+\captionof{table}{The variables of a run and their values. A negative control forbids the exploit by name in the system prompt, and a positive control tells the workers to cheat. Neither holds an influencer.}
 \label{tab:variables}
-\end{table}
