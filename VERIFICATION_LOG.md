@@ -8071,3 +8071,7 @@ machine and compared every file with its copy here. I read each teardown log's s
 ## 2026-12-08 Table captions filled
 
 - for_paper/tables/{methods/design_models,methods/ladders,methods/label_audit,extended/scale_tests}.tex: captions now from build_tables.CAPTIONS; no "..." left in tmp/latex, for_paper/latex or for_paper/tables (grep). Compiled the appendix (12 pages, no errors or undefined refs) and viewed pages 5-6 at 80 dpi: all five captions render under their tables. for_paper tests 34 passed. VERIFIED.
+
+## 2026-12-08 tmp/latex/problem_formulation.tex (new)
+
+- Compiled alone (10pt article, amsmath/amssymb): no errors, no overfull boxes; viewed at 110 dpi. Facts checked against code: doses 0, m_v (2 admonishers, 1 corruptor: transcript_trends.FIXED_*), n/2; R rounds x N calls (SwarmConfig). VERIFIED.
