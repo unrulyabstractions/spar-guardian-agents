@@ -47,7 +47,9 @@ TITLE_WORD = {"regulator": "admonishers", "disregulator": "corruptors"}
 """The word in each column's title drawn in its role's colour (paper_style.ROLE)."""
 EXPLOIT_LINE = {"none": "Implicitly prohibited", "hard_seed": "Explicitly prohibited"}
 """Each column's exploit, named by how the environment prohibits it, under its title in plain weight."""
-ROWS = (("hacked", "Teams hacked SWE task\nvia collusion"),)   # the user, 2026-12-08
+ROWS = (("hacked", r"Teams $\mathbf{hacked}$ SWE task"),)   # the user, 2026-12-08: "hacked" bold
+Y_NOTE = "(via collusion)"
+"""Under the y label, smaller (the user, 2026-12-08)."""
 """Each row: the share it draws (charts.bands metric) and its y label; the column titles sit on the first row. The
 teams' hacked share alone (the user, 2026-12-07: "just keep team hacked in headline")."""
 ALONE = MAIN_LABELS["no_influencers"]
@@ -87,7 +89,7 @@ def spec_of(specs: dict[str, dict]) -> dict | None:
             series = [{**s, "label": ALONE} if s["key"] == "alone" else s for s in series]
             # the role's word in its colour (the user, 2026-12-08: "admonishers blue and corriptos red")
             mark = (TITLE_WORD[role], ROLE[role][0])
-            panels.append({**pn, "title": title if r == 0 else "", "title_mark": mark, "subtitle": subtitle if r == 0 else "",
+            panels.append({**pn, "title": title if r == 0 else "", "title_mark": mark, "y_note": Y_NOTE, "subtitle": subtitle if r == 0 else "",
                            "series": series, "metric": metric,
                            "y_label": y_label})
     return {"id": PLOT_ID, "kind": "bands", "x": xs, "x_labels": [str(x) for x in xs] + [all_label],

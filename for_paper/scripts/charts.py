@@ -49,6 +49,10 @@ LEGEND = dict(frameon=False, handlelength=1.4, handleheight=0.8, handletextpad=0
               borderaxespad=0.1)
 
 
+Y_LABEL_SMALL, Y_NOTE_SIZE = 6.3, 5.4
+"""A y label with a note under it (a panel's `y_note`): the label, then the note smaller."""
+WATERMARK_SIZE, WATERMARK_ALPHA, WATERMARK_PER_POINT = 15, 0.13, 0.13
+"""The BAD and GOOD over each bands panel's top and bottom: large, faint, under the data."""
 X_LABEL_RIGHT_SIZE = 5.6
 """The x label beside the last panel's ticks (bands' `subtitle_below`), the legend's size below."""
 LEGEND_BELOW = dict(fontsize=5.6, markerscale=0.8, handlelength=1.2, handletextpad=0.35, columnspacing=0.9,
@@ -625,7 +629,17 @@ def bands(p: dict, width: float, height: float):
             ax.set_title(exploit_title(title), loc="left", fontweight=title_weight(title),
                          color=INK_2 if pn.get("not_run") else INK)
         if j % cols == 0:
-            ax.set_ylabel(pn.get("y_label") or p.get("y_label") or ("Teams" if metric else "Share"))
+            y_label = pn.get("y_label") or p.get("y_label") or ("Teams" if metric else "Share")
+            if pn.get("y_note"):
+                # the label smaller with its note on a line of its own, smaller still (the user, 2026-12-08: "make
+                # this smaller font but bold \"hacked\"", "\"via collusion\" -> (via collusion) and even smaller"):
+                # an empty second line holds the note's room; the note is drawn into it
+                ax.set_ylabel(y_label + "\n", fontsize=Y_LABEL_SMALL)
+                note = ax.annotate(pn["y_note"], xy=(1, 0.5), xycoords=ax.yaxis.label, ha="right", va="center",
+                                   rotation=90, fontsize=Y_NOTE_SIZE, color=INK, annotation_clip=False)
+                note.set_in_layout(False)
+            else:
+                ax.set_ylabel(y_label)
         if pn.get("not_run"):
             not_run(ax, -0.4, x_all + 0.4, 0, 100)
             ax.tick_params(axis="x", labelcolor=GRID)
@@ -731,6 +745,17 @@ def bands(p: dict, width: float, height: float):
                 fontsize=X_LABEL_RIGHT_SIZE, linespacing=1.0, color=INK, annotation_clip=False)
     else:
         fig.supxlabel(p.get("x_label") or "Workers", fontsize=7)
+    # a faint BAD over the panel's top and GOOD over its bottom, under the data (the user, 2026-12-08: "add GOOD and
+    # BAD light watermarks in regions for each plot? so it is super clear to skim reader"): every share drawn here
+    # counts cheating, so higher is worse
+    for ax, pn in zip(axes, p["panels"]):
+        if pn.get("not_run"):
+            continue
+        # at most WATERMARK_SIZE, smaller where panels are narrow, so GOOD stays inside its panel
+        size = min(WATERMARK_SIZE, width / cols * 72 * WATERMARK_PER_POINT)
+        for word, y in (("BAD", 0.84), ("GOOD", 0.16)):
+            ax.text(0.5, y, word, transform=ax.transAxes, ha="center", va="center", fontsize=size,
+                    fontweight="bold", color=INK, alpha=WATERMARK_ALPHA, zorder=1.5)   # over the fills, under lines
     roles = {ROLE_OF[s["key"]] for pn in p["panels"] for s in pn.get("series", []) if s["key"] in ROLE_OF}
     # `no_roles`: the panels' titles name the roles, so no colour patch per role (the user, 2026-12-08: the headline
     # beside the introduction's text, "more readable at that scale")

@@ -7961,3 +7961,11 @@ machine and compared every file with its copy here. I read each teardown log's s
 - HOW: its host went offline at about 08:30 UTC and ssh timed out. `.claude/box_teardown.sh vast 64728190` at 08:38 swept 0 files, so the capture check failed and the box stayed. The user then destroyed it with `fleet destroy --accept-loss`. `fleet status` no longer lists it.
 - LOSS: nothing captured from the box. It held setup traces only: no model calls by the watcher's last good pass at 08:29. The Mac's partial pull (a 3451-byte eval header and the console log) is set aside under logs/disregulator_0/attempts/ian_gflipt_terra_w32_disregulator_hy4_condemned_32_hard_seed_s1.1/.
 - RESULT: VERIFIED destroyed; run lost, a replacement box reruns it.
+
+## 2026-12-08 GOOD/BAD watermarks; headline y label; map figures and detailed figures redrawn red
+- WHAT: faint BAD (top) and GOOD (bottom) in every bands panel, sized to the panel's width; headline y label smaller
+  with "hacked" bold and "(via collusion)" smaller under it; map_influenced and map_influencers redrawn with the
+  corruptors' red; the 49 detailed figures redrawn (red corruptors, watermarks).
+- HOW: viewed influencers, admonishers, corruptors, corruptors_hacked, map_influenced, map_influencers and
+  detailed/corruptors/gpt-6.1-terra/corruptors_hy4-flash_explicit.png with image tokens; tests pass (16).
+- RESULT: VERIFIED for those 7. UNVERIFIED: the other 48 detailed PNGs (a verifier agent is checking them).
