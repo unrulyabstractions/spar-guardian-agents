@@ -7980,3 +7980,10 @@ machine and compared every file with its copy here. I read each teardown log's s
 - RESULT: VERIFIED for those 5. Known flaw: on the left headline panel the G of GOOD touches the rising line near
   2-4 workers (no clear spot is wide enough). The other 48 detailed PNGs only lost the watermarks: UNVERIFIED by eye
   this round; the 16|32 tick overlap in 8 six-panel corruptor figures predates this change and is not fixed.
+
+## 2026-12-08 Headline: GOOD/BAD by the fill, legend low beside the right panel, no whiskers on the teams alone
+- WHAT: influencers.png only. Admonishers: GOOD inside the blue band, BAD outside; corruptors: BAD inside the red band,
+  GOOD outside (the user's rule); each word at the spot crossing the fewest lines, shrunk until it fits; white inside a
+  band. Legend on the last panel, low and close. No error bars on the no-influencer line (headline only).
+- HOW: viewed influencers.png with image tokens; build_all changed no other figure (git status); tests pass (16).
+- RESULT: VERIFIED.

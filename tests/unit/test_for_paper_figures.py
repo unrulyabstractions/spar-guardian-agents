@@ -176,7 +176,7 @@ def test_the_headline_has_one_legend_column_of_doses_and_roles():
     assert [DOSE[d] for d in ("alone", "few", "half")] == [(ALONE_INK, "o"), (INK_2, "s"), (INK_2, "^")]
     with paper_rc():
         fig = fig_headline.draw(fig_headline.spec_of(headline_specs()))
-    (legend,) = fig.legends
+    (legend,) = [ax.get_legend() for ax in fig.axes if ax.get_legend()]   # on the last panel (the user: "lower and closer")
     assert [t.get_text() for t in legend.get_texts() if t.get_text()] == [
         "No influencers", "Few influencers", "Half the team", "95% CI"]   # the titles name the roles
     assert legend._ncols == 1     # one column beside the panels (the user, 2026-12-08: "legend to side and smaller")
