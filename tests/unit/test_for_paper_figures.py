@@ -139,8 +139,8 @@ def test_the_headline_joins_the_two_main_panels_and_builds(tmp_path):
     # a 2x2: the first row the agents that cheated (agent level), the second the teams that hacked; the column titles
     # on the first row only
     assert spec["rows"] == 2
-    assert [pn["title"] for pn in spec["panels"]] == ["Effect of admonishers on DeepSeek V4.1 Flash",
-                                                      "Effect of corruptors on GPT-6.1 Terra", "", ""]
+    assert [pn["title"] for pn in spec["panels"]] == ["Effect of HY4 Flash admonishers on DeepSeek V4.1 Flash",
+                                                      "Effect of HY4 Flash corruptors on GPT-6.1 Terra", "", ""]
     assert [(pn["metric"], pn["y_label"]) for pn in spec["panels"]] == [
         ("agent_cheated", "Agents cheated"), ("agent_cheated", "Agents cheated"), ("hacked", "Teams hacked"),
         ("hacked", "Teams hacked")]

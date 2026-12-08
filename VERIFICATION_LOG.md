@@ -7790,3 +7790,12 @@ machine and compared every file with its copy here. I read each teardown log's s
   prohibition cards of the prompts figure, stacked (fig_prohibition_prompts, in build_all's TEXTS).
 - HOW: viewed the PNG; the four texts match the prompts figure's cards (same Card objects); tests pass.
 - RESULT: VERIFIED.
+
+## 2026-12-08 UTC: headline with one influencer model, HY4 Flash (the user)
+- WHAT: influencers.png from runs whose admonishers (left) and corruptors (right) are HY4 Flash only
+  (paper_style.one_influencer, HEADLINE_INFLUENCER); titles name it. Chosen as best from the runs: DeepSeek teams
+  hacked 94% alone vs 21% with HY4 admonishers (Luna 41%, Haiku 35%, Terra 57%); Terra condemned 0% alone vs 19% with
+  HY4 corruptors (DeepSeek Flash 17%).
+- HOW: computed each influencer model's rates from load_main rows; viewed the PNG; tests pass.
+- RESULT: VERIFIED. Tables not committed: a rebuild shows a "model" row (16 worker runs, 8 corruptor runs) in
+  models.tex, a data fault to look at; tables left as committed.

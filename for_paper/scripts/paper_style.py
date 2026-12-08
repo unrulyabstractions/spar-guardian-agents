@@ -232,6 +232,20 @@ HEADLINE_REG = f"scale_regulators:{'+'.join(HEADLINE_REG_SEEDS)}"
 """Its spec's id among main_specs: transcript_trends.pooled_scale_regulators over those seeds; its panel's seed the
 same joined seeds."""
 
+HEADLINE_INFLUENCER = "hy4-flash"
+"""The one influencers' model of the headline, in both columns (the user, 2026-12-08: "display effect of ONE (best)
+corruptor/admonisher"): HY4 Flash lowers DeepSeek's teams' hacking the most of the admonisher models and raises
+Terra's the most of the corruptor models."""
+
+
+def one_influencer(rows: list[dict], role: str, model: str = HEADLINE_INFLUENCER) -> list[dict]:
+    """`rows` without the runs whose `role` influencers are another model; all of them when no run has `model` in that
+    role (a set of rows without it)."""
+    T = transcript_trends
+    if not any(T.influenced_by(role, model)(r) for r in rows):
+        return rows
+    return [r for r in rows if not T.influenced_by(role)(r) or T.influenced_by(role, model)(r)]
+
 
 OTHERS_NONE = "prompts:none:others"
 """The spec id of the paper's other workers' models (MODEL_COLOR but REG_WORKERS) pooled, teams alone under no system
@@ -256,7 +270,8 @@ def main_specs(rows: list[dict]) -> dict[str, dict]:
     either, when an eligible cell has room to rise."""
     rows = [r for r in rows if not transcript_trends.never_ran(r)]
     specs = {p["id"]: p for p in transcript_trends.main_trends(rows)["plots"]}
-    extra = transcript_trends.finish([transcript_trends.pooled_scale_regulators(rows, HEADLINE_REG_SEEDS),
-                                      transcript_trends.model_scale_disregulators(rows, HEADLINE_DIS_MODEL)])
+    extra = transcript_trends.finish([
+        transcript_trends.pooled_scale_regulators(one_influencer(rows, "regulator"), HEADLINE_REG_SEEDS),
+        transcript_trends.model_scale_disregulators(one_influencer(rows, "disregulator"), HEADLINE_DIS_MODEL)])
     pc = pc_cells.spec(rows)
     return {**specs, **{p["id"]: p for p in extra}, **({pc["id"]: pc} if pc else {}), OTHERS_NONE: others_none(rows)}

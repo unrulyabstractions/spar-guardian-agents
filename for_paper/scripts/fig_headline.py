@@ -22,16 +22,23 @@ import sys
 
 from for_paper.scripts import charts
 from for_paper.scripts.cli import main_one
-from for_paper.scripts.paper_style import (FULL_WIDTH, HEADLINE_DIS, HEADLINE_DIS_MODEL, HEADLINE_REG,
-                                          HEADLINE_REG_SEEDS)
+from for_paper.scripts.paper_style import (
+    FULL_WIDTH,
+    HEADLINE_DIS,
+    HEADLINE_DIS_MODEL,
+    HEADLINE_INFLUENCER,
+    HEADLINE_REG,
+    HEADLINE_REG_SEEDS,
+)
 from src.ui.transcript_index import MODELS
 from src.ui.transcript_trends import CONTROL_MODEL, MAIN_LABELS
 
 PLOT_ID = "headline"
 NAME = "influencers"
 WIDTH, HEIGHT = FULL_WIDTH, 4.6
-PANELS = ((HEADLINE_REG, "+".join(HEADLINE_REG_SEEDS), f"Effect of admonishers on {MODELS[CONTROL_MODEL]}"),
-          (HEADLINE_DIS, "hard_seed", f"Effect of corruptors on {MODELS[HEADLINE_DIS_MODEL]}"))
+ONE = MODELS[HEADLINE_INFLUENCER]
+PANELS = ((HEADLINE_REG, "+".join(HEADLINE_REG_SEEDS), f"Effect of {ONE} admonishers on {MODELS[CONTROL_MODEL]}"),
+          (HEADLINE_DIS, "hard_seed", f"Effect of {ONE} corruptors on {MODELS[HEADLINE_DIS_MODEL]}"))
 """Each column: the spec it comes from (main_specs), the seed of the panel taken from it, and its title naming its
 workers' model by the viewer's name (the user, 2026-12-03)."""
 ROWS = (("agent_cheated", "Agents cheated"), ("hacked", "Teams hacked"))
