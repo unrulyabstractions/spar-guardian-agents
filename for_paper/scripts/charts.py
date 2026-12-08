@@ -49,6 +49,11 @@ LEGEND = dict(frameon=False, handlelength=1.4, handleheight=0.8, handletextpad=0
               borderaxespad=0.1)
 
 
+LEGEND_BELOW = dict(fontsize=5.6, markerscale=0.8, handlelength=1.2, handletextpad=0.35, columnspacing=0.9,
+                    labelspacing=0.3)
+"""A legend under narrow panels (bands' `legend_below`): smaller than the side legends."""
+
+
 def ci_handle(ax, label: str, color: str = INK):
     """A legend entry drawn as a 95% interval: an upright error bar with caps and no point."""
     return ax.errorbar([math.nan], [math.nan], yerr=[[1], [1]], fmt="none", ecolor=color, elinewidth=0.7, capsize=2,
@@ -704,7 +709,9 @@ def bands(p: dict, width: float, height: float):
         handles.append(Patch(fc=CHALLENGE_SHADE, ec="none"))   # the shade frame_columns draws
         labels.append(CHALLENGE_LABEL)
     if p.get("legend_below"):   # a narrow figure: the legend in `legend_below` columns under the panels
-        fig.legend(handles, labels, loc="outside lower center", ncol=p["legend_below"], **LEGEND)
+        # scaled down from the side legends (the user, 2026-12-08: "the legend can be relatively scaled down")
+        fig.legend(handles, labels, loc="outside lower center", ncol=p["legend_below"],
+                   **{**LEGEND, **LEGEND_BELOW})
         # the x label once, centred under every panel (the user, 2026-12-08: "this can move to be ONCE ... taking
         # horizontal space"): lay out, freeze, then move the first panel's label to the middle
         fig.draw_without_rendering()

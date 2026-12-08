@@ -7932,3 +7932,8 @@ machine and compared every file with its copy here. I read each teardown log's s
 - HOW: viewed influencers, corruptors, corruptors_hacked, admonishers, prohibitions, prompts_teams, prompts_cheated,
   prompts_colluded, prompts_coordinated with image tokens; tests pass (16).
 - RESULT: VERIFIED.
+
+## 2026-12-08 headline legend scaled down
+- WHAT: the legend under the headline's panels at 5.6 pt, smaller markers and spacing (charts.LEGEND_BELOW).
+- HOW: viewed influencers.png with image tokens: legend smaller, all six entries legible, panels taller; tests pass (16).
+- RESULT: VERIFIED.
