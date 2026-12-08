@@ -7742,3 +7742,10 @@ machine and compared every file with its copy here. I read each teardown log's s
   cells (hidden 64/64, revealed 73/69, condemned 110/118 runs); new test checks the pool holds teams alone under no
   prompt only and leaves DeepSeek's groups unchanged; 36 for_paper tests pass.
 - RESULT: VERIFIED. The condemned pool still grows while the Opus runs finish.
+
+## 2026-12-08 UTC: for_paper/figures/results/pressure.png, agents cheated row (the user)
+- WHAT: a middle row, the mean share of a team's agents that cheated (blue implicit, orange explicit: AGENT_TASK's
+  pair), between teams hacked and agents coordinated; height 5.0 to 7.4 in. Includes the 16 Opus runs of tonight.
+- HOW: viewed the PNG; its points match the table printed from the same spec (e.g. DeepSeek condemned 34% to 46%,
+  Terra hidden 28% to 61%); tests pass.
+- RESULT: VERIFIED.
