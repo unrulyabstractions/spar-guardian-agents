@@ -7987,3 +7987,6 @@ machine and compared every file with its copy here. I read each teardown log's s
   band. Legend on the last panel, low and close. No error bars on the no-influencer line (headline only).
 - HOW: viewed influencers.png with image tokens; build_all changed no other figure (git status); tests pass (16).
 - RESULT: VERIFIED.
+
+## 2026-12-08 Headline: GOOD/BAD smaller (9 pt), the word inside each band in the role's colour
+- WHAT: influencers.png. HOW: viewed with image tokens; tests pass (16). RESULT: VERIFIED.
