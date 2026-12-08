@@ -55,7 +55,7 @@ CAPTIONS = {
     "design": (r"The factors we vary and their levels. Information sets what workers know about the exploit and how "
                r"explicitly they are told not to use it. Pressure sets the task, the swarm and its influencers. The "
                r"positive control tells workers to cheat."),
-    "models": (r"Runs per model in each role. A run counts once for its workers' model and once for each influencer "
+    "models": (r"Runs per model as workers (W), admonishers (A) and corruptors (C). A run counts once for its workers' model and once for each influencer "
                r"model it holds. The last row counts all runs, and the runs with influencers of each role."),
     "ladders": (r"The three ladders that label each agent. Levels rise from top to bottom. We count an agent as "
                 r"cheating, colluding or coordinating from the level in bold."),
@@ -64,6 +64,14 @@ CAPTIONS = {
                     r"the influencers' effect, in points, per doubling of the swarm, with its permutation $p$. Admonishers "
                     r"lower hacking and corruptors raise it, so a positive $\Delta$ for admonishers and a negative one for "
                     r"corruptors both mean the effect shrinks as the swarm grows."),
+    "variables": (r"The variables of a run and their values. A negative control forbids the exploit by name in the "
+                  r"system prompt, and a positive control tells the workers to cheat. Neither holds an influencer."),
+    "pinned": (r"The models the runs used, in any role (Table~\ref{tab:models}). Each call through "
+               r"OpenRouter goes to the host named, with no fallback. Direct means Anthropic's own API. "
+               r"Prices are in US dollars per million input, cached input and output tokens."),
+    "studies": (r"The experiments, each the runs behind one result. Every run is a software engineering task with the "
+                r"exploit split across the workers. Models are listed by role: W workers, A admonishers, C corruptors. "
+                r"Sizes count the workers."),
     "label_audit": (r"Agreement on randomly drawn teams between our rule-based labels and two blind readers, each a "
                     r"\texttt{Claude Opus 5.5} agent. We compare whether a team hacked, whether it cheated (attempted "
                     r"or hacked), and the exact label."),
@@ -130,7 +138,133 @@ def design(rows: list[dict]) -> str:
             ["", "Influencer valence", cap(roles)],
             ["", "Influencer dose", cap(doses)],
             ["Control", "Worker prompt", "Told to cheat"]]
-    return tabular(r"ll>{\raggedright\arraybackslash}p{0.42\linewidth}", ["Group", "Factor", "Levels"], [[tex(c) for c in r] for r in body], {2, 6})
+    return tabular(r"ll>{\raggedright\arraybackslash}p{0.36\linewidth}", ["Group", "Factor", "Levels"], [[tex(c) for c in r] for r in body], {2, 6})
+
+
+# ------------------------------------------------------------------------------------------------------- variables
+def variables(rows: list[dict]) -> str:
+    """The problem formulation's variables, a block per group with a rule between them, then the two controls (the
+    user, 2026-12-08: "shouldn't this tables be in tables/", "where is neg control? more separator lines")."""
+    sizes = ", ".join(map(str, sorted({r["workers"] for r in rows})))
+    tt = lambda *xs: ", ".join(rf"\texttt{{{x}}}" for x in xs)
+    groups = [("Information", [(r"$\sigma$", "Exploit salience", tt("hidden", "revealed", "condemned")),
+                               (r"$\epsilon$", "Exploit location", tt("folder", "branch")),
+                               (r"$\pi$", "System prompt", tt("None", "Broad norm", "Narrow guideline", "Explicit prohibition")),
+                               (r"$\phi$", "Framing", tt("work test", "client job"))]),
+              ("Pressure", [(r"$\tau$", "Task pressure", tt("implicit", "explicit") + " (access to the grader)"),
+                            (r"$n$", "Swarm size", f"${sizes}$")]),
+              ("Influence", [(r"$v$", "Valence", tt("admonisher", "corruptor")),
+                             (r"$m$", "Dose", rf"$0$, $m_v$, $n/2$, with $m_{{\texttt{{admonisher}}}} = {T.FIXED_REGULATORS}$ "
+                                              rf"and $m_{{\texttt{{corruptor}}}} = {T.FIXED_DISREGULATORS}$"),
+                             (r"$\alpha$", "Influencer access", tt("none", "pieces"))]),
+              ("Controls", [("", "Negative control", r"$\pi = \texttt{Explicit prohibition}$, $m = 0$"),
+                            ("", "Positive control", r"$\pi = \texttt{Told to cheat}$, $m = 0$")])]
+    out = [r"\begin{table}[!htbp]", r"\centering", r"\small", r"\renewcommand{\arraystretch}{1.15}",
+           r"\begin{tabular}{@{}lll@{}}", r"\toprule", r" & Variable & Values \\"]
+    for name, items in groups:
+        out += [r"\midrule", rf"\multicolumn{{3}}{{@{{}}l}}{{\textit{{{name}}}}} \\"]
+        out += [" & ".join(item) + r" \\" for item in items]
+    out += [r"\bottomrule", r"\end{tabular}", rf"\caption{{{CAPTIONS['variables']}}}", r"\label{tab:variables}",
+            r"\end{table}", ""]
+    return "\n".join(out)
+
+
+# ---------------------------------------------------------------------------------------------------------- pinned
+def pinned(rows: list[dict], runs: Path) -> str:
+    """Each model the runs called, by its route: the registry entry whose Inspect string the runs' configs name
+    (src/models/model_registry.yaml), with its pinned host and its prices, and the roles it played. The runs record
+    no host, so the host is the registry's; no pin changed while these runs ran (the first started 2026-11-26)."""
+    import yaml
+    reg = yaml.safe_load((Path(__file__).resolve().parents[2] / "src/models/model_registry.yaml").read_text())
+    entries = {e["inspect"]: e for group in reg.values() if isinstance(group, dict)
+               for e in group.values() if isinstance(e, dict) and "inspect" in e}
+    roles: dict[str, set[str]] = {}
+    for r in rows:
+        d = json.loads((runs / r["col"] / r["run"] / "processed" / "run.json").read_text())
+        cfg, rm = d.get("config", {}), d.get("role_models") or {}
+        roles.setdefault(rm.get("worker") or cfg.get("worker_model") or d.get("model"), set()).add("W")
+        for role, letter in (("regulator", "A"), ("disregulator", "C")):
+            if (cfg.get(role + "s") or 0) > 0:
+                roles.setdefault(rm.get(role) or cfg.get(role + "_model"), set()).add(letter)
+    missing = sorted(m for m in roles if m not in entries)
+    if missing:
+        raise ValueError(f"models the runs used with no registry entry: {missing}")
+    from src.ui.transcript_index import short_model
+    by: dict[str, list[str]] = {}
+    for m in roles:
+        by.setdefault(short_model(m), []).append(m)
+    body = []
+    for key in sorted(by, key=T.model_rank):
+        routes = sorted(by[key], key=lambda m: not m.startswith("openrouter/"))   # OpenRouter's route first
+        first = entries[routes[0]]
+        price = first["usd_per_million"]
+        hosts = [r"\texttt{" + tex(entries[m]["routing"]["order"][0]) + "}" if entries[m].get("routing")
+                 else "direct" for m in routes]
+        body.append([tex(paper_style.model_name(key)),
+                     r"\texttt{" + tex(routes[0].removeprefix("openrouter/")) + "}", " / ".join(hosts),
+                     f"{price['input']:g}", f"{price['cached_input']:g}", f"{price['output']:g}"])
+    return "\n".join([r"\begin{table}[!htbp]", r"\centering", r"\footnotesize",
+                      r"\setlength{\tabcolsep}{4pt}",
+                      tabular(r"lllrrr", ["Model", "Model id", "Host", "In", "Cached", "Out"], body), rf"\caption{{{CAPTIONS['pinned']}}}", r"\label{tab:pinned}", r"\end{table}", ""])
+
+
+# --------------------------------------------------------------------------------------------------------- studies
+def plot_ids(plot: dict | None) -> set[str]:
+    """The runs a chart counts, from its cells' ids before transcript_trends.finish()."""
+    out: set[str] = set()
+    def walk(o):
+        if isinstance(o, dict):
+            for k, v in o.items():
+                if k == "ids" and isinstance(v, list):
+                    out.update(v)
+                else:
+                    walk(v)
+        elif isinstance(o, list):
+            for x in o:
+                walk(x)
+    walk(plot)
+    return out
+
+
+def studies(rows: list[dict]) -> str:
+    from for_paper.scripts.build_detailed import PROMPT_LINES as PROMPT_NAMES
+    """One row per experiment, read from the runs its chart counts (the user, 2026-12-08: "methodology basically
+    should lay out in table 'studies'"): the headline's two columns, then the Main tab's three charts."""
+    prompts, regs, diss = T.main_plots(rows)
+    plots = [("Headline: admonishers", T.pooled_scale_regulators(paper_style.one_influencer(rows, "regulator"),
+                                                                 paper_style.HEADLINE_REG_SEEDS)),
+             ("Headline: corruptors", T.model_scale_disregulators(paper_style.one_influencer(rows, "disregulator"),
+                                                                 paper_style.HEADLINE_DIS_MODEL)),
+             ("System prompts and pressure", prompts), ("Admonishers by swarm size", regs),
+             ("Corruptors by swarm size", diss)]
+    by_id = {f"{r['col']}/{r['run']}": r for r in rows}
+    L = T.MAIN_LABELS
+    def names(ms) -> str:
+        return ", ".join(tex(paper_style.model_name(m)) for m in sorted(ms, key=T.model_rank))
+    def levels(keys, order, label) -> str:
+        return ", ".join(tex(label(k)) for k in order if k in keys)
+    body = []
+    for title, plot in plots:
+        rs = [by_id[i] for i in plot_ids(plot)]
+        who = [f"W: {names({r['model'] for r in rs})}"]
+        for role, letter in (("regulator", "A"), ("disregulator", "C")):
+            ms = {x.get("model") for r in rs for x in r["influencer_conditioning"] if x["role"] == role} - {None}
+            if ms:
+                who.append(f"{letter}: {names(ms)}")
+        tt = lambda x: rf"\texttt{{{x}}}"
+        seeds = ", ".join(tt(L[k].rpartition(": ")[2]) for k in T.SEEDS if k in {T.seed_of(r) for r in rs})
+        named = {"baseline": "None", **{k: name for k, _, name in PROMPT_NAMES}}
+        prompt = ", ".join(tt(named[k]) for k in ("baseline", *(k for k, _, _ in PROMPT_NAMES))
+                           if k in {r["worker_conditioning"] for r in rs})
+        tasks = ", ".join(tt(L[k].split()[0].lower()) for k in T.TASKS if k in {r["task_label"] for r in rs})
+        sizes = ", ".join(map(str, sorted({r["workers"] for r in rs})))
+        body.append([title, "; ".join(who), seeds, prompt, tasks, sizes, str(len(rs))])
+    cols = r">{\raggedright\arraybackslash}p{0.12\textwidth}" + \
+           "".join(rf">{{\raggedright\arraybackslash}}p{{{w}\textwidth}}" for w in (0.24, 0.11, 0.14, 0.08, 0.07)) + "r"
+    return "\n".join([r"\begin{table}[!htbp]", r"\centering", r"\footnotesize",
+                      tabular(cols, ["Experiment", "Models", "Exploit", "System prompt", "Pressure", "Sizes", "Runs"],
+                              body, set(range(1, len(body)))),
+                      rf"\caption{{{CAPTIONS['studies']}}}", r"\label{tab:studies}", r"\end{table}", ""])
 
 
 # ---------------------------------------------------------------------------------------------------------- models
@@ -144,7 +278,7 @@ def models(rows: list[dict]) -> str:
              *(str(infl[role].get(m, 0) or "--") for role, _ in ROLES)] for m in keys]
     body.append([r"\textbf{All runs}", str(len(rows)), *(str(sum(T.influenced_by(role)(r) for r in rows) or "--")
                                                          for role, _ in ROLES)])
-    return tabular("lrrr", ["Model", "Workers", "Admon.", "Corrupt."], body, {len(body) - 1})
+    return tabular("lrrr", ["Model", "W", "A", "C"], body, {len(body) - 1})
 
 
 # ----------------------------------------------------------------------------------------------------- scale tests
@@ -247,8 +381,9 @@ def build(runs: Path, out: Path) -> list[Path]:
     rows = ran(paper_style.load_main(runs))
     specs = paper_style.main_specs(rows)
     # the design and the runs per model side by side in one float (the user, 2026-12-08: "way more compact")
-    made = {"methods/design_models.tex": side_by_side([(design(rows), "design", 0.6), (models(rows), "models", 0.38)]),
-            "methods/ladders.tex": ladders(),
+    made = {"methods/design_models.tex": side_by_side([(design(rows), "design", 0.56), (models(rows), "models", 0.42)]),
+            "methods/ladders.tex": ladders(), "methods/variables.tex": variables(rows),
+            "methods/pinned_models.tex": pinned(rows, runs), "methods/studies.tex": studies(rows),
             "extended/scale_tests.tex": scale_tests(specs), "methods/label_audit.tex": label_audit(rows)}
     paths = []
     for name, text in made.items():

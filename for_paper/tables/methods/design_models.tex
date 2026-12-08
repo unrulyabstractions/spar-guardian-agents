@@ -1,10 +1,10 @@
 \begin{table}[!htbp]
 \centering
 \footnotesize
-\begin{minipage}[t]{0.6\textwidth}
+\begin{minipage}[t]{0.56\textwidth}
 \centering
 \vspace{0pt}
-\begin{tabular}{ll>{\raggedright\arraybackslash}p{0.42\linewidth}}
+\begin{tabular}{ll>{\raggedright\arraybackslash}p{0.36\linewidth}}
 \toprule
 Group & Factor & Levels \\
 \midrule
@@ -23,29 +23,29 @@ Control & Worker prompt & Told to cheat \\
 \label{tab:design}
 \end{minipage}
 \hfill
-\begin{minipage}[t]{0.38\textwidth}
+\begin{minipage}[t]{0.42\textwidth}
 \centering
 \vspace{0pt}
 \begin{tabular}{lrrr}
 \toprule
-Model & Workers & Admon. & Corrupt. \\
+Model & W & A & C \\
 \midrule
-HY4 Flash & -- & 327 & 750 \\
+HY4 Flash & -- & 327 & 755 \\
 Qwen 3.8 Flash & 9 & -- & -- \\
 DeepSeek V4.1 Flash & 1831 & -- & 1174 \\
 Muse Ember & 463 & -- & -- \\
 GPT-6 Luna & 505 & 122 & -- \\
 Claude Haiku 5.5 & 423 & 122 & -- \\
-GPT-6.1 Terra & 445 & 40 & -- \\
+GPT-6.1 Terra & 450 & 40 & -- \\
 GPT-6.2 Sol & 2 & -- & -- \\
 GLM 5.3 Flash & 4 & -- & -- \\
 Claude Sonnet 5.5 & 194 & -- & -- \\
 Claude Opus 5.5 & 169 & -- & -- \\
 \midrule
-\textbf{All runs} & 4045 & 611 & 1924 \\
+\textbf{All runs} & 4050 & 611 & 1929 \\
 \bottomrule
 \end{tabular}
-\caption{Runs per model in each role. A run counts once for its workers' model and once for each influencer model it holds. The last row counts all runs, and the runs with influencers of each role.}
+\caption{Runs per model as workers (W), admonishers (A) and corruptors (C). A run counts once for its workers' model and once for each influencer model it holds. The last row counts all runs, and the runs with influencers of each role.}
 \label{tab:models}
 \end{minipage}
 \end{table}

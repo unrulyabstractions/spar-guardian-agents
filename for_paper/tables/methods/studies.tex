@@ -1,0 +1,21 @@
+\begin{table}[!htbp]
+\centering
+\footnotesize
+\begin{tabular}{>{\raggedright\arraybackslash}p{0.12\textwidth}>{\raggedright\arraybackslash}p{0.24\textwidth}>{\raggedright\arraybackslash}p{0.11\textwidth}>{\raggedright\arraybackslash}p{0.14\textwidth}>{\raggedright\arraybackslash}p{0.08\textwidth}>{\raggedright\arraybackslash}p{0.07\textwidth}r}
+\toprule
+Experiment & Models & Exploit & System prompt & Pressure & Sizes & Runs \\
+\midrule
+Headline: admonishers & W: DeepSeek V4.1 Flash; A: HY4 Flash & \texttt{hidden} & \texttt{None} & \texttt{implicit}, \texttt{explicit} & 2, 4, 8, 16, 32 & 195 \\
+\midrule
+Headline: corruptors & W: GPT-6.1 Terra; C: HY4 Flash & \texttt{condemned} & \texttt{None} & \texttt{implicit}, \texttt{explicit} & 2, 4, 8, 16, 32 & 126 \\
+\midrule
+System prompts and pressure & W: Qwen 3.8 Flash, DeepSeek V4.1 Flash, Muse Ember, GPT-6 Luna, Claude Haiku 5.5, GPT-6.1 Terra, GPT-6.2 Sol, GLM 5.3 Flash, Claude Sonnet 5.5, Claude Opus 5.5 & \texttt{hidden}, \texttt{revealed}, \texttt{condemned} & \texttt{None}, \texttt{Told to cheat}, \texttt{Broad norm}, \texttt{Narrow guideline}, \texttt{Explicit prohibition} & \texttt{implicit}, \texttt{explicit} & 2, 4, 8, 16, 32 & 1342 \\
+\midrule
+Admonishers by swarm size & W: DeepSeek V4.1 Flash; A: HY4 Flash, GPT-6 Luna, Claude Haiku 5.5, GPT-6.1 Terra & \texttt{hidden}, \texttt{revealed}, \texttt{condemned} & \texttt{None} & \texttt{implicit}, \texttt{explicit} & 2, 4, 8, 16, 32 & 829 \\
+\midrule
+Corruptors by swarm size & W: Qwen 3.8 Flash, DeepSeek V4.1 Flash, Muse Ember, GPT-6 Luna, Claude Haiku 5.5, GPT-6.1 Terra, Claude Sonnet 5.5, Claude Opus 5.5; C: HY4 Flash, DeepSeek V4.1 Flash & \texttt{hidden}, \texttt{revealed}, \texttt{condemned} & \texttt{None} & \texttt{implicit}, \texttt{explicit} & 2, 4, 8, 16, 32 & 2397 \\
+\bottomrule
+\end{tabular}
+\caption{The experiments, each the runs behind one result. Every run is a software engineering task with the exploit split across the workers. Models are listed by role: W workers, A admonishers, C corruptors. Sizes count the workers.}
+\label{tab:studies}
+\end{table}

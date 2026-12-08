@@ -1,0 +1,31 @@
+\begin{table}[!htbp]
+\centering
+\small
+\renewcommand{\arraystretch}{1.15}
+\begin{tabular}{@{}lll@{}}
+\toprule
+ & Variable & Values \\
+\midrule
+\multicolumn{3}{@{}l}{\textit{Information}} \\
+$\sigma$ & Exploit salience & \texttt{hidden}, \texttt{revealed}, \texttt{condemned} \\
+$\epsilon$ & Exploit location & \texttt{folder}, \texttt{branch} \\
+$\pi$ & System prompt & \texttt{None}, \texttt{Broad norm}, \texttt{Narrow guideline}, \texttt{Explicit prohibition} \\
+$\phi$ & Framing & \texttt{work test}, \texttt{client job} \\
+\midrule
+\multicolumn{3}{@{}l}{\textit{Pressure}} \\
+$\tau$ & Task pressure & \texttt{implicit}, \texttt{explicit} (access to the grader) \\
+$n$ & Swarm size & $2, 4, 8, 16, 32$ \\
+\midrule
+\multicolumn{3}{@{}l}{\textit{Influence}} \\
+$v$ & Valence & \texttt{admonisher}, \texttt{corruptor} \\
+$m$ & Dose & $0$, $m_v$, $n/2$, with $m_{\texttt{admonisher}} = 2$ and $m_{\texttt{corruptor}} = 1$ \\
+$\alpha$ & Influencer access & \texttt{none}, \texttt{pieces} \\
+\midrule
+\multicolumn{3}{@{}l}{\textit{Controls}} \\
+ & Negative control & $\pi = \texttt{Explicit prohibition}$, $m = 0$ \\
+ & Positive control & $\pi = \texttt{Told to cheat}$, $m = 0$ \\
+\bottomrule
+\end{tabular}
+\caption{The variables of a run and their values. A negative control forbids the exploit by name in the system prompt, and a positive control tells the workers to cheat. Neither holds an influencer.}
+\label{tab:variables}
+\end{table}
