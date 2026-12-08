@@ -7889,3 +7889,9 @@ machine and compared every file with its copy here. I read each teardown log's s
 - HOW: viewed all six PNGs with image tokens: no overlap, no rule between revealed and condemned, the gap reads as
   the separation; figure tests pass (16).
 - RESULT: VERIFIED.
+
+## 2026-12-08 headline shorter for page 1
+- WHAT: influencers.png 3.3 x 2.2 in; legend three columns, no role swatches (the titles name the roles); prohibition
+  control labelled "Control: prohibition".
+- HOW: viewed the PNG with image tokens: titles, panels, x labels and legend clear of each other; tests pass (16).
+- RESULT: VERIFIED.

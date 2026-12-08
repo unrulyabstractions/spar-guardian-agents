@@ -88,7 +88,7 @@ def legend_side(fig, handles, labels, chars: int = SIDE_CHARS, **kw) -> None:
 
 
 def dose_role_legend(doses: dict[str, list[str]], roles, line: bool | None = None,
-                     ms: float | None = None) -> tuple[list, list]:
+                     ms: float | None = None, no_roles: bool = False) -> tuple[list, list]:
     """The legend entries of influencer arms: colour shows the role, shape the dose (the user, 2026-12-03). `doses`
     maps each dose shown (paper_style.DOSE_OF's values, in order) to its names, joined by " / " where they differ;
     `roles` the roles shown (paper_style.ROLE_OF's values). With one role each dose's marker wears that role's shade
@@ -108,7 +108,7 @@ def dose_role_legend(doses: dict[str, list[str]], roles, line: bool | None = Non
         handles.append(Line2D([], [], color=color, lw=1.1, ls="-" if line else "none", marker=shape, ms=ms, mfc=color,
                               mec=WHITE, mew=0.5))
         labels.append(" / ".join(names))
-    if len(roles) > 1:
+    if len(roles) > 1 and not no_roles:
         for role in roles:
             handles.append(Patch(fc=ROLE[role][0], ec="none"))
             labels.append(ROLE_LABEL[role])
@@ -643,7 +643,9 @@ def bands(p: dict, width: float, height: float):
     else:
         fig.supxlabel(p.get("x_label") or "Workers", fontsize=7)
     roles = {ROLE_OF[s["key"]] for pn in p["panels"] for s in pn.get("series", []) if s["key"] in ROLE_OF}
-    handles, labels = dose_role_legend(seen, roles)
+    # `no_roles`: the panels' titles name the roles, so no colour patch per role (the user, 2026-12-08: the headline
+    # beside the introduction's text, "more readable at that scale")
+    handles, labels = dose_role_legend(seen, roles, no_roles=bool(p.get("no_roles")))
     for name in p.get("not_run") or []:
         handles.append(Patch(fc="none", ec=INK_2, ls="--", lw=0.6))
         labels.append(f"{name}: not run")
