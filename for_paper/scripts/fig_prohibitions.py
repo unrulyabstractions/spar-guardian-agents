@@ -42,6 +42,8 @@ BAR_W, INNER = 0.32, 0.06
 
 
 OTHERS_LABEL = "Other models"
+OTHERS_BRACKET = "Other\nmodels"
+"""The name under the other models' bracket, on two lines: the bracket spans one pair."""
 BRACKET_Y = -0.29
 """Where the brackets naming each set's models sit, in axes fraction below the prompts' names."""
 
@@ -102,10 +104,10 @@ def draw(spec: dict):
                 tasks = tasks or m.get("bars", [])
         ax.set_xticks(range(len(groups)))
         ax.set_xticklabels([PROMPT_NAME.get(g["label"].rpartition(": ")[2], g["label"]) for g in groups],
-                           fontsize=6, color=INK)
+                           fontsize=5.3, color=INK)
         ax.tick_params(axis="x", length=0, pad=11)
         first = 1 if groups and groups[0].get("key") == "others" else 0
-        brackets_under(ax, [(-0.5, 0.5, OTHERS_LABEL)] * first + [(first - 0.5, len(groups) - 0.5,
+        brackets_under(ax, [(-0.5, 0.5, OTHERS_BRACKET)] * first + [(first - 0.5, len(groups) - 0.5,
                                                                     model_name(REG_WORKERS[0]))])
         ax.set_title(pn["title"], loc="left", fontweight="bold")
     handles = [Patch(fc=TASK.get(b.get("task"), INK_2), ec="none") for b in tasks]
@@ -114,7 +116,7 @@ def draw(spec: dict):
                 charts.ci_handle(axes[0], "", INK), charts.ci_handle(axes[0], "", INK_2)]
     labels += ["Team hacked", "Any in team attempted", "Team hacked, 95% CI",
                "Team cheated (any attempted or hacked), 95% CI"]
-    charts.legend_top(fig, handles, labels)
+    charts.legend_side(fig, handles, labels, chars=13)   # a narrow column: these panels need the width
     charts.divide_before(fig, {"panels": panels})
     return fig
 

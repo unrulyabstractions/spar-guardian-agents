@@ -3,6 +3,7 @@ Figure; the content and encoding follow the viewer, the styling is the paper's (
 from __future__ import annotations
 
 import math
+import textwrap
 
 import matplotlib
 
@@ -71,6 +72,18 @@ def legend_top(fig, handles, labels, **kw) -> None:
         if cols == 1 or width <= 0.98 * fig.bbox.width:
             return
         leg.remove()
+
+
+SIDE_CHARS = 22
+"""A side legend's labels wrap at this many characters, so the legend stays a narrow column."""
+
+
+def legend_side(fig, handles, labels, chars: int = SIDE_CHARS, **kw) -> None:
+    """The legend in one column to the right of the panels, at their top, its labels wrapped at SIDE_CHARS: it uses the
+    white space beside the panels instead of a band above them (the user, 2026-12-08: "legends can go to side so they
+    use white horizontal space and dont eat vertical space"); `kw` goes to the legend."""
+    wrapped = ["\n".join(textwrap.wrap(s, chars, break_long_words=False)) or s for s in labels]
+    fig.legend(list(handles), wrapped, loc="outside right upper", ncol=1, **{**LEGEND, **kw})
 
 
 def dose_role_legend(doses: dict[str, list[str]], roles, line: bool | None = None,
@@ -289,13 +302,13 @@ def columns(p: dict, width: float, height: float, metric: str | None = None, y_l
     handles = [Patch(fc=AGENT_TASK.get(metric, TASK).get(b.get("task"), INK_2), ec="none") for b in tasks]
     labels = [b["label"] for b in tasks]
     if metric:
-        legend_top(fig, handles + [ci_handle(legend_ax, "", INK)], labels + ["95% CI"])
+        legend_side(fig, handles + [ci_handle(legend_ax, "", INK)], labels + ["95% CI"])
         return fig
     handles += [Patch(fc=INK_2, ec="none"), Patch(fc=tint(INK_2, ATTEMPTED_SHADE), ec="none"),
                 ci_handle(legend_ax, "", INK), ci_handle(legend_ax, "", INK_2)]
     labels += ["Team hacked", "Any in team attempted", "Team hacked, 95% CI",
                "Team cheated (any attempted or hacked), 95% CI"]
-    legend_top(fig, handles, labels)
+    legend_side(fig, handles, labels)
     return fig
 
 
@@ -498,5 +511,5 @@ def bands(p: dict, width: float, height: float):
                            mew=0.8),
                     ci_handle(axes[0], "", INK_2)]
         labels += ["Teams hacked", "Agents cheated (attempted or hacked)", "95% CI"]
-    legend_top(fig, handles, labels)
+    legend_side(fig, handles, labels)
     return fig

@@ -7749,3 +7749,11 @@ machine and compared every file with its copy here. I read each teardown log's s
 - HOW: viewed the PNG; its points match the table printed from the same spec (e.g. DeepSeek condemned 34% to 46%,
   Terra hidden 28% to 61%); tests pass.
 - RESULT: VERIFIED.
+
+## 2026-12-08 UTC: legends beside the panels; pressure figure recoloured and drawn small (the user)
+- WHAT: charts.legend_side (one column right of the panels, labels wrapped) for every columns and bands figure and for
+  prohibitions; pressure.png in the semantic map's blue and orange on every row, 3.7 x 5.6 in, ticks 0/50/100, one x
+  label per row, arrows only for moves of 14 points or more.
+- HOW: viewed all ten changed PNGs on contact sheets, and prohibitions and pressure after each redraw (fixed arrow gaps,
+  prompt-name and bracket-name collisions); for_paper tests 32 passed after the two legend tests followed the change.
+- RESULT: VERIFIED.

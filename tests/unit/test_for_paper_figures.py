@@ -159,11 +159,11 @@ def test_the_headline_joins_the_two_main_panels_and_builds(tmp_path):
     assert Image.open(path).size == (round(fig_headline.WIDTH * DPI), round(fig_headline.HEIGHT * DPI))
 
 
-def test_the_headline_has_one_legend_row_of_doses_and_roles():
+def test_the_headline_has_one_legend_column_of_doses_and_roles():
     """Colour shows the role, shape the dose (paper_style.SERIES, the user, 2026-12-03): each role's arms in its own
     hue, Few influencers the lighter shade as a square, Half the team the darker as a triangle, No influencers the ink
-    circle. The headline's single legend, one row, reads No influencers, Few influencers, Half the team with neutral
-    markers (DOSE), then a plain swatch per role (ROLE), then 95% CI."""
+    circle. The headline's single legend, one column beside the panels, reads No influencers, Few influencers, Half
+    the team with neutral markers (DOSE), then a plain swatch per role (ROLE), then 95% CI."""
     from matplotlib.colors import to_hex
     from matplotlib.patches import Patch
 
@@ -179,7 +179,7 @@ def test_the_headline_has_one_legend_row_of_doses_and_roles():
     (legend,) = fig.legends
     assert [t.get_text() for t in legend.get_texts() if t.get_text()] == [
         "No influencers", "Few influencers", "Half the team", "Admonishers", "Corruptors", "95% CI"]
-    assert legend._ncols == 6     # one row
+    assert legend._ncols == 1     # one column beside the panels (the user, 2026-12-08)
     lines = [h for h in legend.legend_handles if hasattr(h, "get_marker") and h.get_marker() not in (None, "None")]
     assert [(to_hex(h.get_color()), h.get_marker()) for h in lines] == [DOSE[d] for d in ("alone", "few", "half")]
     swatches = [to_hex(h.get_facecolor()) for h in legend.legend_handles if isinstance(h, Patch)]
@@ -237,7 +237,7 @@ def test_the_agent_measure_is_read_as_a_share_and_a_cell_without_it_is_skipped(t
     with paper_rc():
         fig = charts.bands(spec, 3.0, 2.0)
     labels = [t.get_text() for t in fig.legends[0].get_texts()]
-    assert "Teams hacked" in labels and "Agents cheated (attempted or hacked)" in labels
+    assert "Teams hacked" in labels and "Agents cheated\n(attempted or hacked)" in labels   # wrapped, legend_side
     for metric in ("agent_cheated", "hacked"):
         one = {**spec, "panels": [{**spec["panels"][0], "metric": metric}]}
         with paper_rc():
