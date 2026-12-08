@@ -7712,3 +7712,15 @@ machine and compared every file with its copy here. I read each teardown log's s
   on port 8791 screenshot of the Opus Corruptor studies page viewed (HY4 Flash grid, then DeepSeek V4.1 Flash grid);
   pytest -k "trends or for_paper" 81 passed.
 - RESULT: VERIFIED.
+
+## 2026-12-08 UTC: detailed appendix, for_paper/figures/detailed/ and tmp/latex/detailed_appendix.tex (the user)
+- WHAT: for_paper/scripts/build_detailed.py draws every workers' model page of the Trends menu (Admonisher studies,
+  Corruptor studies) with each exploit split by folder and git branch: prompts.png per page, and per influencer chart
+  one figure per pressure, admonishers and corruptors one figure per influencer model. 49 PNG in 11 model folders, and
+  the LaTeX (49 figures, one subsubsection per workers' model).
+- HOW: viewed all 43 first-build figures on 11 contact sheets; the admonisher page drew 4 admonisher models in grey
+  with repeated legend labels (BROKEN), fixed by one figure per admonisher model, and those 9 figures viewed again;
+  bands titles shortened after the first view showed overlaps. pdflatex of the appendix in a stub document: 0 errors,
+  no overfull box or float too large, 29 pages, every page viewed at low resolution. tests/unit/test_for_paper_detailed.py
+  3 passed.
+- RESULT: VERIFIED. Sparse pages (GLM 5.3 Flash, GPT-6.2 Sol, Qwen 3.8 Flash: 1 or 2 runs a cell) are drawn as they are.
