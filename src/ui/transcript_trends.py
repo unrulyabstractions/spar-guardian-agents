@@ -973,7 +973,25 @@ def main_plots(rows: list[dict], split: bool = False, by_model: bool = False) ->
     arm per regulator model (main_scale_regulators)."""
     mine = [r for r in rows if r["col"] in MAIN_COLS]
     return [main_prompts(mine, split), main_scale_regulators(mine, split, by_model),
-            main_scale_disregulators(mine, split)]
+            *(per_disregulator_model(mine) if split else [main_scale_disregulators(mine)])]
+
+
+def per_disregulator_model(rows: list[dict]) -> list[dict | None]:
+    """A workers' model's page's Effect of corruptors, one plot per corruptor model when its runs hold more than one
+    (the user, 2026-12-08: "also separate within each by influencer model"): each the split plot over the teams alone
+    and the runs whose corruptors are all that model, id "scale_disregulators:by:<model>", titled with the model's
+    name; with one corruptor model or none, the one plot as before."""
+    ms = influencer_models(where(rows, influenced_by("disregulator")), "disregulator")
+    if len(ms) < 2:
+        return [main_scale_disregulators(rows, split=True)]
+    out = []
+    for m in ms:
+        plot = main_scale_disregulators([r for r in rows if not influenced_by("disregulator")(r)
+                                         or influenced_by("disregulator", m)(r)], split=True)
+        if plot:
+            plot.update(id=f"scale_disregulators:by:{m}", title=f"Effect of corruptors: {MODELS.get(m, m)}")
+        out.append(plot)
+    return out
 
 
 def main_models(rows: list[dict]) -> list[str]:

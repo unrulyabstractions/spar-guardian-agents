@@ -7701,3 +7701,14 @@ machine and compared every file with its copy here. I read each teardown log's s
   byte-identical; viewed the new PNG (the half line starts at 4 in all three panels, its All point recomputed);
   pytest -k "trends or for_paper or transcript" passed.
 - RESULT: VERIFIED.
+
+## 2026-12-08 UTC: Trends, a workers' model page's Effect of corruptors split by corruptor model (the user)
+- WHAT: transcript_trends.per_disregulator_model: on a workers' model page with more than one corruptor model, one
+  Effect of corruptors plot per corruptor model (the teams alone plus that model's corruptor runs), id
+  scale_disregulators:by:<model>. Main unchanged. Also fixed the half-arm test left stale by 189d1ded (the Main chart now
+  drops Half the team at 2 workers; the pooled headline keeps it, now tested); I logged 189d1ded's tests as passing
+  and they were not.
+- HOW: /api/trends for Opus, Terra (disregulator_0) and DeepSeek pages listed the split plots with run counts; a viewer
+  on port 8791 screenshot of the Opus Corruptor studies page viewed (HY4 Flash grid, then DeepSeek V4.1 Flash grid);
+  pytest -k "trends or for_paper" 81 passed.
+- RESULT: VERIFIED.

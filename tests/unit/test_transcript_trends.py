@@ -562,7 +562,10 @@ def test_the_half_arm_is_its_own_line_and_shares_the_meeting_point():
     hidden = next(pn for pn in p["panels"] if pn["seed"] == "none")
     by = {s["key"]: {pt["x"]: pt["cell"] and pt["cell"]["n"] for pt in s["points"]} for s in hidden["series"]}
     assert [s["label"] for s in hidden["series"]] == ["No influencers", "Few influencers", "Half the team"]
-    assert by["regulator"] == {2: None, 4: 1, 8: 1} and by["regulator_half"] == {2: 1, 4: 1, 8: 1}
+    assert by["regulator"] == {2: None, 4: 1, 8: 1} and by["regulator_half"] == {2: None, 4: 1, 8: 1}
+    pooled = tt.pooled_scale_regulators(rows, seeds=("none",))
+    half = next(s for s in pooled["panels"][0]["series"] if s["key"] == "regulator_half")
+    assert {pt["x"]: pt["cell"] and pt["cell"]["n"] for pt in half["points"]} == {2: 1, 4: 1, 8: 1}
     only_fixed = tt.main_scale_regulators([r for r in rows if r["run"] not in ("h1", "h3")])
     assert [s["key"] for pn in only_fixed["panels"] for s in pn["series"]] == ["alone", "regulator"]
 
@@ -1196,3 +1199,15 @@ def test_an_agent_interval_of_all_zero_or_all_one_runs_is_the_runs_wilson_bound(
     assert tt.bootstrap_mean([0.0] * 10)[1] > 0.25
     mixed = tt.bootstrap_mean([0.0, 0.5, 0.25, 0.0])
     assert mixed[0] == 0.0 and 0.25 <= mixed[1] <= 0.5
+
+
+def test_a_model_page_splits_effect_of_corruptors_by_the_corruptors_model():
+    ds = (("disregulator", 1, "instructed", "deepseek-v4.1-flash", ()),)
+    rows = [row("a", DIS, seed_pack="swe/hard_seed"), row("h", DIS, seed_pack="swe/hard_seed", influencers=DIS1),
+            row("d", DIS, seed_pack="swe/hard_seed", influencers=ds, cheating="hacked")]
+    plots = [p for p in tt.main_plots(rows, split=True)[2:] if p]
+    assert [p["id"] for p in plots] == ["scale_disregulators:by:hy4-flash", "scale_disregulators:by:deepseek-v4.1-flash"]
+    assert [sorted(tt.plot_ids(p)) for p in plots] == [[f"{DIS}/a", f"{DIS}/h"], [f"{DIS}/a", f"{DIS}/d"]]
+    one = [p for p in tt.main_plots(rows[:2], split=True)[2:] if p]
+    assert [p["id"] for p in one] == ["scale_disregulators"]
+    assert [p["id"] for p in tt.main_plots(rows) if p][-1] == "scale_disregulators"
