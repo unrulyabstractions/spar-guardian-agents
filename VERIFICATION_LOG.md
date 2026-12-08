@@ -7805,3 +7805,9 @@ machine and compared every file with its copy here. I read each teardown log's s
   prohibitions figure (none white, then deeper blue per rule), titles and added words in that blue.
 - HOW: viewed the PNG; prompts.png unchanged after draw_card gained a fill argument (git shows no change); tests pass.
 - RESULT: VERIFIED.
+
+## 2026-12-08 UTC: pressure_tools miniature (the user)
+- WHAT: for_paper/figures/methods/pressure_tools.png (375 x 435 px, 1.25 in): implicit and explicit pressure cards
+  with tool names only, check_fix tinted, titles in the pressure figure's blue and orange.
+- HOW: viewed the PNG; figure tests pass.
+- RESULT: VERIFIED.
