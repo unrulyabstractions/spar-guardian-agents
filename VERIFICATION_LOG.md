@@ -7784,3 +7784,9 @@ machine and compared every file with its copy here. I read each teardown log's s
   smaller so text reads 1.35x bigger. Prohibitions, prompts and pressure kept: at any scale above 1 their labels collide.
 - HOW: viewed all four PNGs after the final build; tried prohibitions at 1.2 and 1.12 and saw collisions; tests pass.
 - RESULT: VERIFIED.
+
+## 2026-12-08 UTC: prohibition prompts figure (the user)
+- WHAT: for_paper/figures/methods/prohibition_prompts.png, the none, broad norm, narrow guideline and explicit
+  prohibition cards of the prompts figure, stacked (fig_prohibition_prompts, in build_all's TEXTS).
+- HOW: viewed the PNG; the four texts match the prompts figure's cards (same Card objects); tests pass.
+- RESULT: VERIFIED.
