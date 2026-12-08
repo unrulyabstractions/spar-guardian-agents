@@ -7837,3 +7837,10 @@ machine and compared every file with its copy here. I read each teardown log's s
   stays outside the frame, which is right.
 - RESULT: VERIFIED (34 of 34). Pre-existing, not changed: on the HY4 admonisher pages the "Revealed (branch)" 100% label
   sits close to the previous column's "All".
+
+## 2026-12-07 public gallery (Paper figures) version 1796714734-2c6d
+- WHAT: 12 stale PNGs replaced and 3 new method figures (strength_sys_prompt, pressure_tools, exploit_versions) added,
+  with index entries for the new three.
+- HOW: list_files after the publish; each served sha256 compared with shasum of the committed file. All 15 match.
+  The page was not opened in a browser.
+- RESULT: VERIFIED for the files. The page layout was not viewed, so it is UNVERIFIED.
