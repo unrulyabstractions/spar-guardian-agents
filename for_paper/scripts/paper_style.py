@@ -221,6 +221,21 @@ HEADLINE_REG = f"scale_regulators:{'+'.join(HEADLINE_REG_SEEDS)}"
 same joined seeds."""
 
 
+OTHERS_NONE = "prompts:none:others"
+"""The spec id of the paper's other workers' models (MODEL_COLOR but REG_WORKERS) pooled, teams alone under no system
+prompt, all sizes: a panel per seed of Effect of system prompts holding one pair of bars
+(transcript_trends.task_bars)."""
+
+
+def others_none(rows: list[dict]) -> dict:
+    T = transcript_trends
+    mine = T.where(rows, T.alone, T.told("baseline"),
+                   lambda r: r["model"] in MODEL_COLOR and r["model"] not in REG_WORKERS)
+    return {"id": OTHERS_NONE, "models": sorted({r["model"] for r in mine}),
+            "panels": [{"seed": s, "bars": T.task_bars(T.where(mine, T.seeded(s)), T.PROMPT_AGENTS)}
+                       for s in T.column_seeds(mine, False)]}
+
+
 def main_specs(rows: list[dict]) -> dict[str, dict]:
     """The Main tab's chart specs by id, exactly as /api/trends?col=main serves them (main_trends: main_plots, a chart
     with no runs left out), then the headline's own Effect of regulators pooled over HEADLINE_REG_SEEDS (HEADLINE_REG)
@@ -232,4 +247,4 @@ def main_specs(rows: list[dict]) -> dict[str, dict]:
     extra = transcript_trends.finish([transcript_trends.pooled_scale_regulators(rows, HEADLINE_REG_SEEDS),
                                       transcript_trends.model_scale_disregulators(rows, HEADLINE_DIS_MODEL)])
     pc = pc_cells.spec(rows)
-    return {**specs, **{p["id"]: p for p in extra}, **({pc["id"]: pc} if pc else {})}
+    return {**specs, **{p["id"]: p for p in extra}, **({pc["id"]: pc} if pc else {}), OTHERS_NONE: others_none(rows)}

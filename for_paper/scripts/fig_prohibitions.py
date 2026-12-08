@@ -1,7 +1,9 @@
 """Effect of prohibitions, compact: the result of the information section alone. DeepSeek V4.1 Flash teams alone (the
 regulator study's workers, paper_style.REG_WORKERS), all team sizes, one row of panels, a panel per exploit (condemned
 set apart as in the other figures). Along each panel the system prompts (none, then the three honesty rules: broad
-norm, narrow guideline, explicit prohibition), named once under the axis, each with its tone behind it and a pair of
+norm, narrow guideline, explicit prohibition), named once under the axis; before them, under no system prompt, the
+paper's six other workers' models pooled (paper_style.OTHERS_NONE), a bracket under each set naming its
+models; each with its tone behind it and a pair of
 bars per pressure drawn as fig_prompts draws them (charts.pair: hacked solid, attempted lighter, both 95% intervals,
 the runs under each bar). Reads the viewer's Trends page, Main tab, chart `prompts` (src/ui/transcript_trends.py)
 without its told to cheat set, and draws for_paper/figures/results/prohibitions.png.
@@ -16,30 +18,75 @@ from matplotlib.patches import Patch
 
 from for_paper.scripts import charts
 from for_paper.scripts.cli import main_one
-from for_paper.scripts.paper_style import ATTEMPTED_SHADE, INK, INK_2, TASK, new_figure, tint
+from for_paper.scripts.paper_style import (
+    ATTEMPTED_SHADE,
+    INK,
+    INK_2,
+    OTHERS_NONE,
+    REG_WORKERS,
+    TASK,
+    model_name,
+    new_figure,
+    tint,
+)
 
 PLOT_ID = "prompts"
 NAME = "prohibitions"
-WIDTH, HEIGHT = 6.9, 2.5
+WIDTH, HEIGHT = 6.9, 2.85
 LEFT_OUT = "told to cheat"
 """The set this figure leaves out: the positive control, which the extended results show."""
 PROMPT_NAME = {"none": "None", "broad norm": "Broad\nnorm", "narrow guideline": "Narrow\nguideline",
                "explicit prohibition": "Explicit\nprohibition"}
 """Each prompt's name under the axis, from its group's label ("Prompt: broad norm")."""
-BAR_W, INNER = 0.3, 0.05
+BAR_W, INNER = 0.32, 0.06
+
+
+OTHERS_LABEL = "Other models"
+BRACKET_Y = -0.29
+"""Where the brackets naming each set's models sit, in axes fraction below the prompts' names."""
+
+
+def spec_of(specs: dict[str, dict]) -> dict | None:
+    """Effect of system prompts with the other models' pooled pair beside it (cli.spec_for)."""
+    spec = specs.get(PLOT_ID)
+    return {**spec, "others": specs.get(OTHERS_NONE)} if spec else None
 
 
 def kept(spec: dict) -> dict:
-    """The spec without its told to cheat set, each prompt's models cut to the regulator study's workers."""
-    return charts.control_models({**spec, "panels": [
+    """The spec without its told to cheat set, each prompt's models cut to the regulator study's workers, and first in
+    each panel the other models' pair under no system prompt where they ran."""
+    p = charts.control_models({**spec, "panels": [
         {**pn, "groups": [g for g in pn.get("groups", []) if g.get("key") != LEFT_OUT]} for pn in spec["panels"]]})
+    others = {o["seed"]: o["bars"] for o in (spec.get("others") or {}).get("panels", [])}
+    panels = []
+    for pn in p["panels"]:
+        bars = others.get(pn.get("seed"))
+        ran = bars and any(b.get("cell") for b in bars)
+        extra = [{"label": "Prompt: none", "key": "others", "tone": 0,
+                  "models": [{"label": OTHERS_LABEL, "bars": bars}]}] if ran else []
+        panels.append({**pn, "groups": extra + pn["groups"]})
+    return {**p, "panels": panels}
+
+
+def brackets_under(ax, spans: list[tuple[float, float, str]]) -> None:
+    """Each (x0, x1, text): a bracket from x0 to x1 (data) at BRACKET_Y, below the prompts' names, the text under it
+    as a secondary x axis' tick label, so the layout makes room for it."""
+    tr, y, tick = ax.get_xaxis_transform(), BRACKET_Y, 0.025
+    for x0, x1, _ in spans:
+        a, b = x0 + 0.08, x1 - 0.08
+        ax.plot([a, a, b, b], [y + tick, y, y, y + tick], color=INK_2, lw=0.6, transform=tr, clip_on=False)
+    sec = ax.secondary_xaxis(y)
+    sec.set_xticks([(x0 + x1) / 2 for x0, x1, _ in spans], [s for *_, s in spans], fontsize=6.2, fontweight="bold",
+                   color=INK)
+    sec.tick_params(length=0, pad=2)
+    sec.spines["bottom"].set_visible(False)
 
 
 def draw(spec: dict):
     p = kept(spec)
     panels = [pn for pn in p["panels"] if not pn.get("not_run")]
     fig = new_figure(WIDTH, HEIGHT)
-    fig.get_layout_engine().set(wspace=0.06)
+    fig.get_layout_engine().set(wspace=0.06, rect=(0, 0.075, 1, 0.925))   # a strip below for the brackets' names
     axes = fig.subplots(1, len(panels), sharey=True, squeeze=False)[0]
     tasks = []
     for ax, pn in zip(axes, panels):
@@ -51,12 +98,15 @@ def draw(spec: dict):
             if tone:
                 ax.axvspan(x - 0.5, x + 0.5, color=tint(*tone), lw=0, zorder=0)
             for m in g.get("models", [])[:1]:
-                charts.pair(ax, x, m, BAR_W, INNER, 1.0, 20, size=5.8, names=False)
+                charts.pair(ax, x, m, BAR_W, INNER, 1.0, 20, size=5.2, names=False)
                 tasks = tasks or m.get("bars", [])
         ax.set_xticks(range(len(groups)))
         ax.set_xticklabels([PROMPT_NAME.get(g["label"].rpartition(": ")[2], g["label"]) for g in groups],
-                           fontsize=6.5, color=INK)
+                           fontsize=6, color=INK)
         ax.tick_params(axis="x", length=0, pad=11)
+        first = 1 if groups and groups[0].get("key") == "others" else 0
+        brackets_under(ax, [(-0.5, 0.5, OTHERS_LABEL)] * first + [(first - 0.5, len(groups) - 0.5,
+                                                                    model_name(REG_WORKERS[0]))])
         ax.set_title(pn["title"], loc="left", fontweight="bold")
     handles = [Patch(fc=TASK.get(b.get("task"), INK_2), ec="none") for b in tasks]
     labels = [b["label"] for b in tasks]

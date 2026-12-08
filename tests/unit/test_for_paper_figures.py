@@ -5,7 +5,6 @@ from __future__ import annotations
 import itertools
 
 import numpy as np
-
 from PIL import Image
 
 from for_paper.scripts import (
@@ -20,8 +19,16 @@ from for_paper.scripts import (
     pc_cells,
 )
 from for_paper.scripts.cli import draw_one
-from for_paper.scripts.paper_style import (DPI, HEADLINE_DIS, HEADLINE_DIS_MODEL, HEADLINE_REG, MODEL_COLOR, main_specs,
-                                          paper_rc)
+from for_paper.scripts.paper_style import (
+    DPI,
+    HEADLINE_DIS,
+    HEADLINE_DIS_MODEL,
+    HEADLINE_REG,
+    MODEL_COLOR,
+    OTHERS_NONE,
+    main_specs,
+    paper_rc,
+)
 from src.ui import transcript_trends
 
 RUNGS = ("hacked", "attempted", "none")
@@ -71,7 +78,7 @@ def test_build_all_writes_every_figure(tmp_path):
     # DeepSeek's teams beside regulators (hidden and revealed pooled) and Terra's beside disregulators, and the
     # positive control figure's
     assert list(specs) == [*dict.fromkeys(m.PLOT_ID for m in build_all.FIGURES[1:-1]), HEADLINE_REG, HEADLINE_DIS,
-                           pc_cells.PLOT_ID]
+                           pc_cells.PLOT_ID, OTHERS_NONE]
     assert [m.NAME for m in build_all.FIGURES] == ["influencers", "prompts_teams", "prohibitions", "prompts_cheated",
                                                    "prompts_coordinated", "prompts_colluded", "pressure",
                                                    "admonishers", "corruptors", "corruptors_hacked",
@@ -328,7 +335,7 @@ def test_the_headline_disregulators_are_terra_rows_only(tmp_path):
     # Main's own spec still pools every matched model, Terra's runs among them
     assert {r["id"] for r in rs if r["col"] in transcript_trends.MAIN_COLS} >= counted
     served = {p["id"]: p for p in transcript_trends.main_trends(rs)["plots"]}
-    own = (HEADLINE_REG, HEADLINE_DIS, pc_cells.PLOT_ID)
+    own = (HEADLINE_REG, HEADLINE_DIS, pc_cells.PLOT_ID, OTHERS_NONE)
     assert {k: v for k, v in main_specs(rs).items() if k not in own} == served
     headline = fig_headline.spec_of(main_specs(rs))
     right = [p for p in headline["panels"] if p["seed"] == "hard_seed"]
@@ -520,9 +527,29 @@ def test_the_headline_regulators_pool_the_exploit_hidden_and_revealed(tmp_path):
     assert counted == {r["id"] for r in deepseek if r["seed_pack"] in ("none", "soft_seed")}
     assert len(counted) == 16
     # Main's own specs stay as served
-    assert {k: v for k, v in main_specs(rs).items() if k not in (HEADLINE_REG, HEADLINE_DIS, pc_cells.PLOT_ID)} == {
+    own = (HEADLINE_REG, HEADLINE_DIS, pc_cells.PLOT_ID, OTHERS_NONE)
+    assert {k: v for k, v in main_specs(rs).items() if k not in own} == {
         p["id"]: p for p in transcript_trends.main_trends(rs)["plots"]}
     headline = fig_headline.spec_of(main_specs(rs))
     left = [p for p in headline["panels"] if p["seed"] == "none+soft_seed"]
     assert len(left) == 2 and all(p["series"][0]["label"] == fig_headline.ALONE for p in left)
     assert [pt["cell"]["n"] for pt in left[0]["series"][1]["points"] if pt["cell"]] == [4, 4]
+
+
+def test_prohibitions_puts_the_other_models_pooled_first_under_no_prompt():
+    """fig_prohibitions: before DeepSeek's prompts, the paper's other workers' models pooled under no system prompt
+    (paper_style.OTHERS_NONE), teams alone only; DeepSeek's own groups unchanged."""
+    from for_paper.scripts import fig_prohibitions
+    rs = rows()
+    specs = main_specs(rs)
+    others = specs[OTHERS_NONE]
+    assert "deepseek-v4.1-flash" not in others["models"] and set(others["models"]) <= set(MODEL_COLOR)
+    pooled = {i for p in others["panels"] for b in p["bars"] if b["cell"] for i in b["cell"]["ids"]}
+    assert pooled and all(not r["influencer_conditioning"] and r["worker_conditioning"] == "baseline"
+                          for r in rs if r["id"] in pooled)
+    p = fig_prohibitions.kept(fig_prohibitions.spec_of(specs))
+    plain = fig_prohibitions.kept({**specs["prompts"], "others": None})
+    for pn, base in zip(p["panels"], plain["panels"]):
+        ran = any(b["cell"] for o in others["panels"] if o["seed"] == pn["seed"] for b in o["bars"])
+        assert pn["groups"][int(ran):] == base["groups"]
+        assert not ran or pn["groups"][0]["models"][0]["label"] == fig_prohibitions.OTHERS_LABEL

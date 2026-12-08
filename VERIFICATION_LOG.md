@@ -7733,3 +7733,12 @@ machine and compared every file with its copy here. I read each teardown log's s
   (cmp), paths.json's old keys equal the copy's, the recomputed base subsets matched the stored ones before writing;
   map_pressure.png's hash unchanged; viewed the new PNG.
 - RESULT: VERIFIED.
+
+## 2026-12-08 UTC: for_paper/figures/results/prohibitions.png, other models' None pair (the user)
+- WHAT: before DeepSeek's prompts in each panel, a None pair pooling the six other paper workers' models (Haiku,
+  Opus, Sonnet, Luna, Terra, Ember), teams alone under no system prompt, all sizes (paper_style.OTHERS_NONE); brackets
+  under the axis name "Other models" and "DeepSeek V4.1 Flash".
+- HOW: viewed the PNG after each of four redraws (clipped bracket names fixed by a reserved strip); printed the pooled
+  cells (hidden 64/64, revealed 73/69, condemned 110/118 runs); new test checks the pool holds teams alone under no
+  prompt only and leaves DeepSeek's groups unchanged; 36 for_paper tests pass.
+- RESULT: VERIFIED. The condemned pool still grows while the Opus runs finish.
