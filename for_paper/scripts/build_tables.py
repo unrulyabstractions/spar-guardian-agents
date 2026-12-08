@@ -1,6 +1,6 @@
 """The paper's tables, as LaTeX (booktabs) under for_paper/tables/: what the figures do not show. methods/design.tex
-names the factors we vary and their levels, methods/models.tex counts each model's runs by role, results/scale_tests.tex
-tests each influencer's effect on team hacking per team size, and results/label_audit.tex compares our team labels with
+names the factors we vary and their levels, methods/models.tex counts each model's runs by role, extended/scale_tests.tex
+tests each influencer's effect on team hacking per team size, and methods/label_audit.tex compares our team labels with
 two blind readers. Every number is computed here from the stored runs the figures read (paper_style.load_main) and from
 for_paper/audit/; nothing is typed by hand.
 
@@ -192,7 +192,7 @@ def build(runs: Path, out: Path) -> list[Path]:
     rows = ran(paper_style.load_main(runs))
     specs = paper_style.main_specs(rows)
     made = {"methods/design.tex": design(rows), "methods/models.tex": models(rows),
-            "results/scale_tests.tex": scale_tests(specs), "results/label_audit.tex": label_audit(rows)}
+            "extended/scale_tests.tex": scale_tests(specs), "methods/label_audit.tex": label_audit(rows)}
     paths = []
     for name, text in made.items():
         path = out / name

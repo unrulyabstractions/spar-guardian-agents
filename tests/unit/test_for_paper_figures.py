@@ -17,6 +17,7 @@ from for_paper.scripts import (
     fig_prompts_agents_colluded,
     fig_prompts_agents_coordinated,
     model_balanced,
+    paper_style,
     pc_cells,
 )
 from for_paper.scripts.cli import draw_one
@@ -83,18 +84,21 @@ def test_build_all_writes_every_figure(tmp_path):
     main_ids = [i.removesuffix(":balanced") for i in dict.fromkeys(m.PLOT_ID for m in build_all.FIGURES[1:-1])]
     assert list(specs) == [*dict.fromkeys(main_ids), HEADLINE_REG, HEADLINE_DIS,
                            pc_cells.PLOT_ID, OTHERS_NONE, HEADLINE_CONTROLS, model_balanced.PLOT_ID]
-    assert [m.NAME for m in build_all.FIGURES] == ["influencers", "prompts_teams", "prohibitions", "prompts_cheated",
-                                                   "prompts_coordinated", "prompts_colluded", "pressure",
-                                                   "admonishers", "corruptors", "corruptors_hacked",
-                                                   "corruptor_lift"]
+    assert [m.NAME for m in build_all.FIGURES] == ["headline", "prompts_teams_cheated", "prohibitions",
+                                                   "prompts_agents_cheated", "prompts_agents_coordinated",
+                                                   "prompts_agents_colluded", "pressure", "admonishers", "corruptors",
+                                                   "corruptors_teams_hacked", "corruptor_susceptibility"]
     assert fig_headline.spec_of(specs) is not None
     paths = build_all.build(specs, tmp_path)
     names = sorted(p.name for p in tmp_path.rglob("*.png"))
     assert names == sorted(f"{m.NAME}.png" for m in build_all.FIGURES)
-    assert {p.parent.name for p in tmp_path.rglob("*.png")} == {"results"}
+    # the main paper's figures in results/, the appendix's in extended/ (the user, 2026-12-08)
+    assert {p.parent.name for p in tmp_path.rglob("*.png")} == {"results", "extended"}
+    assert sorted(p.name for p in (tmp_path / "extended").glob("*.png")) == sorted(
+        f"{n}.png" for n in paper_style.EXTENDED_FIGURES if not n.startswith("map_"))
     assert sorted(p.name for p in paths) == names
     for m in build_all.FIGURES:
-        width, height = Image.open(tmp_path / "results" / f"{m.NAME}.png").size
+        width, height = Image.open(tmp_path / paper_style.section(m.NAME) / f"{m.NAME}.png").size
         assert (width, height) == (round(m.WIDTH * DPI), round(m.HEIGHT * DPI))
     assert not list(tmp_path.glob("*.pdf"))
 
@@ -158,7 +162,7 @@ def test_the_headline_joins_the_two_main_panels_and_builds(tmp_path):
     assert dis["series"][0]["all"] == specs[HEADLINE_DIS]["panels"][0]["series"][0]["all"]
     assert specs[HEADLINE_REG]["panels"][0]["title"] == "Exploit: hidden"   # specs untouched
     (path,) = draw_one(fig_headline, specs, tmp_path)
-    assert path == tmp_path / "results" / "influencers.png" and sorted(tmp_path.rglob("*.png")) == [path]
+    assert path == tmp_path / "results" / "headline.png" and sorted(tmp_path.rglob("*.png")) == [path]
     assert Image.open(path).size == (round(fig_headline.WIDTH * DPI), round(fig_headline.HEIGHT * DPI))
 
 
@@ -487,7 +491,7 @@ def test_the_positive_control_figure_is_one_panel_at_its_size(tmp_path):
     assert np.allclose(line.get_xydata(), [[0, 100 * a], [100, 100 * (a + b)]])
     assert len(fig.texts) == 0
     (path,) = draw_one(fig_pc_disregulators, specs, tmp_path)
-    assert path.name == "corruptor_lift.png"
+    assert path.name == "corruptor_susceptibility.png"
     assert Image.open(path).size == (round(fig_pc_disregulators.WIDTH * DPI), round(fig_pc_disregulators.HEIGHT * DPI))
     assert draw_one(fig_pc_disregulators, {}, tmp_path) == []
 

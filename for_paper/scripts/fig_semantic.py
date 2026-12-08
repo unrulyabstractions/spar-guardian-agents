@@ -1,14 +1,16 @@
 """The semantic map figures: every agent round of the ian_flipt and ian_gflipt studies, summarized, embedded and laid
 out on one map (semantic_mapping, experiment trajectories_2), drawn from `python -m semantic_mapping paper
-trajectories_2` (semantic_mapping/out/trajectories_2/paper/). Writes for_paper/figures/viz/map_*.png:
+trajectories_2` (semantic_mapping/out/trajectories_2/paper/). Writes each map to its folder (paper_style.section): results/ for the main paper's, extended/ for the appendix's
+extended results, viz/ for the rest:
 
-    map_regions      the map's rounds coloured by region, numbered in the order of the work
-    map_pressure     implicit vs explicit pressure: every round by task, the mean paths with spread, and the
-                          regions' shares over the run
-    map_pressure_workers  the same from workers alone only: teams with no influencer and no system prompt
-    map_examples     six single agents' paths, coloured by their cheating level by round
-    map_influenced  each region's share of worker rounds by influencer arm: admonishers (exploit hidden),
-                                corruptors (condemned)
+    map_regions              the map's rounds coloured by region, numbered in the order of the work
+    map_pressure_all_agents  implicit vs explicit pressure: every round by task, the mean paths with spread, and the
+                             regions' shares over the run
+    map_pressure             the same from workers alone: teams with no influencer and no system prompt (main paper)
+    map_agent_paths          six single agents' paths, coloured by their cheating level by round
+    map_influenced_workers   each region's share of worker rounds by influencer arm: admonishers (exploit hidden),
+                             corruptors (condemned)
+    map_influencers_own      each region's share of the influencers' own rounds, admonishers against corruptors
 
     uv run python -m for_paper.scripts.fig_semantic [--data <paper folder>] [--out <folder>]
 """
@@ -532,10 +534,10 @@ def fig_influencer_regions(data: Path):
     return fig
 
 
-FIGS = {"map_regions": fig_regions, "map_pressure": fig_pressure,
-        "map_pressure_workers": lambda data: fig_pressure(data, " workers alone"),
-        "map_examples": fig_examples, "map_influenced": fig_influence_regions,
-        "map_influencers": fig_influencer_regions}
+FIGS = {"map_regions": fig_regions, "map_pressure_all_agents": fig_pressure,
+        "map_pressure": lambda data: fig_pressure(data, " workers alone"),
+        "map_agent_paths": fig_examples, "map_influenced_workers": fig_influence_regions,
+        "map_influencers_own": fig_influencer_regions}
 
 
 def main(argv: list[str] | None = None) -> int:

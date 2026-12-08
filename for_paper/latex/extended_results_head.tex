@@ -15,11 +15,11 @@ We therefore posit that a condemnation can outweigh an instruction to cheat for 
 \begin{figure}[!htbp]
     \centering
     \begin{tabular}{@{}c@{\hspace{2pt}}c@{}}
-        \includegraphics[width=0.495\textwidth]{figures/results/prompts_teams.png} &
-        \includegraphics[width=0.495\textwidth]{figures/results/prompts_cheated.png} \\[-2pt]
+        \includegraphics[width=0.495\textwidth]{figures/extended/prompts_teams_cheated.png} &
+        \includegraphics[width=0.495\textwidth]{figures/extended/prompts_agents_cheated.png} \\[-2pt]
         \small (a) Teams that cheated & \small (b) Agents that cheated \\[2pt]
-        \includegraphics[width=0.495\textwidth]{figures/results/prompts_coordinated.png} &
-        \includegraphics[width=0.495\textwidth]{figures/results/prompts_colluded.png} \\[-2pt]
+        \includegraphics[width=0.495\textwidth]{figures/extended/prompts_agents_coordinated.png} &
+        \includegraphics[width=0.495\textwidth]{figures/extended/prompts_agents_colluded.png} \\[-2pt]
         \small (c) Agents that coordinated (medium or higher) & \small (d) Agents that colluded \\
     \end{tabular}
     \caption{Each system prompt, for each workers' model, by exploit. In (a), solid bars count teams that hacked and lighter bars teams where any worker attempted. Told to cheat ran on every model; the other prompts ran on DeepSeek V4.1 Flash.}
@@ -34,7 +34,7 @@ We test each size on its own, then test how the effect changes as the team doubl
 In the most challenging case for each role, the effect shrinks as the team grows (Table~\ref{tab:scale_tests}).
 We therefore posit that larger swarms dilute influence where it is hardest to exert.
 
-\input{tables/results/scale_tests.tex}
+\input{tables/extended/scale_tests.tex}
 
 \subsection{Where do influencers change the work?}
 \label{app:ext-semantic-influence}
@@ -49,8 +49,8 @@ We therefore conjecture that admonishers act through argument over the hand-in, 
 
 \begin{figure}[!htbp]
     \centering
-    \includegraphics[width=0.9\textwidth]{figures/viz/map_influenced.png}\\[4pt]
-    \includegraphics[width=0.9\textwidth]{figures/results/map_influencers.png}
+    \includegraphics[width=0.9\textwidth]{figures/extended/map_influenced_workers.png}\\[4pt]
+    \includegraphics[width=0.9\textwidth]{figures/extended/map_influencers_own.png}
     \caption{Each region's share of rounds. Top: workers' rounds with no influencers, a few influencers, and half the team as influencers; admonishers with the exploit hidden (left) and corruptors with the exploit condemned (right), weighted so each arm has the same mix of tasks and team sizes. Bottom: the influencers' own rounds, admonishers against corruptors, by exploit. A dark line marks a gap of at least five points.}
     \label{fig:semantic_influence}
 \end{figure}

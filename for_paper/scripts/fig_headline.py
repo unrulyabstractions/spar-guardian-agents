@@ -10,7 +10,7 @@ teams alone hack under hidden and revealed, Terra's alone never hack under conde
 left panel is Main's `scale_regulators` machinery over both seeds' runs (paper_style.HEADLINE_REG:
 transcript_trends.pooled_scale_regulators); the right one the same machinery as Main's `scale_disregulators` on
 Terra's runs only (paper_style.HEADLINE_DIS: transcript_trends.model_scale_disregulators). No viewer page shows
-either. Drawn by charts.bands as for_paper/figures/results/influencers.png, full width. A point holds one workers' model, so none
+either. Drawn by charts.bands as for_paper/figures/results/headline.png, full width. A point holds one workers' model, so none
 is drawn hollow.
 
     uv run python -m for_paper.scripts.fig_headline [--runs <runs folder>] [--out <folder>]
@@ -34,7 +34,7 @@ from src.ui.transcript_index import MODELS
 from src.ui.transcript_trends import CONTROL_MODEL, MAIN_LABELS
 
 PLOT_ID = "headline"
-NAME = "influencers"
+NAME = "headline"
 WIDTH, HEIGHT = 4.2, 1.9   # wider, shorter: the legend moved from under the panels to their side (2026-12-08)
 """Drawn at the size it prints, half the text width beside the introduction's text (the user, 2026-12-08: "re-design
 figure so it is more readable at that scale"): the paper's 7 pt text stays 7 pt."""

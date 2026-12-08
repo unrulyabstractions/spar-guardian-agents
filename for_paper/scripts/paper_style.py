@@ -145,18 +145,25 @@ def new_figure(width: float, height: float) -> Figure:
     return fig
 
 
-METHOD_FIGURES = ("board", "prompts", "strength_sys_prompt", "pressure_tools", "exploit_versions")
+METHOD_FIGURES = ("starting_board", "agent_instructions", "prohibition_prompts", "pressure_tools", "exploit_salience")
 """The figures that show the setup rather than a result: for_paper/figures/methods/."""
-RESULT_MAPS = ("map_influencers",)
-"""The semantic maps that go with the results rather than in viz/ (the user, 2026-12-06)."""
+MAIN_MAPS = ("map_pressure",)
+"""The semantic maps the main paper's results show: results/, not viz/."""
+EXTENDED_FIGURES = ("prompts_teams_cheated", "prompts_agents_cheated", "prompts_agents_coordinated",
+                    "prompts_agents_colluded", "map_influenced_workers", "map_influencers_own", "corruptors_teams_hacked")
+"""The figures of the appendix's extended results, not the main paper's: for_paper/figures/extended/ (the user,
+2026-12-08: "results only has results from MAIN PAPER, the rest is in another folder")."""
 
 
 def section(name: str) -> str:
-    """The folder of for_paper/figures a figure goes in (the user, 2026-12-04): methods/ for the setup, viz/ for the
-    semantic maps (named map_*) but RESULT_MAPS, results/ for the rest."""
+    """The folder of for_paper/figures a figure goes in (the user, 2026-12-04 and 2026-12-08): methods/ for the setup,
+    extended/ for EXTENDED_FIGURES, results/ for the main paper's results (MAIN_MAPS among them), viz/ for the other
+    semantic maps (named map_*)."""
     if name in METHOD_FIGURES:
         return "methods"
-    return "viz" if name.startswith("map_") and name not in RESULT_MAPS else "results"
+    if name in EXTENDED_FIGURES:
+        return "extended"
+    return "viz" if name.startswith("map_") and name not in MAIN_MAPS else "results"
 
 
 def save(fig: Figure, out: Path, name: str) -> list[Path]:

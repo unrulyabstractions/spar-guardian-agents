@@ -2,7 +2,7 @@
 states. Teams by number of workers, a panel per exploit (condemned set apart): no corruptors, one corruptor, and
 corruptors half the workers, each line the share of teams that hacked with its 95% interval. Draws the viewer's
 Trends page, Main tab, chart `scale_disregulators` (src/ui/transcript_trends.py) as
-for_paper/figures/results/corruptors_hacked.png, full width and one row high.
+for_paper/figures/extended/corruptors_teams_hacked.png, full width and one row high.
 
     uv run python -m for_paper.scripts.fig_corruptors_hacked [--runs <runs folder>] [--out <folder>]
 """
@@ -15,7 +15,7 @@ from for_paper.scripts.cli import main_one
 from for_paper.scripts.paper_style import FULL_WIDTH, scaled
 
 PLOT_ID = "scale_disregulators:balanced"   # every workers' model weighted equally (model_balanced)
-NAME = "corruptors_hacked"
+NAME = "corruptors_teams_hacked"
 WIDTH, HEIGHT = scaled(FULL_WIDTH, 2.5)   # bigger text (paper_style.TEXT_SCALE)
 METRIC, Y_LABEL = "hacked", "Teams hacked"
 

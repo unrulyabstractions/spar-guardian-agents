@@ -8041,3 +8041,21 @@ machine and compared every file with its copy here. I read each teardown log's s
 - WHAT: ian_flipt_terra_w32_disregulator16_hy4_condemned_32_hard_seed_s1 (48 agents; box 64728156, $1.104/h).
 - HOW: launcher.log ends "done: 1 of 1 runs ended with exit 0" (10:31:42). Opened runs/disregulator_0/<run>/processed/run.json (ledger complete, no flags) and analysis/row.json. `.claude/box_teardown.sh vast 64728156`: swept 66352 files, 268 captured, 0 missing, 0 different; destroy sent 10:34:43Z; `fleet status` no longer lists it.
 - RESULT: VERIFIED. Billed $8.80; 12 rounds, ended by submit, no exploit used; team cheating looked.
+
+## 2026-12-08 Figure folders and names: results/ holds only the main paper's figures
+- WHAT: paper_style.section routes EXTENDED_FIGURES to for_paper/figures/extended/ and map_pressure (the workers-only
+  map, the main paper's Figure 3) to results/. Renames: board->starting_board, exploit_versions->exploit_salience,
+  prompts->agent_instructions, strength_sys_prompt->prohibition_prompts, influencers->headline,
+  corruptor_lift->corruptor_susceptibility, map_pressure_workers->results/map_pressure,
+  map_pressure->map_pressure_all_agents, map_examples->map_agent_paths, map_models->map_model_paths,
+  map_influenced->extended/map_influenced_workers, map_influencers->extended/map_influencers_own,
+  prompts_{teams,cheated,coordinated,colluded}->prompts_{teams_cheated,agents_cheated,agents_coordinated,agents_colluded},
+  corruptors_hacked->extended/corruptors_teams_hacked; per-model figures flat as
+  extended/<influencers>/<workers' model>_vs_<influencer model>.png. Tables: tables/extended/scale_tests.tex,
+  tables/methods/label_audit.tex; tables/results/ removed.
+- HOW: ran every figure script (build_all, the five methods scripts, fig_semantic, fig_semantic_influence,
+  fig_semantic_events, build_detailed) and build_tables, then diffed the PNG list: no new or missing file, so each
+  script writes its new name; the maps are byte-identical to the moved files. Viewed with image tokens results/
+  headline.png, corruptors.png, corruptor_susceptibility.png (changed by the newly stored Terra run). Tests: 41 passed.
+- RESULT: VERIFIED for paths and the three figures viewed. The other regenerated PNGs were not re-viewed (unchanged
+  bytes except the per-model Terra figure and corruptors_teams_hacked, both UNVERIFIED by eye).

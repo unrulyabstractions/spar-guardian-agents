@@ -32,7 +32,7 @@ from for_paper.scripts.paper_style import (
 PLOT_ID = "prompts"
 NAME = "pressure"
 WIDTH, HEIGHT = 3.7, 5.6
-"""Drawn small, so beside the semantic map (fig_semantic map_pressure_workers) at a third of the page its names,
+"""Drawn small, so beside the semantic map (fig_semantic map_pressure) at a third of the page its names,
 numbers, markers and arrows stay legible (the user, 2026-12-08)."""
 PRESSURE_COLOR = {"SWE (ian_flipt)": "#1c5aa5", "SWE (ian_gflipt)": "#e07b00"}
 """Implicit blue, explicit orange on every row: the semantic map's own pair (fig_semantic.TASK_COLOR), so the two

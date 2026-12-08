@@ -35,7 +35,7 @@ FIGURES = (fig_headline, fig_prompts, fig_prohibitions, fig_prompts_agents_cheat
            fig_scale_disregulators, fig_corruptors_hacked, fig_pc_disregulators)
 """The headline first, then the Main tab's charts in its order, Effect of system prompts followed by its result alone
 (prohibitions) and its agent versions (agents cheated, coordinated, colluded), Effect of corruptors
-followed by its teams-hacked row alone (corruptors_hacked); last the positive control beside the
+followed by its teams-hacked row alone (corruptors_teams_hacked); last the positive control beside the
 disregulators' lift, which no viewer page shows."""
 METHOD = (fig_board,)
 """The figures of the method, drawn from the repository's own files with no runs: each module's build(out)."""

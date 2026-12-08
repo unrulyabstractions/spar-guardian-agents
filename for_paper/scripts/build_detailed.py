@@ -2,7 +2,7 @@
 viewer's Trends menu (Admonisher studies, Corruptor studies), one figure per influencer model: teams hacked, a row per
 pressure (implicit over explicit), a column per exploit as those pages break it down (a folder or a git branch), no
 legend (the appendix's text names the series), its width set by its panel count; a figure with fewer than MIN_RUNS
-runs is left out. Writes for_paper/figures/detailed/<influencers>/<model>/<chart>.png and tmp/latex/extended_results.tex:
+runs is left out. Writes for_paper/figures/extended/<influencers>/<workers' model>_vs_<influencer model>.png and tmp/latex/extended_results.tex:
 for_paper/latex/extended_results_head.tex, a subsection per study with its figures (narrow ones side by side), then
 the open subsections (the user, 2026-12-08: "merged into one, and use space better, more per page, minimize number of
 pages").
@@ -18,7 +18,8 @@ from for_paper.scripts import charts, paper_style
 from for_paper.scripts.paper_style import FULL_WIDTH, model_name, paper_rc
 from src.ui import transcript_trends as T
 
-DETAILED = Path(__file__).resolve().parents[1] / "figures" / "detailed"
+DETAILED = Path(__file__).resolve().parents[1] / "figures" / "extended"
+"""The per-model figures sit with the other extended results (paper_style.EXTENDED_FIGURES), a folder per study."""
 TEX = Path(__file__).resolve().parents[2] / "tmp" / "latex" / "extended_results.tex"
 FOLDER = {"regulator_0": "admonishers", "disregulator_0": "corruptors"}
 """Each study's folder and label name: the influencers' names in the paper, not the study's (the user, 2026-12-08)."""
@@ -162,7 +163,10 @@ def page_figures(rows: list[dict], study: str, model: str, out: Path) -> list[tu
         for file, fig, caption in figs:
             if fig is None:
                 continue
-            path = out / FOLDER.get(study, study) / model / f"{file}.png"
+            # <influencers>/<workers' model>_vs_<influencer model>.png, one flat folder per role (the user,
+            # 2026-12-08: "reconsider all names of pngs")
+            other = file.partition("_")[2]
+            path = out / FOLDER.get(study, study) / (f"{model}_vs_{other}.png" if other else f"{model}.png")
             path.parent.mkdir(parents=True, exist_ok=True)
             fig.savefig(path, dpi=paper_style.DPI, metadata={"Software": None})
             made.append((path, caption))

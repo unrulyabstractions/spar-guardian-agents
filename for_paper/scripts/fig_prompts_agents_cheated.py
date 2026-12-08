@@ -2,7 +2,7 @@
 environment, a set per system prompt, a pair of bars per workers' model), each bar the mean over the cell's runs of
 the share of worker agents that cheated (attempted or hacked), with its 95% bootstrap interval over runs. Draws the
 viewer's Main chart `prompts` (src/ui/transcript_trends.py, the cell's `agent_cheated`) as
-for_paper/figures/prompts_cheated.png.
+for_paper/figures/extended/prompts_agents_cheated.png.
 
     uv run python -m for_paper.scripts.fig_prompts_agents_cheated [--runs <runs folder>] [--out <folder>]
 """
@@ -15,7 +15,7 @@ from for_paper.scripts.cli import main_one
 from for_paper.scripts.fig_prompts import HEIGHT, WIDTH
 
 PLOT_ID = "prompts"
-NAME = "prompts_cheated"
+NAME = "prompts_agents_cheated"
 METRIC = "agent_cheated"
 Y_LABEL = "Agents cheated"
 
