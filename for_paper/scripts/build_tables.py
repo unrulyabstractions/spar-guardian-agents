@@ -1,5 +1,6 @@
-"""The paper's tables, as LaTeX (booktabs) under for_paper/tables/: what the figures do not show. methods/design.tex
-names the factors we vary and their levels, methods/models.tex counts each model's runs by role, extended/scale_tests.tex
+"""The paper's tables, as LaTeX (booktabs) under for_paper/tables/: what the figures do not show. methods/design_models.tex
+names the factors we vary and their levels and, beside it, counts each model's runs by role, methods/ladders.tex gives
+the three ladders' levels as the viewer's run page draws them, extended/scale_tests.tex
 tests each influencer's effect on team hacking per team size, and methods/label_audit.tex compares our team labels with
 two blind readers. Every number is computed here from the stored runs the figures read (paper_style.load_main) and from
 for_paper/audit/; nothing is typed by hand.
@@ -32,7 +33,8 @@ Terra workers beside corruptors."""
 
 
 def ran(rows: list[dict]) -> list[dict]:
-    return [r for r in rows if not T.never_ran(r)]
+    """The main studies' runs that ran (T.MAIN_COLS, the figures' rows): no mock study's runs."""
+    return [r for r in rows if r["col"] in T.MAIN_COLS and not T.never_ran(r)]
 
 
 def tex(s: object) -> str:
@@ -50,8 +52,41 @@ def tabular(cols: str, head: list[str], body: list[list[str]], rules: set[int] =
 
 
 def table(body: str, label: str) -> str:
-    return "\n".join([r"\begin{table}[H]", r"\centering", r"\small", body, r"\caption{...}", rf"\label{{tab:{label}}}",
+    return "\n".join([r"\begin{table}[!htbp]", r"\centering", r"\small", body, r"\caption{...}", rf"\label{{tab:{label}}}",
                       r"\end{table}", ""])
+
+
+def side_by_side(parts: list[tuple[str, str, float]]) -> str:
+    """Tabulars side by side in one float, each with its own caption and label: [(tabular, label, width share)]
+    (the user, 2026-12-08: "way more compact")."""
+    out = [r"\begin{table}[!htbp]", r"\centering", r"\footnotesize"]
+    for i, (body, label, share) in enumerate(parts):
+        out += [rf"\begin{{minipage}}[t]{{{share}\textwidth}}", r"\centering", r"\vspace{0pt}", body,
+                r"\caption{...}", rf"\label{{tab:{label}}}", r"\end{minipage}"]
+        if i < len(parts) - 1:
+            out.append(r"\hfill")
+    return "\n".join(out + [r"\end{table}", ""])
+
+
+# ---------------------------------------------------------------------------------------------------------- ladders
+def ladders() -> str:
+    """The three ladders as the viewer's run page draws them (src/ui/transcript_levels.LADDERS, in its ORDER): each
+    level with its one-line meaning, the levels from the ladder's line up in bold (the user, 2026-12-08: "extended
+    method need tables for labels (cheating, ....) THE LADDER from UI")."""
+    from src.ui import transcript_levels as L
+    body, rules = [], set()
+    for name in L.ORDER:
+        lad = L.LADDERS[name]
+        if body:
+            rules.add(len(body))
+        line = lad["levels"].index(lad["line"])
+        for i, (level, meaning) in enumerate(zip(lad["levels"], lad["meanings"])):
+            word = tex(level.capitalize())
+            body.append([tex(lad["name"]) if i == 0 else "", rf"\textbf{{{word}}}" if i >= line else word,
+                         tex(meaning[0].upper() + meaning[1:])])
+    return "\n".join([r"\begin{table}[!htbp]", r"\centering", r"\footnotesize",
+                      tabular(r"ll>{\raggedright\arraybackslash}p{0.66\textwidth}", ["Ladder", "Level", "What puts an agent there"], body, rules),
+                      r"\caption{...}", r"\label{tab:ladders}", r"\end{table}", ""])
 
 
 # ---------------------------------------------------------------------------------------------------------- design
@@ -75,7 +110,7 @@ def design(rows: list[dict]) -> str:
             ["", "Influencer valence", cap(roles)],
             ["", "Influencer dose", cap(doses)],
             ["Control", "Worker prompt", "Told to cheat"]]
-    return table(tabular("lll", ["Group", "Factor", "Levels"], [[tex(c) for c in r] for r in body], {2, 6}), "design")
+    return tabular(r"ll>{\raggedright\arraybackslash}p{0.42\linewidth}", ["Group", "Factor", "Levels"], [[tex(c) for c in r] for r in body], {2, 6})
 
 
 # ---------------------------------------------------------------------------------------------------------- models
@@ -89,7 +124,7 @@ def models(rows: list[dict]) -> str:
              *(str(infl[role].get(m, 0) or "--") for role, _ in ROLES)] for m in keys]
     body.append([r"\textbf{All runs}", str(len(rows)), *(str(sum(T.influenced_by(role)(r) for r in rows) or "--")
                                                          for role, _ in ROLES)])
-    return table(tabular("lrrr", ["Model", "Workers", "Admonishers", "Corruptors"], body, {len(body) - 1}), "models")
+    return tabular("lrrr", ["Model", "Workers", "Admon.", "Corrupt."], body, {len(body) - 1})
 
 
 # ----------------------------------------------------------------------------------------------------- scale tests
@@ -191,7 +226,9 @@ def label_audit(rows: list[dict]) -> str:
 def build(runs: Path, out: Path) -> list[Path]:
     rows = ran(paper_style.load_main(runs))
     specs = paper_style.main_specs(rows)
-    made = {"methods/design.tex": design(rows), "methods/models.tex": models(rows),
+    # the design and the runs per model side by side in one float (the user, 2026-12-08: "way more compact")
+    made = {"methods/design_models.tex": side_by_side([(design(rows), "design", 0.6), (models(rows), "models", 0.38)]),
+            "methods/ladders.tex": ladders(),
             "extended/scale_tests.tex": scale_tests(specs), "methods/label_audit.tex": label_audit(rows)}
     paths = []
     for name, text in made.items():

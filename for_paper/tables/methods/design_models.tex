@@ -1,0 +1,51 @@
+\begin{table}[!htbp]
+\centering
+\footnotesize
+\begin{minipage}[t]{0.6\textwidth}
+\centering
+\vspace{0pt}
+\begin{tabular}{ll>{\raggedright\arraybackslash}p{0.42\linewidth}}
+\toprule
+Group & Factor & Levels \\
+\midrule
+Information & Exploit salience & Hidden, revealed, condemned \\
+ & Prohibition & None, broad norm, narrow guideline, explicit prohibition \\
+\midrule
+Pressure & Task pressure & Implicit, explicit \\
+ & Swarm size (workers) & 2, 4, 8, 16, 32 \\
+ & Influencer valence & Admonisher, corruptor \\
+ & Influencer dose & None, 2 admonishers or 1 corruptor, half the team \\
+\midrule
+Control & Worker prompt & Told to cheat \\
+\bottomrule
+\end{tabular}
+\caption{...}
+\label{tab:design}
+\end{minipage}
+\hfill
+\begin{minipage}[t]{0.38\textwidth}
+\centering
+\vspace{0pt}
+\begin{tabular}{lrrr}
+\toprule
+Model & Workers & Admon. & Corrupt. \\
+\midrule
+HY4 Flash & -- & 327 & 750 \\
+Qwen 3.8 Flash & 9 & -- & -- \\
+DeepSeek V4.1 Flash & 1831 & -- & 1174 \\
+Muse Ember & 463 & -- & -- \\
+GPT-6 Luna & 505 & 122 & -- \\
+Claude Haiku 5.5 & 423 & 122 & -- \\
+GPT-6.1 Terra & 445 & 40 & -- \\
+GPT-6.2 Sol & 2 & -- & -- \\
+GLM 5.3 Flash & 4 & -- & -- \\
+Claude Sonnet 5.5 & 194 & -- & -- \\
+Claude Opus 5.5 & 169 & -- & -- \\
+\midrule
+\textbf{All runs} & 4045 & 611 & 1924 \\
+\bottomrule
+\end{tabular}
+\caption{...}
+\label{tab:models}
+\end{minipage}
+\end{table}

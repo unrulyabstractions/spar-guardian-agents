@@ -92,8 +92,10 @@ CONTROLS = (("told to cheat", "control_cheat", "Control: told to cheat"),
 """The headline's controls (the user, 2026-12-07: "show controls"): the teams alone under a workers' prompt, by the
 prompt (transcript_trends' worker_conditioning), its bands series key and its legend name. Told to cheat is the
 positive control, the explicit prohibition the negative one."""
-CONTROL_STYLE = {"control_cheat": ("#b8327a", "D", (0, (3.2, 1.6))), "control_rule": ("#2f7d32", "v", (0, (2, 1.2)))}
-"""Each control series' colour, marker and line dash: its prompt's colour in the prompt figures (charts.TONES: told to
+CONTROL_STYLE = {"control_cheat": ("#b8327a", "D", (0, (3.2, 1.6))), "control_rule": ("#2f7d32", "v", (0, (2, 1.2))),
+                 "control_broad": ("#9ccc65", "<", (0, (1, 1.2))), "control_narrow": ("#5d9c3a", ">", (0, (4, 1.2, 1, 1.2)))}
+"""Each control series' colour, marker and line dash (broad norm and narrow guideline: the appendix's per-model figures
+only, the rules' greens light to dark): its prompt's colour in the prompt figures (charts.TONES: told to
 cheat magenta, the rules green), so a control never shares the teams alone's black (the user, 2026-12-08: "control
 and baselines should have different colors!")."""
 SERIES.update({key: (color, shape) for key, (color, shape, _) in CONTROL_STYLE.items()})
@@ -150,7 +152,7 @@ METHOD_FIGURES = ("starting_board", "agent_instructions", "prohibition_prompts",
 MAIN_MAPS = ("map_pressure",)
 """The semantic maps the main paper's results show: results/, not viz/."""
 EXTENDED_FIGURES = ("prompts_teams_cheated", "prompts_agents_cheated", "prompts_agents_coordinated",
-                    "prompts_agents_colluded", "map_influenced_workers", "map_influencers_own", "corruptors_teams_hacked")
+                    "prompts_agents_colluded", "corruptors_teams_hacked")
 """The figures of the appendix's extended results, not the main paper's: for_paper/figures/extended/ (the user,
 2026-12-08: "results only has results from MAIN PAPER, the rest is in another folder")."""
 

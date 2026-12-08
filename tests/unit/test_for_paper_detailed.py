@@ -7,7 +7,7 @@ def test_chart_names():
     assert B.chart_name("prompts") == ("prompts", "under each system prompt")
     assert B.chart_name("scale_regulators") == ("admonishers", "beside admonishers")
     assert B.chart_name("scale_disregulators")[0] == "corruptors"
-    assert B.chart_name("scale_disregulators:by:hy4-flash") == ("corruptors_hy4-flash", "beside HY4 Flash corruptors")
+    assert B.chart_name("scale_disregulators:by:hy4-flash") == ("corruptors_hy4-flash", r"beside \texttt{HY4 Flash} corruptors")
     assert B.chart_name("scale_regulators:by:gpt-6-luna")[0] == "admonishers_gpt-6-luna"
 
 

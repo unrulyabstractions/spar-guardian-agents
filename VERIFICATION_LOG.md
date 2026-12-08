@@ -8059,3 +8059,11 @@ machine and compared every file with its copy here. I read each teardown log's s
   headline.png, corruptors.png, corruptor_susceptibility.png (changed by the newly stored Terra run). Tests: 41 passed.
 - RESULT: VERIFIED for paths and the three figures viewed. The other regenerated PNGs were not re-viewed (unchanged
   bytes except the per-model Terra figure and corruptors_teams_hacked, both UNVERIFIED by eye).
+
+## 2026-12-08 Appendix compaction: ladders table, prompt lines in per-model figures, influence maps to viz
+
+- Per-model figures (18 PNGs in for_paper/figures/extended/{admonishers,corruptors}/): rebuilt at 2.5 in band height with the four system-prompt arms drawn as dashed lines. Viewed deepseek-v4.1-flash_vs_hy4-flash.png and claude-opus-5.5_vs_hy4-flash.png with image tokens: lines draw, legible. VERIFIED (those two); the other 16 seen only at page scale in the compiled PDF.
+- for_paper/tables/methods/ladders.tex (new), design_models.tex (design + models side by side, replaces design.tex and models.tex; mock "model" row gone): viewed in the compiled PDF at 90-110 dpi. VERIFIED.
+- map_influenced_workers.png, map_influencers_own.png moved extended/ -> viz/ (git mv, paper_style.section returns viz). VERIFIED by import check.
+- tmp/latex/visualizations.tex, extended_methodology.tex, extended_results.tex: compiled together (10pt article, 1in margins, booktabs/array/float); 12 pages, no errors, no undefined references; contact sheet viewed: no half-empty page. Every figures/ and tables/ path in tmp/latex and for_paper/latex resolves. VERIFIED.
+- for_paper unit tests: 34 passed.

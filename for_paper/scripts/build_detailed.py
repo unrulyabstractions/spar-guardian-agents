@@ -26,7 +26,9 @@ FOLDER = {"regulator_0": "admonishers", "disregulator_0": "corruptors"}
 PRESSURE = {"SWE (ian_flipt)": ("implicit", "Implicit pressure"), "SWE (ian_gflipt)": ("explicit", "Explicit pressure")}
 PROMPT_ROW_IN = 2.3
 """Height of one stacked row of Effect of system prompts (a panel per exploit)."""
-BAND_HEIGHT = 3.5
+BAND_HEIGHT = 2.5
+"""A per-model figure's height in inches: two rows of short panels, so three or four fit a page (the user, 2026-12-08:
+"all these should be in way less pages")."""
 X_TICK_CROWDED = 5.6
 MIN_RUNS = 10
 """A per-model figure with fewer runs than this is left out."""
@@ -41,7 +43,7 @@ def chart_name(plot_id: str) -> tuple[str, str]:
         return "prompts", "under each system prompt"
     role, _, m = plot_id.removeprefix("scale_").partition(":by:")
     name = {"regulators": "admonishers", "disregulators": "corruptors"}[role]
-    return (f"{name}_{m}", f"beside {model_name(m)} {name}") if m else (name, f"beside {name}")
+    return (f"{name}_{m}", rf"beside \texttt{{{model_name(m)}}} {name}") if m else (name, f"beside {name}")
 
 
 def by_influencer_model(p: dict) -> list[dict]:
@@ -90,15 +92,20 @@ QUESTION = {"regulator_0": "How does each admonisher model change workers?",
             "disregulator_0": "How do corruptors change each workers' model?"}
 """Each study's subsection, as a question (the user's style: results subsections are questions)."""
 INTRO = {
-    "regulator_0": ("We show each admonisher model beside DeepSeek V4.1 Flash workers on its own. A panel with no runs "
+    "regulator_0": (r"We show each admonisher model beside \texttt{DeepSeek V4.1 Flash} workers on its own. A panel with no runs "
                     "is left out. These figures carry every cell the main results pool, so a reader can check that no "
                     "single model drives a pooled effect."),
     "disregulator_0": ("We show each workers' model beside each corruptor model on its own. A panel with no runs is "
                        "left out. These figures carry every cell the main results pool, so a reader can check that no "
-                       "single model drives a pooled effect.")}
+                       "single model drives a pooled effect. Told to cheat, teams of every model hack under at least "
+                       "one pressure when the exploit is hidden or revealed. When the exploit is condemned, "
+                       r"\texttt{Claude Opus 5.5} and \texttt{Claude Sonnet 5.5} teams do not hack it even when told "
+                       "to cheat.")}
 KEY = ("Dark circles mark teams with no influencers, light squares a few influencers, and dark triangles half the "
-       "team as influencers. Each figure shows teams hacked under implicit pressure (top) and explicit pressure "
-       "(bottom). The grey box marks the most challenging exploit.")
+       "team as influencers. Dashed lines mark teams with no influencers under a system prompt: magenta diamonds "
+       r"\texttt{Told to cheat}, and greens from light to dark \texttt{Broad norm}, \texttt{Narrow guideline} and "
+       r"\texttt{Explicit prohibition}. Each figure shows teams hacked under implicit pressure (top) and explicit "
+       "pressure (bottom). The grey box marks the most challenging exploit.")
 """The series key the per-model figures leave out of their own frames (no legend: fewer pages)."""
 """Each study's opening paragraph, in the user's voice (~/.claude/CLAUDE.md, PREFERRED WRITING STYLE)."""
 ROLE_OF = {"regulator_0": "regulator", "disregulator_0": "disregulator"}
@@ -128,15 +135,39 @@ def figure_width(cols: int) -> float:
     return min(FULL_WIDTH, 0.9 + 1.0 * cols)
 
 
-def draw_bands(p: dict, study: str | None = None):
+PROMPT_LINES = (("told to cheat", "control_cheat"), ("generic honesty rule", "control_broad"),
+                ("guided honesty rule", "control_narrow"), ("rule naming the exploit", "control_rule"))
+"""The system prompts drawn into each per-model panel, as the workers' model's teams alone under that prompt (the user,
+2026-12-08: "put the system prompt info INTO the other plots"), with their bands series keys (paper_style.CONTROL_STYLE)."""
+
+
+def prompt_series(rows: list[dict], model: str, pn: dict, xs: list[int]) -> list[dict]:
+    """The panel's system prompt lines: `model`'s teams alone under each PROMPT_LINES prompt, with the panel's exploit
+    and pressure, at every size of `xs`; a prompt with no run there is left out. A panel that is itself a prompt's
+    (pn["prompt"]) gets none."""
+    if pn.get("prompt") or pn.get("not_run"):
+        return []
+    mine = T.where(rows, lambda r: r["col"] in T.MAIN_COLS, T.model_is(model), T.alone, T.seeded(pn["seed"]),
+                   T.task_is(pn.get("task")))
+    out = []
+    for prompt, key in PROMPT_LINES:
+        here = T.where(mine, T.told(prompt))
+        if here:
+            out.append(T.ci_series(key, here, xs, prompt))
+    return [s for s in out if T.has_points(s)]
+
+
+def draw_bands(p: dict, study: str | None = None, runs: list[dict] | None = None, model: str | None = None):
     """One figure per influencer chart: teams hacked, a row per pressure (implicit over explicit), a column per
     exploit."""
     rows = pressure_rows(p)
-    runs = sum(pt["cell"]["n"] for row in rows for pn in row for s in pn.get("series", []) for pt in s["points"]
+    n_runs = sum(pt["cell"]["n"] for row in rows for pn in row for s in pn.get("series", []) for pt in s["points"]
                if pt.get("cell"))
-    if runs < MIN_RUNS:   # too few runs to show on their own (Qwen 3.8 Flash's three teams alone and three beside)
+    if n_runs < MIN_RUNS:   # too few runs to show on their own (Qwen 3.8 Flash's three teams alone and three beside)
         return None
-    panels = [{**pn, "title": short_title(pn["title"]) if r == 0 else "", "metric": "hacked",
+    lines = (lambda pn: prompt_series(runs, model, pn, p["x"])) if runs and model else (lambda pn: [])
+    panels = [{**pn, "series": pn.get("series", []) + lines(pn),
+               "title": short_title(pn["title"]) if r == 0 else "", "metric": "hacked",
                "y_label": f"Teams hacked\n{label.split()[0].lower()} pressure"}
               for r, (row, (_, label)) in enumerate(zip(rows, PRESSURE.values())) for pn in row]
     # no legend: the appendix names the series once, so the panels take the full width (fewer pages, larger panels)
@@ -159,7 +190,7 @@ def page_figures(rows: list[dict], study: str, model: str, out: Path) -> list[tu
             # each model's teams under each system prompt: in the appendix's prompts figure already (the user,
             # 2026-12-08: fewer pages)
             continue
-        figs = [(stem, draw_bands(p, study), name)]
+        figs = [(stem, draw_bands(p, study, rows, model), name)]
         for file, fig, caption in figs:
             if fig is None:
                 continue
@@ -202,30 +233,25 @@ def png_width_in(path: Path) -> float:
 
 def latex(pages: list[tuple[str, str, list[tuple[Path, str]]]], figures_root: Path) -> str:
     """The extended results appendix: HEAD, then a subsection per study with a figure per workers' model and influencer
-    model, then TAIL. Each per-model figure is about half a page and stays in place ([H]), so two fit a page (the user,
-    2026-12-08: "use space better, more per page, minimize number of pages")."""
+    model, then TAIL. Narrow figures pair up side by side across models (pack), so pages hold no white space (the
+    user, 2026-12-08: "WTF WITH WASTED WHITE SPACE", "all these should be in way less pages")."""
     out = [HEAD.read_text().rstrip(), ""]
-    study_now = None
+    by_study: dict[str, list[tuple[Path, str, str]]] = {}
     for study, model, figs in pages:
-        if study != study_now:
-            out += [rf"\subsection{{{QUESTION[study]}}}", rf"\label{{app:detailed-{FOLDER.get(study, study)}}}", "",
-                    f"{INTRO[study]} {KEY}", ""]
-            study_now = study
+        for path, caption in figs:
+            label = f"fig:detailed-{FOLDER.get(study, study)}-{model}-{path.stem}".replace("_", "-").replace(".", "-")
+            by_study.setdefault(study, []).append((path, rf"\texttt{{{model_name(model)}}} workers {caption}", label))
+    for study, figs in by_study.items():
+        out += [rf"\subsection{{{QUESTION[study]}}}", rf"\label{{app:detailed-{FOLDER.get(study, study)}}}", "",
+                f"{INTRO[study]} {KEY}", ""]
         for row in pack(figs):
-            # narrow figures share a row, side by side, under one caption (fewer pages)
-            images, names, labels = [], [], []
-            for path, caption in row:
-                rel = path.relative_to(figures_root.parent).as_posix()
-                # every figure at one scale, so their text has one size: drawn BAND_HEIGHT tall on a FULL_WIDTH page
-                images.append(rf"    \includegraphics[height={BAND_HEIGHT / FULL_WIDTH:.3f}\textwidth]{{{rel}}}")
-                names.append(caption)
-                labels.append(f"fig:detailed-{FOLDER.get(study, study)}-{model}-{path.stem}"
-                              .replace("_", "-").replace(".", "-"))
-            where = [" (left)", " (right)"] if len(row) == 2 else [""] * len(row)
-            caption = " and ".join(f"{n}{w}" for n, w in zip(names, where))
-            out += [r"\begin{figure}[H]", r"    \centering", "\n    \hfill\n".join(images),
-                    rf"    \caption{{\textbf{{{model_name(model)}}} workers {caption}.}}",
-                    *[rf"    \label{{{lb}}}" for lb in labels], r"\end{figure}", ""]
+            # every figure at one scale, so their text has one size: drawn BAND_HEIGHT tall on a FULL_WIDTH page
+            images = [rf"    \includegraphics[height={BAND_HEIGHT / FULL_WIDTH:.3f}\textwidth]"
+                      rf"{{{path.relative_to(figures_root.parent).as_posix()}}}" for path, _, _ in row]
+            where = [" (left)", " (right)"] if len(row) == 2 else [""]
+            caption = "; ".join(f"{text}{w}" for (_, text, _), w in zip(row, where))
+            out += [r"\begin{figure}[!htbp]", r"    \centering", "\n    \hfill\n".join(images),
+                    rf"    \caption{{{caption}.}}", *[rf"    \label{{{lb}}}" for _, _, lb in row], r"\end{figure}", ""]
     return "\n".join(out + [TAIL])
 
 
@@ -234,14 +260,19 @@ def width_share(path: Path) -> float:
     return min(1.0, round(png_width_in(path) / FULL_WIDTH, 2))
 
 
-def pack(figs: list[tuple[Path, str]]) -> list[list[tuple[Path, str]]]:
-    """The figures in rows, in order: two side by side when their widths fit the text width, else one a row."""
-    rows: list[list[tuple[Path, str]]] = []
+def pack(figs: list[tuple]) -> list[list[tuple]]:
+    """The figures in rows: a narrow figure waits for the next narrow one that fits beside it (side by side), every
+    other figure takes a row of its own, in order. A figure's first item is its PNG path."""
+    rows: list[list[tuple]] = []
+    waiting: list[tuple] | None = None
     for f in figs:
-        if rows and len(rows[-1]) == 1 and width_share(rows[-1][0][0]) + width_share(f[0]) <= 0.98:
-            rows[-1].append(f)
-        else:
-            rows.append([f])
+        if waiting is not None and width_share(waiting[0][0]) + width_share(f[0]) <= 0.98:
+            waiting.append(f)
+            waiting = None
+            continue
+        rows.append([f])
+        if width_share(f[0]) <= 0.6:
+            waiting = rows[-1]
     return rows
 
 
