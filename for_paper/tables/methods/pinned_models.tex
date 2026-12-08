@@ -1,7 +1,8 @@
-\begin{table}[!htbp]
+\begin{widetable}
 \centering
 \footnotesize
 \setlength{\tabcolsep}{4pt}
+\begin{adjustbox}{max width=\linewidth}
 \begin{tabular}{lllrrr}
 \toprule
 Model & Model id & Host & In & Cached & Out \\
@@ -19,6 +20,7 @@ Claude Sonnet 5.5 & \texttt{anthropic/claude-sonnet-5.5} & \texttt{anthropic} / 
 Claude Opus 5.5 & \texttt{anthropic/claude-opus-5.5} & \texttt{anthropic} / direct & 4 & 0.2 & 20 \\
 \bottomrule
 \end{tabular}
+\end{adjustbox}
 \caption{The models the runs used, in any role (Table~\ref{tab:models}). Each call through OpenRouter goes to the host named, with no fallback. Direct means Anthropic's own API. Prices are in US dollars per million input, cached input and output tokens.}
 \label{tab:pinned}
-\end{table}
+\end{widetable}

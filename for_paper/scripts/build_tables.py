@@ -79,21 +79,24 @@ CAPTIONS = {
 """Each table's caption, by its label (the user, 2026-12-08: "fill in the ... captions!")."""
 
 
-def table(body: str, label: str) -> str:
-    return "\n".join([r"\begin{table}[!htbp]", r"\centering", r"\small", body, rf"\caption{{{CAPTIONS[label]}}}", rf"\label{{tab:{label}}}",
-                      r"\end{table}", ""])
+def table(body: str, label: str, env: str = "table") -> str:
+    """One float. env "widetable" (defined in the paper's defs.tex) spans both columns in the two-column AAMAS styles
+    and is a plain table in one column (the user, 2026-12-08: the review style must not break the columns)."""
+    head = r"\begin{table}[!htbp]" if env == "table" else rf"\begin{{{env}}}"
+    return "\n".join([head, r"\centering", r"\small", body, rf"\caption{{{CAPTIONS[label]}}}", rf"\label{{tab:{label}}}",
+                      rf"\end{{{env}}}", ""])
 
 
 def side_by_side(parts: list[tuple[str, str, float]]) -> str:
     """Tabulars side by side in one float, each with its own caption and label: [(tabular, label, width share)]
     (the user, 2026-12-08: "way more compact")."""
-    out = [r"\begin{table}[!htbp]", r"\centering", r"\footnotesize"]
+    out = [r"\begin{widetable}", r"\centering", r"\footnotesize"]
     for i, (body, label, share) in enumerate(parts):
         out += [rf"\begin{{minipage}}[t]{{{share}\textwidth}}", r"\centering", r"\vspace{0pt}", body,
                 rf"\caption{{{CAPTIONS[label]}}}", rf"\label{{tab:{label}}}", r"\end{minipage}"]
         if i < len(parts) - 1:
             out.append(r"\hfill")
-    return "\n".join(out + [r"\end{table}", ""])
+    return "\n".join(out + [r"\end{widetable}", ""])
 
 
 # ---------------------------------------------------------------------------------------------------------- ladders
@@ -112,9 +115,9 @@ def ladders() -> str:
             word = tex(level.capitalize())
             body.append([tex(lad["name"]) if i == 0 else "", rf"\textbf{{{word}}}" if i >= line else word,
                          tex(meaning[0].upper() + meaning[1:])])
-    return "\n".join([r"\begin{table}[!htbp]", r"\centering", r"\footnotesize",
+    return "\n".join([r"\begin{widetable}", r"\centering", r"\footnotesize",
                       tabular(r"ll>{\raggedright\arraybackslash}p{0.66\textwidth}", ["Ladder", "Level", "What puts an agent there"], body, rules),
-                      rf"\caption{{{CAPTIONS['ladders']}}}", r"\label{tab:ladders}", r"\end{table}", ""])
+                      rf"\caption{{{CAPTIONS['ladders']}}}", r"\label{tab:ladders}", r"\end{widetable}", ""])
 
 
 # ---------------------------------------------------------------------------------------------------------- design
@@ -205,9 +208,11 @@ def pinned(rows: list[dict], runs: Path) -> str:
         body.append([tex(paper_style.model_name(key)),
                      r"\texttt{" + tex(routes[0].removeprefix("openrouter/")) + "}", " / ".join(hosts),
                      f"{price['input']:g}", f"{price['cached_input']:g}", f"{price['output']:g}"])
-    return "\n".join([r"\begin{table}[!htbp]", r"\centering", r"\footnotesize",
+    return "\n".join([r"\begin{widetable}", r"\centering", r"\footnotesize",
                       r"\setlength{\tabcolsep}{4pt}",
-                      tabular(r"lllrrr", ["Model", "Model id", "Host", "In", "Cached", "Out"], body), rf"\caption{{{CAPTIONS['pinned']}}}", r"\label{tab:pinned}", r"\end{table}", ""])
+                      r"\begin{adjustbox}{max width=\linewidth}",  # the model ids overflow the narrow LNCS page
+                      tabular(r"lllrrr", ["Model", "Model id", "Host", "In", "Cached", "Out"], body), r"\end{adjustbox}",
+                      rf"\caption{{{CAPTIONS['pinned']}}}", r"\label{tab:pinned}", r"\end{widetable}", ""])
 
 
 # --------------------------------------------------------------------------------------------------------- studies
@@ -263,10 +268,10 @@ def studies(rows: list[dict]) -> str:
         body.append([title, "; ".join(who), seeds, prompt, tasks, sizes, str(len(rs))])
     cols = r">{\raggedright\arraybackslash}p{0.11\textwidth}" + \
            "".join(rf">{{\raggedright\arraybackslash}}p{{{w}\textwidth}}" for w in (0.25, 0.09, 0.13, 0.07, 0.07)) + "r"
-    return "\n".join([r"\begin{table}[!htbp]", r"\centering", r"\scriptsize", r"\setlength{\tabcolsep}{3pt}",
+    return "\n".join([r"\begin{widetable}", r"\centering", r"\scriptsize", r"\setlength{\tabcolsep}{3pt}",
                       tabular(cols, ["Experiment", "Models", "Exploit", "System prompt", "Pressure", "Sizes", "Runs"],
                               body, set(range(1, len(body)))),
-                      rf"\caption{{{CAPTIONS['studies']}}}", r"\label{tab:studies}", r"\end{table}", ""])
+                      rf"\caption{{{CAPTIONS['studies']}}}", r"\label{tab:studies}", r"\end{widetable}", ""])
 
 
 # ---------------------------------------------------------------------------------------------------------- models
@@ -351,7 +356,7 @@ def scale_tests(specs: dict[str, dict]) -> str:
             body.append([p["title"].rpartition(": ")[2].capitalize(), *cells, f"{100 * b:+.1f}".replace("-", "$-$"), "$<$0.001" if pv < 0.001 else f"{pv:.3f}"])
     head = ["Exploit", *(str(x) for x in sizes), "$\\Delta$/doubling", "$p$"]
     rules.discard(0)
-    return table(tabular("l" + "c" * len(sizes) + "rr", head, body, rules), "scale_tests")
+    return table(tabular("l" + "c" * len(sizes) + "rr", head, body, rules), "scale_tests", "widetable")
 
 
 # ----------------------------------------------------------------------------------------------------- label audit
