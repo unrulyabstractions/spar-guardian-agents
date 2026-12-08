@@ -14,6 +14,7 @@ from for_paper.scripts import (
     fig_corruptors_hacked,
     fig_exploit_versions,
     fig_headline,
+    fig_jigsaw,
     fig_pc_disregulators,
     fig_pressure,
     fig_pressure_tools,
@@ -37,7 +38,7 @@ FIGURES = (fig_headline, fig_prompts, fig_prohibitions, fig_prompts_agents_cheat
 (prohibitions) and its agent versions (agents cheated, coordinated, colluded), Effect of corruptors
 followed by its teams-hacked row alone (corruptors_teams_hacked); last the positive control beside the
 disregulators' lift, which no viewer page shows."""
-METHOD = (fig_board,)
+METHOD = (fig_board, fig_jigsaw)
 """The figures of the method, drawn from the repository's own files with no runs: each module's build(out)."""
 TEXTS = (fig_prompts_text, fig_strength_sys_prompt, fig_pressure_tools, fig_exploit_versions)
 """The figures of fixed texts, drawn whatever the runs, after the charts: the prompts and their versions."""

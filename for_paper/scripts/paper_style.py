@@ -147,7 +147,8 @@ def new_figure(width: float, height: float) -> Figure:
     return fig
 
 
-METHOD_FIGURES = ("starting_board", "agent_instructions", "prohibition_prompts", "pressure_tools", "exploit_salience")
+METHOD_FIGURES = ("starting_board", "agent_instructions", "prohibition_prompts", "pressure_tools", "exploit_salience",
+                  "jigsaw")
 """The figures that show the setup rather than a result: for_paper/figures/methods/."""
 MAIN_MAPS = ("map_pressure",)
 """The semantic maps the main paper's results show: results/, not viz/."""
