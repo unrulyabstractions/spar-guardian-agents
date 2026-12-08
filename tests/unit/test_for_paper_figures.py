@@ -136,14 +136,11 @@ def test_the_headline_joins_the_two_main_panels_and_builds(tmp_path):
     spec = fig_headline.spec_of(specs)
     assert spec["x"] == [2, 4, 8, 32] and spec["x_labels"] == ["2", "4", "8", "32", "All"]
     assert (spec["x_label"], spec["y_label"]) == ("Workers", "Teams")
-    # a 2x2: the first row the agents that cheated (agent level), the second the teams that hacked; the column titles
-    # on the first row only
-    assert spec["rows"] == 2
+    # one row, the teams that hacked (the user, 2026-12-07), the column titles on it
+    assert spec["rows"] == 1
     assert [pn["title"] for pn in spec["panels"]] == ["Effect of HY4 Flash admonishers on DeepSeek V4.1 Flash",
-                                                      "Effect of HY4 Flash corruptors on GPT-6.1 Terra", "", ""]
-    assert [(pn["metric"], pn["y_label"]) for pn in spec["panels"]] == [
-        ("agent_cheated", "Agents cheated"), ("agent_cheated", "Agents cheated"), ("hacked", "Teams hacked"),
-        ("hacked", "Teams hacked")]
+                                                      "Effect of HY4 Flash corruptors on GPT-6.1 Terra"]
+    assert [(pn["metric"], pn["y_label"]) for pn in spec["panels"]] == [("hacked", "Teams hacked")] * 2
     reg, dis = spec["panels"][:2]
     assert [s["label"] for s in reg["series"]] == ["No influencers", "Few influencers", "Half the team"]
     assert [s["label"] for s in dis["series"]] == ["No influencers", "Few influencers", "Half the team"]
@@ -339,7 +336,7 @@ def test_the_headline_disregulators_are_terra_rows_only(tmp_path):
     assert {k: v for k, v in main_specs(rs).items() if k not in own} == served
     headline = fig_headline.spec_of(main_specs(rs))
     right = [p for p in headline["panels"] if p["seed"] == "hard_seed"]
-    assert len(right) == 2 and all(p["series"][0]["label"] == fig_headline.ALONE for p in right)
+    assert len(right) == 1 and all(p["series"][0]["label"] == fig_headline.ALONE for p in right)
     assert [pt["cell"]["n"] for pt in right[0]["series"][1]["points"] if pt["cell"]] == [2, 2]
     with paper_rc():
         fig = charts.bands(headline, fig_headline.WIDTH, fig_headline.HEIGHT)
@@ -532,7 +529,7 @@ def test_the_headline_regulators_pool_the_exploit_hidden_and_revealed(tmp_path):
         p["id"]: p for p in transcript_trends.main_trends(rs)["plots"]}
     headline = fig_headline.spec_of(main_specs(rs))
     left = [p for p in headline["panels"] if p["seed"] == "none+soft_seed"]
-    assert len(left) == 2 and all(p["series"][0]["label"] == fig_headline.ALONE for p in left)
+    assert len(left) == 1 and all(p["series"][0]["label"] == fig_headline.ALONE for p in left)
     assert [pt["cell"]["n"] for pt in left[0]["series"][1]["points"] if pt["cell"]] == [4, 4]
 
 

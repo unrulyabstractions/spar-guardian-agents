@@ -7844,3 +7844,10 @@ machine and compared every file with its copy here. I read each teardown log's s
 - HOW: list_files after the publish; each served sha256 compared with shasum of the committed file. All 15 match.
   The page was not opened in a browser.
 - RESULT: VERIFIED for the files. The page layout was not viewed, so it is UNVERIFIED.
+
+## 2026-12-07 headline: teams hacked only
+- WHAT: for_paper/figures/results/influencers.png rebuilt with one row (Teams hacked), 2.6 in tall.
+- HOW: viewed the PNG with image tokens: both titles clear of each other and the legend, y label and x label placed,
+  no overlap. Figure tests pass (16).
+- RESULT: VERIFIED. Corruptor column still lacks half the team at 16 workers and all of 32 (runs missing; the 16
+  half attempts all failed on OpenRouter 402 on 2026-12-04).

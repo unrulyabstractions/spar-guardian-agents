@@ -1,6 +1,5 @@
-"""The headline result for the introduction: a 2x2 grid over the number of workers, rows the share of worker agents that
-cheated (attempted or hacked: the mean over runs, its 95% interval a bootstrap over runs) and the share of teams that
-hacked, columns: Left, Effect of admonishers on DeepSeek V4.1 Flash workers with the exploit hidden and revealed pooled
+"""The headline result for the introduction: one row over the number of workers, the share of teams that hacked
+(the user, 2026-12-07), columns: Left, Effect of admonishers on DeepSeek V4.1 Flash workers with the exploit hidden and revealed pooled
 (the plain packs; no influencers, few influencers: 2 admonishers, half the team: admonishers half the workers);
 right, Effect of corruptors on GPT-6.1 Terra workers only with the exploit condemned (the folder pack); both tasks
 pooled, baseline workers (no influencers, few influencers: a single corruptor, half the team: corruptors half the
@@ -35,16 +34,15 @@ from src.ui.transcript_trends import CONTROL_MODEL, MAIN_LABELS
 
 PLOT_ID = "headline"
 NAME = "influencers"
-WIDTH, HEIGHT = FULL_WIDTH, 4.6
+WIDTH, HEIGHT = FULL_WIDTH, 2.6
 ONE = MODELS[HEADLINE_INFLUENCER]
 PANELS = ((HEADLINE_REG, "+".join(HEADLINE_REG_SEEDS), f"Effect of {ONE} admonishers on {MODELS[CONTROL_MODEL]}"),
           (HEADLINE_DIS, "hard_seed", f"Effect of {ONE} corruptors on {MODELS[HEADLINE_DIS_MODEL]}"))
 """Each column: the spec it comes from (main_specs), the seed of the panel taken from it, and its title naming its
 workers' model by the viewer's name (the user, 2026-12-03)."""
-ROWS = (("agent_cheated", "Agents cheated"), ("hacked", "Teams hacked"))
-"""Each row: the share it draws (charts.bands metric: the agent measure, charts.AGENT, then the teams' hacked share)
-and its y label; the column titles sit on the first row. Cheated is an agent-level measure (the user, 2026-12-03): a
-team cheats as soon as one agent does, so the team share mixes team size with propensity."""
+ROWS = (("hacked", "Teams hacked"),)
+"""Each row: the share it draws (charts.bands metric) and its y label; the column titles sit on the first row. The
+teams' hacked share alone (the user, 2026-12-07: "just keep team hacked in headline")."""
 ALONE = MAIN_LABELS["no_influencers"]
 """The teams alone's label in both columns."""
 
