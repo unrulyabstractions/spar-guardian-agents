@@ -7763,3 +7763,10 @@ machine and compared every file with its copy here. I read each teardown log's s
   prompts_teams.png and methods/prompts.png (its pressure boxes).
 - HOW: viewed all three PNGs; attempted shades read as light blue and light orange; for_paper tests pass.
 - RESULT: VERIFIED.
+
+## 2026-12-08 UTC: detailed appendix folders named after the influencers (the user)
+- WHAT: for_paper/figures/detailed/regulator_0 -> admonishers, disregulator_0 -> corruptors (build_detailed.FOLDER);
+  LaTeX paths and labels follow (app:detailed-admonishers, app:detailed-corruptors).
+- HOW: rebuilt; 49 PNGs under the two new folders, old folders gone; tmp/latex/detailed_appendix.tex has 49 paths into
+  them and none with a study name; viewed admonishers/deepseek-v4.1-flash/prompts.png (new blue/orange); tests pass.
+- RESULT: VERIFIED.

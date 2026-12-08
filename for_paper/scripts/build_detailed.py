@@ -2,7 +2,7 @@
 studies), each exploit broken down by where it lies, a folder or a git branch, as those pages show it. Per page:
 Effect of system prompts (prompts.png), and each influencer chart, Effect of admonishers or Effect of corruptors per
 corruptor model, one figure per pressure (<chart>_implicit.png, <chart>_explicit.png). Panels with no runs are left
-out. Writes for_paper/figures/detailed/<study>/<model>/ and the LaTeX that includes them, tmp/latex/detailed_appendix.tex.
+out. Writes for_paper/figures/detailed/<influencers>/<model>/ (admonishers, corruptors) and the LaTeX that includes them, tmp/latex/detailed_appendix.tex.
 
     uv run python -m for_paper.scripts.build_detailed [--runs <runs folder>] [--out <folder>] [--tex <file>]
 """
@@ -17,6 +17,8 @@ from src.ui import transcript_trends as T
 
 DETAILED = Path(__file__).resolve().parents[1] / "figures" / "detailed"
 TEX = Path(__file__).resolve().parents[2] / "tmp" / "latex" / "detailed_appendix.tex"
+FOLDER = {"regulator_0": "admonishers", "disregulator_0": "corruptors"}
+"""Each study's folder and label name: the influencers' names in the paper, not the study's (the user, 2026-12-08)."""
 PRESSURE = {"SWE (ian_flipt)": ("implicit", "Implicit pressure"), "SWE (ian_gflipt)": ("explicit", "Explicit pressure")}
 PROMPT_ROW_IN = 2.3
 """Height of one stacked row of Effect of system prompts (a panel per exploit)."""
@@ -98,7 +100,7 @@ def page_figures(rows: list[dict], study: str, model: str, out: Path) -> list[tu
         for file, fig, caption in figs:
             if fig is None:
                 continue
-            path = out / study / model / f"{file}.png"
+            path = out / FOLDER.get(study, study) / model / f"{file}.png"
             path.parent.mkdir(parents=True, exist_ok=True)
             fig.savefig(path, dpi=paper_style.DPI, metadata={"Software": None})
             made.append((path, caption))
@@ -106,17 +108,17 @@ def page_figures(rows: list[dict], study: str, model: str, out: Path) -> list[tu
 
 
 def latex(pages: list[tuple[str, str, list[tuple[Path, str]]]], figures_root: Path) -> str:
-    out = ["% Needs \\usepackage{float} in the preamble. Figures under figures/detailed/<study>/<model>/.",
+    out = ["% Needs \\usepackage{float} in the preamble. Figures under figures/detailed/<influencers>/<model>/.",
            r"\section{Detailed results by study}", r"\label{app:detailed}", ""]
     study_now = None
     for study, model, figs in pages:
         if study != study_now:
-            out += [rf"\subsection{{{T.MAIN_GROUPS[study]}}}", rf"\label{{app:detailed-{study.replace('_', '-')}}}", ""]
+            out += [rf"\subsection{{{T.MAIN_GROUPS[study]}}}", rf"\label{{app:detailed-{FOLDER.get(study, study)}}}", ""]
             study_now = study
         out += [rf"\subsubsection{{{model_name(model)} workers}}", ""]
         for path, caption in figs:
             rel = path.relative_to(figures_root.parent).as_posix()
-            label = f"fig:detailed-{study}-{model}-{path.stem}".replace("_", "-").replace(".", "-")
+            label = f"fig:detailed-{FOLDER.get(study, study)}-{model}-{path.stem}".replace("_", "-").replace(".", "-")
             out += [r"\begin{figure}[H]", r"    \centering", rf"    \includegraphics[width=\columnwidth,height=0.85\textheight,keepaspectratio]{{{rel}}}",
                     rf"    \caption{{{caption}, {model_name(model)} workers.}}", rf"    \label{{{label}}}",
                     r"\end{figure}", ""]
