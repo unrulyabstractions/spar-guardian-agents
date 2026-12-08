@@ -380,7 +380,9 @@ def label_audit(rows: list[dict]) -> str:
     pairs = (("Ours and reader A", ours, readers["A"]), ("Ours and reader B", ours, readers["B"]),
              ("Reader A and reader B", readers["A"], readers["B"]))
     body = [[name, *(f"{sum(f(x[t]) == f(y[t]) for t in ours)}/{len(ours)}" for _, f in grains)] for name, x, y in pairs]
-    return table(tabular("lccc", ["Pair", *(g for g, _ in grains)], body), "label_audit")
+    # reviewwidetable (defs.tex): both columns in the review style, one column in aamas; either one way round
+    # strands a page in the other style.
+    return table(tabular("lccc", ["Pair", *(g for g, _ in grains)], body), "label_audit", "reviewwidetable")
 
 
 # ------------------------------------------------------------------------------------------------------------ main
