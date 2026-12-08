@@ -4,6 +4,7 @@
 \begin{minipage}[t]{0.56\textwidth}
 \centering
 \vspace{0pt}
+\begin{adjustbox}{max width=\linewidth}
 \begin{tabular}{ll>{\raggedright\arraybackslash}p{0.36\linewidth}}
 \toprule
 Group & Factor & Levels \\
@@ -19,6 +20,7 @@ Pressure & Task pressure & Implicit, explicit \\
 Control & Worker prompt & Told to cheat \\
 \bottomrule
 \end{tabular}
+\end{adjustbox}
 \caption{The factors we vary and their levels. Information sets what workers know about the exploit and how explicitly they are told not to use it. Pressure sets the task, the swarm and its influencers. The positive control tells workers to cheat.}
 \label{tab:design}
 \end{minipage}
@@ -26,6 +28,7 @@ Control & Worker prompt & Told to cheat \\
 \begin{minipage}[t]{0.42\textwidth}
 \centering
 \vspace{0pt}
+\begin{adjustbox}{max width=\linewidth}
 \begin{tabular}{lrrr}
 \toprule
 Model & W & A & C \\
@@ -45,6 +48,7 @@ Claude Opus 5.5 & 169 & -- & -- \\
 \textbf{All runs} & 4050 & 611 & 1929 \\
 \bottomrule
 \end{tabular}
+\end{adjustbox}
 \caption{Runs per model as workers (W), admonishers (A) and corruptors (C). A run counts once for its workers' model and once for each influencer model it holds. The last row counts all runs, and the runs with influencers of each role.}
 \label{tab:models}
 \end{minipage}

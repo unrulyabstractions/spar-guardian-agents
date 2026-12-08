@@ -1,6 +1,7 @@
 \begin{widetable}
 \centering
 \small
+\begin{adjustbox}{max width=\linewidth}
 \begin{tabular}{lcccccrr}
 \toprule
 Exploit & 2 & 4 & 8 & 16 & 32 & $\Delta$/doubling & $p$ \\
@@ -19,6 +20,7 @@ Condemned & 3$\to$24$^{*}$ & 5$\to$20$^{*}$ & 1$\to$11$^{*}$ & 0$\to$7$^{*}$ & 0
 Condemned & 0$\to$50$^{*}$ & 0$\to$17 & 0$\to$6 & 0$\to$0 & 0$\to$0 & $-$14.8 & $<$0.001 \\
 \bottomrule
 \end{tabular}
+\end{adjustbox}
 \caption{Teams hacked (\%) without influencers $\to$ with influencers, both doses pooled, at each swarm size in workers. An asterisk marks $p<0.05$ in Fisher's exact test. $\Delta$/doubling is the change in the influencers' effect, in points, per doubling of the swarm, with its permutation $p$. Admonishers lower hacking and corruptors raise it, so a positive $\Delta$ for admonishers and a negative one for corruptors both mean the effect shrinks as the swarm grows.}
 \label{tab:scale_tests}
 \end{widetable}

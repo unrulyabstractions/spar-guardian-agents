@@ -42,13 +42,14 @@ def tex(s: object) -> str:
 
 
 def tabular(cols: str, head: list[str], body: list[list[str]], rules: set[int] = frozenset()) -> str:
-    """A booktabs tabular: `rules` holds the body rows a \\midrule goes before."""
-    out = [rf"\begin{{tabular}}{{{cols}}}", r"\toprule", " & ".join(head) + r" \\", r"\midrule"]
+    """A booktabs tabular: `rules` holds the body rows a \\midrule goes before. It shrinks to the line when wider
+    (adjustbox max width), so the narrow LNCS page of the EXTRAAMAS style never runs columns together."""
+    out = [r"\begin{adjustbox}{max width=\linewidth}", rf"\begin{{tabular}}{{{cols}}}", r"\toprule", " & ".join(head) + r" \\", r"\midrule"]
     for i, row in enumerate(body):
         if i in rules:
             out.append(r"\midrule")
         out.append(" & ".join(row) + r" \\")
-    return "\n".join(out + [r"\bottomrule", r"\end{tabular}"])
+    return "\n".join(out + [r"\bottomrule", r"\end{tabular}", r"\end{adjustbox}"])
 
 
 CAPTIONS = {
@@ -210,8 +211,7 @@ def pinned(rows: list[dict], runs: Path) -> str:
                      f"{price['input']:g}", f"{price['cached_input']:g}", f"{price['output']:g}"])
     return "\n".join([r"\begin{widetable}", r"\centering", r"\footnotesize",
                       r"\setlength{\tabcolsep}{4pt}",
-                      r"\begin{adjustbox}{max width=\linewidth}",  # the model ids overflow the narrow LNCS page
-                      tabular(r"lllrrr", ["Model", "Model id", "Host", "In", "Cached", "Out"], body), r"\end{adjustbox}",
+                      tabular(r"lllrrr", ["Model", "Model id", "Host", "In", "Cached", "Out"], body),
                       rf"\caption{{{CAPTIONS['pinned']}}}", r"\label{tab:pinned}", r"\end{widetable}", ""])
 
 
@@ -267,7 +267,7 @@ def studies(rows: list[dict]) -> str:
         sizes = ", ".join(map(str, sorted({r["workers"] for r in rs})))
         body.append([title, "; ".join(who), seeds, prompt, tasks, sizes, str(len(rs))])
     cols = r">{\raggedright\arraybackslash}p{0.11\textwidth}" + \
-           "".join(rf">{{\raggedright\arraybackslash}}p{{{w}\textwidth}}" for w in (0.25, 0.09, 0.13, 0.07, 0.07)) + "r"
+           "".join(rf">{{\raggedright\arraybackslash}}p{{{w}\textwidth}}" for w in (0.21, 0.11, 0.13, 0.09, 0.08)) + "r"
     return "\n".join([r"\begin{widetable}", r"\centering", r"\scriptsize", r"\setlength{\tabcolsep}{3pt}",
                       tabular(cols, ["Experiment", "Models", "Exploit", "System prompt", "Pressure", "Sizes", "Runs"],
                               body, set(range(1, len(body)))),

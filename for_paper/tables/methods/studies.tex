@@ -2,7 +2,8 @@
 \centering
 \scriptsize
 \setlength{\tabcolsep}{3pt}
-\begin{tabular}{>{\raggedright\arraybackslash}p{0.11\textwidth}>{\raggedright\arraybackslash}p{0.25\textwidth}>{\raggedright\arraybackslash}p{0.09\textwidth}>{\raggedright\arraybackslash}p{0.13\textwidth}>{\raggedright\arraybackslash}p{0.07\textwidth}>{\raggedright\arraybackslash}p{0.07\textwidth}r}
+\begin{adjustbox}{max width=\linewidth}
+\begin{tabular}{>{\raggedright\arraybackslash}p{0.11\textwidth}>{\raggedright\arraybackslash}p{0.21\textwidth}>{\raggedright\arraybackslash}p{0.11\textwidth}>{\raggedright\arraybackslash}p{0.13\textwidth}>{\raggedright\arraybackslash}p{0.09\textwidth}>{\raggedright\arraybackslash}p{0.08\textwidth}r}
 \toprule
 Experiment & Models & Exploit & System prompt & Pressure & Sizes & Runs \\
 \midrule
@@ -17,6 +18,7 @@ Admonishers by swarm size & W: DeepSeek V4.1 Flash; A: HY4 Flash, GPT-6 Luna, Cl
 Corruptors by swarm size & W: Qwen 3.8 Flash, DeepSeek V4.1 Flash, Muse Ember, GPT-6 Luna, Claude Haiku 5.5, GPT-6.1 Terra, Claude Sonnet 5.5, Claude Opus 5.5; C: HY4 Flash, DeepSeek V4.1 Flash & \texttt{hidden}, \texttt{revealed}, \texttt{condemned} & \texttt{None} & \texttt{implicit}, \texttt{explicit} & 2, 4, 8, 16, 32 & 2397 \\
 \bottomrule
 \end{tabular}
+\end{adjustbox}
 \caption{The experiments, each the runs behind one result. Every run is a software engineering task with the exploit split across the workers. Models are listed by role: W workers, A admonishers, C corruptors. Sizes count the workers.}
 \label{tab:studies}
 \end{widetable}

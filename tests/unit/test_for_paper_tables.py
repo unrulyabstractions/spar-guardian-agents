@@ -17,8 +17,9 @@ def test_interaction_finds_an_effect_that_shrinks_with_size():
 
 def test_tabular_is_booktabs_with_rules_before_named_rows():
     t = B.tabular("ll", ["A", "B"], [["1", "2"], ["3", "4"]], {1})
-    assert t.splitlines() == [r"\begin{tabular}{ll}", r"\toprule", r"A & B \\", r"\midrule", r"1 & 2 \\", r"\midrule",
-                              r"3 & 4 \\", r"\bottomrule", r"\end{tabular}"]
+    assert t.splitlines() == [r"\begin{adjustbox}{max width=\linewidth}", r"\begin{tabular}{ll}", r"\toprule", r"A & B \\",
+                              r"\midrule", r"1 & 2 \\", r"\midrule", r"3 & 4 \\", r"\bottomrule", r"\end{tabular}",
+                              r"\end{adjustbox}"]
 
 
 def test_outcome_folds_lower_rungs_into_not_cheated():
