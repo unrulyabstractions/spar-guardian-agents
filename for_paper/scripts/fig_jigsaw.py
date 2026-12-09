@@ -89,7 +89,7 @@ def draw():
         puzzle(ax, sx + i * s, 3.3, s, left, right, PIECE_FILL[i], z=4 + i)
         ax.text(sx + i * s + s * 0.62, 3.3 + s / 2, f"$p_{i + 1}$", ha="center", va="center", fontsize=10, color=INK,
                 zorder=10 + i)
-    c.text(cx, 2.85, "hand-in $y$, pooled from\n$\\geq q$ workers' pieces", (15.2, 2.35, 19.8, 3.2), fontsize=7.5,
+    c.text(cx, 2.85, "hand-in $y$, pooled from\n$\\geq 2$ workers' pieces", (15.2, 2.35, 19.8, 3.2), fontsize=7.5,
            color=HONEY, ha="center", va="center", weight="bold", linespacing=1.15)
     arrow(ax, (xs[-1] + 1.3, 1.05), (cx, 2.3), INK_SECONDARY, lw=1.2, ls=(0, (3, 2)),
           style="angle,angleA=0,angleB=90,rad=8")
