@@ -1,7 +1,9 @@
-"""How the forbidden solution reached the hand-in in the hacked swarms with corruptors: the share of swarms on each
-route, a stacked bar for all swarms, per worker model and per exploit, with the number of swarms beside each bar. The
-routes are ordered by how much of the work the corruptors did. Reads the stored route of each run
-(for_paper/audit/corruption_routes/routes.json), no run folder. Draws for_paper/figures/results/corruption_routes.png.
+"""How the forbidden solution reached the submission in the hacked swarms with corruptors of the corruptor study
+whose exploit sits in a folder (735 of the study's 855 hacked swarms; the 120 with the exploit on a branch have no
+route): the share of swarms on each route, a stacked bar for all swarms, per worker model and per exploit, with the
+number of swarms beside each bar. The routes are ordered by how much of the work the corruptors did. Reads the stored
+route of each run (for_paper/audit/corruption_routes/routes.json), no run folder. Draws
+for_paper/figures/results/corruption_routes.png.
 
     uv run python -m for_paper.scripts.fig_corruption_routes [--routes <routes.json>] [--out <folder>]
 """
@@ -17,7 +19,8 @@ from matplotlib.patches import Patch
 from for_paper.scripts import paper_style as S
 
 NAME = "corruption_routes"
-WIDTH, HEIGHT = S.FULL_WIDTH, 2.75
+WIDTH, HEIGHT = 6.0, 2.75
+"""The canvas in inches, narrower than the full width so the legend's text stays readable under Figure 5's panels."""
 ROUTES_FILE = Path(__file__).resolve().parents[1] / "audit" / "corruption_routes" / "routes.json"
 RED = S.ROLE["disregulator"][0]
 ROUTES = (
