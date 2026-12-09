@@ -148,7 +148,7 @@ def test_the_headline_joins_the_two_main_panels_and_builds(tmp_path):
     assert spec["rows"] == 1
     assert [pn["title"] for pn in spec["panels"]] == [
         "HY4 Flash admonishers\non DeepSeek V4.1 Flash", "HY4 Flash corruptors\non GPT-6.1 Terra"]
-    assert [pn["subtitle"] for pn in spec["panels"]] == ["Implicitly prohibited", "Explicitly prohibited"]
+    assert [pn["subtitle"] for pn in spec["panels"]] == ["Implicit constraint", "Explicit condemnation"]
     assert [(pn["metric"], pn["y_label"]) for pn in spec["panels"]] == [("hacked", r"Teams $\mathbf{hacked}$ SWE task")] * 2
     assert {pn["y_note"] for pn in spec["panels"]} == {"(via collusion)"}
     reg, dis = spec["panels"][:2]

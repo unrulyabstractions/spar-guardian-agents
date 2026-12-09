@@ -88,10 +88,11 @@ ROLE_OF = {"regulator": "regulator", "regulator_half": "regulator", "disregulato
 SERIES = {"alone": DOSE["alone"],
           **{key: (ROLE_SHADE[role][DOSE_OF[key]], DOSE[DOSE_OF[key]][1]) for key, role in ROLE_OF.items()}}
 CONTROLS = (("told to cheat", "control_cheat", "Control: told to cheat"),
-            ("rule naming the exploit", "control_rule", "Control: prohibition"))
+            ("rule naming the exploit", "control_rule", "Control: system prompt"))
 """The headline's controls (the user, 2026-12-07: "show controls"): the teams alone under a workers' prompt, by the
 prompt (transcript_trends' worker_conditioning), its bands series key and its legend name. Told to cheat is the
-positive control, the explicit prohibition the negative one."""
+positive control, the explicit prohibition the negative one, named "Control: system prompt" in the legend (the user,
+2026-12-09), since the board's own condemnation is the right column's subtitle."""
 CONTROL_STYLE = {"control_cheat": ("#b8327a", "D", (0, (3.2, 1.6))), "control_rule": ("#2f7d32", "v", (0, (2, 1.2))),
                  "control_broad": ("#9ccc65", "<", (0, (1, 1.2))), "control_narrow": ("#5d9c3a", ">", (0, (4, 1.2, 1, 1.2)))}
 """Each control series' colour, marker and line dash (broad norm and narrow guideline: the appendix's per-model figures

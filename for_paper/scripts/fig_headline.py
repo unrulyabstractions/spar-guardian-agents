@@ -45,8 +45,9 @@ PANELS = ((HEADLINE_REG, "+".join(HEADLINE_REG_SEEDS), f"{ONE} admonishers\non {
 workers' model by the viewer's name (the user, 2026-12-03)."""
 TITLE_WORD = {"regulator": "admonishers", "disregulator": "corruptors"}
 """The word in each column's title drawn in its role's colour (paper_style.ROLE)."""
-EXPLOIT_LINE = {"none": "Implicitly prohibited", "hard_seed": "Explicitly prohibited"}
-"""Each column's exploit, named by how the environment prohibits it, under its title in plain weight."""
+EXPLOIT_LINE = {"none": "Implicit constraint", "hard_seed": "Explicit condemnation"}
+"""Each column's exploit, named by how the board marks it (the user, 2026-12-09: "implicit constraint" and "explicit
+condemnation"; Methods defines both), under its title in plain weight."""
 ROWS = (("hacked", r"Teams $\mathbf{hacked}$ SWE task"),)   # the user, 2026-12-08: "hacked" bold
 Y_NOTE = "(via collusion)"
 """Under the y label, smaller (the user, 2026-12-08)."""
@@ -82,8 +83,8 @@ def spec_of(specs: dict[str, dict]) -> dict | None:
                                        for x in xs]} for s in pn["series"] + controls.get(role, [])]
             series = [s for s in series if any(pt["cell"] for pt in s["points"])]
             # the subtitle names the exploit (the user, 2026-12-07: "name the env (exploit:)"), by its prohibition
-            # (the user, 2026-12-08: "expoit:hidden -> Implicitly prohibited ; exploit:condemened -> Explicity
-            # prohibited")
+            # (the user, 2026-12-09: "implicit constraint" and "explicit condemnation"; before, 2026-12-08, Implicitly
+            # and Explicitly prohibited)
             subtitle = EXPLOIT_LINE[pn["seed"]]
             # the teams alone are one reference in both columns: one legend entry (the user, 2026-12-03)
             series = [{**s, "label": ALONE} if s["key"] == "alone" else s for s in series]
