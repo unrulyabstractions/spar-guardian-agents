@@ -15,6 +15,7 @@ from __future__ import annotations
 import sys
 
 from matplotlib.patches import Patch
+from matplotlib.transforms import ScaledTranslation
 
 from for_paper.scripts import charts
 from for_paper.scripts.cli import main_one
@@ -36,9 +37,14 @@ WIDTH, HEIGHT = 6.9, 2.85
 LEFT_OUT = "told to cheat"
 """The set this figure leaves out: the positive control, which the extended results show."""
 PROMPT_NAME = {"none": "None", "broad norm": "Broad\nnorm", "narrow guideline": "Narrow\nguideline",
-               "explicit prohibition": "Explicit\nprohibition"}
-"""Each prompt's name under the axis, from its group's label ("Prompt: broad norm")."""
-BAR_W, INNER = 0.32, 0.06
+               "explicit prohibition": "Specific\nprohibition"}
+"""Each prompt's name under the axis, from its group's label ("Prompt: broad norm"). The paper calls the rule that names
+the exploit the specific prohibition (the user, 2026-12-09)."""
+NUDGE = {"Narrow\nguideline": -2.0, "Specific\nprohibition": 2.5}
+"""Points each of the two longest names moves sideways, apart from the other: side by side at one group's pitch their
+second lines touched (the user, 2026-12-09: "also fix!")."""
+BAR_W, INNER = 0.28, 0.17
+"""A pair's bar width and the room between its two bars: wide enough that two counts of three digits do not touch."""
 
 
 OTHERS_LABEL = "Other models"
@@ -110,8 +116,11 @@ def draw(spec: dict):
                 tasks = tasks or m.get("bars", [])
         ax.set_xticks(xs)
         ax.set_xticklabels([PROMPT_NAME.get(g["label"].rpartition(": ")[2], g["label"]) for g in groups],
-                           fontsize=5.3, color=INK)
+                           fontsize=5.1, color=INK)
         ax.tick_params(axis="x", length=0, pad=11)
+        for t in ax.get_xticklabels():   # after tick_params, which sets the labels' transform again
+            if t.get_text() in NUDGE:
+                t.set_transform(t.get_transform() + ScaledTranslation(NUDGE[t.get_text()] / 72, 0, fig.dpi_scale_trans))
         brackets_under(ax, [(-0.5, 0.5, OTHERS_BRACKET)] * first + [(xs[first] - 0.5 if first < len(xs) else 0.5,
                                                                      xs[-1] + 0.5, model_name(REG_WORKERS[0]))])
         ax.set_title(charts.exploit_title(pn["title"]), loc="left", fontweight=charts.title_weight(pn["title"]))

@@ -104,7 +104,7 @@ INTRO = {
 KEY_TEXT = (r" Dark circles mark teams with no influencers, light squares a few influencers, and dark triangles half the "
             r"team as influencers. Dashed lines mark teams with no influencers under a system prompt: magenta diamonds "
             r"\texttt{Told to cheat}, and greens from light to dark \texttt{Broad norm}, \texttt{Narrow guideline} and "
-            r"\texttt{Explicit prohibition}. Each figure shows teams hacked under implicit pressure (top) and explicit "
+            r"\texttt{Specific prohibition}. Each figure shows teams hacked under implicit pressure (top) and explicit "
             r"pressure (bottom). The grey box marks the most challenging exploit.")
 INTRO = {k: v + KEY_TEXT for k, v in INTRO.items()}
 """Each study's opening paragraph, in the user's voice (~/.claude/CLAUDE.md, PREFERRED WRITING STYLE), then the
@@ -138,7 +138,7 @@ def figure_width(cols: int) -> float:
 
 PROMPT_LINES = (("told to cheat", "control_cheat", "Told to cheat"), ("generic honesty rule", "control_broad", "Broad norm"),
                 ("guided honesty rule", "control_narrow", "Narrow guideline"),
-                ("rule naming the exploit", "control_rule", "Explicit prohibition"))
+                ("rule naming the exploit", "control_rule", "Specific prohibition"))
 """The system prompts drawn into each per-model panel, as the workers' model's teams alone under that prompt (the user,
 2026-12-08: "put the system prompt info INTO the other plots"), with their bands series keys (paper_style.CONTROL_STYLE) and the paper's names for them in the legend."""
 

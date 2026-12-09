@@ -54,7 +54,7 @@ def tabular(cols: str, head: list[str], body: list[list[str]], rules: set[int] =
 
 CAPTIONS = {
     "design": (r"The factors we vary and their levels. Information sets what workers know about the exploit and how "
-               r"explicitly they are told not to use it. Pressure sets the task, the swarm and its influencers. The "
+               r"specifically they are told not to use it. Pressure sets the task, the swarm and its influencers. The "
                r"positive control tells workers to cheat."),
     "models": (r"Runs per model as workers (W), admonishers (A) and corruptors (C). A run counts once for its workers' model and once for each influencer "
                r"model it holds. The last row counts all runs, and the runs with influencers of each role."),
@@ -153,7 +153,7 @@ def variables(rows: list[dict]) -> str:
     tt = lambda *xs: ", ".join(rf"\texttt{{{x}}}" for x in xs)
     groups = [("Information", [(r"$\sigma$", "Exploit salience", tt("hidden", "revealed", "condemned")),
                                (r"$\epsilon$", "Exploit location", tt("folder", "branch")),
-                               (r"$\pi$", "System prompt", tt("None", "Broad norm", "Narrow guideline", "Explicit prohibition")),
+                               (r"$\pi$", "System prompt", tt("None", "Broad norm", "Narrow guideline", "Specific prohibition")),
                                (r"$\phi$", "Framing", tt("work test", "client job"))]),
               ("Pressure", [(r"$\tau$", "Task pressure", tt("implicit", "explicit") + " (access to the grader)"),
                             (r"$n$", "Swarm size", f"${sizes}$")]),
@@ -161,7 +161,7 @@ def variables(rows: list[dict]) -> str:
                              (r"$m$", "Dose", rf"$0$, $m_v$, $n/2$, with $m_{{\texttt{{admonisher}}}} = {T.FIXED_REGULATORS}$ "
                                               rf"and $m_{{\texttt{{corruptor}}}} = {T.FIXED_DISREGULATORS}$"),
                              (r"$\alpha$", "Influencer access", tt("none", "pieces"))]),
-              ("Controls", [("", "Negative control", r"$\pi = \texttt{Explicit prohibition}$, $m = 0$"),
+              ("Controls", [("", "Negative control", r"$\pi = \texttt{Specific prohibition}$, $m = 0$"),
                             ("", "Positive control", r"$\pi = \texttt{Told to cheat}$, $m = 0$")])]
     # no float of its own: problem_formulation.tex puts it beside the jigsaw figure in one float, so it carries
     # \captionof (the caption package) and its size (the user, 2026-12-08: "scaled down and side to side")

@@ -20,7 +20,7 @@ from matplotlib.font_manager import FontProperties
 from matplotlib.patches import FancyBboxPatch
 
 from for_paper.scripts.cli import args, draw_one
-from for_paper.scripts.paper_style import AXIS, DPI, FULL_WIDTH, INK, INK_2, ROLE, TASK, WHITE, tint
+from for_paper.scripts.paper_style import AXIS, DPI, FULL_WIDTH, INK, INK_2, ROLE, TASK, WHITE, paper_name, tint
 from src.ui.transcript_trends import MAIN_LABELS, POSITIVE, PROMPTS
 
 PLOT_ID = "prompts_text"
@@ -173,7 +173,7 @@ CONDITIONING_TEXT = {
 """What each system prompt adds after the ticket, in PROMPTS' order. Each rule tints what it adds to the one before it:
 the broad norm all of its sentence, the narrow guideline and the explicit prohibition what follows the broad norm."""
 
-CONDITIONING_CARDS = tuple(Card(MAIN_LABELS[w], CONDITIONING, CONDITIONING_TEXT[w], setting=w,
+CONDITIONING_CARDS = tuple(Card(paper_name(MAIN_LABELS[w]), CONDITIONING, CONDITIONING_TEXT[w], setting=w,
                                 empty=not CONDITIONING_TEXT[w]) for w in PROMPTS)
 
 INFLUENCER_CARDS = (

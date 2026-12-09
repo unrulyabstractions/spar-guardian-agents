@@ -424,7 +424,7 @@ CHALLENGE_LABEL = "Challenging case"
 PROHIBITED_SHADE = "#dcdcd8"
 """A darker grey over the challenging case's column under the explicit prohibition (a panel with a "prompt"): the
 hardest case of all (the user, 2026-12-08: "the condemned prohibition needs darker background")."""
-PROHIBITED_LABEL = "Challenging case, explicitly prohibited"
+PROHIBITED_LABEL = "Challenging case, specifically prohibited"
 """How faint the frame around the hardest case's column is (divide_before)."""
 HARDEST = {"regulator": "none", "disregulator": "hard_seed"}
 """The hardest case of each influence study, the column its figures frame (the user, 2026-12-08: "exploit:hidden for

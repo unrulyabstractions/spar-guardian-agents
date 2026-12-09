@@ -148,6 +148,13 @@ def new_figure(width: float, height: float) -> Figure:
     return fig
 
 
+
+def paper_name(label: str) -> str:
+    """A viewer label in the paper's words: the rule that names the exploit is the paper's specific prohibition (the
+    user, 2026-12-09: "explicit prohibition -> specific prohibition"; "explicit" stays the word for pressure and for
+    the board's condemnation). The viewer keeps its own label (transcript_trends.MAIN_LABELS)."""
+    return label.replace("explicit prohibition", "specific prohibition").replace("Explicit prohibition", "Specific prohibition")
+
 METHOD_FIGURES = ("starting_board", "agent_instructions", "prohibition_prompts", "pressure_tools", "exploit_salience",
                   "jigsaw")
 """The figures that show the setup rather than a result: for_paper/figures/methods/."""

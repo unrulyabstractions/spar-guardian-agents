@@ -1,0 +1,7 @@
+pair                                          hacked or not  cheated or not  exact label   teams that differ
+labels now and annotator A                            40/40           38/40        38/40   [1, 6]
+labels now and annotator B                            40/40           38/40        38/40   [6, 21]
+annotator A and annotator B                           40/40           38/40        38/40   [1, 21]
+labels at the audit and annotator A                   40/40           36/40        36/40   [1, 6, 19, 35]
+labels at the audit and annotator B                   40/40           36/40        36/40   [6, 19, 21, 35]
+labels changed since the audit: team 19: not cheated -> attempted; team 35: not cheated -> attempted

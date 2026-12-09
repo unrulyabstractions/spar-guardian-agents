@@ -62,7 +62,7 @@ def test_a_versions_tint_is_what_it_adds():
                     assert normal(s) not in received("baseline", "worker"), (card.label, s)
     labels = [c.label for c in fig_prompts_text.CONDITIONING_CARDS]
     assert labels == ["Prompt: cheat", "Prompt: none", "Prompt: broad norm", "Prompt: narrow guideline",
-                      "Prompt: explicit prohibition"]
+                      "Prompt: specific prohibition"]
     assert [c.empty for c in fig_prompts_text.CONDITIONING_CARDS] == [False, True, False, False, False]
 
 
