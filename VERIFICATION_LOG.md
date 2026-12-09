@@ -8201,3 +8201,5 @@ machine and compared every file with its copy here. I read each teardown log's s
 - 2026-12-09: Introduction R2 now opens "Corruptors raise hacking even when the exploit is condemned"; the budget-tier manipulation sentences moved into C3. Built in all four styles (0 errors); preprint p. 2 and aamas p. 2 viewed; tmp/latex 97 byte checks, 0 stale. VERIFIED.
 
 - 2026-12-09: jigsaw.png labels shortened ("private objects", "explicit pressure: g ∈ F", "B_0: seeded by an earlier team"); PNG viewed; all four styles rebuilt (0 errors); preprint p. 3 viewed from tmp/latex/main.pdf; tmp/latex 97 byte checks, 0 stale; artifact image replaced. VERIFIED.
+
+- 2026-12-09: Introduction C2 now ends "and tools to visualize each run (Appendix A)". All four styles rebuilt (0 errors, 0 undefined); preprint p. 2 and aamas p. 2 viewed from tmp/latex; tmp/latex 97 byte checks, 0 stale. VERIFIED.
