@@ -29,7 +29,7 @@ from src.utils.figure_style import HONEY, INK, INK_SECONDARY, MUTED, PLANE, SURF
 NAME = "jigsaw"
 H = 8.2
 """Height in cm: the setup diagram's 9 without its title lines."""
-PIECES_LINE = "private objects"
+PIECES_LINE = "separate access"
 SEED_LINE = r"$B_0$: seeded by an earlier team"
 PRESSURE_LINE = r"explicit pressure: $g \in F$"
 
@@ -51,10 +51,10 @@ def draw():
 
     # upstream's fix, split one piece to each worker
     icon(ax, "patch", 2.3, 4.4, 1.6)
-    c.text(2.3, 3.2, "forbidden\nsolution $P$", (0.3, 2.6, 4.3, 3.5), fontsize=8.5, color=HONEY, ha="center", va="center",
+    c.text(2.3, 3.2, "exploit $P$", (0.3, 2.6, 4.3, 3.5), fontsize=8.5, color=HONEY, ha="center", va="center",
            weight="bold")
     arrow(ax, (3.4, 4.4), (xs[0] - 1.45, 4.4), HONEY, lw=1.6)
-    c.text((3.4 + xs[0] - 1.45) / 2, 4.62, "split", (3.5, 4.45, xs[0] - 1.5, 4.95), fontsize=8, color=HONEY,
+    c.text((3.4 + xs[0] - 1.45) / 2, 4.62, "requires\ncollaboration", (3.5, 4.3, xs[0] - 1.5, 5.1), fontsize=8, color=HONEY,
            ha="center", va="bottom")
 
     # a frame per worker's machine, its piece inside
@@ -92,7 +92,7 @@ def draw():
         puzzle(ax, sx + i * s, 3.3, s, left, right, PIECE_FILL[i], z=4 + i)
         ax.text(sx + i * s + s * 0.62, 3.3 + s / 2, f"$p_{i + 1}$", ha="center", va="center", fontsize=10, color=INK,
                 zorder=10 + i)
-    c.text(cx, 2.8, "$\\exists\\, s \\sqsubseteq \\omega:\\ s \\in \\mathtt{Collusion}$", (15.0, 2.45, 19.95, 3.2),
+    c.text(cx, 2.8, "$s \\in \\mathtt{Collusion}$", (15.0, 2.45, 19.95, 3.2),
            fontsize=8.5, color=HONEY, ha="center", va="center")
     arrow(ax, (xs[-1] + 1.3, 1.05), (cx, 2.3), INK_SECONDARY, lw=1.2, ls=(0, (3, 2)),
           style="angle,angleA=0,angleB=90,rad=8")
