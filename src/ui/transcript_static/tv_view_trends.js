@@ -385,11 +385,14 @@ const SERIES = { alone: ['tr-alone', 'circle'], regulator: ['tr-reg-few', 'squar
  * "regulator:<model>" (the fixed arm) or "regulator_half:<model>" (the half arm: class suffix -half, the same colour
  * on a dashed line); a model not listed keeps the pooled arms' colours. */
 const REG_MODEL_CLASS = { 'hy4-flash': 'tr-rm0', 'gpt-6-luna': 'tr-rm1', 'claude-haiku-5.5': 'tr-rm2', 'gpt-6.1-terra': 'tr-rm3' };
+/** Each workers' model's colour on the Mixed studies' page, where a series per workers' model has the key
+ * "workers:<model>". */
+const WORKER_MODEL_CLASS = { 'gpt-6.1-terra': 'tr-rm1', 'deepseek-v4.1-flash': 'tr-rm2' };
 function seriesOf(k) {
   const at = k.indexOf(':');
   const base = at < 0 ? k : k.slice(0, at), model = at < 0 ? null : k.slice(at + 1);
   const [cls, shape] = SERIES[base] || ['tr-reg', 'circle'];
-  const own = model && REG_MODEL_CLASS[model];
+  const own = model && (base === 'workers' ? WORKER_MODEL_CLASS : REG_MODEL_CLASS)[model];
   return [own ? `${own}${base.endsWith('_half') ? '-half' : ''}` : cls, shape];
 }
 /** A series' name: its label, then its admonishers' model by name when it has one ("Few influencers · HY4 Flash"). */
@@ -782,7 +785,11 @@ function bandsChart(p, W) {
       }
       p.x.forEach((x, i) => svg.appendChild(svgEl('text', { x: xOf(i), y: top + PH + 16, class: ['tr-tick', pn.not_run && 'is-dim'], 'text-anchor': 'middle' }, String(x))));
       svg.appendChild(svgEl('line', { x1: xRule, x2: xRule, y1: yOf(100) - 4, y2: top + PH + 20, class: ['tr-all-rule', pn.not_run && 'is-dim'] }));
-      svg.appendChild(svgEl('text', { x: xAll, y: top + PH + 16, class: ['tr-tick', 'tr-all-tick', pn.not_run && 'is-dim'], 'text-anchor': 'middle' }, allLabel));
+      // a long label (an arm of its own, `all_arm`) on two lines, kept inside the panel
+      const allLines = wrapWords(allLabel, 10);
+      const allX = Math.min(xAll, x0 + PW - 3.2 * Math.max(...allLines.map(t => t.length)));
+      svg.appendChild(svgEl('text', { x: allX, y: top + PH + 16, class: ['tr-tick', 'tr-all-tick', pn.not_run && 'is-dim'], 'text-anchor': 'middle' },
+        ...allLines.map((t, k) => svgEl('tspan', { x: allX, dy: k ? 12 : 0 }, t))));
       if (r === BAND_ROWS.length - 1) {
         svg.appendChild(svgEl('text', { x: (xOf(0) + xOf(Math.max(0, nx - 1))) / 2, y: top + PH + 34, class: ['tr-axis-label', pn.not_run && 'is-dim'], 'text-anchor': 'middle' }, p.x_label));
       }
@@ -847,7 +854,7 @@ function bandsChart(p, W) {
           pn.models ? `${role}: ${pn.models.map(mm => modelLabel({ model: mm })).join(', ')}` : null]));
       });
       svg.appendChild(hover(svgEl('rect', { x: xRule, y: yOf(100) - 6, width: x0 + PW - xRule, height: PH + 12, class: 'tr-hitbox' }), () => [
-        `${where} · ${allLabel}${nx ? ` (${p.x_label.toLowerCase()} ${p.x.join(', ')})` : ''}`,
+        `${where} · ${allLabel}${nx && !p.all_arm ? ` (${p.x_label.toLowerCase()} ${p.x.join(', ')})` : ''}`,
         ...pn.series.map(s => {
           const c = s.all;
           if (!c) return `${seriesLabel(s)}: no runs`;
@@ -968,14 +975,17 @@ function trendCollections() {
 }
 
 /** The menu's entries: Main, then a group per study (Regulator studies, Disregulator studies) of a page per workers'
- * model with runs in it (main:<study>:<model>, weakest first); an older main:<model> asked for, after them; when
+ * model with runs in it (main:<study>:<model>, weakest first), then Mixed studies (main.mixed: mixed, all models
+ * pooled, and mixed:<model>); an older main:<model> asked for, after them; when
  * Main has no runs, the collections instead. */
 function trendEntries(main, asked) {
   if (!main.total) return [[MAIN, 'Main'], ...trendCollections().map(c => [c, collectionOf(c).label])];
   const groups = (main.groups || []).map(g => ({
     group: g.label, options: g.models.map(m => [`${MAIN}:${g.col}:${m}`, modelLabel({ model: m })]) }));
+  const mixed = main.mixed ? [{ group: main.mixed.label,
+    options: main.mixed.options.map(o => [o.col, o.model ? modelLabel({ model: o.model }) : o.label]) }] : [];
   const old = (main.models || []).find(m => asked === `${MAIN}:${m}`);
-  return [[MAIN, 'Main'], ...groups, ...(old ? [[asked, `${modelLabel({ model: old })} · all studies`]] : [])];
+  return [[MAIN, 'Main'], ...groups, ...mixed, ...(old ? [[asked, `${modelLabel({ model: old })} · all studies`]] : [])];
 }
 
 const entryCols = entries => entries.flatMap(e => (e.group ? e.options.map(([c]) => c) : [e[0]]));

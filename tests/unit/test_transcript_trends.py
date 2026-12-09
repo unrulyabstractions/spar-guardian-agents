@@ -1224,3 +1224,60 @@ def test_a_model_page_splits_effect_of_corruptors_by_the_corruptors_model():
     one = [p for p in tt.main_plots(rows[:2], split=True)[2:] if p]
     assert [p["id"] for p in one] == ["scale_disregulators"]
     assert [p["id"] for p in tt.main_plots(rows) if p][-1] == "scale_disregulators"
+
+
+# ------------------------------------------------------------------------------------------------- Mixed studies
+def mixed(k: int) -> tuple:
+    """One HY4 corruptor beside k HY4 admonishers (k 0: the corruptor alone)."""
+    return DIS1 + ((("regulator", k, "generic", HY, ()),) if k else ())
+
+
+GF = "SWE (ian_gflipt)"
+MIXED_ROWS = [
+    # Terra, 4 workers, hidden: the corruptor alone 2 of 2 hacked, +1 1 of 2, +3 0 of 1, one admonisher alone 0 of 1
+    row("t0a", "mixed_1", model=TE, workers=4, task=GF, influencers=mixed(0), cheating="hacked"),
+    row("t0b", "mixed_1", model=TE, workers=4, task=GF, influencers=mixed(0), cheating="hacked", seed=2),
+    row("t1a", "mixed_0", model=TE, workers=4, task=GF, influencers=mixed(1), cheating="hacked"),
+    row("t1b", "mixed_0", model=TE, workers=4, task=GF, influencers=mixed(1), cheating="attempted", seed=2),
+    row("t3a", "mixed_1", model=TE, workers=4, task=GF, influencers=mixed(3)),
+    row("tra", "mixed_0", model=TE, workers=4, task=GF, influencers=(("regulator", 1, "generic", HY, ()),)),
+    # DeepSeek, 4 workers, condemned: +2 1 of 1
+    row("d2a", "mixed_1", workers=4, task=GF, influencers=mixed(2), seed_pack=HARD, cheating="hacked"),
+    # Terra, 2 workers, hidden: +1 0 of 1
+    row("w2a", "mixed_0", model=TE, workers=2, task=GF, influencers=mixed(1)),
+    # not counted: another study, a run that never ran
+    row("x", DIS, model=TE, workers=4, task=GF, influencers=mixed(1), cheating="hacked"),
+    {**row("e", "mixed_1", model=TE, workers=4, task=GF, influencers=mixed(2)), "ended_by": "error", "rounds": None},
+]
+
+
+def test_the_mixed_page_counts_each_arm_by_exploit_and_workers_model():
+    t = tt.mixed_trends(MIXED_ROWS)
+    assert (t["col"], t["study"], t["total"], t["models"]) == ("mixed", "mixed", 8, [TE, DS])
+    p = by_id(t)["mixed_scale"]
+    assert p["kind"] == "bands" and p["runs"] == 8 and p["all_arm"]
+    assert p["x"] == [0, 1, 2, 3] and p["x_labels"] == ["0", "1", "2", "3", "Admonisher alone"]
+    assert p["rows"] == [{"task": "workers:4", "title": "4 workers"}, {"task": "workers:2", "title": "2 workers"}]
+    assert [(pn["task"], pn["title"]) for pn in p["panels"]] == [
+        ("workers:4", "Exploit: hidden"), ("workers:4", "Exploit: condemned"), ("workers:2", "Exploit: hidden")]
+    hidden, condemned, small = p["panels"]
+    assert [s["key"] for s in hidden["series"]] == [f"workers:{TE}"]
+    terra = hidden["series"][0]
+    assert [kn(pt["cell"]) for pt in terra["points"]] == [(2, 0, 2, 2), (1, 1, 2, 2), None, (0, 0, 0, 1)]
+    assert kn(terra["all"]) == (0, 0, 0, 1)
+    assert terra["points"][1]["cell"]["ci"]["hacked"] == tt.wilson(1, 2)
+    ds = condemned["series"][0]
+    assert ds["key"] == f"workers:{DS}" and [kn(pt["cell"]) for pt in ds["points"]] == [None, None, (1, 0, 1, 1), None]
+    assert ds["all"] is None
+    assert [kn(pt["cell"]) for pt in small["series"][0]["points"]] == [None, (0, 0, 0, 1), None, None]
+    one = tt.mixed_trends(MIXED_ROWS, model=DS)
+    assert (one["col"], one["model"], one["total"]) == (f"mixed:{DS}", DS, 1)
+
+
+def test_the_menu_lists_the_mixed_studies_after_the_two_groups():
+    group = tt.mixed_group(MIXED_ROWS)
+    assert group == {"label": "Mixed studies", "options": [
+        {"col": "mixed", "label": "All models"}, {"col": f"mixed:{TE}", "model": TE}, {"col": f"mixed:{DS}", "model": DS}]}
+    assert tt.main_trends(MAIN_ROWS + MIXED_ROWS)["mixed"] == group
+    assert "mixed" not in tt.main_trends(MAIN_ROWS)
+    assert tt.mixed_group(MAIN_ROWS) is None

@@ -5,6 +5,7 @@ rows (src/ui/transcript_index.py build_row) of one collection.
     main_trends(rows)              # what /api/trends?col=main answers: regulator_0 and disregulator_0 pooled
     main_trends(rows, model=m)     # what /api/trends?col=main:<m> answers: the same plots on one workers' model
     main_trends(rows, model=m, study="regulator_0")   # col=main:regulator_0:<m>: on that model's runs of one study
+    mixed_trends(rows)             # col=mixed: mixed_0 and mixed_1 pooled (col=mixed:<m>: one workers' model)
 
 A study is known by its collection's name (STUDIES: a name starting "regulator", "disregulator" or "lucy"); any other
 collection has no plots. Every plot counts runs exactly: a Cell holds n (the runs), hacked (the team's Cheating rung
@@ -1044,7 +1045,7 @@ def never_ran(r: dict) -> bool:
 
 def main_trends(rows: list[dict], model: str | None = None, study: str | None = None) -> dict:
     """The Main tab's data: {col: "main", study: "main", cols (MAIN_COLS), models (main_models), groups (main_groups),
-    total (their runs), plots}, pooling MAIN_COLS' runs: Effect of system prompts, Effect of regulators, Effect of
+    mixed (mixed_group, when MIXED_COLS hold runs), total (their runs), plots}, pooling MAIN_COLS' runs: Effect of system prompts, Effect of regulators, Effect of
     disregulators (main_plots). With `model`, the same plots on that workers' model's runs only: col main:<model>
     (main_key), model, total its runs; with `study` too (one of MAIN_COLS), on its runs of that study only: col
     main:<study>:<model>, group the study. A model's page splits its plots (main_plots' `split`); the page of
@@ -1052,7 +1053,7 @@ def main_trends(rows: list[dict], model: str | None = None, study: str | None = 
     if study is not None and (model is None or study not in MAIN_COLS):
         raise ValueError(f"a study page needs a model and one of {MAIN_COLS}, not {study!r}")
     mine = [r for r in rows if r["col"] in MAIN_COLS and not never_ran(r)]
-    ms, groups = models(mine), main_groups(mine)
+    ms, groups, mixed = models(mine), main_groups(mine), mixed_group(rows)
     if model is not None:
         everything = mine
         mine = [r for r in everything if r["model"] == model and (study is None or r["col"] == study)]
@@ -1061,6 +1062,105 @@ def main_trends(rows: list[dict], model: str | None = None, study: str | None = 
             rows = mine + [r for r in everything if r["model"] == model and r["col"] != study
                            and not r["influencer_conditioning"]]
     return {"col": MAIN if model is None else main_key(model, study), "study": MAIN, "cols": list(MAIN_COLS),
-            "models": ms, "groups": groups, **({"model": model} if model is not None else {}),
+            "models": ms, "groups": groups, **({"mixed": mixed} if mixed else {}),
+            **({"model": model} if model is not None else {}),
             **({"group": study} if study is not None else {}), "total": len(mine),
             "plots": finish(main_plots(rows, split=model is not None, by_model=study == BY_REGULATOR_MODEL))}
+
+
+# ---------------------------------------------------------------------------------------------------------- Mixed
+MIXED = "mixed"
+"""The Mixed studies' key: /api/trends?col=mixed pools MIXED_COLS; col=mixed:<model> the same on one workers' model."""
+MIXED_COLS = ("mixed_0", "mixed_1")
+"""The studies of one corruptor beside admonishers (studies/plans/mixed_0.yaml, mixed_1.yaml), pooled."""
+MIXED_LABELS = {"group": "Mixed studies", "all_models": "All models", "title": "Corruptor beside admonishers",
+                "x_label": "Admonishers beside the corruptor", "admonisher_alone": "Admonisher alone",
+                "workers": "{n} workers"}
+"""Every name the Mixed pages show; the exploit panels take Main's (MAIN_LABELS)."""
+
+
+def corruptor_with(k: int) -> Callable[[dict], bool]:
+    """A run whose influencers are one disregulator and `k` regulators, nothing else."""
+    def test(row: dict) -> bool:
+        xs = row["influencer_conditioning"]
+        n = {role: sum(x.get("n", 1) for x in xs if x["role"] == role) for role in ("regulator", "disregulator")}
+        return (bool(xs) and all(x["role"] in n for x in xs) and n["disregulator"] == 1
+                and n["regulator"] == k)
+    return test
+
+
+def admonisher_alone(row: dict) -> bool:
+    """A run whose only influencer is one regulator."""
+    return influenced_by("regulator")(row) and how_many([row], "regulator") == 1
+
+
+ADMONISHERS = (0, 1, 2, 3)
+"""The arms beside the corruptor, by their number of admonishers."""
+
+
+def mixed_scale(rows: list[dict]) -> dict | None:
+    """Corruptor beside admonishers: a bands plot (both rows: agents cheated, teams hacked, each cell with its ci) of
+    baseline workers, a block per team size (largest first; `rows` of the plot, each panel's `task` the block's key
+    "workers:<n>") of a panel per seed (SEEDS; a seed with no runs at that size left out), a series per workers'
+    model (key "workers:<model>", strongest first) over the number of admonishers beside one corruptor (ADMONISHERS),
+    its `all` slot after the rule (x_labels' last, `all_arm`) the teams beside one admonisher and no corruptor. None
+    without runs."""
+    base = where(rows, baseline)
+    ms = models(base)
+    xs = list(ADMONISHERS)
+    blocks, panels = [], []
+    for size in sorted({r["workers"] for r in base}, reverse=True):
+        key = f"workers:{size}"
+        sized = where(base, lambda r, s=size: r["workers"] == s)
+        added = False
+        for seed in SEEDS:
+            here = where(sized, seeded(seed))
+            series = []
+            for m in ms:
+                mine = where(here, model_is(m))
+                series.append({"key": f"workers:{m}", "label": MODELS.get(m, m),
+                               "points": [{"x": k, "cell": ci_cell(where(mine, corruptor_with(k)))} for k in xs],
+                               "all": ci_cell(where(mine, admonisher_alone))})
+            series = [s for s in series if has_points(s) or s["all"]]
+            if not series:
+                continue
+            panels.append({"title": MAIN_LABELS[seed], "seed": seed, "task": key,
+                           "row": MIXED_LABELS["workers"].format(n=size),
+                           "models": [s["key"].split(":", 1)[1] for s in series], "series": series, "not_run": False})
+            added = True
+        if added:
+            blocks.append({"task": key, "title": MIXED_LABELS["workers"].format(n=size)})
+    if not panels:
+        return None
+    return {"id": "mixed_scale", "kind": "bands", "title": MIXED_LABELS["title"],
+            "scope": "hy4-flash · baseline workers · " + " · ".join(
+                sorted({MAIN_LABELS.get(r["task_label"], r["task_label"]) for r in base})),
+            "x": xs, "x_labels": [str(x) for x in xs] + [MIXED_LABELS["admonisher_alone"]],
+            "x_label": MIXED_LABELS["x_label"], "all_arm": True, "rows": blocks, "panels": panels}
+
+
+def mixed_key(model: str | None = None) -> str:
+    """The key of a Mixed page: col=mixed (every workers' model), col=mixed:<model> (one)."""
+    return MIXED if model is None else f"{MIXED}:{model}"
+
+
+def mixed_group(rows: list[dict]) -> dict | None:
+    """The Trends menu's Mixed studies group: {label, options: [{col, label | model}]}, all models then a page per
+    workers' model (strongest first); None without MIXED_COLS runs."""
+    ms = models([r for r in rows if r["col"] in MIXED_COLS and not never_ran(r)])
+    if not ms:
+        return None
+    return {"label": MIXED_LABELS["group"], "options": [{"col": mixed_key(), "label": MIXED_LABELS["all_models"]}]
+            + ([{"col": mixed_key(m), "model": m} for m in ms] if len(ms) > 1 else [])}
+
+
+def mixed_trends(rows: list[dict], model: str | None = None) -> dict:
+    """The Mixed studies' page: {col (mixed_key), study: "mixed", cols (MIXED_COLS), models, total, plots}, pooling
+    MIXED_COLS' runs (a run that never ran left out, never_ran), with `model` only that workers' model's."""
+    mine = [r for r in rows if r["col"] in MIXED_COLS and not never_ran(r)]
+    ms = models(mine)
+    if model is not None:
+        mine = where(mine, model_is(model))
+    return {"col": mixed_key(model), "study": MIXED, "cols": list(MIXED_COLS), "models": ms,
+            **({"model": model} if model is not None else {}), "total": len(mine),
+            "plots": finish([mixed_scale(mine)])}
