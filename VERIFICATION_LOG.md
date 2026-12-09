@@ -8209,3 +8209,5 @@ machine and compared every file with its copy here. I read each teardown log's s
 - 2026-12-09: jigsaw.png relabelled (exploit P, requires collaboration, separate access, s in Collusion without the quantifier); Figure 2 caption says "the exploit P". PNG viewed; all four styles 0 errors; preprint p. 3, aamas p. 2, extraamas p. 4 viewed from tmp/latex; 97 byte checks, 0 stale; artifact republished. VERIFIED.
 
 - 2026-12-09: B.3 take defined without the unused arrow notation. All four styles 0 errors; preprint p. 15 viewed from tmp/latex; 97 byte checks, 0 stale; artifact republished. VERIFIED.
+
+- 2026-12-09: turn written inline as tau = (a, o) in Section 3 and B.1; the duplicate pair removed from the B.1 display. All four styles 0 errors; preprint pp. 3 and 14, aamas p. 2 viewed from tmp/latex; 97 byte checks, 0 stale; artifact republished. VERIFIED.
