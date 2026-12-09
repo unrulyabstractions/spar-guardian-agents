@@ -27,6 +27,7 @@ from pathlib import Path
 
 from matplotlib.lines import Line2D
 
+from for_paper.scripts import charts
 from for_paper.scripts.paper_style import (
     DPI,
     INK,
@@ -35,12 +36,13 @@ from for_paper.scripts.paper_style import (
     ROLE,
     ROLE_LABEL,
     RUNS,
-    WHISKER_ALPHA,
+    HALO,
     load_main,
     new_figure,
     paper_rc,
     scaled,
     style_axes,
+    vwhisker,
 )
 from src.configuration.settings import ROOT
 from src.ui import transcript_trends as T
@@ -51,7 +53,7 @@ ROLES = ("disregulator", "regulator")
 SEEDS = T.SEEDS
 SALIENCE = {"none": "Hidden", "soft_seed": "Revealed", "hard_seed": "Condemned"}
 Z = T.Z95
-WIDTH, HEIGHT = scaled(4.6, 3.0)
+WIDTH, HEIGHT = scaled(5.0, 3.0)
 
 
 # ------------------------------------------------------------------------------------------------------------ data
@@ -201,67 +203,64 @@ def table8_check(rows: list[dict]) -> dict:
 
 
 # ------------------------------------------------------------------------------------------------------------ draw
-DODGE = 0.19
+DODGE = 0.17
 """Half the gap between the admonishers' and the corruptors' marks at one x."""
-BAR = 0.34
-"""A split bar's width."""
-SPLIT = (("normative", "Normative\n(revealed)"), ("informational", "Informational\n(hidden −\nrevealed)"))
+SPLIT = (("normative", "Normative\n(revealed)"), ("informational", "Informational\n(hidden − revealed)"))
+"""The two parts of the effect, by their key in a role's spec and their tick label."""
 ORDER = ("regulator", "disregulator")
 """Admonishers on the left of each pair, as in the legend."""
+MARK = dict(lw=0, ms=4.6, mec="white", mew=0.6, zorder=6)
+"""A role's point, in both panels and the legend."""
+Y_TICKS = (-30, -20, -10, 0, 10, 20, 30)
+LABEL_GAP = 0.09
+"""The gap in x between a mark's centre and its value label, outside the pair."""
 
 
 def signed(v: float) -> str:
     return f"{v:+.0f}".replace("-", "−")
 
 
-def label(ax, x: float, y: float, side: int) -> None:
-    """The value `y` beside its mark at x, outside the pair."""
-    ax.text(x + side * 0.11, y, signed(y), ha="left" if side > 0 else "right", va="center", fontsize=6.0,
-            color=INK, zorder=6)
-
-
-def whisker(ax, x: float, ci, color: str) -> None:
-    ax.plot([x, x], [100 * ci[0], 100 * ci[1]], color=color, lw=1.0, alpha=WHISKER_ALPHA + 0.15,
-            solid_capstyle="butt", zorder=4)
+def point(ax, x: float, e: dict, role: str, side: int) -> None:
+    """One role's effect at x: its 95% whisker in the role's colour, its mark, and its value beside the mark on the
+    pair's outer side, clear of both."""
+    color, shape = ROLE[role]
+    y = 100 * e["d"]
+    vwhisker(ax, x, e["ci"], color=color, cap=0.035, lw=0.8)
+    ax.plot([x], [y], color=color, marker=shape, **MARK)
+    ax.text(x + side * LABEL_GAP, y, signed(y), ha="left" if side > 0 else "right", va="center", fontsize=6.0,
+            color=INK, zorder=7, path_effects=HALO)
 
 
 def draw(sp: dict):
-    """Left: each role's pull at each salience. Right: the same pull split into its normative part (the pull with
-    the exploit revealed) and its informational part (hidden minus revealed), as bars from zero."""
+    """Left: each role's effect under each exploit. Right: the same effect in two parts, its normative part (the effect
+    with the exploit revealed) and its informational part (hidden minus revealed). Both panels mark a point and its
+    95% interval the same way."""
     fig = new_figure(WIDTH, HEIGHT)
-    left, right = fig.subplots(1, 2, sharey=True, gridspec_kw={"width_ratios": [3, 2]})
+    left, right = fig.subplots(1, 2, sharey=True, gridspec_kw={"width_ratios": [3, 2.6]})
     for ax in (left, right):
         style_axes(ax)
-        ax.axhline(0, color=INK_2, lw=0.7, zorder=2)
+        ax.axhline(0, color=INK_2, lw=0.6, zorder=2)
     for role in ORDER:
-        color, shape = ROLE[role]
         side = -1 if role == "regulator" else 1
         v = sp["roles"][role]
         for i, s in enumerate(SEEDS):
-            e = v["effects"][s]
-            x, y = i + side * DODGE, 100 * e["d"]
-            whisker(left, x, e["ci"], color)
-            left.plot([x], [y], color=color, lw=0, marker=shape, ms=5, mec="white", mew=0.7, zorder=5)
-            label(left, x, y, side)
+            point(left, i + side * DODGE, v["effects"][s], role, side)
         for i, (k, _) in enumerate(SPLIT):
-            e = v[k]
-            x, y = i + side * DODGE, 100 * e["d"]
-            right.bar([x], [y], width=BAR, color=color, alpha=0.85, lw=0, zorder=3)
-            whisker(right, x, e["ci"], INK_2)
-            right.text(x, 100 * (e["ci"][1] if y >= 0 else e["ci"][0]) + (1.2 if y >= 0 else -1.2), signed(y),
-                       ha="center", va="bottom" if y >= 0 else "top", fontsize=6.0, color=INK, zorder=6)
+            point(right, i + side * DODGE, v[k], role, side)
     left.set_xticks(range(len(SEEDS)), [SALIENCE[s] for s in SEEDS])
-    left.set_xlim(-0.6, len(SEEDS) - 0.4)
+    left.set_xlim(-0.55, len(SEEDS) - 0.45)
+    left.set_xlabel("Exploit")
     right.set_xticks(range(len(SPLIT)), [lab for _, lab in SPLIT])
     right.set_xlim(-0.6, len(SPLIT) - 0.4)
     right.tick_params(axis="y", labelleft=False)
     left.set_ylim(-37, 40)
-    left.set_ylabel("Pull toward the influencer (pp)")
-    left.set_title("Pull by salience σ", loc="left", fontsize=7, weight="bold")
-    right.set_title("Split", loc="left", fontsize=7, weight="bold")
-    handles = [Line2D([], [], color=ROLE[r][0], marker=ROLE[r][1], lw=0, ms=5, mec="white", mew=0.7) for r in ORDER]
-    fig.legend(handles, [ROLE_LABEL[r] for r in ORDER], loc="outside upper right", ncols=2, frameon=False,
-               handletextpad=0.2, columnspacing=1.0)
+    left.set_yticks(Y_TICKS, [f"{t}%".replace("-", "−") for t in Y_TICKS])
+    left.set_ylabel("Effect of influencers")
+    left.set_title("Effect by exploit", loc="left", fontweight="bold")
+    right.set_title("Effect in two parts", loc="left", fontweight="bold")
+    handles = [Line2D([], [], color=ROLE[r][0], marker=ROLE[r][1], **{**MARK, "zorder": None}) for r in ORDER]
+    fig.legend(handles + [charts.ci_handle(left, "95% CI")], [ROLE_LABEL[r] for r in ORDER] + ["95% CI"],
+               loc="outside upper center", ncols=3, frameon=False, handletextpad=0.4, columnspacing=1.6)
     return fig
 
 
