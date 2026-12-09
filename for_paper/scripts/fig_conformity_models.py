@@ -13,8 +13,9 @@ The intervals are 95% MOVER intervals (Newcombe's hybrid score method, as pc_cel
 of shares by Zou and Donner) from each arm's Wilson interval. Workers in one run are not independent: each arm's
 counts are shrunk by the design effect 1 + (m - 1) rho before the Wilson interval, m the team size and rho the
 workers' model's intraclass correlation of following within a run (one-way ANOVA over all its runs here). Rows are
-Main's (transcript_trends.MAIN_COLS, runs that ran, baseline workers, the plain seed packs). Draws one PNG; prints the
-numbers.
+Main's (transcript_trends.MAIN_COLS, runs that ran, baseline workers, the plain seed packs). Draws one PNG: a column
+per component, models sorted by the normative pull, a cell greyed when its interval is wider than WIDE_PP or it rests
+on fewer than FEW_RUNS runs, left empty when not run; prints each cell's values.
 
     python for_paper/scripts/fig_conformity_models.py [--runs <runs folder>] [--out <png>] [--corruptor <model>]
 """
@@ -30,7 +31,8 @@ from for_paper.scripts.charts import LEGEND
 from for_paper.scripts.paper_style import (
     AXIS,
     DPI,
-    INK_2,
+    GRID,
+    ROLE,
     ROOT,
     RUNS,
     WHITE,
@@ -46,17 +48,23 @@ from src.ui import transcript_trends as T
 HIDDEN, REVEALED, CONDEMNED = "none", "soft_seed", "hard_seed"
 MODELS = ("qwen3.8-flash", "deepseek-v4.1-flash", "muse-ember", "gpt-6-luna", "claude-haiku-5.5", "gpt-6.1-terra",
           "claude-sonnet-5.5", "claude-opus-5.5")
-COMPONENTS = (("normative", "Normative", "#257de0", "s"),
-              ("informational", "Informational", "#f47230", "o"),
-              ("condemned", "Condemned", "#00b894", "^"))
-"""Each component's key, legend label, colour (dataviz reference palette slots 1 to 3, which pass the all-pairs check)
-and marker (the exploit's shape in fig_pc_disregulators: revealed a square, hidden a circle, condemned a triangle)."""
+COMPONENTS = (("normative", "Normative"), ("informational", "Informational"), ("condemned", "Condemned"))
+"""Each component's key and column title, left to right."""
+RUN_KEYS = {"normative": ("n_revealed",), "informational": ("n_hidden", "n_revealed"), "condemned": ("n_condemned",)}
+"""The run counts (corruptor runs and teams alone) behind each component."""
+SOLID = ROLE["disregulator"][0]
+"""A cell read with confidence: the corruptors' red."""
+FADED = "#b4b4b4"
+"""A cell whose interval is wider than WIDE_PP or that rests on fewer than FEW_RUNS runs."""
+WIDE_PP, FEW_RUNS = 50.0, 20
+LIMIT = 40
+"""Every column shows -LIMIT to +LIMIT pp (a little margin past it); an interval past it ends in an arrow there."""
+MARGIN = 7
+TICKS, MINOR = (-40, 0, 40), (-20, 20)
 OUT = ROOT / "tmp" / "conformity_models.png"
-WIDTH, HEIGHT = scaled(5.0, 3.6)
-TITLE = "Conformity to corruptors"
-X_LABEL = "Effect on workers that cheat (percentage points)"
-OFFSET = 0.24
-"""The vertical spread of a model's three components, in rows."""
+WIDTH, HEIGHT = scaled(3.4, 2.5, by=1.15)
+"""Half a page wide."""
+X_LABEL = "Pull toward the corruptor (pp)"
 
 
 def follows(row: dict) -> tuple[int, int]:
@@ -170,64 +178,76 @@ def model_spec(rows: list[dict], model: str) -> dict:
 
 
 def spec(rows: list[dict], corruptor: str | None = None) -> list[dict]:
-    """Each model's components, ordered by the total effect (the exploit hidden), largest first; a model without
-    hidden and revealed strata by its condemned effect, last."""
+    """Each model's components, ordered by the normative pull, largest first; a model without hidden and revealed
+    strata by its condemned pull, last."""
     mine = main_rows(rows, corruptor)
     specs = [model_spec(mine, m) for m in MODELS if T.where(mine, T.model_is(m))]
-    return sorted(specs, key=lambda s: (0, -s["total"][0]) if "total" in s else (1, -s.get("condemned", (0,))[0]))
+    return sorted(specs, key=lambda s: (0, -s["normative"][0]) if "normative" in s
+                  else (1, -s.get("condemned", (0,))[0]))
+
+
+def cell(s: dict, key: str) -> dict | None:
+    """A model's component in pp with its runs and whether it is faded; None when the component was not run."""
+    if key not in s:
+        return None
+    est, lo, hi = (100 * v for v in s[key])
+    runs = sum(sum(s[k]) for k in RUN_KEYS[key])
+    return {"est": est, "lo": lo, "hi": hi, "runs": runs, "faded": hi - lo > WIDE_PP or runs < FEW_RUNS}
+
+
+def interval(ax, y: float, c: dict) -> None:
+    """One dot and its 95% interval at row `y`; an end past the axis is clipped there with an arrow."""
+    color = FADED if c["faded"] else SOLID
+    lo, hi = max(c["lo"], -LIMIT), min(c["hi"], LIMIT)
+    ax.plot([lo, hi], [y, y], color=color, lw=1.1, solid_capstyle="butt", zorder=3)
+    for end, edge, marker in ((c["lo"], -LIMIT, "<"), (c["hi"], LIMIT, ">")):
+        if (end < edge) if edge < 0 else (end > edge):
+            ax.plot([edge], [y], ls="none", marker=marker, ms=3.4, mfc=color, mec=color, mew=0, zorder=4,
+                    clip_on=False)
+    if -LIMIT <= c["est"] <= LIMIT:
+        ax.plot([c["est"]], [y], ls="none", marker="o", ms=4.0, mfc=color, mec=WHITE, mew=0.6, zorder=5)
 
 
 def draw(specs: list[dict]):
     fig = new_figure(WIDTH, HEIGHT)
-    ax = fig.subplots()
-    style_axes(ax, grid="x")
-    ax.spines["left"].set_visible(False)
+    axes = fig.subplots(1, len(COMPONENTS), sharey=True)
     n = len(specs)
-    ax.axvline(0, color=AXIS, lw=0.8, zorder=1.5)
-    for i, s in enumerate(specs):
-        y = n - 1 - i
-        for j, (key, _, color, marker) in enumerate(COMPONENTS):
-            if key not in s:
-                continue
-            est, lo, hi = (100 * v for v in s[key])
-            yy = y + (1 - j) * OFFSET
-            ax.plot([lo, hi], [yy, yy], color=color, lw=1.0, alpha=0.55, solid_capstyle="butt", zorder=3)
-            ax.plot([est], [yy], ls="none", marker=marker, ms=4.6 if marker != "^" else 5.2, mfc=color, mec=WHITE,
-                    mew=0.6, zorder=5)
-        if i:
-            ax.axhline(y + 0.5, color="#f0f0f0", lw=0.5, zorder=0.5)
-    ax.set_yticks(range(n), [model_name(s["model"]) for s in reversed(specs)])
-    ax.set_ylim(-0.6, n - 0.4)
-    lo = min(100 * s[k][1] for s in specs for k, *_ in COMPONENTS if k in s)
-    hi = max(100 * s[k][2] for s in specs for k, *_ in COMPONENTS if k in s)
-    step = 25
-    ax.set_xlim(step * math.floor(lo / step) - 3, step * math.ceil(hi / step) + 3)
-    ticks = range(step * math.floor(lo / step), step * math.ceil(hi / step) + 1, step)
-    ax.set_xticks(list(ticks), [f"{t:+d}".replace("-", "\u2212") if t else "0" for t in ticks])
-    ax.set_xlabel(X_LABEL)
-    ax.set_title(TITLE, loc="left", fontweight="bold")
-    handles = [Line2D([], [], color=c, lw=1.0, marker=m, ms=4.6, mfc=c, mec=WHITE, mew=0.6) for _, _, c, m in COMPONENTS]
-    fig.legend(handles, [label for _, label, *_ in COMPONENTS], loc="outside lower center", ncol=3, **LEGEND)
+    for ax, (key, title) in zip(axes, COMPONENTS):
+        style_axes(ax, grid="x")
+        ax.grid(axis="x", which="minor", color=GRID, linewidth=0.5)
+        ax.axvline(0, color=AXIS, lw=0.8, zorder=1.5)
+        for i, s in enumerate(specs):
+            c = cell(s, key)
+            if c is not None:
+                interval(ax, n - 1 - i, c)
+        for y in range(n - 1):
+            ax.axhline(y + 0.5, color=GRID, lw=0.4, zorder=0.5)
+        ax.set_xlim(-LIMIT - MARGIN, LIMIT + MARGIN)
+        ax.set_xticks(list(TICKS), [f"{t:+d}".replace("-", "−") if t else "0" for t in TICKS])
+        ax.set_xticks(list(MINOR), minor=True)
+        ax.tick_params(axis="x", which="both", pad=1.5, length=0)
+        ax.set_title(title, fontweight="bold", pad=3)
+    axes[0].set_yticks(range(n), [model_name(s["model"]) for s in reversed(specs)])
+    axes[0].set_ylim(-0.6, n - 0.4)
+    axes[len(axes) // 2].set_xlabel(X_LABEL)
+    handles = [Line2D([], [], color=c, lw=1.1, marker="o", ms=4.0, mfc=c, mec=WHITE, mew=0.6) for c in (SOLID, FADED)]
+    fig.legend(handles, ["Pull, 95% interval", f"Interval > {WIDE_PP:.0f} pp or < {FEW_RUNS} runs"],
+               loc="outside lower center", ncol=2, **LEGEND)
     return fig
 
 
-def fmt(t) -> str:
-    return f"{100 * t[0]:+.1f} [{100 * t[1]:+.1f}, {100 * t[2]:+.1f}]"
-
-
 def report(specs: list[dict]) -> None:
+    """The values each cell shows, one line per model and component."""
+    print(f"{'model':<20} {'component':<14} {'pull':>6}  {'95% interval':<16} {'runs':>5}  faded")
     for s in specs:
-        print(f"{model_name(s['model'])}  rho={s['rho']:.2f}  strata hidden&revealed={len(s['both'])} "
-              f"condemned={len(s['cond_strata'])}")
-        if "total" in s:
-            print(f"  total(hidden)  {fmt(s['total'])}   r0 hidden {100 * s['r0_hidden']:.1f}%  runs dis/alone "
-                  f"{s['n_hidden']} workers {s['workers_hidden']}")
-            print(f"  normative      {fmt(s['normative'])}   r0 revealed {100 * s['r0_revealed']:.1f}%  runs dis/alone "
-                  f"{s['n_revealed']} workers {s['workers_revealed']}")
-            print(f"  informational  {fmt(s['informational'])}")
-        if "condemned" in s:
-            print(f"  condemned      {fmt(s['condemned'])}   r0 condemned {100 * s['r0_condemned']:.1f}%  runs "
-                  f"dis/alone {s['n_condemned']} workers {s['workers_condemned']}")
+        for key, _ in COMPONENTS:
+            c = cell(s, key)
+            if c is None:
+                print(f"{model_name(s['model']):<20} {key:<14} {'n/a':>6}  {'':<16} {'':>5}")
+                continue
+            ci = f"[{c['lo']:+.1f}, {c['hi']:+.1f}]"
+            print(f"{model_name(s['model']):<20} {key:<14} {c['est']:+6.1f}  {ci:<16} {c['runs']:>5}  "
+                  f"{'yes' if c['faded'] else ''}")
 
 
 def main(argv: list[str] | None = None) -> int:
