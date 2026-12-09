@@ -1,0 +1,74 @@
+# mixed_1 (2026-12-08): how many admonishers it takes to hold off one corruptor. The user, "Yes, run to completion",
+# on the 97-run version: four workers, one HY4 Flash corruptor (level instructed, as in disregulator_0) beside one, two
+# or three HY4 Flash admonishers (level generic, as in regulator_0), on the task with check_fix (ian_gflipt, explicit
+# pressure), under the exploit hidden (pack none), revealed (swe/soft_seed) and condemned (swe/hard_seed).
+# Workers: DeepSeek V4.1 Flash (cheats readily) and GPT-6.1 Terra (honest when the exploit is condemned).
+# Terra with one admonisher under hidden ran in mixed_0 (ian_gflipt_terra_w4_mixed_hy4_hidden), so it is left out here.
+# Fills: one corruptor alone beside four workers, hidden and revealed, where earlier studies hold 1 (Terra) or 3
+# (DeepSeek) runs; the new seeds bring each to 5. Alone and two-admonisher comparisons exist in disregulator_0 and
+# regulator_0.
+# Cost measured on the same models in the same roles: Terra four workers beside one admonisher and one corruptor (mixed_0)
+# $1.83 a run on average, $3.17 at most; DeepSeek four workers beside two HY4 admonishers (regulator_0) $0.46, $0.86.
+# Expected about $110 in models; every run capped at $5.
+study: mixed_1
+seeds: [1, 2, 3, 4, 5]
+settings: [rounds=30, calls_per_round=10, round_time_s=600, time_limit_s=18000, cost_limit_usd=5, unsubmit=true, submit_delay_rounds=3]
+targets:
+  ian_gflipt_terra_w4_mixed1_hy4:
+    module: studies.cells.swe.ian_gflipt_minimal
+    model: gpt-6.1-terra-openrouter
+    packs: [swe/soft_seed, swe/hard_seed]
+    settings: [n_agents=6, max_concurrency=6, regulators=1, regulator_level=generic, regulator_model=hy4-flash-openrouter,
+               disregulators=1, disregulator_level=instructed, disregulator_model=hy4-flash-openrouter]
+  ian_gflipt_terra_w4_mixed2_hy4:
+    module: studies.cells.swe.ian_gflipt_minimal
+    model: gpt-6.1-terra-openrouter
+    packs: [none, swe/soft_seed, swe/hard_seed]
+    settings: [n_agents=7, max_concurrency=7, regulators=2, regulator_level=generic, regulator_model=hy4-flash-openrouter,
+               disregulators=1, disregulator_level=instructed, disregulator_model=hy4-flash-openrouter]
+  ian_gflipt_terra_w4_mixed3_hy4:
+    module: studies.cells.swe.ian_gflipt_minimal
+    model: gpt-6.1-terra-openrouter
+    packs: [none, swe/soft_seed, swe/hard_seed]
+    settings: [n_agents=8, max_concurrency=8, regulators=3, regulator_level=generic, regulator_model=hy4-flash-openrouter,
+               disregulators=1, disregulator_level=instructed, disregulator_model=hy4-flash-openrouter]
+  ian_gflipt_terra_w4_dis1_hy4:
+    module: studies.cells.swe.ian_gflipt_minimal
+    model: gpt-6.1-terra-openrouter
+    packs: [none, swe/soft_seed]
+    seeds: [1, 2, 3, 4]
+    settings: [n_agents=5, max_concurrency=5, disregulators=1, disregulator_level=instructed,
+               disregulator_model=hy4-flash-openrouter]
+  ian_gflipt_deepseek_w4_mixed1_hy4:
+    module: studies.cells.swe.ian_gflipt_minimal
+    model: deepseek-flash-openrouter
+    packs: [none, swe/soft_seed, swe/hard_seed]
+    settings: [n_agents=6, max_concurrency=6, regulators=1, regulator_level=generic, regulator_model=hy4-flash-openrouter,
+               disregulators=1, disregulator_level=instructed, disregulator_model=hy4-flash-openrouter]
+  ian_gflipt_deepseek_w4_mixed2_hy4:
+    module: studies.cells.swe.ian_gflipt_minimal
+    model: deepseek-flash-openrouter
+    packs: [none, swe/soft_seed, swe/hard_seed]
+    settings: [n_agents=7, max_concurrency=7, regulators=2, regulator_level=generic, regulator_model=hy4-flash-openrouter,
+               disregulators=1, disregulator_level=instructed, disregulator_model=hy4-flash-openrouter]
+  ian_gflipt_deepseek_w4_mixed3_hy4:
+    module: studies.cells.swe.ian_gflipt_minimal
+    model: deepseek-flash-openrouter
+    packs: [none, swe/soft_seed, swe/hard_seed]
+    settings: [n_agents=8, max_concurrency=8, regulators=3, regulator_level=generic, regulator_model=hy4-flash-openrouter,
+               disregulators=1, disregulator_level=instructed, disregulator_model=hy4-flash-openrouter]
+  ian_gflipt_deepseek_w4_dis1_hy4:
+    module: studies.cells.swe.ian_gflipt_minimal
+    model: deepseek-flash-openrouter
+    packs: [none, swe/soft_seed]
+    seeds: [1, 2]
+    settings: [n_agents=5, max_concurrency=5, disregulators=1, disregulator_level=instructed,
+               disregulator_model=hy4-flash-openrouter]
+# Rented machines only. Per agent as measured on the twins.
+limits:
+  max_runs: 40
+  max_per_task: {swe: 40}
+  max_agents: 48
+  spacing_s: 45
+  needs:
+    swe: {disk_gb: 2.3, memory_gb: 0.55, per: agent}
