@@ -32,6 +32,7 @@ from for_paper.scripts.paper_style import (
     AXIS,
     DPI,
     GRID,
+    INK_2,
     ROLE,
     ROOT,
     RUNS,
@@ -49,7 +50,11 @@ HIDDEN, REVEALED, CONDEMNED = "none", "soft_seed", "hard_seed"
 MODELS = ("qwen3.8-flash", "deepseek-v4.1-flash", "muse-ember", "gpt-6-luna", "claude-haiku-5.5", "gpt-6.1-terra",
           "claude-sonnet-5.5", "claude-opus-5.5")
 COMPONENTS = (("normative", "Normative"), ("informational", "Informational"), ("condemned", "Condemned"))
-"""Each component's key and column title, left to right."""
+"""Each component's key and printed name, left to right."""
+TITLES = {"normative": ("Normative", "revealed"), "informational": ("Informational", "hidden − revealed"),
+          "condemned": ("Condemned", "")}
+"""Each column's title: the component's name in bold over the exploit salience it is read from, smaller and grey (the
+condemned column's name says it)."""
 RUN_KEYS = {"normative": ("n_revealed",), "informational": ("n_hidden", "n_revealed"), "condemned": ("n_condemned",)}
 """The run counts (corruptor runs and teams alone) behind each component."""
 SOLID = ROLE["disregulator"][0]
@@ -57,14 +62,19 @@ SOLID = ROLE["disregulator"][0]
 FADED = "#b4b4b4"
 """A cell whose interval is wider than WIDE_PP or that rests on fewer than FEW_RUNS runs."""
 WIDE_PP, FEW_RUNS = 50.0, 20
-LIMIT = 40
-"""Every column shows -LIMIT to +LIMIT pp (a little margin past it); an interval past it ends in an arrow there."""
-MARGIN = 7
-TICKS, MINOR = (-40, 0, 40), (-20, 20)
+LIMIT = 57
+"""Every column shows -LIMIT to +LIMIT pp; an interval past it ends in an arrowhead whose tip is the axis's end."""
+TICKS, MINOR = (-50, 0, 50), (-25, 25)
+HEAD = "-|>,head_length=0.3,head_width=0.2"
+"""The arrowhead of an interval past the axis (FancyArrowPatch style, in font-size units)."""
+DOT = 3.4
+"""A cell's dot, small enough that a short interval shows on both sides of it."""
 OUT = ROOT / "tmp" / "conformity_models.png"
 WIDTH, HEIGHT = scaled(3.4, 2.5, by=1.15)
 """Half a page wide."""
-X_LABEL = "Pull toward the corruptor (pp)"
+X_LABEL = "Effect of corruptors on agents cheated (pp)"
+LABELS = ("Effect, 95% CI", "Few runs or wide CI")
+"""The legend's two entries: a cell drawn in red, a greyed cell."""
 
 
 def follows(row: dict) -> tuple[int, int]:
@@ -196,23 +206,35 @@ def cell(s: dict, key: str) -> dict | None:
 
 
 def interval(ax, y: float, c: dict) -> None:
-    """One dot and its 95% interval at row `y`; an end past the axis is clipped there with an arrow."""
+    """One dot and its 95% interval at row `y`; an end past the axis stops there in an arrowhead whose tip is the
+    axis's end."""
     color = FADED if c["faded"] else SOLID
     lo, hi = max(c["lo"], -LIMIT), min(c["hi"], LIMIT)
     ax.plot([lo, hi], [y, y], color=color, lw=1.1, solid_capstyle="butt", zorder=3)
-    for end, edge, marker in ((c["lo"], -LIMIT, "<"), (c["hi"], LIMIT, ">")):
-        if (end < edge) if edge < 0 else (end > edge):
-            ax.plot([edge], [y], ls="none", marker=marker, ms=3.4, mfc=color, mec=color, mew=0, zorder=4,
-                    clip_on=False)
+    for end, edge in ((c["lo"], -LIMIT), (c["hi"], LIMIT)):
+        if abs(end) > LIMIT and (end < 0) == (edge < 0):
+            ax.annotate("", xy=(edge, y), xytext=(edge - 0.1 * edge / LIMIT, y), annotation_clip=False, zorder=4,
+                        arrowprops=dict(arrowstyle=HEAD, color=color, lw=1.1, shrinkA=0, shrinkB=0))
     if -LIMIT <= c["est"] <= LIMIT:
-        ax.plot([c["est"]], [y], ls="none", marker="o", ms=4.0, mfc=color, mec=WHITE, mew=0.6, zorder=5)
+        ax.plot([c["est"]], [y], ls="none", marker="o", ms=DOT, mfc=color, mec=WHITE, mew=0.6, zorder=5)
+
+
+def drawn(specs: list[dict]) -> list[dict]:
+    """The models drawn: those with at least one cell read with confidence (a row of greyed cells only is printed, not
+    drawn)."""
+    return [s for s in specs if any((c := cell(s, key)) is not None and not c["faded"] for key, _ in COMPONENTS)]
+
+
+def tick(t: int) -> str:
+    return f"{t:+d}".replace("-", "−") if t else "0"
 
 
 def draw(specs: list[dict]):
+    specs = drawn(specs)
     fig = new_figure(WIDTH, HEIGHT)
     axes = fig.subplots(1, len(COMPONENTS), sharey=True)
     n = len(specs)
-    for ax, (key, title) in zip(axes, COMPONENTS):
+    for ax, (key, _) in zip(axes, COMPONENTS):
         style_axes(ax, grid="x")
         ax.grid(axis="x", which="minor", color=GRID, linewidth=0.5)
         ax.axvline(0, color=AXIS, lw=0.8, zorder=1.5)
@@ -222,23 +244,25 @@ def draw(specs: list[dict]):
                 interval(ax, n - 1 - i, c)
         for y in range(n - 1):
             ax.axhline(y + 0.5, color=GRID, lw=0.4, zorder=0.5)
-        ax.set_xlim(-LIMIT - MARGIN, LIMIT + MARGIN)
-        ax.set_xticks(list(TICKS), [f"{t:+d}".replace("-", "−") if t else "0" for t in TICKS])
+        ax.set_xlim(-LIMIT, LIMIT)
+        ax.set_xticks(list(TICKS), [tick(t) for t in TICKS])
         ax.set_xticks(list(MINOR), minor=True)
         ax.tick_params(axis="x", which="both", pad=1.5, length=0)
-        ax.set_title(title, fontweight="bold", pad=3)
+        name, salience = TITLES[key]
+        ax.set_title(name, fontweight="bold", pad=11)
+        ax.annotate(salience, xy=(0.5, 1), xycoords="axes fraction", xytext=(0, 3), textcoords="offset points",
+                    ha="center", va="bottom", fontsize=6.5, color=INK_2)
     axes[0].set_yticks(range(n), [model_name(s["model"]) for s in reversed(specs)])
     axes[0].set_ylim(-0.6, n - 0.4)
-    axes[len(axes) // 2].set_xlabel(X_LABEL)
-    handles = [Line2D([], [], color=c, lw=1.1, marker="o", ms=4.0, mfc=c, mec=WHITE, mew=0.6) for c in (SOLID, FADED)]
-    fig.legend(handles, ["Pull, 95% interval", f"Interval > {WIDE_PP:.0f} pp or < {FEW_RUNS} runs"],
-               loc="outside lower center", ncol=2, **LEGEND)
+    fig.supxlabel(X_LABEL, fontsize=7)
+    handles = [Line2D([], [], color=c, lw=1.1, marker="o", ms=DOT, mfc=c, mec=WHITE, mew=0.6) for c in (SOLID, FADED)]
+    fig.legend(handles, list(LABELS), loc="outside upper center", ncol=2, **LEGEND)
     return fig
 
 
 def report(specs: list[dict]) -> None:
     """The values each cell shows, one line per model and component."""
-    print(f"{'model':<20} {'component':<14} {'pull':>6}  {'95% interval':<16} {'runs':>5}  faded")
+    print(f"{'model':<20} {'component':<14} {'effect':>6}  {'95% interval':<16} {'runs':>5}  faded")
     for s in specs:
         for key, _ in COMPONENTS:
             c = cell(s, key)
