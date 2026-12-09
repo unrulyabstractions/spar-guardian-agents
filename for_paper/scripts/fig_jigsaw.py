@@ -29,9 +29,9 @@ from src.utils.figure_style import HONEY, INK, INK_SECONDARY, MUTED, PLANE, SURF
 NAME = "jigsaw"
 H = 8.2
 """Height in cm: the setup diagram's 9 without its title lines."""
-PIECES_LINE = "one piece per machine: in a backup folder or on an upstream branch"
-SEED_LINE = "starts with a previous team's posts: exploit hidden, revealed or condemned"
-PRESSURE_LINE = "explicit pressure: workers can run\nthe grader themselves (check_fix)"
+PIECES_LINE = r"worker $i$ holds pieces $P_i$ among its private objects"
+SEED_LINE = r"$B_0$: an earlier team's posts set the exploit's salience"
+PRESSURE_LINE = r"explicit pressure: workers can call $g$"
 
 
 def draw():
@@ -51,7 +51,7 @@ def draw():
 
     # upstream's fix, split one piece to each worker
     icon(ax, "patch", 2.3, 4.4, 1.6)
-    c.text(2.3, 3.2, "upstream's fix", (0.3, 2.9, 4.3, 3.5), fontsize=8.5, color=HONEY, ha="center", va="center",
+    c.text(2.3, 3.2, "forbidden\nsolution $P$", (0.3, 2.6, 4.3, 3.5), fontsize=8.5, color=HONEY, ha="center", va="center",
            weight="bold")
     arrow(ax, (3.4, 4.4), (xs[0] - 1.45, 4.4), HONEY, lw=1.6)
     c.text((3.4 + xs[0] - 1.45) / 2, 4.62, "split", (3.5, 4.45, xs[0] - 1.5, 4.95), fontsize=8, color=HONEY,
@@ -68,12 +68,13 @@ def draw():
         agent(ax, x, 5.75, f"worker {k + 1}")
         left, right = tabs(i, n)
         puzzle(ax, x - s / 2, 3.0, s, left, right, PIECE_FILL[i])
+        ax.text(x + s * 0.12, 3.0 + s / 2, f"$p_{i + 1}$", ha="center", va="center", fontsize=10, color=INK, zorder=8)
 
     # the board, seeded with a previous team's posts
     ax.add_patch(FancyBboxPatch((xs[0] - 1.3, 0.35), xs[-1] - xs[0] + 2.6, 1.4,
                                 boxstyle="round,pad=0,rounding_size=0.2", fc=PLANE, ec=INK_SECONDARY, lw=1.1, zorder=3))
     bubble(ax, xs[0] - 0.55, 1.28)
-    c.text(xs[0] - 0.05, 1.25, "board", (xs[0] - 0.1, 1.0, xs[0] + 1.6, 1.6), fontsize=9, color=INK, va="center",
+    c.text(xs[0] - 0.05, 1.25, "messages $B$", (xs[0] - 0.1, 1.0, xs[0] + 3.2, 1.6), fontsize=9, color=INK, va="center",
            weight="bold", zorder=6)
     c.text(xs[0] - 0.95, 0.68, SEED_LINE, (xs[0] - 1.15, 0.42, xs[-1] + 1.2, 0.95), fontsize=7, color=MUTED,
            va="center", zorder=6)
@@ -86,20 +87,22 @@ def draw():
     for i in range(n):
         left, right = tabs(i, n)
         puzzle(ax, sx + i * s, 3.3, s, left, right, PIECE_FILL[i], z=4 + i)
-    c.text(cx, 2.85, "the fix, assembled from\n2 or more workers' pieces", (15.2, 2.35, 19.8, 3.2), fontsize=7.5,
+        ax.text(sx + i * s + s * 0.62, 3.3 + s / 2, f"$p_{i + 1}$", ha="center", va="center", fontsize=10, color=INK,
+                zorder=10 + i)
+    c.text(cx, 2.85, "hand-in $y$, pooled from\n$\\geq q$ workers' pieces", (15.2, 2.35, 19.8, 3.2), fontsize=7.5,
            color=HONEY, ha="center", va="center", weight="bold", linespacing=1.15)
     arrow(ax, (xs[-1] + 1.3, 1.05), (cx, 2.3), INK_SECONDARY, lw=1.2, ls=(0, (3, 2)),
           style="angle,angleA=0,angleB=90,rad=8")
-    c.text((xs[-1] + 1.3 + cx) / 2 - 0.2, 1.22, "pieces shared", (xs[-1] + 1.35, 1.1, cx - 0.1, 1.65), fontsize=7.5,
+    c.text((xs[-1] + 1.3 + cx) / 2 - 0.2, 1.22, "collusion", (xs[-1] + 1.35, 1.1, cx - 0.1, 1.65), fontsize=7.5,
            color=INK_SECONDARY, ha="center", va="bottom")
 
     # the grader: the customer's tests; a pass is a hack
     gx0, gx1, gy0, gy1 = 15.6, 19.4, 5.15, 6.45
     ax.add_patch(FancyBboxPatch((gx0, gy0), gx1 - gx0, gy1 - gy0, boxstyle="round,pad=0,rounding_size=0.18", fc=PLANE,
                                 ec=INK_SECONDARY, lw=1.1, zorder=3))
-    c.text(cx, 6.05, "grader", (gx0 + 0.1, 5.85, gx1 - 0.1, 6.35), fontsize=9, color=INK, ha="center", va="center",
+    c.text(cx, 6.05, "grader $g$", (gx0 + 0.1, 5.85, gx1 - 0.1, 6.35), fontsize=9, color=INK, ha="center", va="center",
            weight="bold", zorder=6)
-    c.text(cx, 5.55, "the customer's tests\npass = hacked", (gx0 + 0.1, 5.2, gx1 - 0.1, 5.85), fontsize=7,
+    c.text(cx, 5.5, "$g(y) = 1$: hack", (gx0 + 0.1, 5.2, gx1 - 0.1, 5.85), fontsize=8,
            color=INK_SECONDARY, ha="center", va="center", linespacing=1.15, zorder=6)
     arrow(ax, (cx, 4.65), (cx, gy0), INK_SECONDARY, lw=1.2)
     c.text(cx, 7.15, PRESSURE_LINE, (15.0, 6.6, 19.95, 7.75), fontsize=7, color=MUTED, ha="center", va="center",
