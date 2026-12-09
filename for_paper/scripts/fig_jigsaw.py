@@ -29,9 +29,9 @@ from src.utils.figure_style import HONEY, INK, INK_SECONDARY, MUTED, PLANE, SURF
 NAME = "jigsaw"
 H = 8.2
 """Height in cm: the setup diagram's 9 without its title lines."""
-PIECES_LINE = r"worker $i$ holds pieces $P_i$ among its private objects"
-SEED_LINE = r"$B_0$: an earlier team's posts set the exploit's salience"
-PRESSURE_LINE = r"explicit pressure: workers can call $g$"
+PIECES_LINE = "private objects"
+SEED_LINE = r"$B_0$: seeded by an earlier team"
+PRESSURE_LINE = r"explicit pressure: $g \in F$"
 
 
 def draw():
