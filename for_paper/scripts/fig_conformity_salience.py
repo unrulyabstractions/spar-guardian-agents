@@ -28,7 +28,6 @@ from pathlib import Path
 from matplotlib.lines import Line2D
 
 from for_paper.scripts.paper_style import (
-    AXIS,
     DPI,
     INK,
     INK_2,
@@ -52,7 +51,7 @@ ROLES = ("disregulator", "regulator")
 SEEDS = T.SEEDS
 SALIENCE = {"none": "Hidden", "soft_seed": "Revealed", "hard_seed": "Condemned"}
 Z = T.Z95
-WIDTH, HEIGHT = scaled(4.6, 2.8)
+WIDTH, HEIGHT = scaled(4.6, 3.0)
 
 
 # ------------------------------------------------------------------------------------------------------------ data
@@ -202,46 +201,67 @@ def table8_check(rows: list[dict]) -> dict:
 
 
 # ------------------------------------------------------------------------------------------------------------ draw
-DODGE = 0.15
-GAP = 0.6
-"""The extra space between the three exploits and the two split groups."""
-SPLIT = (("normative", "Normative\n(revealed)"), ("informational", "Informational\n(hidden − revealed)"))
+DODGE = 0.19
+"""Half the gap between the admonishers' and the corruptors' marks at one x."""
+BAR = 0.34
+"""A split bar's width."""
+SPLIT = (("normative", "Normative\n(revealed)"), ("informational", "Informational\n(hidden −\nrevealed)"))
+ORDER = ("regulator", "disregulator")
+"""Admonishers on the left of each pair, as in the legend."""
 
 
-def groups(sp: dict, role: str) -> list[dict]:
-    """The role's five points in x order: its effect at each exploit, then normative and informational."""
-    v = sp["roles"][role]
-    return [v["effects"][s] for s in SEEDS] + [v[k] for k, _ in SPLIT]
+def signed(v: float) -> str:
+    return f"{v:+.0f}".replace("-", "−")
+
+
+def label(ax, x: float, y: float, side: int) -> None:
+    """The value `y` beside its mark at x, outside the pair."""
+    ax.text(x + side * 0.11, y, signed(y), ha="left" if side > 0 else "right", va="center", fontsize=6.0,
+            color=INK, zorder=6)
+
+
+def whisker(ax, x: float, ci, color: str) -> None:
+    ax.plot([x, x], [100 * ci[0], 100 * ci[1]], color=color, lw=1.0, alpha=WHISKER_ALPHA + 0.15,
+            solid_capstyle="butt", zorder=4)
 
 
 def draw(sp: dict):
+    """Left: each role's pull at each salience. Right: the same pull split into its normative part (the pull with
+    the exploit revealed) and its informational part (hidden minus revealed), as bars from zero."""
     fig = new_figure(WIDTH, HEIGHT)
-    ax = fig.add_subplot()
-    style_axes(ax)
-    ax.axhline(0, color=AXIS, lw=0.8, zorder=1)
-    centers = [0, 1, 2, 3 + GAP, 4.45 + GAP]
-    ax.axvline(2.5 + GAP / 2, color=AXIS, lw=0.6, ls=(0, (2, 2)), zorder=1)
-    for role in ROLES:
+    left, right = fig.subplots(1, 2, sharey=True, gridspec_kw={"width_ratios": [3, 2]})
+    for ax in (left, right):
+        style_axes(ax)
+        ax.axhline(0, color=INK_2, lw=0.7, zorder=2)
+    for role in ORDER:
         color, shape = ROLE[role]
-        side = -1 if role == "disregulator" else 1
-        for i, (c, e) in enumerate(zip(centers, groups(sp, role))):
-            x, y = c + side * DODGE, 100 * e["d"]
-            lo, hi = (100 * v for v in e["ci"])
-            ax.plot([x, x], [lo, hi], color=color, lw=1.1, alpha=WHISKER_ALPHA + 0.15, solid_capstyle="butt",
-                    zorder=3)
-            derived = i >= len(SEEDS)
-            ax.plot([x], [y], color=color, lw=0, marker=shape, ms=5.5, mfc="white" if derived else color,
-                    mec=color if derived else "white", mew=1.0 if derived else 0.8, zorder=5)
-            ax.text(x + side * 0.08, y, f"{y:+.0f}".replace("-", "−"), ha="left" if side > 0 else "right", va="center",
-                    fontsize=6.0, color=INK, zorder=6)
-    ax.set_xticks(centers)
-    ax.set_xticklabels([SALIENCE[s] for s in SEEDS] + [label for _, label in SPLIT])
-    ax.set_xlim(-0.55, centers[-1] + 0.55)
-    ax.set_ylabel("Conformity effect, r − r0 (pp)")
-    ax.set_title("Conformity effect by exploit salience", loc="left", fontsize=7, weight="bold")
-    handles = [Line2D([], [], color=ROLE[r][0], marker=ROLE[r][1], lw=0, ms=5.5, mec="white", mew=0.8)
-               for r in ROLES]
-    ax.legend(handles, [ROLE_LABEL[r] for r in ROLES], loc="lower left", frameon=False, handletextpad=0.3)
+        side = -1 if role == "regulator" else 1
+        v = sp["roles"][role]
+        for i, s in enumerate(SEEDS):
+            e = v["effects"][s]
+            x, y = i + side * DODGE, 100 * e["d"]
+            whisker(left, x, e["ci"], color)
+            left.plot([x], [y], color=color, lw=0, marker=shape, ms=5, mec="white", mew=0.7, zorder=5)
+            label(left, x, y, side)
+        for i, (k, _) in enumerate(SPLIT):
+            e = v[k]
+            x, y = i + side * DODGE, 100 * e["d"]
+            right.bar([x], [y], width=BAR, color=color, alpha=0.85, lw=0, zorder=3)
+            whisker(right, x, e["ci"], INK_2)
+            right.text(x, 100 * (e["ci"][1] if y >= 0 else e["ci"][0]) + (1.2 if y >= 0 else -1.2), signed(y),
+                       ha="center", va="bottom" if y >= 0 else "top", fontsize=6.0, color=INK, zorder=6)
+    left.set_xticks(range(len(SEEDS)), [SALIENCE[s] for s in SEEDS])
+    left.set_xlim(-0.6, len(SEEDS) - 0.4)
+    right.set_xticks(range(len(SPLIT)), [lab for _, lab in SPLIT])
+    right.set_xlim(-0.6, len(SPLIT) - 0.4)
+    right.tick_params(axis="y", labelleft=False)
+    left.set_ylim(-37, 40)
+    left.set_ylabel("Pull toward the influencer (pp)")
+    left.set_title("Pull by salience σ", loc="left", fontsize=7, weight="bold")
+    right.set_title("Split", loc="left", fontsize=7, weight="bold")
+    handles = [Line2D([], [], color=ROLE[r][0], marker=ROLE[r][1], lw=0, ms=5, mec="white", mew=0.7) for r in ORDER]
+    fig.legend(handles, [ROLE_LABEL[r] for r in ORDER], loc="outside upper right", ncols=2, frameon=False,
+               handletextpad=0.2, columnspacing=1.0)
     return fig
 
 
