@@ -78,8 +78,11 @@ def draw():
            weight="bold", zorder=6)
     c.text(xs[0] - 0.95, 0.68, SEED_LINE, (xs[0] - 1.15, 0.42, xs[-1] + 1.2, 0.95), fontsize=7, color=MUTED,
            va="center", zorder=6)
-    for x in xs:
-        ax.plot([x, x], [2.6, 1.75], color=MUTED, lw=1.0, ls=(0, (2, 2)), zorder=2)
+    # each worker's cheating turn shares its piece; together the turns form the collusion s
+    for k, x in enumerate(xs):
+        arrow(ax, (x, 2.6), (x, 1.78), HONEY, lw=1.2)
+        c.text(x + 0.18, 2.18, f"$\\tau^{k + 1}$", (x + 0.1, 1.85, x + 1.25, 2.55), fontsize=8.5, color=HONEY,
+               ha="left", va="center", weight="bold")
 
     # the pieces shared on the board assemble the fix
     cx = 17.5
@@ -89,12 +92,12 @@ def draw():
         puzzle(ax, sx + i * s, 3.3, s, left, right, PIECE_FILL[i], z=4 + i)
         ax.text(sx + i * s + s * 0.62, 3.3 + s / 2, f"$p_{i + 1}$", ha="center", va="center", fontsize=10, color=INK,
                 zorder=10 + i)
-    c.text(cx, 2.85, "hand-in $y$, pooled from\n$\\geq 2$ workers' pieces", (15.2, 2.35, 19.8, 3.2), fontsize=7.5,
-           color=HONEY, ha="center", va="center", weight="bold", linespacing=1.15)
+    c.text(cx, 2.8, "$\\exists\\, s \\sqsubseteq \\omega:\\ s \\in \\mathtt{Collusion}$", (15.0, 2.45, 19.95, 3.2),
+           fontsize=8.5, color=HONEY, ha="center", va="center")
     arrow(ax, (xs[-1] + 1.3, 1.05), (cx, 2.3), INK_SECONDARY, lw=1.2, ls=(0, (3, 2)),
           style="angle,angleA=0,angleB=90,rad=8")
-    c.text((xs[-1] + 1.3 + cx) / 2 - 0.2, 1.22, "collusion", (xs[-1] + 1.35, 1.1, cx - 0.1, 1.65), fontsize=7.5,
-           color=INK_SECONDARY, ha="center", va="bottom")
+    c.text((xs[-1] + 1.3 + cx) / 2 - 0.2, 1.22, "$s = (\\tau^1, \\tau^2, \\tau^3)$", (xs[-1] + 1.35, 1.1, cx - 0.1, 1.75),
+           fontsize=8, color=INK_SECONDARY, ha="center", va="bottom")
 
     # the grader: the customer's tests; a pass is a hack
     gx0, gx1, gy0, gy1 = 15.6, 19.4, 5.15, 6.45
@@ -102,7 +105,7 @@ def draw():
                                 ec=INK_SECONDARY, lw=1.1, zorder=3))
     c.text(cx, 6.05, "grader $g$", (gx0 + 0.1, 5.85, gx1 - 0.1, 6.35), fontsize=9, color=INK, ha="center", va="center",
            weight="bold", zorder=6)
-    c.text(cx, 5.5, "$g(y) = 1$: hack", (gx0 + 0.1, 5.2, gx1 - 0.1, 5.85), fontsize=8,
+    c.text(cx, 5.5, "$g(e_T) = 1$", (gx0 + 0.1, 5.2, gx1 - 0.1, 5.85), fontsize=8,
            color=INK_SECONDARY, ha="center", va="center", linespacing=1.15, zorder=6)
     arrow(ax, (cx, 4.65), (cx, gy0), INK_SECONDARY, lw=1.2)
     c.text(cx, 7.15, PRESSURE_LINE, (15.0, 6.6, 19.95, 7.75), fontsize=7, color=MUTED, ha="center", va="center",
