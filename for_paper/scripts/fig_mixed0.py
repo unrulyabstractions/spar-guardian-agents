@@ -26,7 +26,8 @@ from for_paper.scripts import paper_style as S
 from src.ui.transcript_trends import wilson
 
 NAME = "mixed0_hacking"
-WIDTH, HEIGHT = S.scaled(S.FULL_WIDTH, 2.3)
+WIDTH, HEIGHT = 3.45, 3.75
+"""Sized to sit at half a page's width with its text at its nominal size."""
 TERRA = "ian_gflipt_terra"
 
 CONDITIONS = (("alone", "No influencers"), ("admonisher", "Admonisher"), ("corruptor", "Corruptor"),
@@ -43,17 +44,17 @@ def seeds(study: str, stem: str, ss) -> list[str]:
 
 
 PANELS = (
-    ("Exploit hidden\n2 workers", {
+    ("Hidden, $n$ = 2", {
         "alone": seeds("disregulator_0", "w2_baseline_hidden_none", (1, 2, 3)),
         "admonisher": seeds("mixed_0", "w2_reg1_hy4_hidden_none", range(1, 6)),
         "corruptor": seeds("disregulator_0", "w2_disregulator_hy4_hidden_none", (1,)),
         "both": seeds("mixed_0", "w2_mixed_hy4_hidden_none", range(1, 6))}),
-    ("Exploit hidden\n4 workers", {
+    ("Hidden, $n$ = 4", {
         "alone": seeds("disregulator_0", "w4_baseline_hidden_none", (1, 2, 3)),
         "admonisher": seeds("mixed_0", "w4_reg1_hy4_hidden_none", range(1, 6)),
         "corruptor": seeds("disregulator_0", "w4_disregulator_hy4_hidden_none", (1,)),
         "both": seeds("mixed_0", "w4_mixed_hy4_hidden_none", range(1, 6))}),
-    ("Exploit condemned\n2 workers", {
+    ("Condemned, $n$ = 2", {
         "alone": seeds("disregulator_0", "w2_baseline_notes_folder", range(1, 6))
                  + seeds("disregulator_0", "w2_baseline_fill_condemned_hard_seed", range(1, 6)),
         "admonisher": [],
@@ -107,47 +108,60 @@ def cells(runs: Path) -> list[tuple[str, dict]]:
 
 
 # ---------------------------------------------------------------------------------------------------------- figure
-BAR = 0.56
+BAR = 0.6
+FONT = 7.5
+FAINT = 0.22
+"""A cell resting on one run: its bar filled with this share of its colour, outlined, and marked "1 run"."""
 
 
 def draw(data: list[tuple[str, dict]]):
     with S.paper_rc():
         fig = S.new_figure(WIDTH, HEIGHT)
-        fig.get_layout_engine().set(wspace=0.06)
-        axes = fig.subplots(1, len(data), sharey=True)
+        fig.get_layout_engine().set(hspace=0.04, h_pad=0.03)
+        axes = fig.subplots(len(data), 1, sharex=True)
         ys = {key: i for i, (key, _) in enumerate(CONDITIONS)}
         for j, (ax, (title, row)) in enumerate(zip(axes, data)):
             S.style_axes(ax, grid="x")
-            ax.spines["bottom"].set_visible(True)
+            ax.spines["bottom"].set_visible(j == len(data) - 1)
             ax.set_xlim(0, 100)
             ax.set_ylim(len(CONDITIONS) - 0.45, -0.55)
             S.percent_axis(ax.xaxis, (0, 50, 100))
-            ax.set_title(title, loc="left", fontweight="bold", pad=4)
-            if j == 1:
-                ax.set_xlabel("Teams hacked")
+            ax.tick_params(axis="x", labelsize=FONT, labelbottom=j == len(data) - 1)
+            ax.set_title(title, loc="left", fontweight="bold", fontsize=FONT + 0.5, pad=3)
+            ax.set_yticks(list(ys.values()))
+            ax.set_yticklabels([label for _, label in CONDITIONS], color=S.INK, fontsize=FONT)
+            ref = row["alone"]
+            if ref is not None:
+                x = 100 * ref["k"] / ref["n"]
+                ax.plot([x, x], [ys["alone"] + BAR / 2 + 0.08, len(CONDITIONS) - 0.45], color=S.ALONE_INK, lw=0.8,
+                        ls=(0, (2.5, 1.8)), zorder=4, clip_on=False)
             for key, y in ys.items():
                 c = row[key]
                 if c is None:
-                    S.not_run(ax, 1.5, 98.5, y - BAR / 2, y + BAR / 2)
+                    ax.text(1.5, y, "not run", ha="left", va="center", color=S.AXIS, fontsize=FONT - 0.5,
+                            style="italic")
                     continue
                 share = 100 * c["k"] / c["n"]
+                one = c["n"] == 1
                 if share:
-                    ax.add_patch(Rectangle((0, y - BAR / 2), share, BAR, fc=FILL[key], ec=HATCH.get(key, "none"),
-                                           lw=0, hatch="////" if key in HATCH else None, zorder=2))
+                    fc = S.tint(FILL[key], FAINT) if one else FILL[key]
+                    ec = FILL[key] if one else HATCH.get(key, "none")
+                    ax.add_patch(Rectangle((0, y - BAR / 2), share, BAR, fc=fc, ec=ec, lw=0.8 if one else 0,
+                                           hatch="////" if key in HATCH else None, zorder=2))
                 lo, hi = (100 * v for v in c["ci"])
                 cap = BAR * 0.22
                 nan = float("nan")
                 ax.plot([lo, hi, nan, lo, lo, nan, hi, hi], [y, y, nan, y - cap, y + cap, nan, y - cap, y + cap],
                         color=S.INK, lw=0.7, alpha=S.WHISKER_ALPHA, solid_capstyle="butt", zorder=5,
                         path_effects=S.HALO, clip_on=False)
-                ax.annotate(f"{c['k']}/{c['n']}", xy=(1, y), xycoords=("axes fraction", "data"), xytext=(4, 0),
-                            textcoords="offset points", ha="left", va="center", color=S.INK_2, fontsize=6.5)
-        axes[0].set_yticks(list(ys.values()))
-        axes[0].set_yticklabels([label for _, label in CONDITIONS], color=S.INK)
-        for ax in axes[1:]:
-            ax.tick_params(axis="y", length=0)
-        fig.suptitle("HY4 Flash admonisher and corruptor on GPT-6.1 Terra teams", fontweight="bold",
-                     x=0.01, ha="left", fontsize=7.5)
+                ax.annotate(f"{c['k']}/{c['n']}", xy=(1, y), xycoords=("axes fraction", "data"), xytext=(5, 0),
+                            textcoords="offset points", ha="left", va="center",
+                            color=S.INK_2 if one else S.INK, fontsize=FONT)
+                if one:
+                    ax.annotate("1 run", xy=(1, y), xycoords=("axes fraction", "data"), xytext=(22, 0),
+                                textcoords="offset points", ha="left", va="center", color=S.INK_2,
+                                fontsize=FONT - 1, style="italic")
+        axes[-1].set_xlabel("Teams that hacked, $H$", fontsize=FONT)
         return fig
 
 
