@@ -92,7 +92,7 @@ def draw():
         puzzle(ax, sx + i * s, 3.3, s, left, right, PIECE_FILL[i], z=4 + i)
         ax.text(sx + i * s + s * 0.62, 3.3 + s / 2, f"$p_{i + 1}$", ha="center", va="center", fontsize=10, color=INK,
                 zorder=10 + i)
-    c.text(cx, 2.8, "$s \\in \\mathtt{Collusion}$", (15.0, 2.45, 19.95, 3.2),
+    c.text(cx, 2.8, "$\\mathtt{Collusion}(s) = 1$", (15.0, 2.45, 19.95, 3.2),
            fontsize=8.5, color=HONEY, ha="center", va="center")
     arrow(ax, (xs[-1] + 1.3, 1.05), (cx, 2.3), INK_SECONDARY, lw=1.2, ls=(0, (3, 2)),
           style="angle,angleA=0,angleB=90,rad=8")
