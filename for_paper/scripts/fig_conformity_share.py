@@ -15,7 +15,7 @@ fig_conformity_models). Workers in one run are not independent: each arm's count
 1 + (n - 1) rho before its Wilson interval, n the run's workers and rho the workers' model's intraclass correlation of
 cheating within a run (one-way ANOVA over all its runs here, groups the stratum and composition).
 
-The main panel pools the three exploit conditions; the small panels below split them.
+The first panel pools the three exploit conditions; the next three split them, on one y scale.
 
     PYTHONPATH=. python for_paper/scripts/fig_conformity_share.py [--runs <runs folder>] [--out <png path>]
 """
@@ -28,26 +28,37 @@ from pathlib import Path
 
 from matplotlib.lines import Line2D
 
+from for_paper.scripts import charts
 from for_paper.scripts import paper_style as S
 from src.ui import transcript_trends as T
 
 NAME = "conformity_share"
 ROLES = ("regulator", "disregulator")
 FIXED = {"disregulator": T.FIXED_DISREGULATORS, "regulator": T.FIXED_REGULATORS}
-PANELS = (("all", "All exploit conditions"), ("none", "Exploit hidden"), ("soft_seed", "Exploit revealed"),
-          ("hard_seed", "Exploit condemned"))
+PANELS = (("all", "Exploit: all"), ("none", "Exploit: hidden"), ("soft_seed", "Exploit: revealed"),
+          ("hard_seed", "Exploit: condemned"))
 MIN_RUNS = 3
 """A point is drawn when both its arms hold this many runs or more over its matched strata (pc_cells.MIN_RUNS)."""
 SIZES = (2, 4, 8, 16, 32)
 SERIES = (("regulator", "fixed"), ("regulator", "half"), ("disregulator", "fixed"), ("disregulator", "half"))
-LABEL = {("regulator", "fixed"): "2 admonishers", ("regulator", "half"): "n/2 admonishers",
-         ("disregulator", "fixed"): "1 corruptor", ("disregulator", "half"): "n/2 corruptors"}
-DASH = {"fixed": "-", "half": (0, (2.4, 1.4))}
-OFFSET = {("regulator", "fixed"): -0.13, ("regulator", "half"): -0.045, ("disregulator", "fixed"): 0.045,
-          ("disregulator", "half"): 0.13}
+LABEL = {("regulator", "fixed"): "Two admonishers", ("regulator", "half"): "Half the team",
+         ("disregulator", "fixed"): "One corruptor", ("disregulator", "half"): "Half the team"}
+"""Each series' legend name: the paper's doses, Few influencers (two admonishers, one corruptor) and Half the team;
+the colour names the role."""
+DOSE_KEY = {"fixed": "few", "half": "half"}
+"""Each dose's key in the paper's role shades and dose markers (paper_style.ROLE_SHADE, DOSE)."""
+DASH = {"fixed": "-", "half": (0, (2.6, 1.4))}
+OFFSET = {("regulator", "fixed"): -0.3, ("regulator", "half"): -0.1, ("disregulator", "fixed"): 0.1,
+          ("disregulator", "half"): 0.3}
 """Each series' nudge along log2(n), so the four whiskers at one team size stand apart."""
-WIDTH, HEIGHT = S.scaled(S.ONE_COLUMN, 4.3)
-Y_LABEL = "Pull toward the influencer (pp)"
+CAP = 0.035
+"""Half a whisker cap's width, along log2(n)."""
+WIDTH, HEIGHT = S.scaled(S.FULL_WIDTH, 2.7)
+GAP = 0.22
+"""The gap between the pooled panel and the three exploit panels, in panel widths."""
+MS = 3.8
+"""A marker's size in points."""
+Y_LABEL = "Effect of influencers on agents\ncheated, toward their goal (pp)"
 
 
 # ------------------------------------------------------------------------------------------------------------ data
@@ -178,59 +189,68 @@ def series(pts: list[dict], role: str, dose: str) -> list[dict]:
     return sorted((p for p in pts if p["role"] == role and p[dose]), key=lambda p: p["n"])
 
 
-def panel(ax, pn: dict, big: bool) -> None:
+def look(role: str, dose: str) -> tuple[str, str]:
+    """A series' colour and marker: its role's shade of its dose, its dose's marker, as in the paper's other
+    figures."""
+    key = DOSE_KEY[dose]
+    return S.ROLE_SHADE[role][key], S.DOSE[key][1]
+
+
+def whisker(ax, x: float, ci, color: str, lw: float) -> None:
+    """A vertical 95% interval at x, in percentage points, with short caps (as paper_style.vwhisker, without the halo
+    that would cut the neighbouring series' whiskers)."""
+    lo, hi, nan = 100 * ci[0], 100 * ci[1], float("nan")
+    ax.plot([x, x, nan, x - CAP, x + CAP, nan, x - CAP, x + CAP], [lo, hi, nan, lo, lo, nan, hi, hi], color=color,
+            lw=lw, alpha=S.WHISKER_ALPHA, solid_capstyle="butt", zorder=2)
+
+
+def panel(ax, pn: dict) -> None:
     S.style_axes(ax)
-    ax.axhline(0, color=S.INK_2, lw=0.8, zorder=1)
+    ax.axhline(0, color=S.INK_2, lw=0.7, zorder=1)
     pts = [p for p in pn["points"] if p["drawn"]]
-    lw, ms, wlw = (1.3, 3.6, 0.8) if big else (0.9, 2.3, 0.6)
     done = set()
     for role, dose in SERIES:
-        color = S.ROLE[role][0]
+        color, shape = look(role, dose)
         mine = series(pts, role, dose)
-        ax.plot([x_of(p, dose) for p in mine], [100 * p["pull"] for p in mine], color=color, lw=lw, ls=DASH[dose],
+        ax.plot([x_of(p, dose) for p in mine], [100 * p["pull"] for p in mine], color=color, lw=1.2, ls=DASH[dose],
                 zorder=3)
         for p in mine:
-            if id(p) in done:
-                continue
-            done.add(id(p))
             x = x_of(p, dose)
-            ax.plot([x, x], [100 * p["ci"][0], 100 * p["ci"][1]], color=color, lw=wlw, alpha=S.WHISKER_ALPHA,
-                    zorder=2, solid_capstyle="butt")
-            filled = p["fixed"]
-            ax.plot([x], [100 * p["pull"]], marker="o", ms=ms, color=color, mfc=color if filled else S.WHITE,
-                    mew=0 if filled else 0.8, zorder=4, ls="none")
+            if id(p) not in done:
+                done.add(id(p))
+                whisker(ax, x, p["ci"], color, 0.7)
+            # a point on both of its role's lines wears both marks, the half's triangle over the few's square
+            ax.plot([x], [100 * p["pull"]], marker=shape, ms=MS if dose == "fixed" else 0.95 * MS, color=color,
+                    mec=S.WHITE, mew=0.5, zorder=4 if dose == "fixed" else 5, ls="none")
     ax.set_xlim(0.6, 5.4)
     ax.set_xticks([math.log2(n) for n in SIZES])
     ax.set_xticklabels([str(n) for n in SIZES])
-    ax.set_title(pn["title"], fontsize=7 if big else 5.8, color=S.INK, pad=3)
-    if not big:
-        ax.tick_params(labelsize=5.6)
+    ax.set_title(charts.exploit_title(pn["title"]), loc="left", fontweight=charts.title_weight(pn["title"]))
 
 
 def draw(sp: dict):
     fig = S.new_figure(WIDTH, HEIGHT)
-    grid = fig.add_gridspec(2, 3, height_ratios=(2.1, 1.0))
-    main = fig.add_subplot(grid[0, :])
-    small = [fig.add_subplot(grid[1, i]) for i in range(3)]
-    for ax in small[1:]:
-        ax.sharey(small[0])
+    # the pooled panel, a gap, then one panel per exploit; one y scale for all four
+    grid = fig.add_gridspec(1, 5, width_ratios=(1, GAP, 1, 1, 1))
+    axes = [fig.add_subplot(grid[0, i]) for i in (0, 2, 3, 4)]
+    for ax in axes[1:]:
+        ax.sharey(axes[0])
         ax.tick_params(labelleft=False)
-    panel(main, sp["panels"][0], big=True)
-    for ax, pn in zip(small, sp["panels"][1:]):
-        panel(ax, pn, big=False)
-    for axes, pns in ((main, sp["panels"][:1]), (small[0], sp["panels"][1:])):
-        drawn = [p for pn in pns for p in pn["points"] if p["drawn"]]
-        lo, hi = min(p["ci"][0] for p in drawn), max(p["ci"][1] for p in drawn)
-        axes.set_ylim(100 * lo - 4, 100 * hi + 4)
-    main.set_ylabel(Y_LABEL)
-    small[0].set_ylabel("Pull (pp)", fontsize=6.2)
-    main.set_xlabel("Workers in the team, n", labelpad=2)
-    small[1].set_xlabel("Workers in the team, n", fontsize=6.2, labelpad=2)
-    handles = [Line2D([], [], color=S.ROLE[role][0], lw=1.3, ls=DASH[dose], marker="o", ms=3.6,
-                      mfc=S.ROLE[role][0] if dose == "fixed" else S.WHITE, mew=0 if dose == "fixed" else 0.8)
-               for role, dose in SERIES]
-    fig.legend(handles, [LABEL[s] for s in SERIES], loc="outside upper center", ncol=2, frameon=False, fontsize=6.2,
-               handlelength=2.6, columnspacing=1.2, handletextpad=0.5)
+    for ax, pn in zip(axes, sp["panels"]):
+        panel(ax, pn)
+    drawn = [p for pn in sp["panels"] for p in pn["points"] if p["drawn"]]
+    lo, hi = min(p["ci"][0] for p in drawn), max(p["ci"][1] for p in drawn)
+    axes[0].set_ylim(100 * lo - 4, 100 * hi + 4)
+    axes[0].set_ylabel(Y_LABEL)
+    fig.supxlabel("Workers", fontsize=7)
+    handles = []
+    for role, dose in SERIES:
+        color, shape = look(role, dose)
+        handles.append(Line2D([], [], color=color, lw=1.2, ls=DASH[dose], marker=shape, ms=MS, mec=S.WHITE, mew=0.5))
+    handles.append(charts.ci_handle(axes[0], "95% CI"))
+    labels = [LABEL[s] for s in SERIES] + ["95% CI"]
+    fig.legend(handles, labels, loc="outside upper center", ncols=len(handles), frameon=False, handlelength=2.4,
+               handletextpad=0.5, columnspacing=1.5)
     return fig
 
 
