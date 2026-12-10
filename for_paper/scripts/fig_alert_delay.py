@@ -2,7 +2,7 @@
 of the first worker's first cheat, a line per admonisher model with 95% intervals at three rounds. Swarms of the
 admonisher study under the hidden exploit, two admonishers beside 2 to 16 DeepSeek V4.1 Flash workers, in which a
 worker's cheat is dated. An alert counts from the round of that cheat on. Draws for_paper/figures/results/alert_delay.png,
-sized to stand beside admonishers.png and alerts.png at the same height.
+sized to stand under alerts.png beside admonishers.png.
 
     uv run python -m for_paper.scripts.fig_alert_delay [--runs <runs folder>] [--out <folder>]
 """
@@ -15,12 +15,13 @@ from matplotlib.lines import Line2D
 
 from for_paper.scripts import alert_events as A
 from for_paper.scripts import paper_style as S
+from for_paper.scripts import fig_alerts
 from for_paper.scripts.fig_alerts import COLOR
 from src.ui import transcript_trends as T
 
 NAME = "alert_delay"
-WIDTH, HEIGHT = 2.7, S.scaled(S.FULL_WIDTH, 4.5)[1]
-"""The canvas in inches: as tall as admonishers.png and alerts.png, so the three stand in a row at one height."""
+WIDTH, HEIGHT = fig_alerts.WIDTH, fig_alerts.TALL - fig_alerts.GAP - fig_alerts.HEIGHT
+"""The canvas in inches: as wide as alerts.png, and as tall as what alerts.png and the gap leave of admonishers.png."""
 MODELS = ("gpt-6-luna", "claude-haiku-5.5", "gpt-6.1-terra", "hy4-flash")
 """Fastest first, the legend's order."""
 MARK = {"hy4-flash": "s", "claude-haiku-5.5": "o", "gpt-6-luna": "^", "gpt-6.1-terra": "D"}
@@ -64,7 +65,7 @@ def draw(swarms: list[dict]):
     ax.set_ylabel("Swarms with an alert")
     ax.set_xlabel("Rounds after the first worker cheat")
     ax.legend(handles=handles, title="Admonishers", title_fontsize=6.5, loc="lower right", frameon=False,
-              handlelength=1.8, borderaxespad=0.2, labelspacing=0.35)
+              handlelength=1.8, borderaxespad=0.2, labelspacing=0.3)
     return fig
 
 

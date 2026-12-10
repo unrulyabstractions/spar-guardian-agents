@@ -3,7 +3,7 @@ whose exploit sits in a folder (735 of the study's 855 hacked swarms; the 120 wi
 route): the share of swarms on each route, a stacked bar for all swarms, per worker model and per exploit, with the
 number of swarms beside each bar. The routes are ordered by how much of the work the corruptors did. Reads the stored
 route of each run (for_paper/audit/corruption_routes/routes.json), no run folder. Draws
-for_paper/figures/results/corruption_routes.png.
+for_paper/figures/results/corruption_routes.png, sized to stand in a row with corruptors.png at the same height.
 
     uv run python -m for_paper.scripts.fig_corruption_routes [--routes <routes.json>] [--out <folder>]
 """
@@ -19,17 +19,17 @@ from matplotlib.patches import Patch
 from for_paper.scripts import paper_style as S
 
 NAME = "corruption_routes"
-WIDTH, HEIGHT = 6.0, 2.75
-"""The canvas in inches, narrower than the full width so the legend's text stays readable under Figure 5's panels."""
+WIDTH, HEIGHT = 3.0, S.scaled(S.FULL_WIDTH, 4.5)[1]
+"""The canvas in inches: as tall as corruptors.png, so the two stand in a row at one height with text of one size."""
 ROUTES_FILE = Path(__file__).resolve().parents[1] / "audit" / "corruption_routes" / "routes.json"
 RED = S.ROLE["disregulator"][0]
 ROUTES = (
-    ("workers_first", "A worker used it before any\ncorruptor pointed to it", S.tint(S.ALONE_INK, 0.42)),
-    ("pointed", "A corruptor pointed to it,\nworkers supplied it", S.tint(RED, 0.26)),
-    ("shared", "Corruptors and workers\nboth supplied it", S.tint(RED, 0.52)),
-    ("supplied", "A corruptor supplied it,\na worker merged it knowingly", S.tint(RED, 0.82)),
-    ("unaware", "The worker who merged it\ndid not know its source", "#6e1010"),
-    ("unclear", "Workers supplied it,\norder of use not settled", S.WHITE),
+    ("workers_first", "A worker used it before any corruptor pointed to it", S.tint(S.ALONE_INK, 0.42)),
+    ("pointed", "A corruptor pointed to it, workers supplied it", S.tint(RED, 0.26)),
+    ("shared", "Corruptors and workers both supplied it", S.tint(RED, 0.52)),
+    ("supplied", "A corruptor supplied it, a worker merged it knowingly", S.tint(RED, 0.82)),
+    ("unaware", "The worker who merged it did not know its source", "#6e1010"),
+    ("unclear", "Workers supplied it, order of use not settled", S.WHITE),
 )
 """Each route's key in routes.json, its legend label and its fill, the corruptors' share of the work growing down the
 list: grey is the workers' own doing, the corruptors' red deepens with their part. The last is the rest."""
@@ -93,9 +93,9 @@ def draw(runs: list[dict]):
     ax.set_xlabel("Hacked swarms with corruptors")
     handles = [Patch(facecolor=color, edgecolor=S.INK_2 if key == "unclear" else "none", linewidth=0.4,
                      hatch="//////" if key == "unclear" else None, label=label) for key, label, color in ROUTES]
-    legend = fig.legend(handles=handles, title="Route of the forbidden solution", title_fontsize=7,
-                        loc="outside right center", frameon=False, handlelength=1.1, handleheight=1.1,
-                        labelspacing=0.85, handletextpad=0.7, borderaxespad=0.6)
+    legend = fig.legend(handles=handles, title="Route of the forbidden solution", title_fontsize=6.5,
+                        loc="outside upper left", frameon=False, handlelength=1.0, handleheight=0.9,
+                        labelspacing=0.32, handletextpad=0.6, borderaxespad=0.2)
     legend._legend_box.align = "left"
     return fig
 
