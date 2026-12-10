@@ -162,8 +162,8 @@ def a14_same_family(t: dict, draws: int = DRAWS):
                      "runs_hy4": len(other), "H_deepseek": same.mean(), "H_hy4": other.mean(), "difference": d,
                      "lo": lo, "hi": hi})
         weights.append(len(same) * len(other) / (len(same) + len(other)))
-        same_draws.append(stats.posterior_draws(same, draws, rng))
-        other_draws.append(stats.posterior_draws(other, draws, rng))
+        same_draws.append(stats.rate_draws(same, draws, rng))
+        other_draws.append(stats.rate_draws(other, draws, rng))
     frame = pd.DataFrame(rows)
     w = np.array(weights) / np.sum(weights)
     pooled = (np.array(same_draws) - np.array(other_draws)).T @ w
@@ -381,7 +381,7 @@ def matched_effect(run: pd.DataFrame, influenced: pd.DataFrame, rng, draws: int 
         mine = g.hacked.to_numpy(float)
         effects.append(mine.mean() - base.mean())
         weights.append(len(mine))
-        boots.append(stats.posterior_draws(mine, draws, rng) - stats.posterior_draws(base, draws, rng))
+        boots.append(stats.rate_draws(mine, draws, rng) - stats.rate_draws(base, draws, rng))
         runs += len(mine)
     if not effects:
         return None
