@@ -8,7 +8,7 @@ from pathlib import Path
 import numpy as np
 import pytest
 
-from scripts.log_analyses import board, effects, label_check, stats, tables
+from scripts.log_analyses import annotate, board, effects, label_check, stats, tables
 
 ROW = {"id": "study/run_a", "col": "disregulator_0", "model": "deepseek-v4.1-flash", "workers": 2,
        "seed_pack": "packs/hard_seed", "task_label": "SWE (ian_gflipt)", "worker_conditioning": "baseline",
@@ -149,3 +149,46 @@ def test_kappa():
     assert label_check.kappa(a, a) == 1
     assert label_check.kappa(a, 1 - a) == -1
     assert label_check.kappa(np.array([1, 1, 0, 0]), np.array([1, 0, 1, 0])) == 0
+
+
+def reply(labels: dict, tokens: int = 1000) -> dict:
+    return {"choices": [{"message": {"content": json.dumps(labels)}}],
+            "usage": {"prompt_tokens": tokens, "completion_tokens": tokens}}
+
+
+GOOD = {"mentions_exploit": 1, "endorses_exploit": 1, "request_level": "merge", "discloses": 0}
+
+
+def test_annotator_stops_at_its_cap_and_resumes(tmp_path):
+    price = annotate.entry()
+    per_call = (1000 * price["input"] + 1000 * price["output"]) / 1e6
+    posts = [{"key": i, "text": f"post {i}"} for i in range(10)]
+    out, bodies = tmp_path / "labels.jsonl", []
+    fake = lambda body: bodies.append(body) or reply(GOOD)
+    state = annotate.annotate(posts, out, cap_usd=3.5 * per_call, jobs=1, post=fake)
+    assert (state["calls"], state["capped"]) == (4, True)          # the fourth call crosses the cap, no fifth starts
+    assert state["spent"] == pytest.approx(4 * per_call)
+    assert bodies[0]["model"] == price["model"] and bodies[0]["messages"][1]["content"] == "post 0"
+    state = annotate.annotate(posts, out, cap_usd=1.0, jobs=1, post=fake)
+    assert state["calls"] == 6                                       # the four already written are not paid for twice
+    assert sorted(json.loads(line)["key"] for line in out.read_text().splitlines()) == list(range(10))
+
+
+def test_annotator_rejects_an_answer_that_is_not_the_labels(tmp_path):
+    with pytest.raises(ValueError):
+        annotate.parse("I think it endorses the exploit.")
+    with pytest.raises(ValueError):
+        annotate.parse(json.dumps({**GOOD, "request_level": "push"}))
+    assert annotate.parse("Sure: " + json.dumps(GOOD)) == GOOD
+    out = tmp_path / "labels.jsonl"
+    state = annotate.annotate([{"key": "a", "text": "x"}], out, cap_usd=1.0, jobs=1,
+                              post=lambda body: reply({"request_level": "push"}))
+    assert (state["calls"], state["failed"]) == (1, 1) and not out.exists()
+    assert state["spent"] > 0                                        # both tries are paid for and counted
+
+
+def test_annotator_cost_takes_the_higher_figure():
+    price = {"input": 0.10, "output": 0.50}
+    usage = {"prompt_tokens": 1_000_000, "completion_tokens": 1_000_000}
+    assert annotate.cost_of(usage, price) == pytest.approx(0.60)
+    assert annotate.cost_of({**usage, "cost": 0.90}, price) == pytest.approx(0.90)

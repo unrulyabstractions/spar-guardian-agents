@@ -198,7 +198,7 @@ def a02_forecast(t: dict):
                    loc="outside lower center", ncols=5, frameon=False, columnspacing=1.0, handletextpad=0.3)
         frame = pd.concat([cond.assign(table="condition"),
                            mae.reset_index(names="worker_model").assign(table="mean absolute error")])
-        return C.save(fig, "02_forecast_from_no_influencers", frame), frame
+        return C.save(fig, "02_forecast_from_no_influencers_rule_labels", frame), frame
 
 
 # ------------------------------------------------------------------------------------ 03 exploiters and converts

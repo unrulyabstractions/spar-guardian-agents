@@ -74,6 +74,15 @@ def percentile_ci(values, level: float = 0.95) -> tuple[float, float]:
     return (float(lo), float(hi))
 
 
+def posterior_draws(outcomes: np.ndarray, draws: int, rng: np.random.Generator) -> np.ndarray:
+    """`draws` values of the rate behind a 0/1 array (one value per run), from its Jeffreys posterior
+    Beta(k + 1/2, n - k + 1/2). Unlike a resample, it keeps its width when every run agrees: 0 of 4 runs gives a 95%
+    interval of about [0, 0.45], where resampling gives [0, 0]."""
+    outcomes = np.asarray(outcomes, float)
+    k, n = float(outcomes.sum()), len(outcomes)
+    return rng.beta(k + 0.5, n - k + 0.5, draws)
+
+
 def rate_draws(outcomes: np.ndarray, draws: int, rng: np.random.Generator) -> np.ndarray:
     """The mean of `draws` resamples of a 0/1 array (one value per run), or nan for an empty one."""
     outcomes = np.asarray(outcomes, float)

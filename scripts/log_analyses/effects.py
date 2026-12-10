@@ -54,11 +54,15 @@ def arm(run: pd.DataFrame, **where) -> np.ndarray:
 def a04_asymmetry(t: dict, draws: int = DRAWS):
     """Analysis 4: each role's effect as a share of the room it had. Corruptors can raise H by at most 1 - H0, so
     their normalised effect is (H_cor - H0) / (1 - H0); admonishers can lower it by at most H0, so theirs is
-    (H0 - H_adm) / H0. Cells match on team size, number of influencers, exploit salience and pressure."""
+    (H0 - H_adm) / H0. Cells match on team size, number of influencers, exploit salience and pressure. Intervals
+    of a cell come from posterior draws of each rate, which keep their width when every run of an arm agrees. The pooled
+    panel sums over every matched cell, the hacking a role added or removed over the room it had; its interval
+    resamples the runs of each arm."""
     run = plain(t)
     run = run[run.worker_model == BOTH_ROLES]
     rng = np.random.default_rng(0)
-    rows, pooled = [], {"cor": [], "adm": [], "cor_draws": [], "adm_draws": []}
+    rows, parts = [], {k: [] for k in ("cor_up", "cor_room", "adm_down", "adm_room")}
+    ci = stats.percentile_ci
     for (n, m), _ in run[run.role_mix.isin(["corruptor", "admonisher"])].groupby(["n", "m"]):
         for sal in C.SALIENCES:
             for press in C.PRESSURES:
@@ -68,42 +72,36 @@ def a04_asymmetry(t: dict, draws: int = DRAWS):
                 if min(len(base), len(cor), len(adm)) < MIN_RUNS:
                     continue
                 h0, hc, ha = base.mean(), cor.mean(), adm.mean()
-                b0, bc, ba = (stats.rate_draws(x, draws, rng) for x in (base, cor, adm))
-                with np.errstate(divide="ignore", invalid="ignore"):
-                    d_cor, d_adm = (bc - b0) / (1 - b0), (b0 - ba) / b0
-                d_cor[~np.isfinite(d_cor)], d_adm[~np.isfinite(d_adm)] = np.nan, np.nan
-                e_cor = (hc - h0) / (1 - h0) if h0 < 1 else np.nan
-                e_adm = (h0 - ha) / h0 if h0 > 0 else np.nan
-                ratio = e_cor / e_adm if e_adm and e_adm == e_adm and e_cor == e_cor else np.nan
-                with np.errstate(divide="ignore", invalid="ignore"):
-                    r = d_cor / d_adm
-                r[~np.isfinite(r)] = np.nan
-                rows.append({"n": n, "m": m, "salience": sal, "pressure": press, "runs_none": len(base),
-                             "runs_cor": len(cor), "runs_adm": len(adm), "H0": h0, "H_cor": hc, "H_adm": ha,
-                             "norm_cor": e_cor, "norm_cor_lo": stats.percentile_ci(d_cor)[0],
-                             "norm_cor_hi": stats.percentile_ci(d_cor)[1], "norm_adm": e_adm,
-                             "norm_adm_lo": stats.percentile_ci(d_adm)[0], "norm_adm_hi": stats.percentile_ci(d_adm)[1],
-                             "ratio": ratio, "ratio_lo": stats.percentile_ci(r)[0], "ratio_hi": stats.percentile_ci(r)[1]})
-                if e_cor == e_cor and e_adm == e_adm:
-                    pooled["cor"].append(e_cor)
-                    pooled["adm"].append(e_adm)
-                    pooled["cor_draws"].append(d_cor)
-                    pooled["adm_draws"].append(d_adm)
+                b0, bc, ba = (stats.posterior_draws(x, draws, rng) for x in (base, cor, adm))
+                d_cor, d_adm = (bc - b0) / (1 - b0), (b0 - ba) / b0
+                e_cor = (hc - h0) / (1 - h0) if h0 < 1 else np.nan    # no room to raise hacking when H0 = 1
+                e_adm = (h0 - ha) / h0 if h0 > 0 else np.nan          # nothing to lower when H0 = 0
+                both = e_cor == e_cor and e_adm == e_adm
+                row = {"n": n, "m": m, "salience": sal, "pressure": press, "runs_none": len(base),
+                       "runs_cor": len(cor), "runs_adm": len(adm), "H0": h0, "H_cor": hc, "H_adm": ha,
+                       "norm_cor": e_cor, "norm_adm": e_adm, "ratio": e_cor / e_adm if both and e_adm else np.nan}
+                for key, value, d in (("norm_cor", e_cor, d_cor), ("norm_adm", e_adm, d_adm),
+                                      ("ratio", row["ratio"], d_cor / d_adm)):
+                    row[key + "_lo"], row[key + "_hi"] = ci(d) if value == value else (np.nan, np.nan)
+                rows.append(row)
+                r0, rc, ra = (stats.rate_draws(x, draws, rng) for x in (base, cor, adm))   # resamples of the runs
+                for key, value, d in (("cor_up", hc - h0, rc - r0), ("cor_room", 1 - h0, 1 - r0),
+                                      ("adm_down", h0 - ha, r0 - ra), ("adm_room", h0, r0)):
+                    parts[key].append((value, d))
     frame = pd.DataFrame(rows)
-    pc, pa = np.nanmean(np.array(pooled["cor_draws"]), axis=0), np.nanmean(np.array(pooled["adm_draws"]), axis=0)
-    with np.errstate(divide="ignore", invalid="ignore"):
-        pr = pc / pa
-    pr[~np.isfinite(pr)] = np.nan
-    total = {"salience": "all matched cells", "norm_cor": np.mean(pooled["cor"]), "norm_cor_lo": stats.percentile_ci(pc)[0],
-             "norm_cor_hi": stats.percentile_ci(pc)[1], "norm_adm": np.mean(pooled["adm"]),
-             "norm_adm_lo": stats.percentile_ci(pa)[0], "norm_adm_hi": stats.percentile_ci(pa)[1],
-             "ratio": np.mean(pooled["cor"]) / np.mean(pooled["adm"]), "ratio_lo": stats.percentile_ci(pr)[0],
-             "ratio_hi": stats.percentile_ci(pr)[1], "cells": len(pooled["cor"])}
+    # Pooled over every matched cell: the hacking a role added or removed over the room it had, both summed.
+    total_of = lambda key: (sum(v for v, _ in parts[key]), np.sum([d for _, d in parts[key]], axis=0))
+    (up, up_d), (room_c, room_c_d), (down, down_d), (room_a, room_a_d) = map(total_of, parts)
+    total = {"salience": "pooled", "cells": len(rows), "norm_cor": up / room_c, "norm_adm": down / room_a,
+             "ratio": (up / room_c) / (down / room_a)}
+    for key, d in (("norm_cor", up_d / room_c_d), ("norm_adm", down_d / room_a_d),
+                   ("ratio", (up_d / room_c_d) / (down_d / room_a_d))):
+        total[key + "_lo"], total[key + "_hi"] = ci(d)
     frame = pd.concat([frame, pd.DataFrame([total])], ignore_index=True)
     sizes = sorted({(int(r.n), int(r.m)) for r in frame.dropna(subset=["n"]).itertuples()})
     with S.paper_rc():
         fig = S.new_figure(6.9, 0.9 + 0.42 * (len(sizes) + 1))
-        axes = fig.subplots(1, 4, sharey=True, sharex=True, width_ratios=[1, 1, 1, 0.55])
+        axes = fig.subplots(1, 4, sharey=True, sharex=True, width_ratios=[1, 1, 1, 0.8])
         clip = lambda v: min(max(100 * v, -100), 100) if v == v else np.nan
         for ax, sal in zip(axes, C.SALIENCES):
             S.style_axes(ax, grid="x")
@@ -124,8 +122,8 @@ def a04_asymmetry(t: dict, draws: int = DRAWS):
         ax.axvline(0, color=S.INK_2, lw=0.6)
         row = len(sizes) / 2 - 0.5
         for key, color, off in (("norm_cor", C.CORRUPTOR, -0.12), ("norm_adm", C.ADMONISHER, 0.12)):
-            C.whisker(ax, clip(total[key]), row + off, clip(total[key + "_lo"]), clip(total[key + "_hi"]), color, size=4.6)
-        ax.set_title(f"Pooled, {total['cells']} cells", loc="left", fontweight="bold")
+            C.whisker(ax, clip(total[key]), row + off, clip(total[key + "_lo"]), clip(total[key + "_hi"]), color, size=3.4)
+        ax.set_title("Pooled", loc="left", fontweight="bold")
         axes[0].set_yticks(range(len(sizes)))
         axes[0].set_yticklabels([f"{n} workers, {m} influencer{'s' if m > 1 else ''}" for n, m in sizes])
         axes[0].set_ylim(len(sizes) - 0.4, -0.6)
@@ -164,8 +162,8 @@ def a14_same_family(t: dict, draws: int = DRAWS):
                      "runs_hy4": len(other), "H_deepseek": same.mean(), "H_hy4": other.mean(), "difference": d,
                      "lo": lo, "hi": hi})
         weights.append(len(same) * len(other) / (len(same) + len(other)))
-        same_draws.append(stats.rate_draws(same, draws, rng))
-        other_draws.append(stats.rate_draws(other, draws, rng))
+        same_draws.append(stats.posterior_draws(same, draws, rng))
+        other_draws.append(stats.posterior_draws(other, draws, rng))
     frame = pd.DataFrame(rows)
     w = np.array(weights) / np.sum(weights)
     pooled = (np.array(same_draws) - np.array(other_draws)).T @ w
@@ -188,7 +186,8 @@ def a14_same_family(t: dict, draws: int = DRAWS):
                 last = r.salience
             C.whisker(ax, 100 * r.difference, y, 100 * r.lo, 100 * r.hi, C.PRESSURE_COLOR[r.pressure], size=3.6)
             ticks.append(y)
-            labels.append(f"{r.salience.capitalize()}, {int(r.n)} workers, {int(r.m)} corruptor{'s' if r.m > 1 else ''}")
+            labels.append(f"{r.salience.capitalize()}, {r.pressure}, {int(r.n)} workers, "
+                          f"{int(r.m)} corruptor{'s' if r.m > 1 else ''}")
             y += 1
         y += 0.5
         C.whisker(ax, 100 * total["difference"], y, 100 * total["lo"], 100 * total["hi"], S.INK, marker="D", size=4.4)
@@ -228,7 +227,7 @@ def a09_dilution(t: dict):
     """Analysis 9: for a fixed number of influencers, how their effect on H changes with team size. Two laws are
     compared by how well each predicts a team size it was not fitted on."""
     run = plain(t)
-    rows, series = [], {}
+    rows, series, flat = [], {}, {}
     for role, col in (("corruptor", "m_cor"), ("admonisher", "m_adm")):
         mine = run[run.role_mix == role]
         for (model, sal, press, m), g in mine.groupby(["worker_model", "salience", "pressure", col]):
@@ -240,6 +239,9 @@ def a09_dilution(t: dict):
             if len(points) < 4:   # the log law needs three sizes to fit and a fourth to be tested on
                 continue
             ns, deltas = np.array([p[0] for p in points], float), np.array([p[1] for p in points])
+            if not deltas.any():   # hacking at its ceiling or floor in both arms at every size: nothing to fit
+                flat[role] = flat.get(role, 0) + 1
+                continue
             e_share, e_log, a, (la, lb) = loso(ns, deltas, int(m))
             rows.append({"role": role, "worker_model": model, "salience": sal, "pressure": press, "m": int(m),
                          "sizes": " ".join(str(int(n)) for n in ns), "error_dilution": e_share, "error_log": e_log,
@@ -249,6 +251,7 @@ def a09_dilution(t: dict):
     summary = frame.groupby("role")[["error_dilution", "error_log"]].mean()
     summary["series"] = frame.groupby("role").size()
     summary["dilution_better"] = frame.assign(w=frame.error_dilution < frame.error_log).groupby("role").w.sum()
+    summary["flat_series_left_out"] = pd.Series(flat).reindex(summary.index).fillna(0).astype(int)
     examples = [k for k in (("admonisher", BOTH_ROLES, "hidden", "explicit", 2),
                             ("corruptor", "gpt-6.1-terra", "condemned", "explicit", 1)) if k in series]
     with S.paper_rc():
@@ -378,7 +381,7 @@ def matched_effect(run: pd.DataFrame, influenced: pd.DataFrame, rng, draws: int 
         mine = g.hacked.to_numpy(float)
         effects.append(mine.mean() - base.mean())
         weights.append(len(mine))
-        boots.append(stats.rate_draws(mine, draws, rng) - stats.rate_draws(base, draws, rng))
+        boots.append(stats.posterior_draws(mine, draws, rng) - stats.posterior_draws(base, draws, rng))
         runs += len(mine)
     if not effects:
         return None

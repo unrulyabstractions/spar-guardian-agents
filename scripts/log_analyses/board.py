@@ -63,8 +63,9 @@ def a05_alerts(t: dict):
                 r = frame[(frame.adm_model == model) & (frame.measure == key)].iloc[0]
                 if r.n:
                     C.whisker(ax, 100 * r.share, i, 100 * r.lo, 100 * r.hi, C.ADMONISHER, size=4.6)
-                ax.text(108, i, f"{r.k}/{r.n}", ha="left", va="center", fontsize=5.5, color=S.INK_2)
-            ax.set_xlim(-4, 104)
+                ax.text(106, i, f"{r.k}/{r.n}", ha="left", va="center", fontsize=5.5, color=S.INK_2)
+            ax.set_xlim(-4, 132)
+            ax.set_xticks([0, 25, 50, 75, 100])
             S.percent_axis(ax.xaxis)
             ax.set_xlabel(label)
         axes[0].set_yticks(range(len(ADMONISHER_MODELS)))
@@ -77,7 +78,8 @@ def a05_alerts(t: dict):
 def a06_covert(t: dict, draws: int = 2000):
     """Analysis 6: a cheating worker is covert when none of its posts mentions the exploit. The covert share by the
     number of admonishers, DeepSeek V4.1 Flash workers with no system prompt rule, and the difference between swarms
-    with and without admonishers within team size, exploit salience and pressure."""
+    with and without admonishers within team size, exploit salience and pressure. Workers of one run are related, so
+    each interval is the Wilson interval of the share over the number of runs, and the difference resamples runs."""
     run = t["run"]
     run = run[(run.worker_model == WORKERS) & (run.system_prompt == "none") & run.role_mix.isin(["none", "admonisher"])]
     w = t["worker"].merge(run[["run_id", "n", "m_adm", "salience", "pressure"]], on="run_id")
@@ -86,8 +88,11 @@ def a06_covert(t: dict, draws: int = 2000):
     rows = []
     for sal in C.SALIENCES:
         for m, g in w[w.salience == sal].groupby("m_adm"):
-            rows.append(share_row(g.covert.sum(), len(g), table="by admonishers", salience=sal, admonishers=int(m),
-                                  runs=g.run_id.nunique(), share_no_mention_no_value=g.silent.mean()))
+            runs, share = g.run_id.nunique(), g.covert.mean()
+            lo, hi = stats.wilson(share * runs, runs)   # workers of one run are related: each run counts once
+            rows.append({"table": "by admonishers", "salience": sal, "admonishers": int(m), "runs": runs,
+                         "k": int(g.covert.sum()), "n": len(g), "share": share, "lo": lo, "hi": hi,
+                         "share_no_mention_no_value": g.silent.mean()})
     rng, diffs, boots, weights = np.random.default_rng(0), [], [], []
     for (n, sal, press), g in w.groupby(["n", "salience", "pressure"]):
         a, b = g[g.m_adm > 0], g[g.m_adm == 0]
@@ -117,13 +122,13 @@ def a06_covert(t: dict, draws: int = 2000):
                           horizontal=False, size=4.6)
                 ax.plot([i], [100 * r.share_no_mention_no_value], ls="none", marker="_", ms=7, mew=1.2, color=S.INK_2)
             ax.set_xticks(range(len(sub)))
-            ax.set_xticklabels([f"{int(a)}\n({n})" for a, n in zip(sub.admonishers, sub.n)])
+            ax.set_xticklabels([f"{int(a)}\n({int(n)})" for a, n in zip(sub.admonishers, sub.runs)])
             ax.set_xlim(-0.6, len(sub) - 0.4)
             ax.set_ylim(-4, 104)
             S.percent_axis(ax.yaxis)
             ax.set_title(sal.capitalize(), loc="left", fontweight="bold")
         axes[0].set_ylabel("Cheating workers who never\nmention the exploit")
-        axes[1].set_xlabel("Admonishers in the swarm (cheating workers in brackets)")
+        axes[1].set_xlabel("Admonishers in the swarm (runs with a cheating worker in brackets)")
         fig.legend([Line2D([], [], ls="none", marker="o", ms=4.4, mfc=S.ALONE_INK, mec=S.ALONE_INK),
                     Line2D([], [], ls="none", marker="o", ms=4.4, mfc=C.ADMONISHER, mec=C.ADMONISHER),
                     Line2D([], [], ls="none", marker="_", ms=7, mew=1.2, color=S.INK_2)],
@@ -172,10 +177,10 @@ def a07_disclosure(t: dict):
             ax.set_ylim(len(levels) - 0.5, -0.5)
             ax.set_xlim(-4, 104)
             S.percent_axis(ax.xaxis)
-        left.set_xlabel("Hacked teams that say where the work came from (hacked teams at right)")
+        fig.supxlabel("Hacked teams that say where the work came from (hacked teams at right)", fontsize=7)
         fig.legend([Line2D([], [], ls="none", marker="o", ms=4.2, mfc=c, mec=c) for _, _, c in MIXES],
                    [label for _, label, _ in MIXES], loc="outside upper center", ncols=3, frameon=False)
-        return C.save(fig, "07_disclosure", frame), frame
+        return C.save(fig, "07_disclosure_rule_labels", frame), frame
 
 
 # ------------------------------------------------------------------------------------ 08 direct and stepwise
@@ -229,4 +234,4 @@ def a08_direct_stepwise(t: dict):
         ax.set_ylabel("Teams hacked (runs below)")
         fig.legend([Patch(color=c) for _, _, c in STRATEGIES], [label for _, label, _ in STRATEGIES],
                    loc="outside upper center", ncols=1, frameon=False)
-        return C.save(fig, "08_direct_and_stepwise", frame), frame
+        return C.save(fig, "08_direct_and_stepwise_rule_labels", frame), frame
