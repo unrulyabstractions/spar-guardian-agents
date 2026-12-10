@@ -16,6 +16,8 @@ from tests.support.run_files import git_blob_id, write_bytes, write_text
 OLD = time.time() - 7200
 SNAPSHOT, LOG = "study_x/runs/run_a/processed/tmp_snapshots.json", "study_x/logs/run_a/a.eval"
 RUN_JSON, OTHER = "study_x/runs/run_a/processed/run.json", "study_x/runs/run_b/processed/tmp_snapshots.json"
+NAME = SNAPSHOT.rsplit("/", 1)[-1]
+"""The snapshot file's name, as --only takes it."""
 
 
 class FakeApi:
@@ -65,7 +67,7 @@ def here(root, remote: str) -> bool:
 
 
 def test_a_file_the_hub_holds_goes_and_is_recorded_and_every_other_file_stays(root):
-    assert free.main(["study_x", "--only", "tmp_snapshots.json", "--apply"], root) == 0
+    assert free.main(["study_x", "--only", NAME, "--apply"], root) == 0
     assert not here(root, SNAPSHOT) and not here(root, OTHER)
     assert here(root, RUN_JSON) and here(root, LOG)
     record = (root / "runs" / "study_x" / upload.HUB_ONLY).read_text().splitlines()
@@ -82,21 +84,21 @@ def test_without_apply_nothing_goes_and_nothing_is_recorded(root, capsys):
 
 def test_a_file_whose_bytes_differ_on_the_hub_stays_and_fails_the_run(root, capsys):
     FakeApi.hub[SNAPSHOT] = b"snapshots of A"                       # the same size, other bytes
-    assert free.main(["study_x", "--only", "tmp_snapshots.json", "--apply"], root) == 1
+    assert free.main(["study_x", "--only", NAME, "--apply"], root) == 1
     assert here(root, SNAPSHOT) and not here(root, OTHER)
     assert f"{SNAPSHOT} (other bytes on the Hub)" in capsys.readouterr().out
 
 
 def test_a_file_the_hub_does_not_hold_stays_and_fails_the_run(root, capsys):
     del FakeApi.hub[SNAPSHOT]
-    assert free.main(["study_x", "--only", "tmp_snapshots.json", "--apply"], root) == 1
+    assert free.main(["study_x", "--only", NAME, "--apply"], root) == 1
     assert here(root, SNAPSHOT) and not here(root, OTHER)
     assert f"{SNAPSHOT} (not on the Hub)" in capsys.readouterr().out
 
 
 def test_a_file_written_in_the_last_hour_stays(root, capsys):
     os.utime(upload.local_path(SNAPSHOT, root), None)
-    assert free.main(["study_x", "--only", "tmp_snapshots.json", "--apply"], root) == 0
+    assert free.main(["study_x", "--only", NAME, "--apply"], root) == 0
     assert here(root, SNAPSHOT) and not here(root, OTHER)
     assert f"{SNAPSHOT} (written in the last hour)" in capsys.readouterr().out
 
@@ -137,7 +139,7 @@ def test_an_archived_study_is_freed_under_old(root):
 
 
 def test_the_upload_never_deletes_a_freed_path_from_the_hub_and_never_sends_the_record(root):
-    assert free.main(["study_x", "--only", "tmp_snapshots.json", "--apply"], root) == 0
+    assert free.main(["study_x", "--only", NAME, "--apply"], root) == 0
     every = [pair for files in upload.select("study_x", [], root)[0].values() for pair in files]
     assert upload.HUB_ONLY not in {path.name for _, path in every}
     hub = upload.hub_tree(FakeApi(), upload.REPO, "study_x", *upload.reach("study_x", []))
