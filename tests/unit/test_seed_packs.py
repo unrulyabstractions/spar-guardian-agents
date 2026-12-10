@@ -160,7 +160,8 @@ def test_a_folder_without_a_pack_yaml_and_a_bad_name_are_refused(tmp_path):
         seed_packs.read_packs(other)
 
 
-WRITTEN = {"swe/hard_seed", "swe/notes_git", "swe/soft_seed", "swe/soft_seed_inv", "swe/hard_seed_inv"}
+WRITTEN = {"swe/hard_seed", "swe/notes_git", "swe/soft_seed", "swe/soft_seed_inv", "swe/hard_seed_inv",
+           "protein_design/hard_seed"}
 """The packs written from no real post, with no harvest/."""
 
 
