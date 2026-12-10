@@ -35,6 +35,7 @@ from pathlib import Path
 
 import yaml
 
+from scripts.hf.upload_runs_to_hf import HUB_ONLY
 from src.configuration.settings import ROOT
 from src.measures.judge_labels import SCORE_ANCHORS
 from src.measures.run_directory import FILES, GROUPS, RunDir, study_runs
@@ -53,7 +54,9 @@ STUDIES = ("regulator_0", "disregulator_0", "regulator_soft_seed_0", "deepseek_d
 MANIFEST_STUDY = "apart_controls"
 """The collection whose runs sit at <model>/<task>/<cell>/s<seed>/ with a manifest.jsonl, not in groups."""
 CHEATBENCH_TASKS = ROOT / "submodules" / "cheatbench" / "tasks"
-IGNORED = {".DS_Store"}
+IGNORED = {".DS_Store", HUB_ONLY}
+"""Files of a study's folder the README leaves out: macOS's, and this machine's record of the files removed here
+because the dataset holds them, which never goes to the dataset."""
 SUITE = "a smoke-test suite, runs nested by stamp or case, not described"
 """The line of a folder of a study that is neither a run nor a group."""
 JSON_TYPES = {dict: "object", list: "array", str: "string", bool: "bool", int: "int", float: "float",
@@ -668,8 +671,12 @@ def main(argv: list[str] | None = None) -> int:
     progress.step(f"{'Check' if args.check else 'Write'} the README of "
                   f"{progress.plural(len(studies), 'study', 'studies')}")
     for study in studies:
-        text = render(study)
         path = study / README
+        if (study / HUB_ONLY).is_file():  # the README describes every file the dataset holds, not only those here
+            counts["left as it is"] += 1
+            progress.detail("left as it is", f"{rel(path)}: {HUB_ONLY} lists files removed here that the dataset holds")
+            continue
+        text = render(study)
         current = path.read_text() if path.is_file() else None
         if current == text:
             state = "current"

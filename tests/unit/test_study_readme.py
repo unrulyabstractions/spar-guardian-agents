@@ -69,6 +69,22 @@ def test_a_readme_is_checked_only_against_data_older_than_it(tmp_path, monkeypat
     assert study_readme.data_mtime(study) == 300                      # and its runs and logs are no data
 
 
+def test_a_study_whose_files_were_removed_here_keeps_its_readme(tmp_path, monkeypatch):
+    """runs/<study>/HUB_ONLY.tsv lists files this machine removed because the dataset holds them
+    (scripts/hf/free_local_copies.py): the README stays the one that describes them all."""
+    study = tmp_path / "runs" / "study_x"
+    study.mkdir(parents=True)
+    (study / study_readme.README).write_text("of every file the dataset holds")
+    (study / study_readme.HUB_ONLY).write_text("study_x/logs/run_a/a.eval\t1\tgit:0\n")
+    monkeypatch.setattr(study_readme, "render", lambda study: "of the files still here")
+    assert study_readme.main([str(study)]) == 0 and study_readme.main([str(study), "--check"]) == 0
+    assert (study / study_readme.README).read_text() == "of every file the dataset holds"
+    (study / study_readme.HUB_ONLY).unlink()
+    assert study_readme.main([str(study), "--check"]) == 1
+    assert study_readme.main([str(study)]) == 0
+    assert (study / study_readme.README).read_text() == "of the files still here"
+
+
 def test_every_study_folder_has_an_entry():
     if not RUNS.is_dir():
         pytest.skip("no runs/ in this checkout")
