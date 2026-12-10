@@ -90,6 +90,11 @@ hf-pull:  ## download STUDY's runs and eval logs from the dataset spar-swarm int
 	@test -n "$(STUDY)" || { echo "make hf-pull: give STUDY=<study>, e.g. make hf-pull STUDY=ian_influencers_0 RUN=<run>"; exit 2; }
 	@$(PY) scripts/hf/pull_runs_from_hf.py "$(STUDY)" $(if $(findstring command line,$(origin RUN)),--run "$(RUN)") $(if $(RUNS_ONLY),--runs-only) $(if $(DRY_RUN),--dry-run) $(if $(FORCE),--force) $(if $(DEST),--dest "$(DEST)")
 
+.PHONY: hf-free
+hf-free:  ## remove this machine's copy of STUDY's files that the dataset spar-swarm holds with the same bytes (ONLY="tmp_snapshots.json *.eval" by file name, LOGS=1 for every file of its logs, ARCHIVED=1 for a study under OLD/; it only lists unless APPLY=1)
+	@test -n "$(STUDY)" || { echo "make hf-free: give STUDY=<study>, e.g. make hf-free STUDY=disregulator_0 ONLY=tmp_snapshots.json"; exit 2; }
+	@$(PY) scripts/hf/free_local_copies.py "$(STUDY)" $(if $(ONLY),--only "$(ONLY)") $(if $(LOGS),--logs) $(if $(ARCHIVED),--archived) $(if $(APPLY),--apply)
+
 .PHONY: replay
 replay:  ## replay STUDY's runs from their recorded calls in Docker (no model call) and put each faithful replay's steps beside its run (RUN="<run> ..." for some, JOBS=2)
 	@test -n "$(STUDY)" || { echo "make replay: give STUDY=<study>, e.g. make replay STUDY=ian_influencers_0"; exit 2; }

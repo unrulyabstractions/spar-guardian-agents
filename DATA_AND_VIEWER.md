@@ -67,6 +67,24 @@ make hf-upload STUDY=ian_baseline_explorations_1 RUN=<run>
 
 The upload refuses any file that holds a key, the token or the git email. Without `RUN` it uploads the whole study except its smoke folders and the old-layout copies in `logs/<study>/set_aside_*/`. `STUDY=apart_controls` uploads like any study: `apart_controls/runs/` and `apart_controls/logs/`, whole or one run such as `RUN=ds/binder/cheat/s1`. It skips files the Hub already holds unchanged. It deletes nothing there unless you give `DELETE_STALE=1`: then the same commit deletes each Hub file under the study's `runs/` and `logs/` (or under `apart_controls/`) whose local file is gone. A study's own README, figures and tables on the Hub are never touched. `LISTING=<file>` writes every path with what the upload does to it. The dataset is public, so anyone can read everything you upload.
 
+## Free local room
+
+A file the dataset holds with the same bytes can leave this machine. List first, then remove.
+
+```
+make hf-free STUDY=disregulator_0 ONLY="tmp_snapshots.json *.eval"
+make hf-free STUDY=disregulator_0 ONLY="tmp_snapshots.json *.eval" APPLY=1
+```
+
+| Variable | What it does |
+|---|---|
+| `ONLY` | file names to free, such as `tmp_snapshots.json` or `*.eval` |
+| `LOGS=1` | every file of `logs/<study>/` that the upload sends |
+| `ARCHIVED=1` | a study under `OLD/` |
+| `APPLY=1` | removes the files; without it the command only lists them |
+
+A file goes only when the Hub lists its path with the same size and hash at that moment, and the file was not written in the last hour. A file the Hub does not hold, or holds with other bytes, stays and is named. Each removed path is recorded in `runs/<study>/HUB_ONLY.tsv`. The upload never sends that file and `DELETE_STALE=1` never deletes a path it lists. `make hf-pull STUDY=<study> RUN=<run>` brings a run's files back, with `DEST=OLD` for an archived study. Without its `tmp_snapshots.json` a run's viewer page lacks the `/tmp` view, and without its eval log a run cannot be processed again.
+
 ## Before you upload new runs
 
 The viewer reads each run's ladders from its own files, so a new run shows up as it is. Three steps make it complete.

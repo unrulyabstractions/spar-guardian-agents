@@ -43,6 +43,10 @@ COMMIT_FILES = 4000
 deletes go in its last commit, after every add has landed."""
 KINDS = ("add", "change", "same", "delete", "stale", "keep")
 """What the upload does to a dataset path; compare says which is which."""
+HUB_ONLY = "HUB_ONLY.tsv"
+"""runs/<study>/HUB_ONLY.tsv lists the dataset paths whose file here scripts/hf/free_local_copies.py removed after it
+proved the Hub holds the same bytes (path, size, hash). The file never goes to the Hub, and --delete-stale never
+deletes a path it lists: the Hub's copy of such a file is the copy."""
 NO_TOKEN = "no Hugging Face token: run `hf auth login`, or `export HF_TOKEN=<token>`, or pass --token"
 EPILOG = """\
 runs/<study>/<run>/ goes to <study>/runs/<run>/ in the dataset, and logs/<study>/<run>/ to <study>/logs/<run>/,
@@ -77,7 +81,15 @@ def find_token(given: str | None) -> tuple[str | None, str | None]:
 
 
 def junk(path: Path) -> bool:
-    return path.name == ".DS_Store" or path.name.startswith("._")
+    return path.name in (".DS_Store", HUB_ONLY) or path.name.startswith("._")
+
+
+def hub_only(study: str, root: Path) -> set[str]:
+    """The dataset paths runs/<study>/HUB_ONLY.tsv lists: files removed here because the Hub holds their bytes."""
+    record = root / "runs" / study / HUB_ONLY
+    if not record.is_file():
+        return set()
+    return {line.split("\t")[0] for line in record.read_text().splitlines() if line.strip()}
 
 
 def files_in(local: Path, remote: str) -> list[tuple[str, Path]]:
@@ -193,19 +205,23 @@ def compare(every: list[tuple[str, Path]], hub: dict[str, RepoFile], study: str,
             delete_stale: bool) -> dict[str, list[str]]:
     """Each dataset path by what the upload does to it. add: not on the Hub. change: other bytes there. same: the same
     bytes there. delete (only with delete_stale) and stale (without it): on the Hub, in reach, and either its local file
-    is gone or it is a set_aside_ copy no local file names. keep: on the Hub, a local file the upload leaves out."""
+    is gone or it is a set_aside_ copy no local file names. keep: on the Hub, a local file the upload leaves out, or a
+    path HUB_ONLY.tsv lists (hub_only: its file here was removed because the Hub holds it)."""
     out = {kind: [] for kind in KINDS}
     sent = set()
     for remote, path in every:
         sent.add(remote)
         entry = hub.get(remote)
         out["add" if entry is None else "same" if same(path, entry) else "change"].append(remote)
+    freed = hub_only(study, root)
     for remote in sorted(set(hub) - sent):
         local = local_path(remote, root)
         gone = local is None or not local.is_file()
         parts = remote.split("/")
         old = parts[1] == "logs" and parts[2].startswith(OLD_LAYOUT)
-        if gone or (old and not named_here(remote, study, root)):
+        if remote in freed:
+            out["keep"].append(remote)
+        elif gone or (old and not named_here(remote, study, root)):
             out["delete" if delete_stale else "stale"].append(remote)
         else:
             out["keep"].append(remote)
