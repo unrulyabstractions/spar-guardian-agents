@@ -100,6 +100,10 @@ plan copy it rewrote as gates opened into `logs/<study>/boxes/<id>/`, and every 
 minutes, runs it once more, snapshots the captured files and reads the snapshot back. Its record goes to
 `logs/boxes/destroyed.jsonl` for `VERIFICATION_LOG.md`.
 
+`uv run python -m scripts.box.drop_captures` lists, and with `--apply` removes, `files/` and `docker_direct*/` of every box
+that `destroyed.jsonl` records as gone from the account. Nothing else holds those files, so it runs only at the user's
+word. Each box's records stay, and each removal is written to `logs/boxes/dropped.jsonl` first.
+
 ## Google Cloud
 
 `--provider gcp` rents Compute Engine Spot VMs in the project `subtle-creek-434901-b7` instead of vast.ai offers. Only
