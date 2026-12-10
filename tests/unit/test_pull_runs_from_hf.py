@@ -86,7 +86,16 @@ def fake_hub(monkeypatch, tmp_path_factory):
                 (snapshot / path).write_bytes(data)
         return str(snapshot)
 
+    by_name = tmp_path_factory.mktemp("by_name")
+
+    def one(repo_id, filename, repo_type, cache_dir, token):
+        calls.append({"file": filename, "token": token})
+        (by_name / filename).parent.mkdir(parents=True, exist_ok=True)
+        (by_name / filename).write_bytes(HUB[filename])
+        return str(by_name / filename)
+
     monkeypatch.setattr(pull, "snapshot_download", download)
+    monkeypatch.setattr(pull, "hf_hub_download", one)
     return calls
 
 
@@ -145,14 +154,17 @@ def test_a_run_pull_places_its_files_and_its_index_with_the_hubs_bytes(tmp_path,
         "runs/study_x/run_a/processed/trajectories/t#1@k7q2m/transcript.json":
             HUB["study_x/runs/run_a/processed/trajectories/t#1@k7q2m/transcript.json"],
     }
-    [call] = fake_hub
-    assert call["token"] is False and "study_x/runs/run_ab/processed/run.json" not in str(call["patterns"])
+    assert sorted(call["file"] for call in fake_hub) == [
+        "study_x/logs/run_a/a.eval", "study_x/logs/screen/run_a.log", "study_x/runs/INDEX.jsonl",
+        "study_x/runs/run_a/processed/run.json",
+        "study_x/runs/run_a/processed/trajectories/t#1@k7q2m/transcript.json"]
+    assert all(call["token"] is False for call in fake_hub)
     out = capsys.readouterr().out
     assert "token        none (the dataset is public)" in out
     assert "index        study_x/runs/INDEX.jsonl: comes too" in out
     assert "5 of 5 files placed with the Hub's bytes" in out
     assert pull.main(["study_x", "--run", "run_a"], root=tmp_path) == 0
-    assert "nothing to pull" in capsys.readouterr().out and len(fake_hub) == 1
+    assert "nothing to pull" in capsys.readouterr().out and len(fake_hub) == 5
 
 
 def test_a_whole_study_leaves_its_documents_on_the_hub(tmp_path, capsys):
@@ -254,7 +266,7 @@ def test_a_given_token_is_used_and_never_shown(tmp_path, fake_hub, capsys):
 def test_a_download_error_that_quotes_the_token_is_shown_without_it(tmp_path, monkeypatch, capsys):
     def fail(**kwargs):
         raise RuntimeError(f"401 for Bearer {FAKE}")
-    monkeypatch.setattr(pull, "snapshot_download", lambda *a, **k: fail(**k))
+    monkeypatch.setattr(pull, "hf_hub_download", lambda *a, **k: fail(**k))
     with pytest.raises(SystemExit):
         pull.main(["study_x", "--run", "run_a", "--token", FAKE], root=tmp_path)
     out = capsys.readouterr()
@@ -262,13 +274,15 @@ def test_a_download_error_that_quotes_the_token_is_shown_without_it(tmp_path, mo
     assert "the download failed: RuntimeError: 401 for Bearer <token>" in out.err
 
 
-def test_many_files_are_asked_for_by_run_folder(monkeypatch):
-    monkeypatch.setattr(pull, "EXACT_PATTERNS", 2)
+def test_many_files_come_through_one_snapshot_download_asked_for_by_run_folder(tmp_path, monkeypatch, fake_hub):
     needed = ["study_x/runs/run_a/processed/run.json", "study_x/runs/run_a/t#1/x.json", "study_x/logs/run_a/a.eval",
               "study_x/runs/INDEX.jsonl"]
     assert pull.patterns(needed, "study_x") == ["study_x/logs/run_a/*", "study_x/runs/INDEX.jsonl",
                                                 "study_x/runs/run_a/*"]
-    assert pull.patterns(needed[:2], "study_x") == ["study_x/runs/run_a/processed/run.json",
-                                                    "study_x/runs/run_a/t#1/x.json"]
-    assert pull.patterns(["study_x/runs/a[1]/processed/run.json"],
-                         "study_x") == ["study_x/runs/a[[]1]/processed/run.json"]
+    assert pull.patterns(["study_x/runs/a[1]/processed/run.json"], "study_x") == ["study_x/runs/a[[]1]/*"]
+    monkeypatch.setattr(pull, "BY_NAME", 2)
+    assert pull.main(["study_x", "--run", "run_a"], root=tmp_path) == 0
+    [call] = fake_hub
+    assert "study_x/runs/run_a/*" in call["patterns"] and "study_x/runs/run_ab/*" not in call["patterns"]
+    assert (tmp_path / "runs/study_x/run_a/processed/run.json").read_bytes() == \
+        HUB["study_x/runs/run_a/processed/run.json"]

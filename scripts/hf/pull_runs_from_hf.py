@@ -10,13 +10,14 @@ import argparse
 import glob
 import os
 import sys
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 if str(ROOT) not in sys.path:  # run as a file, `python scripts/hf/pull_runs_from_hf.py`, as well as with -m
     sys.path.insert(0, str(ROOT))
 
-from huggingface_hub import HfApi, RepoFile, RepoFolder, snapshot_download  # noqa: E402
+from huggingface_hub import HfApi, RepoFile, RepoFolder, hf_hub_download, snapshot_download  # noqa: E402
 from huggingface_hub.errors import EntryNotFoundError, RepositoryNotFoundError  # noqa: E402
 
 from scripts.hf.publish_arena_capstone import same  # noqa: E402
@@ -26,8 +27,11 @@ from src.utils import progress  # noqa: E402
 PROG = "python scripts/hf/pull_runs_from_hf.py"
 MANIFEST = "apart_controls"
 """The manifest collection: its index is runs/manifest.jsonl, not runs/INDEX.jsonl."""
-EXACT_PATTERNS = 500
-"""Up to this many files, the download asks for each file by name; past it, for each run's folder."""
+BY_NAME = 500
+"""Up to this many files, each is downloaded by its own name, with no listing of the dataset. Past it, one snapshot
+download takes each run's folder: it lists the whole dataset first, which takes minutes."""
+DOWNLOADS = 8
+"""How many files download at once by name."""
 EPILOG = """\
 <study>/runs/<run>/ in the dataset comes to runs/<study>/<run>/, <study>/logs/<run>/ to logs/<study>/<run>/ and
 <study>/logs/run_study/<run>.log (or screen/<run>.log) to logs/<study>/run_study/<run>.log (or screen/), the reverse of
@@ -130,11 +134,21 @@ def mb(n: int) -> str:
 
 
 def patterns(needed: list[str], study: str) -> list[str]:
-    """allow_patterns for the download: each file by name when few, else each run folder that holds one."""
-    if len(needed) <= EXACT_PATTERNS:
-        return sorted(glob.escape(remote) for remote in needed)
+    """allow_patterns for a snapshot download: each run folder that holds a needed file."""
     units = {"/".join(remote.split("/")[:3]) for remote in needed}
     return sorted(glob.escape(unit) + ("" if unit in needed else "/*") for unit in units)
+
+
+def fetch(repo: str, needed: list[str], study: str, cache_dir: Path | None, token: str | None) -> dict[str, Path]:
+    """Where each needed file was downloaded to: by name when few (BY_NAME), else through one snapshot download."""
+    if len(needed) <= BY_NAME:
+        def one(remote: str) -> Path:
+            return Path(hf_hub_download(repo, remote, repo_type="dataset", cache_dir=cache_dir, token=token or False))
+        with ThreadPoolExecutor(DOWNLOADS) as pool:
+            return dict(zip(needed, pool.map(one, needed)))
+    snapshot = Path(snapshot_download(repo, repo_type="dataset", allow_patterns=patterns(needed, study),
+                                      cache_dir=cache_dir, token=token or False))
+    return {remote: snapshot / remote for remote in needed}
 
 
 def place(source: Path, target: Path) -> None:
@@ -225,8 +239,7 @@ def main(argv: list[str] | None = None, root: Path = ROOT) -> int:
     entries = {**{r: e for files in placed.values() for r, e in files.items()}, **index}
     progress.step(f"Download {len(needed)} files")
     try:
-        snapshot = Path(snapshot_download(args.repo, repo_type="dataset", allow_patterns=patterns(needed, args.study),
-                                          cache_dir=args.cache_dir, token=token or False))
+        sources = fetch(args.repo, needed, args.study, args.cache_dir, token)
     except Exception as ex:  # the library's message, with the token taken out should it ever appear
         message = str(ex).replace(token, "<token>") if token else str(ex)
         refuse(f"the download failed: {type(ex).__name__}: {message}")
@@ -235,7 +248,7 @@ def main(argv: list[str] | None = None, root: Path = ROOT) -> int:
     with progress.Counter(len(needed), "placed", "files") as count:
         for remote in needed:
             count.tick()
-            source_file, target = snapshot / remote, local_path(remote, dest)
+            source_file, target = sources[remote], local_path(remote, dest)
             if not source_file.is_file():
                 bad.append(remote)
                 continue
