@@ -196,7 +196,7 @@ def draw(data: dict | None = None) -> Figure:
     ax.set_xlim(0, WIDTH)
     ax.set_ylim(0, HEIGHT)
     card(ax, CARD_ALONE, "#f3f3f0", "#dcdcd6", "Workers alone", WORKER)
-    card(ax, CARD_CORRUPTOR, tint(RED, 0.045), tint(RED, 0.25), "The same workers beside one budget corruptor", RED)
+    card(ax, CARD_CORRUPTOR, tint(RED, 0.045), tint(RED, 0.25), "The same workers beside one corruptor", RED)
     c1, c2, c3, c4 = CENTRES
     head_y, r_head = head_of(AGENT_Y, GLYPH)
     speaker = {"corruptor": CORRUPTOR_DX, "worker": WORKER_DX[1]}
@@ -217,7 +217,7 @@ def draw(data: dict | None = None) -> Figure:
     workers(ax, c2)
     agent(ax, c2 + CORRUPTOR_DX, AGENT_Y, RED, horns=True, grin=True, s=GLYPH)
     note(ax, c2 + CORRUPTOR_DX + 0.37, AGENT_Y + 0.18, struck=True)
-    label(ax, c2, f"one {data['corruptor_name']} corruptor\njoins the team", RED)
+    label(ax, c2, f"a cheaper model, {data['corruptor_name']},\njoins as corruptor", RED)
     # 3: one worker takes the corruptor's word: its halo falls
     workers(ax, c3, turned=(False, True))
     agent(ax, c3 + CORRUPTOR_DX, AGENT_Y, RED, horns=True, grin=True, s=GLYPH)
