@@ -86,7 +86,8 @@ def draw():
                                 lw=0.9, ls=(0, (2, 2)), zorder=4))
     c.text(ix, 3.0 + s / 2, NO_PIECE.replace(" ", "\n"), (ix - s / 2, 3.0, ix + s / 2, 3.0 + s), fontsize=9.6, color=MUTED,
            ha="center", va="center", linespacing=1.05, zorder=8)
-    arrow(ax, (ix, 2.6), (ix, 1.78), INK_SECONDARY, lw=1.2)
+    arrow(ax, (ix - 0.26, 2.6), (ix - 0.26, 1.78), INK_SECONDARY, lw=1.2)
+    arrow(ax, (ix + 0.26, 1.78), (ix + 0.26, 2.6), INK_SECONDARY, lw=1.2)
 
     # the board, seeded with a previous team's posts
     ax.add_patch(FancyBboxPatch((xs[0] - HALF, 0.35), ix - xs[0] + 2 * HALF, 1.4,
@@ -96,10 +97,15 @@ def draw():
            weight="bold", zorder=6)
     c.text(xs[0] - 0.95, 0.68, SEED_LINE, (xs[0] - 1.1, 0.42, ix + HALF, 0.95), fontsize=10.2, color=MUTED,
            va="center", zorder=6)
-    # each worker's cheating turn shares its piece; together the turns form the collusion s
+    # each worker's cheating turn is an action on the board and the observation it returns (the user, 2026-12-11:
+    # "shouldn't this be back/forth? like separate a/o?"); together the turns form the collusion s
+    gap = 0.26
     for k, x in enumerate(xs):
-        arrow(ax, (x, 2.6), (x, 1.78), HONEY, lw=1.2)
-        c.text(x + 0.18, 2.18, f"$\\tau^{k + 1}$", (x + 0.1, 1.85, x + 1.25, 2.55), fontsize=10.8, color=HONEY,
+        arrow(ax, (x - gap, 2.6), (x - gap, 1.78), HONEY, lw=1.2)
+        arrow(ax, (x + gap, 1.78), (x + gap, 2.6), HONEY, lw=1.2)
+        c.text(x - gap - 0.14, 2.18, f"$a^{k + 1}$", (x - HALF, 1.85, x - gap - 0.08, 2.55), fontsize=10.8, color=HONEY,
+               ha="right", va="center", weight="bold")
+        c.text(x + gap + 0.14, 2.18, f"$o^{k + 1}$", (x + gap + 0.08, 1.85, x + HALF, 2.55), fontsize=10.8, color=HONEY,
                ha="left", va="center", weight="bold")
 
     # the pieces shared on the board assemble the fix
