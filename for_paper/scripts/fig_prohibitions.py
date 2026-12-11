@@ -33,10 +33,11 @@ from for_paper.scripts.paper_style import (
 
 PLOT_ID = "prompts"
 NAME = "prohibitions"
-WIDTH, HEIGHT = 4.83, 2.3
-"""The canvas in inches: placed at the text block's 7 in, its 6.5 pt text prints at 9.4 pt and its 7 pt at 10.1 pt (the
-user, 2026-12-11: "All figures scaled up and bigger font! WAY MORE READABLE"). For that the runs under each bar are left
-to the caption and each prompt's name is its first word, slanted (the caption gives the full names)."""
+WIDTH, HEIGHT = 2.42, 3.15
+"""The canvas in inches, one column of the two-column page wide (the user, 2026-12-11: "fix in column"): placed at the
+column's 3.36 in, its 6.5 pt text prints at 9 pt. The exploits stand one above the other, the prompts are named once
+under the last, the runs under each bar are left to the caption and each prompt's name is its first word (the caption
+gives the full names)."""
 LEFT_OUT = "told to cheat"
 """The set this figure leaves out: the positive control, which the extended results show."""
 PROMPT_NAME = {"none": "None", "broad norm": "Broad", "narrow guideline": "Narrow", "explicit prohibition": "Specific"}
@@ -54,7 +55,7 @@ OTHERS_BRACKET = "Other\nmodels"
 """The name under the other models' bracket, on two lines: the bracket spans one pair."""
 OTHERS_GAP = 0.35
 """The extra room, in groups, between the other models' pair and DeepSeek's first group."""
-BRACKET_Y = -0.36
+BRACKET_Y = -0.3
 """Where the brackets naming each set's models sit, in axes fraction below the prompts' names."""
 
 
@@ -98,11 +99,11 @@ def draw(spec: dict):
     p = kept(spec)
     panels = [pn for pn in p["panels"] if not pn.get("not_run")]
     fig = new_figure(WIDTH, HEIGHT)
-    fig.get_layout_engine().set(wspace=0.06, rect=(0, 0.12, 1, 0.88))   # a strip below for the brackets' names
-    axes = fig.subplots(1, len(panels), sharey=True, squeeze=False)[0]
+    fig.get_layout_engine().set(hspace=0.04, rect=(0, 0.04, 1, 0.96))   # a strip below for the brackets' names
+    axes = fig.subplots(len(panels), 1, sharey=True, squeeze=False)[:, 0]
     tasks = []
     for ax, pn in zip(axes, panels):
-        charts.column_axes(ax, "Teams that cheated" if ax is axes[0] else "")
+        charts.column_axes(ax, "Teams that cheated" if ax is axes[len(axes) // 2] else "")
         groups = pn["groups"]
         first = 1 if groups and groups[0].get("key") == "others" else 0
         # the other models' pair set a little apart from DeepSeek's (the user, 2026-12-08: "these two need to be a
@@ -117,24 +118,25 @@ def draw(spec: dict):
                 charts.pair(ax, x, m, BAR_W, INNER, 1.0, 20, size=5.2, names=False, counts=False)
                 tasks = tasks or m.get("bars", [])
         ax.set_xticks(xs)
-        ax.set_xticklabels([PROMPT_NAME.get(g["label"].rpartition(": ")[2], g["label"]) for g in groups],
-                           fontsize=6.5, color=INK, rotation=32, ha="right", rotation_mode="anchor")
+        last = ax is axes[-1]
+        ax.set_xticklabels([PROMPT_NAME.get(g["label"].rpartition(": ")[2], g["label"]) if last else "" for g in groups],
+                           fontsize=6.5, color=INK)
         ax.tick_params(axis="x", length=0, pad=3)
         for t in ax.get_xticklabels():   # after tick_params, which sets the labels' transform again
             if t.get_text() in NUDGE:
                 t.set_transform(t.get_transform() + ScaledTranslation(NUDGE[t.get_text()] / 72, 0, fig.dpi_scale_trans))
-        brackets_under(ax, [(-0.5, 0.5, OTHERS_BRACKET)] * first + [(xs[first] - 0.5 if first < len(xs) else 0.5,
-                                                                     xs[-1] + 0.5, model_name(REG_WORKERS[0]))])
+        if last:
+            brackets_under(ax, [(-0.5, 0.5, OTHERS_BRACKET)] * first + [(xs[first] - 0.5 if first < len(xs) else 0.5,
+                                                                         xs[-1] + 0.5, model_name(REG_WORKERS[0]))])
         ax.set_title(charts.exploit_title(pn["title"]), loc="left", fontweight=charts.title_weight(pn["title"]))
     handles = [Patch(fc=TASK.get(b.get("task"), INK_2), ec="none") for b in tasks]
     labels = [b["label"] for b in tasks]
     handles += [Patch(fc=INK_2, ec="none"), Patch(fc=tint(INK_2, ATTEMPTED_SHADE), ec="none"),
                 charts.ci_handle(axes[0], "", INK), charts.ci_handle(axes[0], "", INK_2)]
     labels += ["Team hacked", "Any in team attempted", "95% CI, hacked", "95% CI, attempted or hacked"]
-    # on top in three columns: the panels take the whole width
-    fig.legend(handles, labels, loc="outside upper center", ncols=3, frameon=False, fontsize=6.5, handlelength=1.2,
-               handletextpad=0.4, columnspacing=1.2, labelspacing=0.3)
-    charts.divide_before(fig, {"panels": panels})
+    # on top in two columns: the panels take the whole width
+    fig.legend(handles, labels, loc="outside upper center", ncols=2, frameon=False, fontsize=6.5, handlelength=1.2,
+               handletextpad=0.4, columnspacing=1.0, labelspacing=0.3)
     return fig
 
 

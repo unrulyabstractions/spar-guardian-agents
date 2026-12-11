@@ -13,7 +13,7 @@ from for_paper.scripts.cli import main_one
 
 PLOT_ID = "scale_regulators"
 NAME = "admonishers"
-WIDTH, HEIGHT = 2.43, 2.75
+WIDTH, HEIGHT = 2.42, 2.75
 """The canvas in inches, one column of the two-column page wide (the user, 2026-12-11: "fit one column?"): placed at the
 column's 3.36 in, its 6.5 pt text prints at 9 pt."""
 

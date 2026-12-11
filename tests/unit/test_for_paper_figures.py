@@ -212,7 +212,11 @@ def test_a_one_role_figure_shows_the_doses_in_its_role_hue():
         with paper_rc():
             fig = module.draw(specs[module.PLOT_ID])
         (legend,) = fig.legends
-        labels = [t.get_text() for t in legend.get_texts() if t.get_text()]
+        # the legend is filled column by column and read row by row (charts.legend_top): the labels in reading order
+        texts = [t.get_text() for t in legend.get_texts()]
+        cols = legend._ncols
+        rows_ = len(texts) // cols
+        labels = [texts[c * rows_ + r] for r in range(rows_) for c in range(cols) if texts[c * rows_ + r]]
         assert labels[0] == "No influencers" and labels[-2:] == ["95% CI", "Challenging case"]   # the shaded hardest case last
         # no role swatch: the only patch is the challenging case's shade
         assert [to_hex(h.get_facecolor()) for h in legend.legend_handles if isinstance(h, Patch)] == [

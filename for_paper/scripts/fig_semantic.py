@@ -534,10 +534,57 @@ def fig_influencer_regions(data: Path):
     return fig
 
 
+SUMMARY_WIDTH, SUMMARY_HEIGHT = 2.42, 2.1
+"""The summary's canvas in inches, one column of the two-column page wide: at the column's 3.36 in its 6.5 pt text
+prints at 9 pt."""
+
+
+def pooled_influencer_shares(strata: dict, study: str) -> tuple[np.ndarray, int]:
+    """influencer_shares over every exploit of EXPLOITS, each exploit weighted by its influencers."""
+    parts = [influencer_shares(strata, study, exploit) for exploit, _ in EXPLOITS]
+    total = sum(n for _, n in parts)
+    return sum(share * n for share, n in parts) / max(total, 1), total
+
+
+def fig_influencer_summary(data: Path):
+    """fig_influencer_regions in one panel, one column wide, the three exploits pooled (the user, 2026-12-11: "have
+    summarizing figure in one column fig"): the regions where admonishers' and corruptors' shares of their own rounds
+    differ by DIFFERS points or more, a row each with its name above it, and the other regions summed in a last row."""
+    from for_paper.scripts.paper_style import ROLE
+    inf = json.loads(INFLUENCE.read_text())
+    named = regions(data)
+    reg, _ = pooled_influencer_shares(inf["strata"], "regulators")
+    dis, _ = pooled_influencer_shares(inf["strata"], "disregulators")
+    reg, dis = reg[1:], dis[1:]
+    apart = [k for k in range(len(named)) if abs(reg[k] - dis[k]) >= DIFFERS]
+    rest = [k for k in range(len(named)) if k not in apart]
+    rows = [(f"{k + 1}  {named[k][1]}", reg[k], dis[k]) for k in apart]
+    rows.append((f"The other {len(rest)} regions", sum(reg[k] for k in rest), sum(dis[k] for k in rest)))
+    fig = new_figure(SUMMARY_WIDTH, SUMMARY_HEIGHT)
+    ax = fig.subplots()
+    size = matplotlib.rcParams["ytick.labelsize"]
+    handles = []
+    for y, (name, a, d) in enumerate(rows):
+        last = y == len(rows) - 1
+        ax.text(0, y - 0.3, name, ha="left", va="center", fontsize=size, color=INK_2 if last else INK,
+                transform=blended_transform_factory(ax.transAxes, ax.transData), clip_on=False)
+        ax.hlines(y + 0.12, min(a, d), max(a, d), color=LINK_FAINT if last else LINK_STRONG, linewidth=2.0, zorder=1)
+        handles = [ax.scatter([v], [y + 0.12], s=30, color=ROLE[role][0], marker=ROLE[role][1], edgecolors=WHITE, linewidths=0.6,
+                              zorder=3) for role, v in (("regulator", a), ("disregulator", d))]
+    ax.set_yticks([])
+    ax.set_ylim(len(rows) - 0.45, -0.6)
+    ax.set_xlim(0, max(50.0, max(max(a, d) for _, a, d in rows) + 4))
+    ax.set_xlabel("Share of their own rounds (%)")
+    style_axes(ax, grid="x")
+    legend_top(fig, handles, ["Admonishers", "Corruptors"])
+    return fig
+
+
 FIGS = {"map_regions": fig_regions, "map_pressure_all_agents": fig_pressure,
         "map_pressure": lambda data: fig_pressure(data, " workers alone"),
         "map_agent_paths": fig_examples, "map_influenced_workers": fig_influence_regions,
-        "map_influencers_own": fig_influencer_regions}
+        "map_influencers_own": fig_influencer_regions,
+        "influencer_rounds": fig_influencer_summary}
 
 
 def main(argv: list[str] | None = None) -> int:
