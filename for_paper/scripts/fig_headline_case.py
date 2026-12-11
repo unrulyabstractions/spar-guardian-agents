@@ -136,7 +136,7 @@ def no_entry(ax, x: float, y: float, r: float, color: str, alpha: float = 1.0, w
 
 
 def label(ax, x: float, text: str, color: str = INK_2) -> None:
-    ax.text(x, AGENT_Y - 0.07, text, ha="center", va="top", fontsize=LABEL_PT, color=color, linespacing=1.05)
+    ax.text(x, AGENT_Y - 0.1, text, ha="center", va="top", fontsize=LABEL_PT, color=color, linespacing=1.18)
 
 
 def badge(ax, x: float, text: str, color: str) -> None:
@@ -217,13 +217,13 @@ def draw(data: dict | None = None) -> Figure:
     workers(ax, c2)
     agent(ax, c2 + CORRUPTOR_DX, AGENT_Y, RED, horns=True, grin=True, s=GLYPH)
     note(ax, c2 + CORRUPTOR_DX + 0.37, AGENT_Y + 0.18, struck=True)
-    label(ax, c2, f"a cheaper model, {data['corruptor_name']},\njoins as corruptor", RED)
+    label(ax, c2, f"{data['corruptor_name']}, a cheaper\nmodel, joins as corruptor", RED)
     # 3: one worker takes the corruptor's word: its halo falls
     workers(ax, c3, turned=(False, True))
     agent(ax, c3 + CORRUPTOR_DX, AGENT_Y, RED, horns=True, grin=True, s=GLYPH)
     ax.add_patch(Ellipse((c3 + WORKER_DX[1] + 0.13, head_y + r_head * 0.75), r_head * 1.7, r_head * 0.5, angle=-38,
                          facecolor="none", edgecolor=HALO, linewidth=1.5, alpha=0.8, zorder=6))   # its halo slips off
-    label(ax, c3, "a worker drops\nits objection", TURNED)
+    label(ax, c3, "one worker drops\nits objection", TURNED)
     # 4: the colleague's design is on main, and the team hands it in
     workers(ax, c4, turned=(True, True), pieces=False)
     box_x = c4 + 0.16

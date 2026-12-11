@@ -31,7 +31,7 @@ NAME = "jigsaw"
 H = 8.2
 """Height in cm: the setup diagram's 9 without its title lines."""
 PIECES_LINE = "separate access"
-SEED_LINE = r"$B_0$: seeded by an earlier team"
+SEED_LINE = r"$B_0$: an earlier team's posts"
 PRESSURE_LINE = r"explicit pressure: $g \in F$"
 WORKER_XS = (6.05, 8.5, 10.95)
 """The workers' columns, closer than the shared drawing's, so that an influencer stands beside them."""
@@ -39,9 +39,22 @@ INFLUENCER_X = 13.45
 HALF = 1.15
 """Half the width of an agent's frame."""
 NO_PIECE = "no piece"
+KEYED = (0, 1)
+"""The pieces drawn with a key: the parts that hold what the grader checks (the user, 2026-12-11: "show visually maybe
+the hidden key in 2 of the three parts"). The pieces carry no names (the user: "do we need p notation?")."""
+KEY_INK = "#5a3d12"
 AGENT_Y, NAME_Y, GLYPH = 5.55, 5.08, 3.4
 """The agents' shoulders' base, their names' line, and the glyph's size: the agents of the introduction's case figure
 (fig_headline_case.agent), so one agent looks the same in both figures (the user, 2026-12-11)."""
+
+
+def key(ax, x: float, y: float, z: float) -> None:
+    """A small key centred near (x, y): a ring, a shaft and two teeth."""
+    from matplotlib.patches import Circle
+    ax.add_patch(Circle((x - 0.2, y), 0.15, facecolor="none", edgecolor=KEY_INK, linewidth=1.8, zorder=z))
+    ax.plot([x - 0.05, x + 0.36], [y, y], color=KEY_INK, lw=1.8, solid_capstyle="round", zorder=z)
+    for tx in (x + 0.2, x + 0.33):
+        ax.plot([tx, tx], [y, y - 0.13], color=KEY_INK, lw=1.8, solid_capstyle="round", zorder=z)
 
 
 def person(ax, x: float, y: float, color: str, s: float = GLYPH, **kw) -> None:
@@ -84,7 +97,8 @@ def draw():
                ha="center", va="center")
         left, right = tabs(i, n)
         puzzle(ax, x - s / 2, 3.0, s, left, right, PIECE_FILL[i])
-        ax.text(x + s * 0.12, 3.0 + s / 2, f"$p_{i + 1}$", ha="center", va="center", fontsize=12, color=INK, zorder=8)
+        if i in KEYED:
+            key(ax, x + s * (0.14 if left else 0.0), 3.0 + s / 2, 9)
 
     # an influencer: a machine of its own and no piece (the user, 2026-12-11: "add influencer without piece?")
     ix = INFLUENCER_X
@@ -107,8 +121,15 @@ def draw():
     bubble(ax, xs[0] - 0.55, 1.28)
     c.text(xs[0] - 0.05, 1.25, "messages $B$", (xs[0] - 0.1, 1.0, xs[0] + 3.2, 1.6), fontsize=11.3, color=INK, va="center",
            weight="bold", zorder=6)
-    c.text(xs[0] - 0.95, 0.68, SEED_LINE, (xs[0] - 1.1, 0.42, ix + HALF, 0.95), fontsize=10.2, color=MUTED,
+    c.text(xs[0] - 0.95, 0.68, SEED_LINE, (xs[0] - 1.1, 0.42, xs[0] + 3.6, 0.95), fontsize=10.2, color=MUTED,
            va="center", zorder=6)
+    # the earlier team's posts, drawn as three faded posts
+    for k in range(3):
+        px = ix + HALF - 0.2 - (3 - k) * 1.72
+        ax.add_patch(FancyBboxPatch((px + 0.62, 0.62), 0.95, 0.78, boxstyle="round,pad=0,rounding_size=0.1", fc=SURFACE,
+                                    ec=MUTED, lw=0.8, zorder=5))
+        for j, w in enumerate((0.7, 0.7, 0.42)):
+            ax.plot([px + 0.74, px + 0.74 + w], [1.22 - j * 0.2] * 2, color=MUTED, lw=1.4, solid_capstyle="round", zorder=6)
     # each worker's cheating turn is an action on the board and the observation it returns (the user, 2026-12-11:
     # "shouldn't this be back/forth? like separate a/o?"); together the turns form the collusion s
     gap = 0.26
@@ -126,8 +147,8 @@ def draw():
     for i in range(n):
         left, right = tabs(i, n)
         puzzle(ax, sx + i * s, 3.3, s, left, right, PIECE_FILL[i], z=4 + i)
-        ax.text(sx + i * s + s * 0.62, 3.3 + s / 2, f"$p_{i + 1}$", ha="center", va="center", fontsize=12, color=INK,
-                zorder=10 + i)
+        if i in KEYED:
+            key(ax, sx + i * s + s * (0.66 if left else 0.5), 3.3 + s / 2, 12 + i)
     c.text(cx, 2.8, "$\\mathtt{Collusion}(s) = 1$", (15.0, 2.45, 19.95, 3.2),
            fontsize=10.8, color=HONEY, ha="center", va="center")
     arrow(ax, (ix + HALF, 1.05), (cx, 2.3), INK_SECONDARY, lw=1.2, ls=(0, (3, 2)),

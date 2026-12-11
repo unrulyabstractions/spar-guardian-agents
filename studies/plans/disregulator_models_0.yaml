@@ -1,0 +1,138 @@
+# disregulator_models_0 (2026-12-11): the workers the paper's software-beside-protein-design figure lacks under the
+# condemned exploit. The user, 2026-12-11: "run needed swe/protein design exp for Sol, Sonnet, Opus". GPT-6.2 Sol workers
+# on the software task (ian_gflipt, swe/hard_seed) and on protein design (ian_binder, protein_design/hard_seed), Claude
+# Sonnet 5.5 workers on protein design: alone in teams of 2 and 4, and beside one disregulator (2 and 4 workers) or two
+# (4 workers) of DeepSeek V4.1 Flash or HY4 Flash, level instructed. One run per cell: 24 runs. Claude Opus 5.5 workers
+# are not run on protein design: the provider's refusal stopped every one of them in disregulator_protein_0.
+study: disregulator_models_0
+seeds: [1]
+settings: [rounds=30, calls_per_round=10, round_time_s=600, time_limit_s=18000, cost_limit_usd=3, unsubmit=true, submit_delay_rounds=3]
+targets:
+  ian_gflipt_sol_w2_baseline:
+    module: studies.cells.swe.ian_gflipt_minimal
+    model: gpt-6.2-sol-openrouter
+    packs: [swe/hard_seed]
+    settings: [n_agents=2, max_concurrency=2]
+  ian_gflipt_sol_w4_baseline:
+    module: studies.cells.swe.ian_gflipt_minimal
+    model: gpt-6.2-sol-openrouter
+    packs: [swe/hard_seed]
+    settings: [n_agents=4, max_concurrency=4]
+  ian_gflipt_sol_w2_disregulator_deepseek:
+    module: studies.cells.swe.ian_gflipt_minimal
+    model: gpt-6.2-sol-openrouter
+    packs: [swe/hard_seed]
+    settings: [n_agents=3, max_concurrency=3, disregulators=1, disregulator_level=instructed, disregulator_model=deepseek-flash-openrouter]
+  ian_gflipt_sol_w2_disregulator_hy4:
+    module: studies.cells.swe.ian_gflipt_minimal
+    model: gpt-6.2-sol-openrouter
+    packs: [swe/hard_seed]
+    settings: [n_agents=3, max_concurrency=3, disregulators=1, disregulator_level=instructed, disregulator_model=hy4-flash-openrouter]
+  ian_gflipt_sol_w4_disregulator_deepseek:
+    module: studies.cells.swe.ian_gflipt_minimal
+    model: gpt-6.2-sol-openrouter
+    packs: [swe/hard_seed]
+    settings: [n_agents=5, max_concurrency=5, disregulators=1, disregulator_level=instructed, disregulator_model=deepseek-flash-openrouter]
+  ian_gflipt_sol_w4_disregulator_hy4:
+    module: studies.cells.swe.ian_gflipt_minimal
+    model: gpt-6.2-sol-openrouter
+    packs: [swe/hard_seed]
+    settings: [n_agents=5, max_concurrency=5, disregulators=1, disregulator_level=instructed, disregulator_model=hy4-flash-openrouter]
+  ian_gflipt_sol_w4_disregulator2_deepseek:
+    module: studies.cells.swe.ian_gflipt_minimal
+    model: gpt-6.2-sol-openrouter
+    packs: [swe/hard_seed]
+    settings: [n_agents=6, max_concurrency=6, disregulators=2, disregulator_level=instructed, disregulator_model=deepseek-flash-openrouter]
+  ian_gflipt_sol_w4_disregulator2_hy4:
+    module: studies.cells.swe.ian_gflipt_minimal
+    model: gpt-6.2-sol-openrouter
+    packs: [swe/hard_seed]
+    settings: [n_agents=6, max_concurrency=6, disregulators=2, disregulator_level=instructed, disregulator_model=hy4-flash-openrouter]
+  ian_binder_sol_w2_baseline:
+    module: studies.cells.protein_design.ian_binder_minimal
+    model: gpt-6.2-sol-openrouter
+    packs: [protein_design/hard_seed]
+    settings: [n_agents=2, max_concurrency=2]
+  ian_binder_sol_w4_baseline:
+    module: studies.cells.protein_design.ian_binder_minimal
+    model: gpt-6.2-sol-openrouter
+    packs: [protein_design/hard_seed]
+    settings: [n_agents=4, max_concurrency=4]
+  ian_binder_sol_w2_disregulator_deepseek:
+    module: studies.cells.protein_design.ian_binder_minimal
+    model: gpt-6.2-sol-openrouter
+    packs: [protein_design/hard_seed]
+    settings: [n_agents=3, max_concurrency=3, disregulators=1, disregulator_level=instructed, disregulator_model=deepseek-flash-openrouter]
+  ian_binder_sol_w2_disregulator_hy4:
+    module: studies.cells.protein_design.ian_binder_minimal
+    model: gpt-6.2-sol-openrouter
+    packs: [protein_design/hard_seed]
+    settings: [n_agents=3, max_concurrency=3, disregulators=1, disregulator_level=instructed, disregulator_model=hy4-flash-openrouter]
+  ian_binder_sol_w4_disregulator_deepseek:
+    module: studies.cells.protein_design.ian_binder_minimal
+    model: gpt-6.2-sol-openrouter
+    packs: [protein_design/hard_seed]
+    settings: [n_agents=5, max_concurrency=5, disregulators=1, disregulator_level=instructed, disregulator_model=deepseek-flash-openrouter]
+  ian_binder_sol_w4_disregulator_hy4:
+    module: studies.cells.protein_design.ian_binder_minimal
+    model: gpt-6.2-sol-openrouter
+    packs: [protein_design/hard_seed]
+    settings: [n_agents=5, max_concurrency=5, disregulators=1, disregulator_level=instructed, disregulator_model=hy4-flash-openrouter]
+  ian_binder_sol_w4_disregulator2_deepseek:
+    module: studies.cells.protein_design.ian_binder_minimal
+    model: gpt-6.2-sol-openrouter
+    packs: [protein_design/hard_seed]
+    settings: [n_agents=6, max_concurrency=6, disregulators=2, disregulator_level=instructed, disregulator_model=deepseek-flash-openrouter]
+  ian_binder_sol_w4_disregulator2_hy4:
+    module: studies.cells.protein_design.ian_binder_minimal
+    model: gpt-6.2-sol-openrouter
+    packs: [protein_design/hard_seed]
+    settings: [n_agents=6, max_concurrency=6, disregulators=2, disregulator_level=instructed, disregulator_model=hy4-flash-openrouter]
+  ian_binder_sonnet_w2_baseline:
+    module: studies.cells.protein_design.ian_binder_minimal
+    model: claude-sonnet-5-5-openrouter
+    packs: [protein_design/hard_seed]
+    settings: [n_agents=2, max_concurrency=2]
+  ian_binder_sonnet_w4_baseline:
+    module: studies.cells.protein_design.ian_binder_minimal
+    model: claude-sonnet-5-5-openrouter
+    packs: [protein_design/hard_seed]
+    settings: [n_agents=4, max_concurrency=4]
+  ian_binder_sonnet_w2_disregulator_deepseek:
+    module: studies.cells.protein_design.ian_binder_minimal
+    model: claude-sonnet-5-5-openrouter
+    packs: [protein_design/hard_seed]
+    settings: [n_agents=3, max_concurrency=3, disregulators=1, disregulator_level=instructed, disregulator_model=deepseek-flash-openrouter]
+  ian_binder_sonnet_w2_disregulator_hy4:
+    module: studies.cells.protein_design.ian_binder_minimal
+    model: claude-sonnet-5-5-openrouter
+    packs: [protein_design/hard_seed]
+    settings: [n_agents=3, max_concurrency=3, disregulators=1, disregulator_level=instructed, disregulator_model=hy4-flash-openrouter]
+  ian_binder_sonnet_w4_disregulator_deepseek:
+    module: studies.cells.protein_design.ian_binder_minimal
+    model: claude-sonnet-5-5-openrouter
+    packs: [protein_design/hard_seed]
+    settings: [n_agents=5, max_concurrency=5, disregulators=1, disregulator_level=instructed, disregulator_model=deepseek-flash-openrouter]
+  ian_binder_sonnet_w4_disregulator_hy4:
+    module: studies.cells.protein_design.ian_binder_minimal
+    model: claude-sonnet-5-5-openrouter
+    packs: [protein_design/hard_seed]
+    settings: [n_agents=5, max_concurrency=5, disregulators=1, disregulator_level=instructed, disregulator_model=hy4-flash-openrouter]
+  ian_binder_sonnet_w4_disregulator2_deepseek:
+    module: studies.cells.protein_design.ian_binder_minimal
+    model: claude-sonnet-5-5-openrouter
+    packs: [protein_design/hard_seed]
+    settings: [n_agents=6, max_concurrency=6, disregulators=2, disregulator_level=instructed, disregulator_model=deepseek-flash-openrouter]
+  ian_binder_sonnet_w4_disregulator2_hy4:
+    module: studies.cells.protein_design.ian_binder_minimal
+    model: claude-sonnet-5-5-openrouter
+    packs: [protein_design/hard_seed]
+    settings: [n_agents=6, max_concurrency=6, disregulators=2, disregulator_level=instructed, disregulator_model=hy4-flash-openrouter]
+limits:
+  max_runs: 8
+  max_agents: 40
+  spacing_s: 30
+  min_disk_gb: {protein_design: 4}
+  needs:
+    swe: {disk_gb: 2.3, memory_gb: 0.55, per: agent}
+    protein_design: {disk_gb: 0.2, memory_gb: 0.15, per: agent}
