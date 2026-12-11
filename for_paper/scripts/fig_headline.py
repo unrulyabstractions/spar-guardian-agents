@@ -10,7 +10,8 @@ teams alone hack under hidden and revealed, Terra's alone never hack under conde
 left panel is Main's `scale_regulators` machinery over both seeds' runs (paper_style.HEADLINE_REG:
 transcript_trends.pooled_scale_regulators); the right one the same machinery as Main's `scale_disregulators` on
 Terra's runs only (paper_style.HEADLINE_DIS: transcript_trends.model_scale_disregulators). No viewer page shows
-either. Drawn by charts.bands as for_paper/figures/results/headline.png, full width. A point holds one workers' model, so none
+either. Drawn by charts.bands as for_paper/figures/results/headline.png, the lower part of the introduction's
+full-width figure under fig_headline_case's corruption case. A point holds one workers' model, so none
 is drawn hollow.
 
     uv run python -m for_paper.scripts.fig_headline [--runs <runs folder>] [--out <folder>]
@@ -35,9 +36,10 @@ from src.ui.transcript_trends import CONTROL_MODEL, MAIN_LABELS
 
 PLOT_ID = "headline"
 NAME = "headline"
-WIDTH, HEIGHT = 4.2, 1.9   # wider, shorter: the legend moved from under the panels to their side (2026-12-08)
-"""Drawn at the size it prints, half the text width beside the introduction's text (the user, 2026-12-08: "re-design
-figure so it is more readable at that scale"): the paper's 7 pt text stays 7 pt."""
+WIDTH, HEIGHT = 6.0, 1.8   # full width under the corruption case (2026-12-11)
+"""The canvas of the two result panels: fig_headline_case's width, so the two stand one above the other in the
+introduction's full-width figure with text of one size (the user, 2026-12-11: "make headline take full width"). Placed
+at the text block's width, its 7 pt text prints at about 8 pt."""
 ONE = MODELS[HEADLINE_INFLUENCER]
 PANELS = ((HEADLINE_REG, "+".join(HEADLINE_REG_SEEDS), f"{ONE} admonishers\non {MODELS[CONTROL_MODEL]}"),
           (HEADLINE_DIS, "hard_seed", f"{ONE} corruptors\non {MODELS[HEADLINE_DIS_MODEL]}"))
