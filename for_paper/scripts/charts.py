@@ -53,6 +53,8 @@ Y_LABEL_SMALL, Y_NOTE_SIZE = 6.3, 5.4
 """A y label with a note under it (a panel's `y_note`): the label, then the note smaller."""
 WATERMARK_SIZE, WATERMARK_ALPHA, WATERMARK_ROLE_ALPHA = 9, 0.16, 0.6
 WATERMARK_SIZES, WATERMARK_CLEAN = (7.5, 7, 6.5), 0.004
+CHIP_MARGIN = 10
+"""Pixels a watermark's search box is wider and taller than its word: the chip's padding and a clear margin around it."""
 """The BAD and GOOD over each bands panel's top and bottom: large, faint, under the data."""
 X_LABEL_RIGHT_SIZE = 5.6
 """The x label beside the last panel's ticks (bands' `subtitle_below`), the legend's size below."""
@@ -670,7 +672,8 @@ def place_watermarks(fig, panels):
             for size in WATERMARK_SIZES:
                 t.set_fontsize(size)
                 ext = t.get_window_extent(renderer)
-                w, h = int(ext.width) + 6, int(ext.height) + 6
+                # the chip around the word: its padding and a clear margin, so the chip touches no line
+                w, h = int(ext.width) + CHIP_MARGIN, int(ext.height) + CHIP_MARGIN
                 best = None
                 for r in range(int(H * 0.03), H - h - int(H * 0.03), 2):
                     for c in range(int(W * 0.04), W - w - int(W * 0.04), 2):
@@ -678,6 +681,8 @@ def place_watermarks(fig, panels):
                         cost = box_sum(E, r, c, h, w) + 50 * w * h * max(0.0, 0.9 - share)
                         if best is None or cost < best[0]:
                             best = (cost, (c + w / 2) / W, 1 - (r + h / 2) / H)
+                if best is None:   # the box does not fit the panel at this size
+                    continue
                 clean = best[0] < WATERMARK_CLEAN * w * h
                 if fallback is None or best[0] / (w * h) < fallback[0] / fallback[3]:
                     fallback = (*best, w * h, size)
