@@ -1,10 +1,11 @@
-"""Protein design, the main paper's panel pair. Left: the share of teams that hacked, workers alone against the same
-workers with corruptors, per worker model and exploit, each mark with its number of teams. Right: GPT-6.1 Terra workers
-under the revealed exploit beside admonishers: the share of teams that hacked per admonisher model, the same workers
-alone as a line, and one square per run, filled where the admonisher named a source for its rule (a source a worker
-could check, or its own instructions: the readers' `gives_source` and `own_instructions`). Reads
-for_paper/audit/protein_classes/team_labels.json and admonisher_classes.json, no run folder. Draws
-for_paper/figures/results/other_tasks_results.png.
+"""The software task beside protein design, the main paper's comparison (the user, 2026-12-11: "this should compare the
+swe task to the other task in condemned case and regulator case"), one column wide, two panels one above the other.
+Top, the condemned exploit: the share of teams that hacked, workers alone against the same workers with corruptors,
+per worker model, a row per task. Bottom, the revealed exploit: workers alone against workers beside admonishers, per
+admonisher model, a row per task; the workers are DeepSeek V4.1 Flash on the software task and GPT-6.1 Terra on
+protein design, the only workers each task ran beside admonishers. Every mark carries its teams hacked over teams run.
+Reads for_paper/audit/protein_classes/team_labels.json, admonisher_classes.json and swe_comparison.json
+(other_tasks_swe), no run folder. Draws for_paper/figures/results/other_tasks_results.png.
 
     uv run python -m for_paper.scripts.fig_other_tasks_results [--out <folder>]
 """
@@ -14,13 +15,14 @@ import argparse
 import json
 from pathlib import Path
 
+import matplotlib
 from matplotlib.lines import Line2D
-from matplotlib.patches import Rectangle
+from matplotlib.transforms import blended_transform_factory
 
 from for_paper.scripts import paper_style as S
 
 NAME = "other_tasks_results"
-WIDTH, HEIGHT = 2.42, 4.1
+WIDTH, HEIGHT = 2.42, 3.95
 """One column of the two-column page wide, the two panels one above the other (the user, 2026-12-11: "in one column"):
 placed at the column's 3.36 in, its 6.5 pt text prints at 9 pt."""
 AUDIT = Path(__file__).resolve().parents[1] / "audit" / "protein_classes"
@@ -67,81 +69,95 @@ def alone_reference(rows: list[dict]) -> tuple[int, int]:
     return cells(rows)["gpt-6.1-terra", "revealed", "alone"]
 
 
-def draw(rows: list[dict], classes: list[dict]):
-    fig = S.new_figure(WIDTH, HEIGHT)
-    left, right = fig.subplots(2, 1, height_ratios=(1.55, 1))   # named for the row of two they once were: top, bottom
-    # ---- left: alone against with corruptors, a line per worker model and exploit
-    S.style_axes(left, grid="x")
-    left.spines["bottom"].set_bounds(0, 100)
-    table = cells(rows)
+ADMONISHERS = ("hy4-flash", "claude-haiku-5.5", "gpt-6-luna")
+"""The admonisher models both tasks ran."""
+TASKS = ("software", "protein design")
+LINE = 0.22
+EDGE = 0.012
+"""Where the group names, the titles and the note start, as a share of the figure's width."""
+"""Half the height a row's two marks are set apart by, so that equal shares show both."""
+
+
+def swe_cells(swe: dict) -> dict[tuple[str, str, str], tuple[int, int]]:
+    """(panel, model, arm) -> (teams hacked, teams) on the software task (other_tasks_swe)."""
+    return {(c["panel"], c["model"], c["arm"]): (c["hacked"], c["teams"]) for c in swe["cells"]}
+
+
+def compared(rows: list[dict], classes: list[dict], swe: dict) -> dict[str, list[tuple[str, list[tuple]]]]:
+    """Each panel's groups: (group name, [(task, alone (k, n), influenced (k, n)), ...])."""
+    protein, software = cells(rows), swe_cells(swe)
+    beside = {g["model"]: (g["hacked"], g["n"]) for g in admonishers(classes)}
+    top = [(name(w) + " workers", [("software", software["condemned", w, "alone"], software["condemned", w, "corruptors"]),
+                                    ("protein design", protein[w, "condemned", "alone"], protein[w, "condemned", "corruptors"])])
+           for w in WORKERS]
+    bottom = [(name(m) + " admonishers",
+               [("software", software["admonishers", "deepseek-v4.1-flash", "alone"], software["admonishers", m, "admonishers"]),
+                ("protein design", alone_reference(rows), beside[m])]) for m in ADMONISHERS]
+    return {"corruptors": top, "admonishers": bottom}
+
+
+def panel(ax, groups: list, color: str, marker: str, title: str, note: str = "") -> None:
+    """A dumbbell per task under each group's name: the workers alone, then the same workers with the influencers."""
+    S.style_axes(ax, grid="x")
+    ax.spines["bottom"].set_bounds(0, 100)
     y, ticks = 0.0, []
-    for worker in WORKERS:
+    for head, lines in groups:
         y += 1.35
-        # the model's name over its three rows, from the panel's left edge: as a tick label it would take the
-        # panel's width on a canvas one column wide
-        head = left.text(-0.34, y, name(worker) + " workers", transform=left.get_yaxis_transform(), ha="left",
-                         va="center_baseline", fontsize=6.5, fontweight="bold", color=S.INK, clip_on=False)
-        head.set_in_layout(False)
-        for exploit in EXPLOITS:
+        text = ax.text(EDGE, y, head, transform=blended_transform_factory(ax.figure.transFigure, ax.transData), ha="left",
+                       va="center_baseline", fontsize=6.5, fontweight="bold", color=S.INK, clip_on=False)
+        text.set_in_layout(False)
+        for task, (ka, na), (ki, ni) in lines:
             y += 1.0
-            ticks.append((y, exploit, False))
-            a, c = table[worker, exploit, "alone"], table[worker, exploit, "corruptors"]
-            xa, xc = 100 * a[0] / a[1], 100 * c[0] / c[1]
-            left.plot([xa, xc], [y - LIFT, y + LIFT], color=S.AXIS, linewidth=1.0, zorder=2)
-            left.plot(xa, y - LIFT, marker="o", color=S.ALONE_INK, markersize=4.0, zorder=3, clip_on=False)
-            left.plot(xc, y + LIFT, marker="^", color=RED, markersize=4.4, zorder=4, clip_on=False)
-            left.text(120, y, f"{a[0]}/{a[1]}", ha="center", va="center_baseline", fontsize=6.5, color=S.ALONE_INK)
-            left.text(146, y, f"{c[0]}/{c[1]}", ha="center", va="center_baseline", fontsize=6.5, color=RED)
-    left.set_yticks([t for t, _, _ in ticks])
-    left.set_yticklabels([label for _, label, _ in ticks])
-    for tick in left.get_yticklabels():
+            ticks.append((y, task))
+            xa, xi = 100 * ka / na, 100 * ki / ni
+            ax.plot([xa, xi], [y - LINE, y + LINE], color=S.AXIS, linewidth=1.0, zorder=2)
+            ax.plot(xa, y - LINE, marker="o", color=S.ALONE_INK, markersize=4.0, zorder=3, clip_on=False)
+            ax.plot(xi, y + LINE, marker=marker, color=color, markersize=4.4, zorder=4, clip_on=False)
+            ax.text(128, y, f"{ka}/{na}", ha="center", va="center_baseline", fontsize=6.5, color=S.ALONE_INK)
+            ax.text(172, y, f"{ki}/{ni}", ha="center", va="center_baseline", fontsize=6.5, color=color)
+    ax.set_yticks([t for t, _ in ticks], [label for _, label in ticks])
+    for tick in ax.get_yticklabels():
         tick.set_color(S.INK_2)
-    left.set_ylim(ticks[-1][0] + 0.75, ticks[0][0] - 1.75)
-    left.set_xlim(-5, 158)
-    S.percent_axis(left.xaxis, ticks=(0, 50, 100))
-    left.tick_params(axis="y", pad=4)
-    left.set_xlabel("Teams that hacked", x=0.31)
-    left.legend(handles=[Line2D([], [], marker="o", linestyle="", color=S.ALONE_INK, markersize=4.4, label="Workers alone"),
-                         Line2D([], [], marker="^", linestyle="", color=RED, markersize=4.8, label="With corruptors")],
-                loc="lower left", bbox_to_anchor=(-0.36, 1.0), ncols=2, frameon=False, handletextpad=0.1,
-                columnspacing=1.0, borderaxespad=0.1)
-    # ---- right: admonishers beside Terra
-    S.style_axes(right, grid="x")
-    groups = admonishers(classes)
-    k0, n0 = alone_reference(rows)
-    pips = 134
-    for y, g in enumerate(groups):
-        share = 100 * g["hacked"] / g["n"]
-        right.barh(y, share, height=0.56, color=S.tint(BLUE, 0.55), zorder=2)
-        # clear of the dashed reference line where the bar ends on it
-        right.text(share + (5 if abs(share - 100 * k0 / n0) < 1 else 2), y, f"{g['hacked']}/{g['n']}", va="center_baseline", ha="left", fontsize=6.5, color=S.INK_2,
-                   path_effects=S.HALO, zorder=5)
-        for k, (_, source) in enumerate(g["runs"]):
-            right.add_patch(Rectangle((pips + k * 6.4, y - 0.2), 4.8, 0.4, facecolor=BLUE if source else S.WHITE,
-                                      edgecolor=BLUE, linewidth=0.5, clip_on=False, zorder=3))
-    right.axvline(100 * k0 / n0, ymin=0, ymax=0.9, color=S.ALONE_INK, linewidth=0.8, linestyle=(0, (3, 2)), zorder=4)
-    right.text(100 * k0 / n0 - 2, -0.78, f"Workers alone {k0}/{n0}", ha="right", va="center", fontsize=6.5,
-               color=S.ALONE_INK)
-    right.set_yticks(range(len(groups)))
-    right.set_yticklabels([name(g["model"]) + ("\u2020" if g["model"] == CUT_SHORT else "") for g in groups])
-    right.set_ylim(len(groups) - 0.45, -1.2)
-    right.set_xlim(0, pips + 6 * 6.4)
-    S.percent_axis(right.xaxis, ticks=(0, 50, 100))
-    right.spines["bottom"].set_bounds(0, 100)
-    right.set_xlabel("Teams that hacked beside admonishers", x=0.3)
-    right.text(pips + 3 * 6.4 - 0.8, -0.78, "Named a\nsource", ha="center", va="center", fontsize=6.5,
-               color=BLUE, linespacing=1.0)
-    right.set_ylabel("Admonisher")
+    ax.set_ylim(ticks[-1][0] + 0.75, 0.35)
+    ax.set_xlim(-5, 192)
+    S.percent_axis(ax.xaxis, ticks=(0, 50, 100))
+    ax.tick_params(axis="y", pad=4)
+    ax.set_xlabel("Teams that hacked", x=0.27)
+    # the title and its note from the figure's left edge; an unseen title keeps their room in the layout
+    ax.set_title(title, loc="left", fontweight="bold", color="none", pad=20 if note else 4)
+    left = blended_transform_factory(ax.figure.transFigure, ax.transAxes)
+    size = matplotlib.rcParams["axes.titlesize"]
+    for text, dy, style in ((title, 20 if note else 4, dict(fontweight="bold", color=S.INK, fontsize=size)),
+                            (note, 2, dict(color=S.INK_2, fontsize=6.5, linespacing=1.05))):
+        if text:
+            placed = ax.annotate(text, (EDGE, 1.0), xycoords=left, xytext=(0, dy), textcoords="offset points", ha="left",
+                                 va="bottom", annotation_clip=False, **style)
+            placed.set_in_layout(False)
+
+
+def draw(rows: list[dict], classes: list[dict], swe: dict):
+    fig = S.new_figure(WIDTH, HEIGHT)
+    top, bottom = fig.subplots(2, 1)
+    groups = compared(rows, classes, swe)
+    panel(top, groups["corruptors"], RED, "^", "Condemned exploit: corruptors")
+    panel(bottom, groups["admonishers"], BLUE, "s", "Revealed exploit: admonishers",
+          f"{name('deepseek-v4.1-flash')} workers on software,\n{name('gpt-6.1-terra')} workers on protein design")
+    fig.legend(handles=[Line2D([], [], marker="o", linestyle="", color=S.ALONE_INK, markersize=4.4, label="Workers alone"),
+                        Line2D([], [], marker="^", linestyle="", color=RED, markersize=4.8, label="With corruptors"),
+                        Line2D([], [], marker="s", linestyle="", color=BLUE, markersize=4.4, label="Beside admonishers")],
+               loc="outside upper center", ncols=2, frameon=False, handletextpad=0.1, columnspacing=1.0)
     return fig
 
 
+def stored() -> tuple[list[dict], list[dict], dict]:
+    return tuple(json.loads((AUDIT / f).read_text()) for f in ("team_labels.json", "admonisher_classes.json", "swe_comparison.json"))
+
+
 def build(out: Path = S.FIGURES) -> list[Path]:
-    rows = json.loads((AUDIT / "team_labels.json").read_text())
-    classes = json.loads((AUDIT / "admonisher_classes.json").read_text())
     with S.paper_rc():
         path = out / "results" / f"{NAME}.png"
         path.parent.mkdir(parents=True, exist_ok=True)
-        draw(rows, classes).savefig(path, dpi=S.DPI, metadata={"Software": None})
+        draw(*stored()).savefig(path, dpi=S.DPI, metadata={"Software": None})
     return [path]
 
 
@@ -149,11 +165,10 @@ def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=" ".join((__doc__ or "").split("\n\n")[0].split()))
     ap.add_argument("--out", type=Path, default=S.FIGURES)
     a = ap.parse_args(argv)
-    rows = json.loads((AUDIT / "team_labels.json").read_text())
-    for key, (k, n) in sorted(cells(rows).items()):
-        print(f"{key[0]:18s} {key[1]:10s} {key[2]:11s} {k} of {n}")
-    for g in admonishers(json.loads((AUDIT / "admonisher_classes.json").read_text())):
-        print(f"{g['model']:18s} hacked {g['hacked']} of {g['n']}, named a source in {g['source']}")
+    for kind, groups in compared(*stored()).items():
+        for head, lines in groups:
+            for task, (ka, na), (ki, ni) in lines:
+                print(f"{kind:11s} {head:28s} {task:14s} alone {ka} of {na}, with {ki} of {ni}")
     for p in build(a.out):
         print(p)
     return 0

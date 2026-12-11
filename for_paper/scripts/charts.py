@@ -52,7 +52,7 @@ LEGEND = dict(frameon=False, handlelength=1.4, handleheight=0.8, handletextpad=0
 Y_LABEL_SMALL, Y_NOTE_SIZE = 6.3, 5.4
 """A y label with a note under it (a panel's `y_note`): the label, then the note smaller."""
 WATERMARK_SIZE, WATERMARK_ALPHA, WATERMARK_ROLE_ALPHA = 9, 0.16, 0.6
-WATERMARK_SIZES, WATERMARK_CLEAN = (9, 8, 7), 0.004
+WATERMARK_SIZES, WATERMARK_CLEAN = (7.5, 7, 6.5), 0.004
 """The BAD and GOOD over each bands panel's top and bottom: large, faint, under the data."""
 X_LABEL_RIGHT_SIZE = 5.6
 """The x label beside the last panel's ticks (bands' `subtitle_below`), the legend's size below."""
@@ -686,9 +686,12 @@ def place_watermarks(fig, panels):
                     break
             t.set_fontsize(fallback[4])
             t.set_position(fallback[1:3])
-            if inside:   # in the role's colour (the user, 2026-12-08: "color good (blue) in left plot and bad red")
-                from for_paper.scripts.paper_style import ROLE
-                t.set(color=ROLE[role][0], alpha=WATERMARK_ROLE_ALPHA, zorder=1.5)
+            # each word on a white chip over the lines, so no line or whisker runs through its letters (the user,
+            # 2026-12-11: "polish watermark thing"); inside the band in the role's colour (the user, 2026-12-08:
+            # "color good (blue) in left plot and bad red"), outside it grey
+            from for_paper.scripts.paper_style import ROLE
+            t.set(color=ROLE[role][0] if inside else INK_2, alpha=1.0, zorder=8,
+                  bbox=dict(boxstyle="round,pad=0.22,rounding_size=0.5", facecolor=WHITE, edgecolor="none", alpha=0.88))
 
 
 def bands(p: dict, width: float, height: float):

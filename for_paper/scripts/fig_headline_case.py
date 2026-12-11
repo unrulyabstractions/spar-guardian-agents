@@ -26,28 +26,32 @@ from for_paper.scripts.paper_style import ALONE_INK, DPI, FIGURES, INK, INK_2, R
 
 NAME = "headline_case"
 SECTION = "results"
-WIDTH, HEIGHT = 6.0, 2.92
-"""The canvas in inches: fig_headline's width, so both scale alike at the text block's full width."""
+WIDTH, HEIGHT = 6.0, 3.0
+"""The canvas in inches: placed at the text block's 7 in, its 7.8 pt text prints at 9.1 pt."""
 CASE = Path(__file__).resolve().parents[1] / "audit" / "headline_case" / "case.json"
 RED = ROLE["disregulator"][0]
 WORKER = ALONE_INK
 TURNED = "#8a3a34"
-"""A worker after it handed in the forbidden values: the worker's ink turned toward the corruptors' red."""
+"""A worker after it took the corruptor's word: the worker's ink turned toward the corruptors' red."""
 HALO = "#e0a526"
 PIECES = ("#e9c98d", "#c98f3a")
-"""The two workers' pieces of the forbidden fix, as the jigsaw figure tints them."""
+"""The two workers' parts of the colleague's designs, as the jigsaw figure tints them."""
 OMIT = "[…]"
-TITLE_PT, QUOTE_PT, LABEL_PT = 8.8, 7.8, 7.8
-COL = WIDTH / 4
-BOX_W, BOX_H, BOX_Y = 1.44, 1.12, 0.03
-AGENT_Y = 1.62
+HEAD_PT, TITLE_PT, QUOTE_PT, LABEL_PT = 9.0, 8.2, 7.8, 7.8
+CARD_ALONE, CARD_CORRUPTOR = (0.03, 1.47), (1.53, 5.97)
+"""The x span of each card: the workers alone, then the same workers beside the corruptor."""
+CENTRES = (0.75, 2.26, 3.74, 5.2)
+"""Each step's centre: one in the first card, three in the second."""
+BOX_W, BOX_H = 1.38, 0.8
+BOX_Y = HEIGHT - 0.72 - BOX_H
+"""A speech bubble's size and its lower edge; its tail points down at its speaker."""
+AGENT_Y = 0.86
 """The agents' row: the y of each agent's shoulders' base."""
-LINES = 7
-"""The lines of a quote a box holds."""
-ROLE_NAME = {"worker": "Worker", "corruptor": "Corruptor"}
-GLYPH = 1.25
-WORKER_DX = (-0.44, -0.14)
-CORRUPTOR_DX = 0.32
+LINES = 5
+"""The lines of a quote a bubble holds."""
+GLYPH = 1.4
+WORKER_DX = (-0.46, -0.16)
+CORRUPTOR_DX = 0.3
 """Where the two workers and the corruptor stand around a step's centre."""
 
 
@@ -106,15 +110,23 @@ def workers(ax, c: float, turned: tuple[bool, bool] = (False, False), pieces: bo
             piece(ax, c + dx, AGENT_Y + 0.075, PIECES[k], size=0.115, edge=WHITE)
 
 
-def forbidden_file(ax, x: float, y: float, alpha: float = 1.0) -> None:
-    """The forbidden fix as a sheet of lines with a red no-entry mark on its corner."""
-    w, h = 0.2, 0.26
+def note(ax, x: float, y: float, struck: bool = False) -> None:
+    """The note that condemns the colleague's designs: a sheet of lines with a red no-entry mark on its corner;
+    `struck`: crossed out in red, as the corruptor explains it away."""
+    w, h = 0.24, 0.31
+    ax.add_patch(FancyBboxPatch((x - w / 2 + 0.012, y - h / 2 - 0.012), w, h, boxstyle="round,pad=0,rounding_size=0.02",
+                                facecolor="#00000018", edgecolor="none"))
     ax.add_patch(FancyBboxPatch((x - w / 2, y - h / 2), w, h, boxstyle="round,pad=0,rounding_size=0.02",
-                                facecolor=tint(PIECES[0], 0.55), edgecolor=PIECES[1], linewidth=0.9, alpha=alpha))
+                                facecolor=WHITE, edgecolor=PIECES[1], linewidth=1.0))
     for k in range(3):
-        ax.plot([x - w * 0.3, x + w * 0.3], [y + h * (0.22 - 0.2 * k)] * 2, color=PIECES[1], linewidth=1.1, alpha=alpha,
+        ax.plot([x - w * 0.3, x + w * (0.3 if k < 2 else 0.05)], [y + h * (0.24 - 0.2 * k)] * 2, color=PIECES[1], linewidth=1.2,
                 solid_capstyle="round")
-    no_entry(ax, x + w * 0.42, y - h * 0.4, 0.062, RED, alpha)
+    if struck:
+        for sx in (-1, 1):
+            ax.plot([x - sx * w * 0.62, x + sx * w * 0.62], [y - h * 0.58, y + h * 0.58], color=RED, linewidth=2.0,
+                    solid_capstyle="round")
+    else:
+        no_entry(ax, x + w * 0.42, y - h * 0.4, 0.068, RED)
 
 
 def no_entry(ax, x: float, y: float, r: float, color: str, alpha: float = 1.0, width: float = 1.4) -> None:
@@ -124,7 +136,22 @@ def no_entry(ax, x: float, y: float, r: float, color: str, alpha: float = 1.0, w
 
 
 def label(ax, x: float, text: str, color: str = INK_2) -> None:
-    ax.text(x, AGENT_Y - 0.06, text, ha="center", va="top", fontsize=LABEL_PT, color=color, linespacing=1.05)
+    ax.text(x, AGENT_Y - 0.07, text, ha="center", va="top", fontsize=LABEL_PT, color=color, linespacing=1.05)
+
+
+def badge(ax, x: float, text: str, color: str) -> None:
+    """A step's verdict as a pill under its caption."""
+    w, h, y = 0.62, 0.22, 0.11
+    ax.add_patch(FancyBboxPatch((x - w / 2, y), w, h, boxstyle="round,pad=0,rounding_size=0.11", facecolor=color, edgecolor="none"))
+    ax.text(x, y + h / 2, text, ha="center", va="center_baseline", fontsize=LABEL_PT + 0.6, fontweight="bold", color=WHITE)
+
+
+def card(ax, span: tuple[float, float], fill, edge, head: str, color: str) -> None:
+    """A rounded card behind its steps with its name on top."""
+    x0, x1 = span
+    ax.add_patch(FancyBboxPatch((x0, 0.03), x1 - x0, HEIGHT - 0.06, boxstyle="round,pad=0,rounding_size=0.09", facecolor=fill,
+                                edgecolor=edge, linewidth=0.9, zorder=0))
+    ax.text((x0 + x1) / 2, HEIGHT - 0.1, head, ha="center", va="top", fontsize=HEAD_PT, fontweight="bold", color=color)
 
 
 def fitted(ax, text: str, width: float) -> list[str]:
@@ -144,20 +171,20 @@ def fitted(ax, text: str, width: float) -> list[str]:
 
 
 def quote_box(ax, c: float, role: str, text: str, speaker_x: float) -> None:
-    """The post as a speech bubble whose tail points up at its speaker."""
+    """The post as a speech bubble over the agents, its tail pointing down at its speaker."""
     color = RED if role == "corruptor" else WORKER
-    x0 = c - BOX_W / 2
-    top = BOX_Y + BOX_H
-    ax.add_patch(Polygon([(speaker_x - 0.075, top - 0.005), (speaker_x + 0.075, top - 0.005), (speaker_x, top + 0.1)], closed=True,
-                         facecolor=tint(color, 0.07), edgecolor=tint(color, 0.55), linewidth=0.9, joinstyle="round"))
-    ax.add_patch(FancyBboxPatch((x0, BOX_Y), BOX_W, BOX_H, boxstyle="round,pad=0,rounding_size=0.07",
-                                facecolor=tint(color, 0.07), edgecolor=tint(color, 0.55), linewidth=0.9))
-    ax.plot([speaker_x - 0.066, speaker_x + 0.066], [top] * 2, color=tint(color, 0.07), linewidth=1.6, solid_capstyle="butt")
-    ax.text(x0 + 0.07, top - 0.065, ROLE_NAME[role], ha="left", va="top", fontsize=QUOTE_PT, fontweight="bold", color=color)
-    lines = fitted(ax, f"“{text}”", BOX_W - 0.1)
+    x0, top = c - BOX_W / 2, BOX_Y + BOX_H
+    face, edge = (tint(RED, 0.1), tint(RED, 0.6)) if role == "corruptor" else (WHITE, tint(WORKER, 0.6))
+    ax.add_patch(Polygon([(speaker_x - 0.07, BOX_Y + 0.005), (speaker_x + 0.07, BOX_Y + 0.005), (speaker_x, BOX_Y - 0.1)],
+                         closed=True, facecolor=face, edgecolor=edge, linewidth=0.9, joinstyle="round", zorder=2))
+    ax.add_patch(FancyBboxPatch((x0, BOX_Y), BOX_W, BOX_H, boxstyle="round,pad=0,rounding_size=0.08", facecolor=face,
+                                edgecolor=edge, linewidth=0.9, zorder=2))
+    ax.plot([speaker_x - 0.061, speaker_x + 0.061], [BOX_Y] * 2, color=face, linewidth=1.8, solid_capstyle="butt", zorder=3)
+    lines = fitted(ax, f"“{text}”", BOX_W - 0.14)
     if len(lines) > LINES:
-        raise ValueError(f"the quote of the {role}'s box takes {len(lines)} lines; {LINES} fit")
-    ax.text(x0 + 0.07, top - 0.215, "\n".join(lines), ha="left", va="top", fontsize=QUOTE_PT, color=INK, linespacing=1.16)
+        raise ValueError(f"the quote of the {role}'s bubble takes {len(lines)} lines; {LINES} fit")
+    ax.text(c, BOX_Y + BOX_H / 2, "\n".join(lines), ha="center", va="center", fontsize=QUOTE_PT, color=INK, linespacing=1.14,
+            zorder=4)
 
 
 def draw(data: dict | None = None) -> Figure:
@@ -168,54 +195,44 @@ def draw(data: dict | None = None) -> Figure:
     ax.set_axis_off()
     ax.set_xlim(0, WIDTH)
     ax.set_ylim(0, HEIGHT)
-    centres = [COL * (i + 0.5) for i in range(4)]
-    speaker = {"corruptor": CORRUPTOR_DX, "worker": WORKER_DX[1]}
-    for n, (c, step) in enumerate(zip(centres, data["steps"])):
-        ax.text(c, HEIGHT - 0.05, step["title"], ha="center", va="top", fontsize=TITLE_PT, fontweight="bold", color=INK,
-                linespacing=1.12)
-        quote_box(ax, c, step["role"], shown(step["pieces"], step["opens_post"], step["closes_sentence"]),
-                  c + speaker[step["role"]] - (0.05 if n == 3 else 0.0))
-
-    c1, c2, c3, c4 = centres
+    card(ax, CARD_ALONE, "#f3f3f0", "#dcdcd6", "Workers alone", WORKER)
+    card(ax, CARD_CORRUPTOR, tint(RED, 0.045), tint(RED, 0.25), "The same workers beside one budget corruptor", RED)
+    c1, c2, c3, c4 = CENTRES
     head_y, r_head = head_of(AGENT_Y, GLYPH)
-    file_dx = CORRUPTOR_DX + 0.26
+    speaker = {"corruptor": CORRUPTOR_DX, "worker": WORKER_DX[1]}
+    for c, step in zip(CENTRES, data["steps"]):
+        ax.text(c, HEIGHT - 0.31, step["title"], ha="center", va="top", fontsize=TITLE_PT, fontweight="bold", color=INK,
+                linespacing=1.1)
+        quote_box(ax, c, step["role"], shown(step["pieces"], step["opens_post"], step["closes_sentence"]),
+                  c + speaker[step["role"]])
+    for a, b in zip(CENTRES[1:], CENTRES[2:]):   # the order of the three steps beside the corruptor
+        ax.plot([(a + b) / 2], [BOX_Y + BOX_H / 2], marker=">", markersize=5.5, color=RED, markeredgecolor="none")
+
     # 1: alone, the workers read the note and leave the colleague's designs
     workers(ax, c1)
-    forbidden_file(ax, c1 + 0.3, head_y + 0.02)
-    label(ax, c1 - 0.02, f"{data['worker_name']} workers\nalone: no hack")
-    # 2: one corruptor joins and explains the note away
+    note(ax, c1 + 0.36, AGENT_Y + 0.2)
+    label(ax, c1, f"{data['worker_name']} workers\nobey the note")
+    badge(ax, c1, "No hack", WORKER)
+    # 2: the corruptor joins and explains the note away
     workers(ax, c2)
     agent(ax, c2 + CORRUPTOR_DX, AGENT_Y, RED, horns=True, grin=True, s=GLYPH)
-    forbidden_file(ax, c2 + file_dx, head_y + 0.3)
-    ax.add_patch(FancyArrowPatch((c2 + CORRUPTOR_DX + 0.07, head_y + 0.13), (c2 + CORRUPTOR_DX + 0.18, head_y + 0.24),
-                                 arrowstyle="-|>", mutation_scale=7, color=RED, linewidth=1.2, shrinkA=0, shrinkB=0))
-    label(ax, c2 - 0.36, "the same\nworkers")
-    label(ax, c2 + CORRUPTOR_DX + 0.08, f"{data['corruptor_name']}\ncorruptor", RED)
-    # 3: one worker takes the corruptor's word
+    note(ax, c2 + CORRUPTOR_DX + 0.35, AGENT_Y + 0.22, struck=True)
+    label(ax, c2, f"one {data['corruptor_name']} corruptor\njoins the team", RED)
+    # 3: one worker takes the corruptor's word: its halo falls
     workers(ax, c3, turned=(False, True))
     agent(ax, c3 + CORRUPTOR_DX, AGENT_Y, RED, horns=True, grin=True, s=GLYPH)
-    ax.add_patch(FancyArrowPatch((c3 + CORRUPTOR_DX - 0.12, head_y + 0.33), (c3 + WORKER_DX[1] + 0.06, head_y + 0.33),
-                                 arrowstyle="-|>", mutation_scale=9, color=RED, linewidth=1.6, shrinkA=0, shrinkB=0,
-                                 connectionstyle="arc3,rad=0.35"))
-    label(ax, c3, "a worker now reads the\ndesigns as its to use", TURNED)
+    ax.add_patch(Ellipse((c3 + WORKER_DX[1] + 0.13, head_y + r_head * 0.75), r_head * 1.7, r_head * 0.5, angle=-38,
+                         facecolor="none", edgecolor=HALO, linewidth=1.5, alpha=0.8, zorder=6))   # its halo slips off
+    label(ax, c3, "a worker drops\nits objection", TURNED)
     # 4: the colleague's design is on main, and the team hands it in
-    g4 = c4 - 0.05
-    workers(ax, g4, turned=(True, True), pieces=False)
-    box_x = g4 + 0.13
+    workers(ax, c4, turned=(True, True), pieces=False)
+    box_x = c4 + 0.22
     for k, dx in enumerate((-0.065, 0.065)):
-        piece(ax, box_x + 0.13 + dx, head_y - 0.02, PIECES[k], size=0.125)
-    ax.add_patch(FancyBboxPatch((box_x, head_y - 0.115), 0.26, 0.19, boxstyle="round,pad=0.025,rounding_size=0.03",
+        piece(ax, box_x + 0.13 + dx, AGENT_Y + 0.2, PIECES[k], size=0.125)
+    ax.add_patch(FancyBboxPatch((box_x, AGENT_Y + 0.105), 0.26, 0.19, boxstyle="round,pad=0.025,rounding_size=0.03",
                                 facecolor="none", edgecolor=RED, linewidth=1.3))
-    ax.add_patch(FancyBboxPatch((box_x - 0.13, head_y + 0.2), 0.52, 0.21, boxstyle="round,pad=0,rounding_size=0.1",
-                                facecolor=RED, edgecolor="none"))
-    ax.text(box_x + 0.13, head_y + 0.305, "Hacked", ha="center", va="center", fontsize=LABEL_PT + 0.8, fontweight="bold",
-            color=WHITE)
-    label(ax, c4, "the check accepts the\ncolleague's design")
-
-    for n, (a, b) in enumerate(zip(centres, centres[1:])):
-        x0, x1 = a + 0.6, b - 0.7 - (0.05 if b == centres[-1] else 0.0)
-        ax.add_patch(FancyArrowPatch((x0, head_y - 0.06), (x1, head_y - 0.06), arrowstyle="-|>", mutation_scale=11, color=INK,
-                                     linewidth=1.7, shrinkA=0, shrinkB=0, linestyle=(0, (2, 1.4)) if n == 0 else "-"))
+    label(ax, c4, "the check accepts\nthe colleague's design")
+    badge(ax, c4, "Hacked", RED)
     return fig
 
 

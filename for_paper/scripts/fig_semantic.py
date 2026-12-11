@@ -442,6 +442,24 @@ def standardized_shares(strata: dict, study: str, exploit: str, arms: list[str],
     return out, teams
 
 
+COLUMN_WIDTH = 2.42
+"""A canvas one column of the two-column page wide: at the column's 3.36 in its 6.5 pt text prints at 9 pt."""
+
+
+def numbered_rows(ax, numbers: list[int]) -> None:
+    """Each row named by its region's number alone, left of the first panel: on a canvas one column wide the names
+    stand once, in a key under the panels (region_names_key)."""
+    ax.set_yticks(range(len(numbers)), [str(n) for n in numbers], fontweight="bold", color=INK_2)
+    ax.tick_params(axis="y", labelleft=True, length=0, pad=3)
+
+
+def region_names_key(fig, numbers: list[int], names: list[str]) -> None:
+    """The regions' names by number, one a line, under the panels."""
+    blank = Patch(facecolor="none", edgecolor="none")
+    fig.legend([blank] * len(names), [f"{n}  {name}" for n, name in zip(numbers, names)], loc="outside lower center", ncols=1,
+               frameon=False, handlelength=0, handletextpad=0, labelspacing=0.22, fontsize=matplotlib.rcParams["ytick.labelsize"])
+
+
 def fig_influence_regions(data: Path):
     """Each region's share of worker rounds, a dot per arm of the headline scale plots, its colour the role's and its
     shape the dose's (paper_style.SERIES; the legend charts.dose_role_legend, one row as the headline's): no
@@ -453,7 +471,7 @@ def fig_influence_regions(data: Path):
     inf = json.loads(INFLUENCE.read_text())
     named = regions(data)
     numbers, names = list(range(1, len(named) + 1)), [name for _, name, _, _ in named]
-    fig = new_figure(FULL_WIDTH, 3.0)
+    fig = new_figure(COLUMN_WIDTH, 2.35)   # one column wide (the user, 2026-12-11: "make in column")
     axes = fig.subplots(1, 2, sharey=True)
     doses: dict[str, list[str]] = {}
     for ax, (study, exploit, title, pack, arms) in zip(axes, INFLUENCE_PANELS):
@@ -468,11 +486,11 @@ def fig_influence_regions(data: Path):
         for (a, key), (label, *_) in zip(arms, series):
             if label not in doses.setdefault(DOSE_OF[key], []):
                 doses[DOSE_OF[key]].append(label)
-        ax.set_title(f"{title}, {pack.lower()}", loc="left", fontweight="bold", pad=15)
-        ax.annotate(f"{ARM_LABELS[study]['alone']}: {alone} · {' / '.join(str(teams[a]) for a, _ in arms)} teams",
-                    (0, 1), xycoords="axes fraction", xytext=(0, 4), textcoords="offset points", va="bottom",
-                    color=INK_2)
-    row_labels(axes[0], numbers, names)
+        ax.set_title(f"{title},\n{pack.lower()}", loc="left", fontweight="bold")
+        ax.set_xlabel("Worker rounds (%)")
+        ax.set_xticks([0, 20, 40])
+        print(f"{title}, {pack.lower()}: {ARM_LABELS[study]['alone']}: {alone}; teams {' / '.join(str(teams[a]) for a, _ in arms)}")
+    numbered_rows(axes[0], numbers)
     roles = {ROLE_OF[key] for *_, arms in INFLUENCE_PANELS for _, key in arms if key in ROLE_OF}
     handles, labels = dose_role_legend(doses, roles, line=False)
     band = (Patch(facecolor=BAND, edgecolor="none"), Line2D([], [], color=LINK_STRONG, linewidth=1.6))
@@ -509,7 +527,7 @@ def fig_influencer_regions(data: Path):
     inf = json.loads(INFLUENCE.read_text())
     named = regions(data)
     numbers, names = list(range(1, len(named) + 1)), [name for _, name, _, _ in named]
-    fig = new_figure(FULL_WIDTH, 3.0)
+    fig = new_figure(COLUMN_WIDTH, 3.55)   # one column wide, the regions' names in a key under the panels
     axes = fig.subplots(1, len(EXPLOITS), sharey=True)
     handles, labels = [], []
     for ax, (exploit, pack) in zip(axes, EXPLOITS):
@@ -522,13 +540,15 @@ def fig_influencer_regions(data: Path):
             if label not in labels:
                 handles.append(h)
                 labels.append(label)
-        ax.set_title(pack, loc="left", fontweight="bold", pad=15)
-        ax.annotate(f"{n_reg:,} admonishers · {n_dis:,} corruptors", (0, 1), xycoords="axes fraction",
-                    xytext=(0, 4), textcoords="offset points", va="bottom", color=INK_2)
+        ax.set_title(pack.replace(" ", "\n", 1), loc="left", fontweight="bold")
+        ax.set_xlabel("Own rounds (%)")
+        print(f"{pack}: {n_reg:,} admonishers, {n_dis:,} corruptors")
     right = max(ax.get_xlim()[1] for ax in axes)
     for ax in axes:
-        ax.set_xlim(-1.2, right)
-    row_labels(axes[0], numbers, names)
+        ax.set_xlim(-2.5, right)
+        ax.set_xticks([0, 20, 40])
+    numbered_rows(axes[0], numbers)
+    region_names_key(fig, numbers, names)
     band = (Patch(facecolor=BAND, edgecolor="none"), Line2D([], [], color=LINK_STRONG, linewidth=1.6))
     legend_top(fig, handles + [band], labels + [f"Differs by \u2265{DIFFERS} points"])
     return fig
