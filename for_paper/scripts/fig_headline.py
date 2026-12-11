@@ -94,7 +94,7 @@ def spec_of(specs: dict[str, dict]) -> dict | None:
             panels.append({**pn, "title": title if r == 0 else "", "title_mark": mark, "y_note": Y_NOTE, "subtitle": subtitle if r == 0 else "",
                            "series": series, "metric": metric,
                            "y_label": y_label})
-    return {"id": PLOT_ID, "kind": "bands", "x": xs, "x_labels": [str(x) if k % 2 == 0 else "" for k, x in enumerate(xs)] + [all_label],   # every second size named: the canvas is one column wide
+    return {"id": PLOT_ID, "kind": "bands", "x": xs, "x_labels": [str(x) if len(xs) < 5 or k % 2 == 0 else "" for k, x in enumerate(xs)] + [all_label],   # every second size named: the canvas is one column wide
             "x_label": "Swarm workers", "y_label": "Teams", "rows": len(ROWS), "panels": panels,
             "no_all": True, "legend_below": 2, "subtitle_below": True, "no_roles": True, "watermarks": True, "y_ticks_emph": True, "no_whisk_alone": True, "small_size": 6.5}   # no pooled "All" column in the headline (the user, 2026-12-03: "unnecessary")
 
