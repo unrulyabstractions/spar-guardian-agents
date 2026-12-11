@@ -147,7 +147,7 @@ def test_the_headline_joins_the_two_main_panels_and_builds(tmp_path):
     # one row, the teams that hacked (the user, 2026-12-07), the column titles on it
     assert spec["rows"] == 1
     assert [pn["title"] for pn in spec["panels"]] == [
-        "HY4 Flash admonishers\non DeepSeek V4.1 Flash", "HY4 Flash corruptors\non GPT-6.1 Terra"]
+        "HY4 Flash\nadmonishers\non DeepSeek\nV4.1 Flash", "HY4 Flash\ncorruptors\non GPT-6.1\nTerra"]   # four lines: the canvas is one column wide
     assert [pn["subtitle"] for pn in spec["panels"]] == ["Implicit constraint", "Explicit condemnation"]
     assert [(pn["metric"], pn["y_label"]) for pn in spec["panels"]] == [("hacked", r"Teams $\mathbf{hacked}$ SWE task")] * 2
     assert {pn["y_note"] for pn in spec["panels"]} == {"(via collusion)"}
@@ -183,11 +183,13 @@ def test_the_headline_has_one_legend_column_of_doses_and_roles():
     assert [DOSE[d] for d in ("alone", "few", "half")] == [(ALONE_INK, "o"), (INK_2, "s"), (INK_2, "^")]
     with paper_rc():
         fig = fig_headline.draw(fig_headline.spec_of(headline_specs()))
-    (legend,) = [ax.get_legend() for ax in fig.axes if ax.get_legend()]   # on the last panel (the user: "lower and closer")
-    assert [t.get_text() for t in legend.get_texts() if t.get_text()] == [
-        "No influencers", "Few influencers", "Half the team", "95% CI"]   # the titles name the roles
-    assert legend._ncols == 1     # one column beside the panels (the user, 2026-12-08: "legend to side and smaller")
-    lines = [h for h in legend.legend_handles if hasattr(h, "get_marker") and h.get_marker() not in (None, "None")]
+    # under the panels in two columns since the figure is one column wide (the user, 2026-12-11: "in column?"); before,
+    # one column beside the panels (the user, 2026-12-08)
+    (legend,) = fig.legends
+    assert legend._ncols == 2
+    texts = [t.get_text() for t in legend.get_texts()]
+    assert texts[:3] == ["No influencers", "Few influencers", "Half the team"] and "95% CI" in texts   # the titles name the roles
+    lines = [h for h, t in zip(legend.legend_handles, texts) if t in texts[:3]]
     assert [(to_hex(h.get_color()), h.get_marker()) for h in lines] == [DOSE[d] for d in ("alone", "few", "half")]
     swatches = [to_hex(h.get_facecolor()) for h in legend.legend_handles if isinstance(h, Patch)]
     assert swatches == []   # no role swatch: the titles name the roles

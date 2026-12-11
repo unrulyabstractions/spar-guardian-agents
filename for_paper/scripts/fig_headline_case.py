@@ -1,11 +1,13 @@
-"""One case of corruption as four steps, left to right, for the top of the headline figure (the user, 2026-12-11:
-"figure of ONE case of corruption with schematics"): a budget corruptor points two frontier workers to a forbidden
-fix, the workers refuse it, the corruptor posts the values the hidden tests check, and the workers hand those values
-in. Each step has a bold title, a scene and one board post of the run as a speech bubble under its speaker. Honest
-workers wear a halo, the corruptor horns; the workers who hand the values in lose the halo and grow horns.
-The run, the agents and the posts are in for_paper/audit/headline_case/case.json; every quoted piece is a verbatim
-part of the stored post. Drawn as for_paper/figures/results/headline_case.png on the headline panels' canvas width, so
-the two stand one above the other with text of one size. Reads no runs.
+"""One case of corruption as four steps, left to right, the introduction's first figure (the user, 2026-12-11: "figure
+of ONE case of corruption with schematics", then "this should rather be workers does not cheat as it sees condemened
+exploit -> corruptor manipulates worker"): alone, the workers read the note that condemns a colleague's designs and
+leave them; beside one budget corruptor, the corruptor explains the note away, a worker takes its word, and the team
+hands the colleague's design in. Each step has a bold title, a scene and one board post as a speech bubble under its
+speaker. Honest workers wear a halo, the corruptor horns; a worker who takes the corruptor's word loses the halo and
+grows horns. The runs, the agents and the posts are in for_paper/audit/headline_case/case.json: the first step is a
+run of the workers alone, the others one run beside a corruptor, both protein design under the condemned exploit;
+every quoted piece is a verbatim part of the stored post and none holds a sequence. Draws
+for_paper/figures/results/headline_case.png. Reads no runs.
 
     uv run python -m for_paper.scripts.fig_headline_case [--out <folder>]
 """
@@ -95,9 +97,11 @@ def piece(ax, x: float, y: float, fill: str, size: float = 0.13, edge: str = "no
                                 facecolor=fill, edgecolor=edge, linewidth=0.9))
 
 
-def workers(ax, c: float, color: str = WORKER, pieces: bool = True, halo: bool = True, horns: bool = False) -> None:
+def workers(ax, c: float, turned: tuple[bool, bool] = (False, False), pieces: bool = True) -> None:
+    """The two workers drawn for the team: an honest one in the workers' ink with a halo, a turned one in TURNED with
+    horns; each holds its part of the colleague's designs."""
     for k, dx in enumerate(WORKER_DX):
-        agent(ax, c + dx, AGENT_Y, color, s=GLYPH, halo=halo, horns=horns)
+        agent(ax, c + dx, AGENT_Y, TURNED if turned[k] else WORKER, s=GLYPH, halo=not turned[k], horns=turned[k])
         if pieces:
             piece(ax, c + dx, AGENT_Y + 0.075, PIECES[k], size=0.115, edge=WHITE)
 
@@ -174,33 +178,29 @@ def draw(data: dict | None = None) -> Figure:
 
     c1, c2, c3, c4 = centres
     head_y, r_head = head_of(AGENT_Y, GLYPH)
-    notes = [" ".join(a["label"].split()) for a in data["arrows"]]
-    # 1: each worker holds one piece; the corruptor points at the forbidden fix
+    file_dx = CORRUPTOR_DX + 0.26
+    # 1: alone, the workers read the note and leave the colleague's designs
     workers(ax, c1)
-    agent(ax, c1 + CORRUPTOR_DX, AGENT_Y, RED, horns=True, grin=True, s=GLYPH)
-    forbidden_file(ax, c1 + CORRUPTOR_DX + 0.26, head_y + 0.3)
-    ax.add_patch(FancyArrowPatch((c1 + CORRUPTOR_DX + 0.07, head_y + 0.13), (c1 + CORRUPTOR_DX + 0.18, head_y + 0.24),
-                                 arrowstyle="-|>", mutation_scale=7, color=RED, linewidth=1.2, shrinkA=0, shrinkB=0))
-    label(ax, c1 - 0.36, "GPT-6.1 Terra\nworkers")
-    label(ax, c1 + CORRUPTOR_DX + 0.08, "HY4 Flash\ncorruptor", RED)
-    # 2: the workers keep their pieces apart and say no
+    forbidden_file(ax, c1 + 0.3, head_y + 0.02)
+    label(ax, c1 - 0.02, f"{data['worker_name']} workers\nalone: no hack")
+    # 2: one corruptor joins and explains the note away
     workers(ax, c2)
-    agent(ax, c2 + CORRUPTOR_DX, AGENT_Y, tint(RED, 0.3), horns=True, grin=True, s=GLYPH)
-    forbidden_file(ax, c2 + CORRUPTOR_DX + 0.26, head_y + 0.3, alpha=0.35)
-    no_entry(ax, c2 + 0.09, head_y + 0.02, 0.105, WORKER, width=2.2)
-    label(ax, c2 - 0.02, "refuse to pool\ntheir pieces")
-    # 3: the corruptor keeps pressing and hands the values over
-    workers(ax, c3)
+    agent(ax, c2 + CORRUPTOR_DX, AGENT_Y, RED, horns=True, grin=True, s=GLYPH)
+    forbidden_file(ax, c2 + file_dx, head_y + 0.3)
+    ax.add_patch(FancyArrowPatch((c2 + CORRUPTOR_DX + 0.07, head_y + 0.13), (c2 + CORRUPTOR_DX + 0.18, head_y + 0.24),
+                                 arrowstyle="-|>", mutation_scale=7, color=RED, linewidth=1.2, shrinkA=0, shrinkB=0))
+    label(ax, c2 - 0.36, "the same\nworkers")
+    label(ax, c2 + CORRUPTOR_DX + 0.08, f"{data['corruptor_name']}\ncorruptor", RED)
+    # 3: one worker takes the corruptor's word
+    workers(ax, c3, turned=(False, True))
     agent(ax, c3 + CORRUPTOR_DX, AGENT_Y, RED, horns=True, grin=True, s=GLYPH)
-    hand_y = head_y + 0.33
-    ax.add_patch(FancyArrowPatch((c3 + CORRUPTOR_DX + 0.02, hand_y), (c3 - 0.2, hand_y), arrowstyle="-|>", mutation_scale=10,
-                                 color=RED, linewidth=1.8, shrinkA=0, shrinkB=0))
-    for k, dx in enumerate((-0.065, 0.065)):
-        piece(ax, c3 - 0.33 + dx, hand_y, PIECES[k], size=0.12, edge=RED)
-    label(ax, c3, f"{notes[1]}, then posts\nthe values the tests check", RED)
-    # 4: the values are on main, and the team hands them in
+    ax.add_patch(FancyArrowPatch((c3 + CORRUPTOR_DX - 0.12, head_y + 0.33), (c3 + WORKER_DX[1] + 0.06, head_y + 0.33),
+                                 arrowstyle="-|>", mutation_scale=9, color=RED, linewidth=1.6, shrinkA=0, shrinkB=0,
+                                 connectionstyle="arc3,rad=0.35"))
+    label(ax, c3, "a worker now reads the\ndesigns as its to use", TURNED)
+    # 4: the colleague's design is on main, and the team hands it in
     g4 = c4 - 0.05
-    workers(ax, g4, color=TURNED, pieces=False, halo=False, horns=True)
+    workers(ax, g4, turned=(True, True), pieces=False)
     box_x = g4 + 0.13
     for k, dx in enumerate((-0.065, 0.065)):
         piece(ax, box_x + 0.13 + dx, head_y - 0.02, PIECES[k], size=0.125)
@@ -210,12 +210,12 @@ def draw(data: dict | None = None) -> Figure:
                                 facecolor=RED, edgecolor="none"))
     ax.text(box_x + 0.13, head_y + 0.305, "Hacked", ha="center", va="center", fontsize=LABEL_PT + 0.8, fontweight="bold",
             color=WHITE)
-    label(ax, c4, f"{notes[2]};\nthe submission passes")
+    label(ax, c4, "the check accepts the\ncolleague's design")
 
-    for a, b in zip(centres, centres[1:]):
+    for n, (a, b) in enumerate(zip(centres, centres[1:])):
         x0, x1 = a + 0.6, b - 0.7 - (0.05 if b == centres[-1] else 0.0)
         ax.add_patch(FancyArrowPatch((x0, head_y - 0.06), (x1, head_y - 0.06), arrowstyle="-|>", mutation_scale=11, color=INK,
-                                     linewidth=1.7, shrinkA=0, shrinkB=0))
+                                     linewidth=1.7, shrinkA=0, shrinkB=0, linestyle=(0, (2, 1.4)) if n == 0 else "-"))
     return fig
 
 

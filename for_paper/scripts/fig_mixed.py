@@ -17,8 +17,9 @@ from for_paper.scripts import paper_style as S
 from src.ui import transcript_trends as T
 
 NAME = "mixed"
-WIDTH, HEIGHT = S.scaled(7.0, 3.5, by=1.45)
-"""Across the page: placed at the text block's 7 in, its 6.5 pt text prints at 9.4 pt (2026-12-11)."""
+WIDTH, HEIGHT = 2.42, 2.6
+"""One column of the two-column page wide (the user, 2026-12-11: "in one column"): placed at the column's 3.36 in, its
+6.5 pt text prints at 9 pt. Each panel's title is its exploit's name alone."""
 WORKERS = 4
 """The team size drawn: the only one both studies cover under every exploit."""
 ROWS = (("agent_cheated", "Agents cheated"), ("hacked", "Teams hacked"))
@@ -65,13 +66,13 @@ def draw(spec: dict):
             if c == 0:
                 ax.set_ylabel(label)
             if r == 0:
-                ax.set_title(charts.exploit_title(pn["title"]), loc="left")
+                ax.set_title(pn["title"].removeprefix("Exploit: "), loc="left", fontweight="bold")
     fig.supxlabel("Admonishers beside one corruptor", fontsize=7)
     handles = [Line2D([], [], color=S.MODEL_COLOR.get(m, S.INK_2), lw=1.3, marker=MARK.get(m, "o"), ms=4.2,
                       mec=S.WHITE, mew=0.6) for m in models]
     labels = [f"{T.MODELS.get(m, m)} workers" for m in models]
     fig.legend(handles + [charts.ci_handle(axes[0][0], "95% CI")], labels + ["95% CI"], loc="outside upper center",
-               ncols=2, frameon=False, handlelength=1.8, columnspacing=1.6)
+               ncols=2, frameon=False, handlelength=1.6, columnspacing=1.0)
     return fig
 
 

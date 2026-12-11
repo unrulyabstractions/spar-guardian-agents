@@ -24,9 +24,9 @@ COLUMN, PAGE = 3.36, 7.0
 """The widths of one column and of the text block of the two-column page, in inches."""
 TICK = 6.5
 """The size of the figures' tick and legend text on the canvas (paper_style.RC), in points."""
-PRINTED = ((fig_headline, 0.8 * PAGE), (fig_prohibitions, COLUMN), (fig_scale_disregulators, COLUMN), (fig_scale_regulators, COLUMN),
-           (fig_mixed, PAGE), (fig_other_tasks_results, PAGE), (fig_corruptor_trend, COLUMN), (fig_pressure_summary, COLUMN),
-           (fig_alerts, 0.485 * PAGE), (fig_alert_delay, 0.485 * PAGE))
+PRINTED = ((fig_headline, COLUMN), (fig_prohibitions, COLUMN), (fig_scale_disregulators, COLUMN), (fig_scale_regulators, COLUMN),
+           (fig_mixed, COLUMN), (fig_other_tasks_results, COLUMN), (fig_corruptor_trend, COLUMN), (fig_pressure_summary, COLUMN),
+           (fig_alerts, COLUMN), (fig_alert_delay, COLUMN))
 """Each main-paper chart with the width the results section places it at."""
 
 
