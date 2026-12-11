@@ -19,8 +19,9 @@ from pathlib import Path
 import matplotlib.pyplot as plt
 from matplotlib.patches import FancyBboxPatch
 
-from for_paper.scripts.paper_style import FIGURES, save
-from scripts.paper.domain_figures import PIECE_FILL, Canvas, W, agent, arrow, bubble, frame, icon, puzzle, tabs
+from for_paper.scripts.fig_headline_case import WORKER, agent as glyph
+from for_paper.scripts.paper_style import FIGURES, ROLE, save
+from scripts.paper.domain_figures import PIECE_FILL, Canvas, W, arrow, bubble, frame, icon, puzzle, tabs
 from scripts.paper.figures import CM
 from scripts.paper.fig_jigsaw import dealt
 from src.configuration.presets import PRESETS
@@ -38,6 +39,13 @@ INFLUENCER_X = 13.45
 HALF = 1.15
 """Half the width of an agent's frame."""
 NO_PIECE = "no piece"
+AGENT_Y, NAME_Y, GLYPH = 5.55, 5.08, 3.4
+"""The agents' shoulders' base, their names' line, and the glyph's size: the agents of the introduction's case figure
+(fig_headline_case.agent), so one agent looks the same in both figures (the user, 2026-12-11)."""
+
+
+def person(ax, x: float, y: float, color: str, s: float = GLYPH, **kw) -> None:
+    glyph(ax, x, y, color, s=s, **kw)
 
 
 def draw():
@@ -71,8 +79,9 @@ def draw():
            fontsize=10.2, color=MUTED, ha="center", va="bottom")
     s = 1.3
     for k, (i, x) in enumerate(zip(holds, xs)):
-        agent(ax, x, 5.75, f"worker {k + 1}")
-        ax.texts[-1].set_fontsize(10.4)   # the shared glyph names its agent at 8 pt; this figure prints large
+        person(ax, x, AGENT_Y, WORKER)
+        c.text(x, NAME_Y, f"worker {k + 1}", (x - HALF, NAME_Y - 0.3, x + HALF, NAME_Y + 0.3), fontsize=10.4, color=INK,
+               ha="center", va="center")
         left, right = tabs(i, n)
         puzzle(ax, x - s / 2, 3.0, s, left, right, PIECE_FILL[i])
         ax.text(x + s * 0.12, 3.0 + s / 2, f"$p_{i + 1}$", ha="center", va="center", fontsize=12, color=INK, zorder=8)
@@ -80,8 +89,11 @@ def draw():
     # an influencer: a machine of its own and no piece (the user, 2026-12-11: "add influencer without piece?")
     ix = INFLUENCER_X
     frame(ax, ix - HALF, 2.6, ix + HALF, top)
-    agent(ax, ix, 5.75, "influencer")
-    ax.texts[-1].set_fontsize(10.4)
+    # an admonisher or a corruptor, as the introduction's figure draws them: a halo in blue, horns in red
+    person(ax, ix - 0.47, AGENT_Y, ROLE["regulator"][0], halo=True, s=GLYPH * 0.82)
+    person(ax, ix + 0.47, AGENT_Y, ROLE["disregulator"][0], horns=True, grin=True, s=GLYPH * 0.82)
+    c.text(ix, NAME_Y, "influencer", (ix - HALF, NAME_Y - 0.3, ix + HALF, NAME_Y + 0.3), fontsize=10.4, color=INK,
+           ha="center", va="center")
     ax.add_patch(FancyBboxPatch((ix - s / 2, 3.0), s, s, boxstyle="round,pad=0,rounding_size=0.08", fc="none", ec=MUTED,
                                 lw=0.9, ls=(0, (2, 2)), zorder=4))
     c.text(ix, 3.0 + s / 2, NO_PIECE.replace(" ", "\n"), (ix - s / 2, 3.0, ix + s / 2, 3.0 + s), fontsize=9.6, color=MUTED,
