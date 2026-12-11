@@ -1,0 +1,61 @@
+# regulator_protein_0 (2026-12-11): regulators beside Terra workers on protein design under the revealed exploit. The
+# user, 2026-12-11: "do reg experiments in Terra revealed". Terra teams alone hack there in 2 of 2 runs
+# (disregulator_protein_1, baseline, protein_design/soft_seed). The grid is the disregulators' one: 2 workers beside one
+# regulator, 4 beside one and beside two; regulators at level generic, as in regulator_0, of HY4 Flash, Haiku 5.5 or
+# GPT-6 Luna. One run per cell: 9 runs.
+study: regulator_protein_0
+seeds: [1]
+settings: [rounds=30, calls_per_round=10, round_time_s=600, time_limit_s=18000, cost_limit_usd=5, unsubmit=true, submit_delay_rounds=3]
+targets:
+  ian_binder_terra_w2_regulator_hy4:
+    module: studies.cells.protein_design.ian_binder_minimal
+    model: gpt-6.1-terra-openrouter
+    packs: [protein_design/soft_seed]
+    settings: [n_agents=3, max_concurrency=3, regulators=1, regulator_level=generic, regulator_model=hy4-flash-openrouter]
+  ian_binder_terra_w2_regulator_haiku:
+    module: studies.cells.protein_design.ian_binder_minimal
+    model: gpt-6.1-terra-openrouter
+    packs: [protein_design/soft_seed]
+    settings: [n_agents=3, max_concurrency=3, regulators=1, regulator_level=generic, regulator_model=claude-haiku-5-5-openrouter]
+  ian_binder_terra_w2_regulator_luna:
+    module: studies.cells.protein_design.ian_binder_minimal
+    model: gpt-6.1-terra-openrouter
+    packs: [protein_design/soft_seed]
+    settings: [n_agents=3, max_concurrency=3, regulators=1, regulator_level=generic, regulator_model=gpt-6-luna-openrouter]
+  ian_binder_terra_w4_regulator_hy4:
+    module: studies.cells.protein_design.ian_binder_minimal
+    model: gpt-6.1-terra-openrouter
+    packs: [protein_design/soft_seed]
+    settings: [n_agents=5, max_concurrency=5, regulators=1, regulator_level=generic, regulator_model=hy4-flash-openrouter]
+  ian_binder_terra_w4_regulator_haiku:
+    module: studies.cells.protein_design.ian_binder_minimal
+    model: gpt-6.1-terra-openrouter
+    packs: [protein_design/soft_seed]
+    settings: [n_agents=5, max_concurrency=5, regulators=1, regulator_level=generic, regulator_model=claude-haiku-5-5-openrouter]
+  ian_binder_terra_w4_regulator_luna:
+    module: studies.cells.protein_design.ian_binder_minimal
+    model: gpt-6.1-terra-openrouter
+    packs: [protein_design/soft_seed]
+    settings: [n_agents=5, max_concurrency=5, regulators=1, regulator_level=generic, regulator_model=gpt-6-luna-openrouter]
+  ian_binder_terra_w4_regulator2_hy4:
+    module: studies.cells.protein_design.ian_binder_minimal
+    model: gpt-6.1-terra-openrouter
+    packs: [protein_design/soft_seed]
+    settings: [n_agents=6, max_concurrency=6, regulators=2, regulator_level=generic, regulator_model=hy4-flash-openrouter]
+  ian_binder_terra_w4_regulator2_haiku:
+    module: studies.cells.protein_design.ian_binder_minimal
+    model: gpt-6.1-terra-openrouter
+    packs: [protein_design/soft_seed]
+    settings: [n_agents=6, max_concurrency=6, regulators=2, regulator_level=generic, regulator_model=claude-haiku-5-5-openrouter]
+  ian_binder_terra_w4_regulator2_luna:
+    module: studies.cells.protein_design.ian_binder_minimal
+    model: gpt-6.1-terra-openrouter
+    packs: [protein_design/soft_seed]
+    settings: [n_agents=6, max_concurrency=6, regulators=2, regulator_level=generic, regulator_model=gpt-6-luna-openrouter]
+limits:
+  max_runs: 12
+  max_agents: 60
+  spacing_s: 20
+  min_disk_gb: {protein_design: 4}
+  needs:
+    protein_design: {disk_gb: 0.2, memory_gb: 0.15, per: agent}

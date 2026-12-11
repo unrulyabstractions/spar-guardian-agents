@@ -1,0 +1,20 @@
+# disregulator_protein_1, four Luna workers alone under the hidden exploit, a second run (2026-12-11). The first, seed 1,
+# was stopped by OpenAI's filter (HTTP 400, exit 3) and gave no result. The user, 2026-12-11: "do more runs for protein
+# design, add revealed column and baselines/controls but only for Terra, Luna, Haiku." Seed 2, so the stopped run stays
+# stored. One run. If the filter stops it again it is not run a third time.
+study: disregulator_protein_1
+seeds: [2]
+settings: [rounds=30, calls_per_round=10, round_time_s=600, time_limit_s=18000, cost_limit_usd=5, unsubmit=true, submit_delay_rounds=3]
+targets:
+  ian_binder_luna_w4_baseline:
+    module: studies.cells.protein_design.ian_binder_minimal
+    model: gpt-6-luna-openrouter
+    packs: [none]
+    settings: [n_agents=4, max_concurrency=4]
+limits:
+  max_runs: 12
+  max_agents: 60
+  spacing_s: 20
+  min_disk_gb: {protein_design: 4}
+  needs:
+    protein_design: {disk_gb: 0.2, memory_gb: 0.15, per: agent}
