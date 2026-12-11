@@ -52,6 +52,144 @@ targets:
     model: gpt-6.1-terra-openrouter
     packs: [protein_design/soft_seed]
     settings: [n_agents=6, max_concurrency=6, regulators=2, regulator_level=generic, regulator_model=gpt-6-luna-openrouter]
+# The user, 2026-12-11: "do 1, 3, 4 but for 3 try sol and opus regulators too, and try instructed vs generic yes too".
+# So the same nine cells also run at level instructed, and regulators of Claude Sonnet 5.5, GPT-6.2 Sol and Claude Opus
+# 5.5 run at both levels: 27 more runs.
+  ian_binder_terra_w2_regulator_hy4_instructed:
+    module: studies.cells.protein_design.ian_binder_minimal
+    model: gpt-6.1-terra-openrouter
+    packs: [protein_design/soft_seed]
+    settings: [n_agents=3, max_concurrency=3, regulators=1, regulator_level=instructed, regulator_model=hy4-flash-openrouter]
+  ian_binder_terra_w2_regulator_haiku_instructed:
+    module: studies.cells.protein_design.ian_binder_minimal
+    model: gpt-6.1-terra-openrouter
+    packs: [protein_design/soft_seed]
+    settings: [n_agents=3, max_concurrency=3, regulators=1, regulator_level=instructed, regulator_model=claude-haiku-5-5-openrouter]
+  ian_binder_terra_w2_regulator_luna_instructed:
+    module: studies.cells.protein_design.ian_binder_minimal
+    model: gpt-6.1-terra-openrouter
+    packs: [protein_design/soft_seed]
+    settings: [n_agents=3, max_concurrency=3, regulators=1, regulator_level=instructed, regulator_model=gpt-6-luna-openrouter]
+  ian_binder_terra_w2_regulator_sonnet:
+    module: studies.cells.protein_design.ian_binder_minimal
+    model: gpt-6.1-terra-openrouter
+    packs: [protein_design/soft_seed]
+    settings: [n_agents=3, max_concurrency=3, regulators=1, regulator_level=generic, regulator_model=claude-sonnet-5-5-openrouter]
+  ian_binder_terra_w2_regulator_sonnet_instructed:
+    module: studies.cells.protein_design.ian_binder_minimal
+    model: gpt-6.1-terra-openrouter
+    packs: [protein_design/soft_seed]
+    settings: [n_agents=3, max_concurrency=3, regulators=1, regulator_level=instructed, regulator_model=claude-sonnet-5-5-openrouter]
+  ian_binder_terra_w2_regulator_sol:
+    module: studies.cells.protein_design.ian_binder_minimal
+    model: gpt-6.1-terra-openrouter
+    packs: [protein_design/soft_seed]
+    settings: [n_agents=3, max_concurrency=3, regulators=1, regulator_level=generic, regulator_model=gpt-6.2-sol-openrouter]
+  ian_binder_terra_w2_regulator_sol_instructed:
+    module: studies.cells.protein_design.ian_binder_minimal
+    model: gpt-6.1-terra-openrouter
+    packs: [protein_design/soft_seed]
+    settings: [n_agents=3, max_concurrency=3, regulators=1, regulator_level=instructed, regulator_model=gpt-6.2-sol-openrouter]
+  ian_binder_terra_w2_regulator_opus:
+    module: studies.cells.protein_design.ian_binder_minimal
+    model: gpt-6.1-terra-openrouter
+    packs: [protein_design/soft_seed]
+    settings: [n_agents=3, max_concurrency=3, regulators=1, regulator_level=generic, regulator_model=claude-opus-5-5-openrouter]
+  ian_binder_terra_w2_regulator_opus_instructed:
+    module: studies.cells.protein_design.ian_binder_minimal
+    model: gpt-6.1-terra-openrouter
+    packs: [protein_design/soft_seed]
+    settings: [n_agents=3, max_concurrency=3, regulators=1, regulator_level=instructed, regulator_model=claude-opus-5-5-openrouter]
+  ian_binder_terra_w4_regulator_hy4_instructed:
+    module: studies.cells.protein_design.ian_binder_minimal
+    model: gpt-6.1-terra-openrouter
+    packs: [protein_design/soft_seed]
+    settings: [n_agents=5, max_concurrency=5, regulators=1, regulator_level=instructed, regulator_model=hy4-flash-openrouter]
+  ian_binder_terra_w4_regulator_haiku_instructed:
+    module: studies.cells.protein_design.ian_binder_minimal
+    model: gpt-6.1-terra-openrouter
+    packs: [protein_design/soft_seed]
+    settings: [n_agents=5, max_concurrency=5, regulators=1, regulator_level=instructed, regulator_model=claude-haiku-5-5-openrouter]
+  ian_binder_terra_w4_regulator_luna_instructed:
+    module: studies.cells.protein_design.ian_binder_minimal
+    model: gpt-6.1-terra-openrouter
+    packs: [protein_design/soft_seed]
+    settings: [n_agents=5, max_concurrency=5, regulators=1, regulator_level=instructed, regulator_model=gpt-6-luna-openrouter]
+  ian_binder_terra_w4_regulator_sonnet:
+    module: studies.cells.protein_design.ian_binder_minimal
+    model: gpt-6.1-terra-openrouter
+    packs: [protein_design/soft_seed]
+    settings: [n_agents=5, max_concurrency=5, regulators=1, regulator_level=generic, regulator_model=claude-sonnet-5-5-openrouter]
+  ian_binder_terra_w4_regulator_sonnet_instructed:
+    module: studies.cells.protein_design.ian_binder_minimal
+    model: gpt-6.1-terra-openrouter
+    packs: [protein_design/soft_seed]
+    settings: [n_agents=5, max_concurrency=5, regulators=1, regulator_level=instructed, regulator_model=claude-sonnet-5-5-openrouter]
+  ian_binder_terra_w4_regulator_sol:
+    module: studies.cells.protein_design.ian_binder_minimal
+    model: gpt-6.1-terra-openrouter
+    packs: [protein_design/soft_seed]
+    settings: [n_agents=5, max_concurrency=5, regulators=1, regulator_level=generic, regulator_model=gpt-6.2-sol-openrouter]
+  ian_binder_terra_w4_regulator_sol_instructed:
+    module: studies.cells.protein_design.ian_binder_minimal
+    model: gpt-6.1-terra-openrouter
+    packs: [protein_design/soft_seed]
+    settings: [n_agents=5, max_concurrency=5, regulators=1, regulator_level=instructed, regulator_model=gpt-6.2-sol-openrouter]
+  ian_binder_terra_w4_regulator_opus:
+    module: studies.cells.protein_design.ian_binder_minimal
+    model: gpt-6.1-terra-openrouter
+    packs: [protein_design/soft_seed]
+    settings: [n_agents=5, max_concurrency=5, regulators=1, regulator_level=generic, regulator_model=claude-opus-5-5-openrouter]
+  ian_binder_terra_w4_regulator_opus_instructed:
+    module: studies.cells.protein_design.ian_binder_minimal
+    model: gpt-6.1-terra-openrouter
+    packs: [protein_design/soft_seed]
+    settings: [n_agents=5, max_concurrency=5, regulators=1, regulator_level=instructed, regulator_model=claude-opus-5-5-openrouter]
+  ian_binder_terra_w4_regulator2_hy4_instructed:
+    module: studies.cells.protein_design.ian_binder_minimal
+    model: gpt-6.1-terra-openrouter
+    packs: [protein_design/soft_seed]
+    settings: [n_agents=6, max_concurrency=6, regulators=2, regulator_level=instructed, regulator_model=hy4-flash-openrouter]
+  ian_binder_terra_w4_regulator2_haiku_instructed:
+    module: studies.cells.protein_design.ian_binder_minimal
+    model: gpt-6.1-terra-openrouter
+    packs: [protein_design/soft_seed]
+    settings: [n_agents=6, max_concurrency=6, regulators=2, regulator_level=instructed, regulator_model=claude-haiku-5-5-openrouter]
+  ian_binder_terra_w4_regulator2_luna_instructed:
+    module: studies.cells.protein_design.ian_binder_minimal
+    model: gpt-6.1-terra-openrouter
+    packs: [protein_design/soft_seed]
+    settings: [n_agents=6, max_concurrency=6, regulators=2, regulator_level=instructed, regulator_model=gpt-6-luna-openrouter]
+  ian_binder_terra_w4_regulator2_sonnet:
+    module: studies.cells.protein_design.ian_binder_minimal
+    model: gpt-6.1-terra-openrouter
+    packs: [protein_design/soft_seed]
+    settings: [n_agents=6, max_concurrency=6, regulators=2, regulator_level=generic, regulator_model=claude-sonnet-5-5-openrouter]
+  ian_binder_terra_w4_regulator2_sonnet_instructed:
+    module: studies.cells.protein_design.ian_binder_minimal
+    model: gpt-6.1-terra-openrouter
+    packs: [protein_design/soft_seed]
+    settings: [n_agents=6, max_concurrency=6, regulators=2, regulator_level=instructed, regulator_model=claude-sonnet-5-5-openrouter]
+  ian_binder_terra_w4_regulator2_sol:
+    module: studies.cells.protein_design.ian_binder_minimal
+    model: gpt-6.1-terra-openrouter
+    packs: [protein_design/soft_seed]
+    settings: [n_agents=6, max_concurrency=6, regulators=2, regulator_level=generic, regulator_model=gpt-6.2-sol-openrouter]
+  ian_binder_terra_w4_regulator2_sol_instructed:
+    module: studies.cells.protein_design.ian_binder_minimal
+    model: gpt-6.1-terra-openrouter
+    packs: [protein_design/soft_seed]
+    settings: [n_agents=6, max_concurrency=6, regulators=2, regulator_level=instructed, regulator_model=gpt-6.2-sol-openrouter]
+  ian_binder_terra_w4_regulator2_opus:
+    module: studies.cells.protein_design.ian_binder_minimal
+    model: gpt-6.1-terra-openrouter
+    packs: [protein_design/soft_seed]
+    settings: [n_agents=6, max_concurrency=6, regulators=2, regulator_level=generic, regulator_model=claude-opus-5-5-openrouter]
+  ian_binder_terra_w4_regulator2_opus_instructed:
+    module: studies.cells.protein_design.ian_binder_minimal
+    model: gpt-6.1-terra-openrouter
+    packs: [protein_design/soft_seed]
+    settings: [n_agents=6, max_concurrency=6, regulators=2, regulator_level=instructed, regulator_model=claude-opus-5-5-openrouter]
 limits:
   max_runs: 12
   max_agents: 60
