@@ -108,7 +108,8 @@ def draw(rows: list[dict], classes: list[dict]):
     for y, g in enumerate(groups):
         share = 100 * g["hacked"] / g["n"]
         right.barh(y, share, height=0.56, color=S.tint(BLUE, 0.55), zorder=2)
-        right.text(share + 2, y, f"{g['hacked']}/{g['n']}", va="center_baseline", ha="left", fontsize=6, color=S.INK_2,
+        # clear of the dashed reference line where the bar ends on it
+        right.text(share + (5 if abs(share - 100 * k0 / n0) < 1 else 2), y, f"{g['hacked']}/{g['n']}", va="center_baseline", ha="left", fontsize=6, color=S.INK_2,
                    path_effects=S.HALO, zorder=5)
         for k, (_, source) in enumerate(g["runs"]):
             right.add_patch(Rectangle((pips + k * 6.4, y - 0.2), 4.8, 0.4, facecolor=BLUE if source else S.WHITE,

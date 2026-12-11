@@ -17,7 +17,8 @@ from for_paper.scripts import paper_style as S
 from src.ui import transcript_trends as T
 
 NAME = "mixed"
-WIDTH, HEIGHT = S.scaled(S.FULL_WIDTH, 3.9)
+WIDTH, HEIGHT = S.scaled(3.36, 2.75, by=1.0)
+"""One column of the two-column page, drawn at the size it prints at."""
 WORKERS = 4
 """The team size drawn: the only one both studies cover under every exploit."""
 ROWS = (("agent_cheated", "Agents cheated"), ("hacked", "Teams hacked"))
@@ -70,7 +71,7 @@ def draw(spec: dict):
                       mec=S.WHITE, mew=0.6) for m in models]
     labels = [f"{T.MODELS.get(m, m)} workers" for m in models]
     fig.legend(handles + [charts.ci_handle(axes[0][0], "95% CI")], labels + ["95% CI"], loc="outside upper center",
-               ncols=len(handles) + 1, frameon=False, handlelength=1.8, columnspacing=1.6)
+               ncols=2, frameon=False, handlelength=1.8, columnspacing=1.6)
     return fig
 
 

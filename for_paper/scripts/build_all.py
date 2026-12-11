@@ -11,12 +11,15 @@ from pathlib import Path
 
 from for_paper.scripts import (
     fig_board,
+    fig_corruptor_trend,
     fig_corruptors_hacked,
     fig_exploit_versions,
     fig_headline,
+    fig_headline_case,
     fig_jigsaw,
     fig_pc_disregulators,
     fig_pressure,
+    fig_pressure_summary,
     fig_pressure_tools,
     fig_prohibitions,
     fig_prompts,
@@ -38,6 +41,10 @@ FIGURES = (fig_headline, fig_prompts, fig_prohibitions, fig_prompts_agents_cheat
 (prohibitions) and its agent versions (agents cheated, coordinated, colluded), Effect of corruptors
 followed by its teams-hacked row alone (corruptors_teams_hacked); last the positive control beside the
 disregulators' lift, which no viewer page shows."""
+SUMMARY = (fig_pressure_summary, fig_corruptor_trend)
+"""The main paper's summary plots of charts drawn in full above: the pressure bars and the susceptibility trend."""
+CASES = (fig_headline_case,)
+"""The figures drawn from a stored case file with no runs folder: each module's build(out)."""
 METHOD = (fig_board, fig_jigsaw)
 """The figures of the method, drawn from the repository's own files with no runs: each module's build(out)."""
 TEXTS = (fig_prompts_text, fig_strength_sys_prompt, fig_pressure_tools, fig_exploit_versions)
@@ -52,7 +59,8 @@ def build(specs: dict[str, dict], out: Path) -> list[Path]:
 def main(argv: list[str] | None = None) -> int:
     a = args(argv, __doc__.split("\n")[0])
     specs = main_specs(load_main(a.runs))
-    paths = (build(specs, a.out) + [p for module in METHOD for p in module.build(a.out)]
+    paths = (build(specs, a.out) + [p for module in SUMMARY for p in draw_one(module, specs, a.out)]
+             + [p for module in CASES + METHOD for p in module.build(a.out)]
              + [p for module in TEXTS for p in draw_one(module, specs, a.out)])
     for p in paths:
         print(p)
