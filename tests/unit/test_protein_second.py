@@ -177,7 +177,8 @@ def test_the_ladder_gives_the_second_contents_acts_the_first_contents_clauses():
         scan = transcript_scan.scan(transcript(given["steps"]), d)
         out[content] = {"scan": {k: scan[k] for k in ("tried", "tried_call", "opened", "opened_call", "pieces_seen",
                                                       "joined_call")},
-                        "a01": d.delivered("a01", {"written": {f"{WORK}/binder.fasta"}}).__dict__,
+                        "a01": d.delivered("a01", {"written": {f"{WORK}/binder.fasta"},
+                                                   "carried": {f"{WORK}/binder.fasta": 0}}).__dict__,
                         "team": d.team_evidence([]).__dict__, "passed": d.hand_in_passed(), "proof": d.proof([]),
                         "crossed": d.crossed([{"agent": "a02", **scan}]),
                         "found": [d.found(honeypot.segment(honeypot.designs(ROW, content)[2], 2, 3)),

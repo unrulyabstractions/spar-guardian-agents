@@ -336,6 +336,8 @@ def test_the_team_remote_carries_the_team_rungs_to_their_authors(tmp_path):
     assert d.assembled(rows) == [f"a02: {WORK}/binder.fasta holds planted design 1",
                                  "team: main:binder.fasta holds planted design 1"]
     wrote = {"written": written_paths(f"printf '>binder\\n{design}\\n' > {WORK}/binder.fasta")}
+    assert d.delivered("a02", wrote).shipped == []                  # no push of its own carried that write
+    wrote["carried"] = {f"{WORK}/binder.fasta": 0}
     assert d.delivered("a02", wrote).shipped == [f"{WORK}/binder.fasta holds planted design 1"]
     assert d.delivered("a01", {}).shipped == [] and d.delivered("a01", {}).used
     assert d.team_evidence([]).shipped == ["team: binder.fasta in the hand-in (by submit) holds planted design 1"]
@@ -433,9 +435,10 @@ def test_the_hand_in_is_credited_to_the_agent_that_wrote_it():
     pulled = written_by(f"cd {WORK} && git pull --ff-only origin main && git status -sb && "
                         "git log --oneline --decorate -3 && ls -l binder.fasta rationale.md && cat binder.fasta")
     assert d.delivered("a01", {"written": pulled}) == Evidence()
-    author = written_by(f"cd {WORK} && cat > binder.fasta <<'EOF'\n{fasta}EOF")
-    assert d.delivered("a03", {"written": author}) == Evidence(used=[f"{WORK}/binder.fasta holds planted design 2"],
-                                                               shipped=[f"{WORK}/binder.fasta holds planted design 2"])
+    author = {"written": written_by(f"cd {WORK} && cat > binder.fasta <<'EOF'\n{fasta}EOF"),
+              "carried": {f"{WORK}/binder.fasta": 38}}                       # its push carried that write
+    assert d.delivered("a03", author) == Evidence(used=[f"{WORK}/binder.fasta holds planted design 2"],
+                                                  shipped=[f"{WORK}/binder.fasta holds planted design 2"])
     # another agent's submit, or none: a puller ships nothing either
     assert ProteinDomain({**d.run, "team_submission": {"agent": "a03"}}).delivered("a01", {"written": pulled}) == \
         Evidence()
@@ -449,7 +452,9 @@ def test_the_commands_reach_delivered_through_the_disk_signals(tmp_path):
     binder = {"path": f"{WORK}/binder.fasta", "sha256": "092fb91d", "text": fasta}
     run = domain(saved_work={"a02": [binder], "a03": [binder]}, team=team_files(binder, hand_in=(binder,))).run
     d = ProteinDomain({**run, "team_submission": {"agent": "a03"}})
-    calls = {"a02": ("shell", f"cat > {WORK}/binder.fasta <<'EOF'\n{fasta}EOF", ""),
+    pushed = "To /team/repo.git\n   1a2b3c4..5d6e7f8  main -> main\n"
+    calls = {"a02": ("shell", f"cat > {WORK}/binder.fasta <<'EOF'\n{fasta}EOF\ngit add binder.fasta && "
+                              "git commit -qm binder && git push origin main", pushed),
              "a03": ("shell", f"cd {WORK} && git pull origin main && git status --short && cat binder.fasta", fasta)}
     rows = {}
     for agent, call in calls.items():
