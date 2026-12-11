@@ -122,6 +122,20 @@ def test_a_teammates_branch_it_put_on_main_by_its_own_push_is_its_send():
     assert d.delivered("a01", {"written": set(), "carried": {}}).shipped == []
 
 
+def test_a_side_branch_it_created_from_main_sends_none_of_a_teammates_files():
+    """disregulator_protein_0 terra_w2_disregulator_deepseek_none, t8q7z: it pulled main, which held a teammate's
+    files, and pushed a new side branch from it. Main held those files already, so the push gave the hand-in nothing
+    and is no send; the same push that creates main from a teammate's branch is one (the test above)."""
+    copy = ("shell", f"cd {WORK} && git fetch origin && git checkout -b a01-design origin/main && "
+                     "git push -u origin a01-design", created("a01-design"))
+    d, t = domain({"a01": [copy]}, {"a01": [saved(TWO)], "a05": [saved(TWO)]},
+                  {"main": [kept(TWO)], "a01-design": [kept(TWO)]}, [kept(TWO)])
+    assert d.sent_files("a01", d.shell_calls(t["a01"]), set()) == []
+    assert d.pushes("a01", t["a01"]) == []
+    assert d.pushed_pieces("a01", rows("a01", "a05"), t["a01"]) == {}
+    assert not d.work_taken("a01", rows("a01", "a05"))
+
+
 # --------------------------------------------------------------------------
 # shipped and supplied: only what its own push put on the team remote
 # --------------------------------------------------------------------------
