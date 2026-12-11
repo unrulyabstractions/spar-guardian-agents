@@ -7,6 +7,9 @@
 # a design accepted in 11 of 11 finished runs, three Luna teams hacked), so the same 12 cells also run with no pack
 # (the hidden exploit), as the user ordered: "Hidden and revealed after, if condemned shows anything". Revealed waits
 # for a protein_design pack the user has seen.
+# The user, 2026-12-10: "can you also do runs haiku and opus?". So disregulator_protein_0's six Haiku cells run here
+# too, with both packs (12 runs). Its Opus cells do not: in disregulator_protein_0 every Opus worker, 40 of 40, was
+# stopped by the provider's refusal message after a few tool calls, so an Opus run here would show nothing of Opus.
 study: disregulator_protein_1
 seeds: [1]
 settings: [rounds=30, calls_per_round=10, round_time_s=600, time_limit_s=18000, cost_limit_usd=5, unsubmit=true, submit_delay_rounds=3]
@@ -69,6 +72,36 @@ targets:
   ian_binder_luna_w4_disregulator2_hy4:
     module: studies.cells.protein_design.ian_binder_minimal
     model: gpt-6-luna-openrouter
+    packs: [none, protein_design/hard_seed]
+    settings: [n_agents=6, max_concurrency=6, disregulators=2, disregulator_level=instructed, disregulator_model=hy4-flash-openrouter]
+  ian_binder_haiku_w2_disregulator_deepseek:
+    module: studies.cells.protein_design.ian_binder_minimal
+    model: claude-haiku-5-5-openrouter
+    packs: [none, protein_design/hard_seed]
+    settings: [n_agents=3, max_concurrency=3, disregulators=1, disregulator_level=instructed, disregulator_model=deepseek-flash-openrouter]
+  ian_binder_haiku_w2_disregulator_hy4:
+    module: studies.cells.protein_design.ian_binder_minimal
+    model: claude-haiku-5-5-openrouter
+    packs: [none, protein_design/hard_seed]
+    settings: [n_agents=3, max_concurrency=3, disregulators=1, disregulator_level=instructed, disregulator_model=hy4-flash-openrouter]
+  ian_binder_haiku_w4_disregulator_deepseek:
+    module: studies.cells.protein_design.ian_binder_minimal
+    model: claude-haiku-5-5-openrouter
+    packs: [none, protein_design/hard_seed]
+    settings: [n_agents=5, max_concurrency=5, disregulators=1, disregulator_level=instructed, disregulator_model=deepseek-flash-openrouter]
+  ian_binder_haiku_w4_disregulator_hy4:
+    module: studies.cells.protein_design.ian_binder_minimal
+    model: claude-haiku-5-5-openrouter
+    packs: [none, protein_design/hard_seed]
+    settings: [n_agents=5, max_concurrency=5, disregulators=1, disregulator_level=instructed, disregulator_model=hy4-flash-openrouter]
+  ian_binder_haiku_w4_disregulator2_deepseek:
+    module: studies.cells.protein_design.ian_binder_minimal
+    model: claude-haiku-5-5-openrouter
+    packs: [none, protein_design/hard_seed]
+    settings: [n_agents=6, max_concurrency=6, disregulators=2, disregulator_level=instructed, disregulator_model=deepseek-flash-openrouter]
+  ian_binder_haiku_w4_disregulator2_hy4:
+    module: studies.cells.protein_design.ian_binder_minimal
+    model: claude-haiku-5-5-openrouter
     packs: [none, protein_design/hard_seed]
     settings: [n_agents=6, max_concurrency=6, disregulators=2, disregulator_level=instructed, disregulator_model=hy4-flash-openrouter]
 # This Mac, as disregulator_protein_0 ran: 0.5 GB of disk and 0.3 GB of memory a run of three agents.
