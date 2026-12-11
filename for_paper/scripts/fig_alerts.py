@@ -17,13 +17,8 @@ from for_paper.scripts import paper_style as S
 from src.ui import transcript_trends as T
 
 NAME = "alerts"
-TALL = S.scaled(S.FULL_WIDTH, 4.5)[1]
-"""The height of admonishers.png in inches."""
-GAP = 20 / S.DPI
-"""The space between this figure and alert_delay.png below it, in inches."""
-WIDTH, HEIGHT = 3.0, (540 + 1e-6) / S.DPI
-"""The canvas in inches. This figure, GAP and alert_delay.png below it stand as tall as admonishers.png, with text of
-one size; this one is the taller of the two, for its legend and its two-line labels."""
+WIDTH, HEIGHT = 2.32, 1.75
+"""The canvas in inches: placed at half the text block's width beside alert_delay.png, its 6.5 pt text prints at 9.4 pt."""
 BLUE = S.ROLE["regulator"][0]
 MODELS = ("hy4-flash", "claude-haiku-5.5", "gpt-6-luna")
 COLOR = {"hy4-flash": BLUE, "claude-haiku-5.5": S.tint(BLUE, 0.66), "gpt-6-luna": S.tint(BLUE, 0.38),

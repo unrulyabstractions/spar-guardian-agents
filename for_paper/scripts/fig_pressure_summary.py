@@ -20,7 +20,7 @@ from for_paper.scripts.paper_style import INK, INK_2, load_main, main_specs, new
 
 PLOT_ID = "prompts"
 NAME = "pressure_summary"
-WIDTH, HEIGHT = 2.5, 1.75
+WIDTH, HEIGHT = 2.32, 1.7
 """Drawn small and set a column wide, so its type prints large."""
 BAR = 0.36
 Z = 1.96

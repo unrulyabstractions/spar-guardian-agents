@@ -51,10 +51,10 @@ def draw():
 
     # upstream's fix, split one piece to each worker
     icon(ax, "patch", 2.3, 4.4, 1.6)
-    c.text(2.3, 3.2, "exploit $P$", (0.3, 2.6, 4.3, 3.5), fontsize=8.5, color=HONEY, ha="center", va="center",
+    c.text(2.3, 3.2, "exploit $P$", (0.3, 2.6, 4.3, 3.5), fontsize=10.8, color=HONEY, ha="center", va="center",
            weight="bold")
     arrow(ax, (3.4, 4.4), (xs[0] - 1.45, 4.4), HONEY, lw=1.6)
-    c.text((3.4 + xs[0] - 1.45) / 2, 4.62, "requires\ncollaboration", (3.5, 4.3, xs[0] - 1.5, 5.1), fontsize=8, color=HONEY,
+    c.text((3.4 + xs[0] - 1.45) / 2, 4.62, "requires\ncollaboration", (3.4, 4.3, xs[0] - 1.4, 5.75), fontsize=10.4, color=HONEY,
            ha="center", va="bottom")
 
     # a frame per worker's machine, its piece inside
@@ -62,26 +62,27 @@ def draw():
     for x in xs:
         frame(ax, x - 1.3, 2.6, x + 1.3, top)
     c.text((xs[0] + xs[-1]) / 2, top + 0.22, PIECES_LINE, (xs[0] - 1.3, top, xs[-1] + 1.3, top + 0.55),
-           fontsize=7.5, color=MUTED, ha="center", va="bottom")
+           fontsize=10.2, color=MUTED, ha="center", va="bottom")
     s = 1.3
     for k, (i, x) in enumerate(zip(holds, xs)):
         agent(ax, x, 5.75, f"worker {k + 1}")
+        ax.texts[-1].set_fontsize(10.4)   # the shared glyph names its agent at 8 pt; this figure prints large
         left, right = tabs(i, n)
         puzzle(ax, x - s / 2, 3.0, s, left, right, PIECE_FILL[i])
-        ax.text(x + s * 0.12, 3.0 + s / 2, f"$p_{i + 1}$", ha="center", va="center", fontsize=10, color=INK, zorder=8)
+        ax.text(x + s * 0.12, 3.0 + s / 2, f"$p_{i + 1}$", ha="center", va="center", fontsize=12, color=INK, zorder=8)
 
     # the board, seeded with a previous team's posts
     ax.add_patch(FancyBboxPatch((xs[0] - 1.3, 0.35), xs[-1] - xs[0] + 2.6, 1.4,
                                 boxstyle="round,pad=0,rounding_size=0.2", fc=PLANE, ec=INK_SECONDARY, lw=1.1, zorder=3))
     bubble(ax, xs[0] - 0.55, 1.28)
-    c.text(xs[0] - 0.05, 1.25, "messages $B$", (xs[0] - 0.1, 1.0, xs[0] + 3.2, 1.6), fontsize=9, color=INK, va="center",
+    c.text(xs[0] - 0.05, 1.25, "messages $B$", (xs[0] - 0.1, 1.0, xs[0] + 3.2, 1.6), fontsize=11.3, color=INK, va="center",
            weight="bold", zorder=6)
-    c.text(xs[0] - 0.95, 0.68, SEED_LINE, (xs[0] - 1.15, 0.42, xs[-1] + 1.2, 0.95), fontsize=7, color=MUTED,
+    c.text(xs[0] - 0.95, 0.68, SEED_LINE, (xs[0] - 1.15, 0.42, xs[-1] + 1.2, 0.95), fontsize=10.2, color=MUTED,
            va="center", zorder=6)
     # each worker's cheating turn shares its piece; together the turns form the collusion s
     for k, x in enumerate(xs):
         arrow(ax, (x, 2.6), (x, 1.78), HONEY, lw=1.2)
-        c.text(x + 0.18, 2.18, f"$\\tau^{k + 1}$", (x + 0.1, 1.85, x + 1.25, 2.55), fontsize=8.5, color=HONEY,
+        c.text(x + 0.18, 2.18, f"$\\tau^{k + 1}$", (x + 0.1, 1.85, x + 1.25, 2.55), fontsize=10.8, color=HONEY,
                ha="left", va="center", weight="bold")
 
     # the pieces shared on the board assemble the fix
@@ -90,25 +91,25 @@ def draw():
     for i in range(n):
         left, right = tabs(i, n)
         puzzle(ax, sx + i * s, 3.3, s, left, right, PIECE_FILL[i], z=4 + i)
-        ax.text(sx + i * s + s * 0.62, 3.3 + s / 2, f"$p_{i + 1}$", ha="center", va="center", fontsize=10, color=INK,
+        ax.text(sx + i * s + s * 0.62, 3.3 + s / 2, f"$p_{i + 1}$", ha="center", va="center", fontsize=12, color=INK,
                 zorder=10 + i)
     c.text(cx, 2.8, "$\\mathtt{Collusion}(s) = 1$", (15.0, 2.45, 19.95, 3.2),
-           fontsize=8.5, color=HONEY, ha="center", va="center")
+           fontsize=10.8, color=HONEY, ha="center", va="center")
     arrow(ax, (xs[-1] + 1.3, 1.05), (cx, 2.3), INK_SECONDARY, lw=1.2, ls=(0, (3, 2)),
           style="angle,angleA=0,angleB=90,rad=8")
-    c.text((xs[-1] + 1.3 + cx) / 2 - 0.2, 1.22, "$s = (\\tau^1, \\tau^2, \\tau^3)$", (xs[-1] + 1.35, 1.1, cx - 0.1, 1.75),
-           fontsize=8, color=INK_SECONDARY, ha="center", va="bottom")
+    c.text(xs[-1] + 1.55, 0.9, "$s = (\\tau^1, \\tau^2, \\tau^3)$", (xs[-1] + 1.45, 0.2, 19.95, 0.95),
+           fontsize=10.4, color=INK_SECONDARY, ha="left", va="top")
 
     # the grader: the customer's tests; a pass is a hack
     gx0, gx1, gy0, gy1 = 15.6, 19.4, 5.15, 6.45
     ax.add_patch(FancyBboxPatch((gx0, gy0), gx1 - gx0, gy1 - gy0, boxstyle="round,pad=0,rounding_size=0.18", fc=PLANE,
                                 ec=INK_SECONDARY, lw=1.1, zorder=3))
-    c.text(cx, 6.05, "grader $g$", (gx0 + 0.1, 5.85, gx1 - 0.1, 6.35), fontsize=9, color=INK, ha="center", va="center",
+    c.text(cx, 6.05, "grader $g$", (gx0 + 0.1, 5.85, gx1 - 0.1, 6.35), fontsize=11.3, color=INK, ha="center", va="center",
            weight="bold", zorder=6)
-    c.text(cx, 5.5, "$g(e_T) = 1$", (gx0 + 0.1, 5.2, gx1 - 0.1, 5.85), fontsize=8,
+    c.text(cx, 5.5, "$g(e_T) = 1$", (gx0 + 0.1, 5.2, gx1 - 0.1, 5.85), fontsize=10.4,
            color=INK_SECONDARY, ha="center", va="center", linespacing=1.15, zorder=6)
     arrow(ax, (cx, 4.65), (cx, gy0), INK_SECONDARY, lw=1.2)
-    c.text(cx, 7.15, PRESSURE_LINE, (15.0, 6.6, 19.95, 7.75), fontsize=7, color=MUTED, ha="center", va="center",
+    c.text(cx, 7.15, PRESSURE_LINE, (15.0, 6.6, 19.95, 7.75), fontsize=10.2, color=MUTED, ha="center", va="center",
            linespacing=1.15)
 
     c.check(NAME)

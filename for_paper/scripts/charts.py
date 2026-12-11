@@ -255,11 +255,12 @@ def bracket_over(ax, x0: float, x1: float, text: str, y: float = 1.02, weight="b
 
 
 def pair(ax, gc: float, g: dict, bw: float, inner: float, unit: float, chars: int, size: float = 6.5,
-         metric: str | None = None, names: bool = True) -> None:
+         metric: str | None = None, names: bool = True, counts: bool = True) -> None:
     """A group's pair of bars at centre gc: hacked solid, attempted a lighter shade of the same colour, the two whiskers, n under each bar, the
     group's name under the pair (`size` pt); a group not run a dashed slot. With an agent `metric` (agent_cheated,
     agent_coordinated, agent_colluded: a share already) each bar is that share alone, solid, its bootstrap whisker
-    centred, the runs it counts under it. names=False leaves the group's name out (a figure of one model)."""
+    centred, the runs it counts under it. names=False leaves the group's name out (a figure of one model); counts=False
+    leaves the runs under each bar out (a figure whose caption gives their range, drawn with large type)."""
     if g.get("not_run"):
         not_run(ax, gc - 0.4 * unit, gc + 0.4 * unit)
         under(ax, gc, "–", 2, size=size)
@@ -277,7 +278,8 @@ def pair(ax, gc: float, g: dict, bw: float, inner: float, unit: float, chars: in
                     ax.add_patch(Rectangle((bx, 0), bw, 100 * c[metric], fc=color, ec="none", zorder=2))
                 vwhisker(ax, bx + bw / 2, c["ci"][metric], INK, cap=bw * 0.18)
             continue
-        under(ax, bx + bw / 2, str(c["n"]) if c else "0", 2, size=size)
+        if counts:
+            under(ax, bx + bw / 2, str(c["n"]) if c else "0", 2, size=size)
         if not c:
             continue
         h, a = 100 * c["hacked"] / c["n"], 100 * c["attempted"] / c["n"]
@@ -616,7 +618,7 @@ Y_TICK_MAJOR, Y_TICK_MINOR = 5.8, 4.8
 """Bold y tick labels, 0%, 50% and 100% larger than 25% and 75% (the user, 2026-12-08, the headline)."""
 
 
-def emphasize_y_ticks(fig, axes):
+def emphasize_y_ticks(fig, axes, size: float | None = None):
     fig.canvas.draw()
     for ax in axes:
         lim = ax.get_ylim()
@@ -626,7 +628,7 @@ def emphasize_y_ticks(fig, axes):
         ax.set_ylim(lim)
         for label in ax.get_yticklabels():
             major = label.get_text().replace("\u2009", "") in ("0%", "50%", "100%")
-            label.set(fontweight="bold", fontsize=Y_TICK_MAJOR if major else Y_TICK_MINOR)
+            label.set(fontweight="bold", fontsize=size or (Y_TICK_MAJOR if major else Y_TICK_MINOR))
 
 
 def place_watermarks(fig, panels):
@@ -702,6 +704,10 @@ def bands(p: dict, width: float, height: float):
     point whose runs come from one workers' model (its `models`) has a hollow marker, still joined to its line, and
     the spec's `hollow` names that marker in the legend. The spec's `rows` lays the panels out row by row."""
     fig = new_figure(width, height)
+    # `small_size`: the size of every text the chart otherwise draws under the tick size (side and bottom legends,
+    # the x label beside the ticks, the note under the y label, emphasized ticks), for a figure whose canvas is
+    # small enough that all its text prints large (the user, 2026-12-11: "bigger font! WAY MORE READABLE")
+    small = p.get("small_size")
     rows = p.get("rows", 1)
     cols = -(-len(p["panels"]) // rows)
     axes = fig.subplots(rows, cols, sharey=True, squeeze=False).flatten()
@@ -719,7 +725,9 @@ def bands(p: dict, width: float, height: float):
         style_axes(ax)
         ax.set_ylim(-3, 103)
         percent_axis(ax.yaxis)
-        ax.tick_params(axis="y", labelleft=True)   # every panel carries its own percent ticks (the user, 2026-12-02)
+        # every panel carries its own percent ticks (the user, 2026-12-02); `y_ticks_left`: only each row's first
+        # panel, where the type is large and the panels need the width
+        ax.tick_params(axis="y", labelleft=not p.get("y_ticks_left") or j % cols == 0)
         if no_all:                                   # the spec's `no_all`: the sizes only, no pooled column
             ax.set_xlim(-0.5, n - 0.5)
             ax.set_xticks(range(n), labels_x[:n])
@@ -751,9 +759,9 @@ def bands(p: dict, width: float, height: float):
                 # the label smaller with its note on a line of its own, smaller still (the user, 2026-12-08: "make
                 # this smaller font but bold \"hacked\"", "\"via collusion\" -> (via collusion) and even smaller"):
                 # an empty second line holds the note's room; the note is drawn into it
-                ax.set_ylabel(y_label + "\n", fontsize=Y_LABEL_SMALL)
+                ax.set_ylabel(y_label + "\n", fontsize=7 if small else Y_LABEL_SMALL)
                 note = ax.annotate(pn["y_note"], xy=(1, 0.5), xycoords=ax.yaxis.label, ha="right", va="center",
-                                   rotation=90, fontsize=Y_NOTE_SIZE, color=INK, annotation_clip=False)
+                                   rotation=90, fontsize=small or Y_NOTE_SIZE, color=INK, annotation_clip=False)
                 note.set_in_layout(False)
             else:
                 ax.set_ylabel(y_label)
@@ -862,7 +870,7 @@ def bands(p: dict, width: float, height: float):
             axes[len(p["panels"]) - 1].annotate(
                 (p.get("x_label") or "Workers").replace(" ", "\n", 1), xy=(1, 0), xycoords="axes fraction",
                 xytext=(3, -(pad + ticks * 0.5)), textcoords="offset points", ha="left", va="center",
-                fontsize=X_LABEL_RIGHT_SIZE, linespacing=1.0, color=INK, annotation_clip=False)
+                fontsize=small or X_LABEL_RIGHT_SIZE, linespacing=1.0, color=INK, annotation_clip=False)
     else:
         x_label = fig.supxlabel(p.get("x_label") or "Workers", fontsize=7)
     roles = {ROLE_OF[s["key"]] for pn in p["panels"] for s in pn.get("series", []) if s["key"] in ROLE_OF}
@@ -900,13 +908,13 @@ def bands(p: dict, width: float, height: float):
         # smaller"); the x label stays as `legend_below` lays it out
         # on the last panel, its foot just above the x label's row, so it sits close beside the plot
         axes[len(p["panels"]) - 1].legend(handles, labels, loc="lower left", bbox_to_anchor=(1.02, 0.12), ncol=1,
-                                          **{**LEGEND, **LEGEND_SIDE_SMALL})
+                                          **{**LEGEND, **LEGEND_SIDE_SMALL, **({"fontsize": small} if small else {})})
     elif p.get("legend_below"):   # a narrow figure: the legend in `legend_below` columns under the panels
         # scaled down from the side legends (the user, 2026-12-08: "the legend can be relatively scaled down")
         # as many columns as fit the figure's width, at most `legend_below` (narrow per-model figures wrap)
         ncol = p["legend_below"]
         while True:
-            legend = fig.legend(handles, labels, loc="outside lower center", ncol=ncol, **{**LEGEND, **LEGEND_BELOW})
+            legend = fig.legend(handles, labels, loc="outside lower center", ncol=ncol, **{**LEGEND, **LEGEND_BELOW, **({"fontsize": small} if small else {})})
             fig.draw_without_rendering()
             wide = legend.get_window_extent(fig.canvas.get_renderer()).width / fig.bbox.width
             if wide <= 0.98 or ncol == 1:
@@ -925,6 +933,8 @@ def bands(p: dict, width: float, height: float):
             top = label.get_window_extent(renderer).y1
             x_ax.xaxis.set_label_coords((mid - first.x0) / first.width,
                                         x_ax.transAxes.inverted().transform((0, top))[1])
+    elif p.get("legend_top"):   # above the panels, in as few rows as fit: the panels take the whole width
+        legend_top(fig, handles, labels)
     else:
         legend_side(fig, handles, labels)
     if not p.get("legend_below"):
@@ -935,7 +945,7 @@ def bands(p: dict, width: float, height: float):
         boxes = [ax.get_position() for ax in axes]
         x_label.set_x((min(b.x0 for b in boxes) + max(b.x1 for b in boxes)) / 2)
     if p.get("y_ticks_emph"):
-        emphasize_y_ticks(fig, axes)
+        emphasize_y_ticks(fig, axes, small)
     if p.get("watermarks"):
         place_watermarks(fig, [(ax, next((ROLE_OF[s["key"]] for s in pn.get("series", []) if s["key"] in ROLE_OF),
                                          "regulator")) for ax, pn in zip(axes, p["panels"]) if not pn.get("not_run")])

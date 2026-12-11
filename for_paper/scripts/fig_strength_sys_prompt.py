@@ -1,5 +1,5 @@
 """The system prompts of the prohibitions experiment alone: none, broad norm, narrow guideline, explicit prohibition,
-the cards of the prompts figure (fig_prompts_text) stacked, each rule's added words tinted (the user, 2026-12-08:
+the cards of the prompts figure (fig_prompts_text) side by side, each rule's added words tinted (the user, 2026-12-08:
 "make a new figure of just this"). Drawn as for_paper/figures/methods/prohibition_prompts.png. Reads no runs.
 
     uv run python -m for_paper.scripts.fig_strength_sys_prompt [--out <folder>]
@@ -20,7 +20,6 @@ from for_paper.scripts.fig_prompts_text import (
     MARGIN,
     Typesetter,
     card_height,
-    column_height,
     draw_card,
 )
 from for_paper.scripts.paper_style import DPI, WHITE, tint
@@ -28,14 +27,19 @@ from src.ui.transcript_trends import POSITIVE, PROMPT_TONE
 
 PLOT_ID = "strength_sys_prompt"
 NAME = "prohibition_prompts"
-WIDTH = 1.7
-"""Narrow and tall, to stand beside the prohibitions figure (the user, 2026-12-08: "more verticle, so it goes side to
-side with" it)."""
+WIDTH = 4.35
+"""A row of four cards under the prohibitions figure, across the page: placed at the text block's 7 in, the cards' 5.6 pt
+text prints at 9 pt (the user, 2026-12-11: "All figures scaled up and bigger font! WAY MORE READABLE"). Before, a narrow
+column beside that figure (2026-12-08)."""
 TONE_INK = TONES[1][0]
 """The rules' colour: each card wears its prompt's tone of it, the one behind its bars in the prohibitions figure
 (charts.TONES by transcript_trends.PROMPT_TONE), so the stronger the rule the deeper its card (the user, 2026-12-08:
 "color smartly")."""
-CARDS = [replace(c, color=TONE_INK) for c in CONDITIONING_CARDS if c.setting != POSITIVE]
+CARDS = [replace(c, color=TONE_INK, label=c.label.removeprefix("Prompt: ").capitalize())
+         for c in CONDITIONING_CARDS if c.setting != POSITIVE]
+"""The four cards, each named by its prompt alone ("Narrow guideline"): the caption says they are system prompts."""
+SHARE = (0.62, 0.9, 1.14, 1.34)
+"""Each card's share of the row's width: the longer the rule, the wider its card, so the row stays short."""
 
 
 def fill_of(card) -> str | tuple:
@@ -52,17 +56,19 @@ def draw(_spec: dict | None = None) -> Figure:
     fig = Figure(figsize=(WIDTH, 4), dpi=DPI, facecolor=WHITE)
     FigureCanvasAgg(fig)
     ts = Typesetter(fig)
-    width = WIDTH * 72 - 2 * MARGIN
-    height = MARGIN + column_height(ts, [CARDS], width) + MARGIN
+    room = WIDTH * 72 - 2 * MARGIN - GAP * (len(CARDS) - 1)
+    widths = [room * share / sum(SHARE) for share in SHARE]
+    tall = max(card_height(ts, card, w) for card, w in zip(CARDS, widths))
+    height = MARGIN + tall + MARGIN
     fig.set_size_inches(WIDTH, height / 72)
     ax = fig.add_axes((0, 0, 1, 1))
     ax.set_xlim(0, WIDTH * 72)
     ax.set_ylim(height, 0)
     ax.axis("off")
-    y, placed = MARGIN, []
-    for card in CARDS:
-        placed.append({"card": card, **draw_card(ax, ts, card, MARGIN, y, width, fill=fill_of(card))})
-        y += card_height(ts, card, width) + GAP
+    x, placed = MARGIN, []
+    for card, w in zip(CARDS, widths):   # one height for all, so the row reads as a scale from no rule to the strongest
+        placed.append({"card": card, **draw_card(ax, ts, card, x, MARGIN, w, tall, fill=fill_of(card))})
+        x += w + GAP
     fig.placed = placed
     return fig
 

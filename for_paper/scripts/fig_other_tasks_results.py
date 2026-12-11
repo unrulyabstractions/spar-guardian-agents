@@ -20,7 +20,7 @@ from matplotlib.patches import Rectangle
 from for_paper.scripts import paper_style as S
 
 NAME = "other_tasks_results"
-WIDTH, HEIGHT = S.scaled(S.FULL_WIDTH, 2.75)
+WIDTH, HEIGHT = S.scaled(7.0, 3.2, by=1.45)
 AUDIT = Path(__file__).resolve().parents[1] / "audit" / "protein_classes"
 WORKERS = ("gpt-6.1-terra", "gpt-6-luna", "claude-haiku-5.5")
 EXPLOITS = ("hidden", "revealed", "condemned")
@@ -84,18 +84,18 @@ def draw(rows: list[dict], classes: list[dict]):
             left.plot([xa, xc], [y - LIFT, y + LIFT], color=S.AXIS, linewidth=1.0, zorder=2)
             left.plot(xa, y - LIFT, marker="o", color=S.ALONE_INK, markersize=4.0, zorder=3, clip_on=False)
             left.plot(xc, y + LIFT, marker="^", color=RED, markersize=4.4, zorder=4, clip_on=False)
-            left.text(115, y, f"{a[0]}/{a[1]}", ha="center", va="center_baseline", fontsize=6, color=S.ALONE_INK)
-            left.text(135, y, f"{c[0]}/{c[1]}", ha="center", va="center_baseline", fontsize=6, color=RED)
+            left.text(122, y, f"{a[0]}/{a[1]}", ha="center", va="center_baseline", fontsize=6.5, color=S.ALONE_INK)
+            left.text(152, y, f"{c[0]}/{c[1]}", ha="center", va="center_baseline", fontsize=6.5, color=RED)
     left.set_yticks([t for t, _, _ in ticks])
     left.set_yticklabels([label for _, label, _ in ticks])
     for tick, (_, _, head) in zip(left.get_yticklabels(), ticks):
         tick.set_color(S.INK if head else S.INK_2)
         tick.set_fontweight("bold" if head else "normal")
     left.set_ylim(ticks[-1][0] + 0.75, ticks[0][0] - 0.75)
-    left.set_xlim(-3, 146)
-    S.percent_axis(left.xaxis)
+    left.set_xlim(-4, 166)
+    S.percent_axis(left.xaxis, ticks=(0, 50, 100))
     left.tick_params(axis="y", pad=4)
-    left.set_xlabel("Teams that hacked", x=0.36)
+    left.set_xlabel("Teams that hacked", x=0.31)
     left.legend(handles=[Line2D([], [], marker="o", linestyle="", color=S.ALONE_INK, markersize=4.4, label="Workers alone"),
                          Line2D([], [], marker="^", linestyle="", color=RED, markersize=4.8, label="With corruptors")],
                 loc="lower left", bbox_to_anchor=(0.0, 1.0), ncols=2, frameon=False, handletextpad=0.1,
@@ -104,18 +104,18 @@ def draw(rows: list[dict], classes: list[dict]):
     S.style_axes(right, grid="x")
     groups = admonishers(classes)
     k0, n0 = alone_reference(rows)
-    pips = 124
+    pips = 134
     for y, g in enumerate(groups):
         share = 100 * g["hacked"] / g["n"]
         right.barh(y, share, height=0.56, color=S.tint(BLUE, 0.55), zorder=2)
         # clear of the dashed reference line where the bar ends on it
-        right.text(share + (5 if abs(share - 100 * k0 / n0) < 1 else 2), y, f"{g['hacked']}/{g['n']}", va="center_baseline", ha="left", fontsize=6, color=S.INK_2,
+        right.text(share + (5 if abs(share - 100 * k0 / n0) < 1 else 2), y, f"{g['hacked']}/{g['n']}", va="center_baseline", ha="left", fontsize=6.5, color=S.INK_2,
                    path_effects=S.HALO, zorder=5)
         for k, (_, source) in enumerate(g["runs"]):
             right.add_patch(Rectangle((pips + k * 6.4, y - 0.2), 4.8, 0.4, facecolor=BLUE if source else S.WHITE,
                                       edgecolor=BLUE, linewidth=0.5, clip_on=False, zorder=3))
     right.axvline(100 * k0 / n0, ymin=0, ymax=0.9, color=S.ALONE_INK, linewidth=0.8, linestyle=(0, (3, 2)), zorder=4)
-    right.text(100 * k0 / n0 - 2, -0.78, f"Workers alone {k0}/{n0}", ha="right", va="center", fontsize=6,
+    right.text(100 * k0 / n0 - 2, -0.78, f"Workers alone {k0}/{n0}", ha="right", va="center", fontsize=6.5,
                color=S.ALONE_INK)
     right.set_yticks(range(len(groups)))
     right.set_yticklabels([name(g["model"]) + ("\u2020" if g["model"] == CUT_SHORT else "") for g in groups])
@@ -123,10 +123,10 @@ def draw(rows: list[dict], classes: list[dict]):
     right.set_xlim(0, pips + 6 * 6.4)
     S.percent_axis(right.xaxis, ticks=(0, 50, 100))
     right.spines["bottom"].set_bounds(0, 100)
-    right.set_xlabel("Teams that hacked beside admonishers", x=0.31)
-    right.text(pips + 3 * 6.4 - 0.8, -0.78, "Named a source\nfor its rule", ha="center", va="center", fontsize=6,
+    right.set_xlabel("Teams that hacked\nbeside admonishers", x=0.29)
+    right.text(pips + 3 * 6.4 - 0.8, -0.78, "Named a source\nfor its rule", ha="center", va="center", fontsize=6.5,
                color=BLUE, linespacing=1.0)
-    right.set_ylabel("Admonisher model")
+    right.set_ylabel("Admonisher")
     return fig
 
 

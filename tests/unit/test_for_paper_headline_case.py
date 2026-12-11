@@ -8,11 +8,12 @@ from for_paper.scripts import fig_headline, fig_headline_case
 from for_paper.scripts.paper_style import DPI, RUNS
 
 
-def test_the_figure_is_drawn_at_the_headline_panels_width(tmp_path):
+def test_the_figure_is_saved_at_its_canvas_and_the_headline_panels_print_large(tmp_path):
     [path] = fig_headline_case.build(tmp_path)
     assert path == tmp_path / "results" / "headline_case.png"
     assert Image.open(path).size == (round(fig_headline_case.WIDTH * DPI), round(fig_headline_case.HEIGHT * DPI))
-    assert fig_headline_case.WIDTH == fig_headline.WIDTH
+    # the panels are a figure of their own at 0.8 of the text block's 7 in: their 6.5 pt ticks print at 9 pt or more
+    assert 6.5 * 0.8 * 7.0 / fig_headline.WIDTH >= 9.0
 
 
 def test_the_case_is_a_hacked_frontier_team_beside_one_budget_corruptor_with_four_steps():

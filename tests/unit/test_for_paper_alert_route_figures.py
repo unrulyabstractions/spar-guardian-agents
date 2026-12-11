@@ -38,7 +38,7 @@ def test_the_alert_delay_counts_from_the_first_worker_cheat_under_the_hidden_exp
     assert lag["claude-haiku-5.5"] == []
 
 
-def test_the_alert_figures_one_above_the_other_stand_as_tall_as_the_admonishers_figure(tmp_path):
+def test_the_alert_figures_side_by_side_have_one_size(tmp_path):
     many = [swarm(m, o, [2], 1) for m in fig_alert_delay.MODELS for o, _ in alert_events.OUTCOMES for _ in range(3)]
     sizes = []
     with paper_style.paper_rc():
@@ -48,7 +48,7 @@ def test_the_alert_figures_one_above_the_other_stand_as_tall_as_the_admonishers_
             sizes.append(Image.open(path).size)
     (w1, h1), (w2, h2) = sizes
     assert w1 == w2 == round(fig_alerts.WIDTH * paper_style.DPI)
-    assert h1 + round(fig_alerts.GAP * paper_style.DPI) + h2 == 1000  # admonishers.png's height
+    assert h1 == h2 == round(fig_alerts.HEIGHT * paper_style.DPI)   # side by side across the page since 2026-12-11
 
 
 def test_the_stored_routes_cover_every_hacked_swarm_with_corruptors_once():

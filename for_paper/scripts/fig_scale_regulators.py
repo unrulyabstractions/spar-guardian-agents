@@ -1,6 +1,6 @@
 """DeepSeek V4.1 Flash teams by number of workers, a panel per environment: alone, beside two regulators, and beside
 regulators half the workers. Draws the viewer's Trends page, Main tab, chart `scale_regulators`
-(src/ui/transcript_trends.py) as for_paper/figures/results/admonishers.png, full width.
+(src/ui/transcript_trends.py) as for_paper/figures/results/admonishers.png, one column wide.
 
     uv run python -m for_paper.scripts.fig_scale_regulators [--runs <runs folder>] [--out <folder>]
 """
@@ -10,16 +10,25 @@ import sys
 
 from for_paper.scripts import charts
 from for_paper.scripts.cli import main_one
-from for_paper.scripts.paper_style import FULL_WIDTH, scaled
 
 PLOT_ID = "scale_regulators"
 NAME = "admonishers"
-WIDTH, HEIGHT = scaled(FULL_WIDTH, 4.5)   # bigger text (paper_style.TEXT_SCALE)
+WIDTH, HEIGHT = 2.43, 2.75
+"""The canvas in inches, one column of the two-column page wide (the user, 2026-12-11: "fit one column?"): placed at the
+column's 3.36 in, its 6.5 pt text prints at 9 pt."""
+
+
+def column(p: dict) -> dict:
+    """The spec for a canvas one column wide: each panel's title is its exploit's name alone, and every second size is
+    named under the axis, so neither runs into its neighbour."""
+    panels = [{**pn, "title": pn["title"].removeprefix("Exploit: ")} for pn in p["panels"]]
+    sizes = [str(x) if k % 2 == 0 else "" for k, x in enumerate(p["x"])]
+    return {**p, "panels": panels, "x_labels": [*sizes, "All"], "small_size": 6.5}
 
 
 def draw(spec: dict):
-    p = charts.few_counted(charts.split_rows(spec))
-    p = {**p, "frame": charts.HARDEST["regulator"]}   # shaded, named in the legend (charts.frame_columns)
+    p = column(charts.few_counted(charts.split_rows(spec)))
+    p = {**p, "frame": charts.HARDEST["regulator"], "legend_top": True, "y_ticks_left": True}   # shaded, named in the legend (charts.frame_columns)
     fig = charts.bands(p, WIDTH, HEIGHT)
     charts.divide_before(fig, p)
     return fig

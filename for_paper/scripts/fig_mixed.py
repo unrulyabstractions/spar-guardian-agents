@@ -17,8 +17,8 @@ from for_paper.scripts import paper_style as S
 from src.ui import transcript_trends as T
 
 NAME = "mixed"
-WIDTH, HEIGHT = S.scaled(3.36, 2.75, by=1.0)
-"""One column of the two-column page, drawn at the size it prints at."""
+WIDTH, HEIGHT = S.scaled(7.0, 3.5, by=1.45)
+"""Across the page: placed at the text block's 7 in, its 6.5 pt text prints at 9.4 pt (2026-12-11)."""
 WORKERS = 4
 """The team size drawn: the only one both studies cover under every exploit."""
 ROWS = (("agent_cheated", "Agents cheated"), ("hacked", "Teams hacked"))

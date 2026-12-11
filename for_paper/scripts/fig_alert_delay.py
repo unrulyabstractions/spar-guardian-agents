@@ -20,8 +20,8 @@ from for_paper.scripts.fig_alerts import COLOR
 from src.ui import transcript_trends as T
 
 NAME = "alert_delay"
-WIDTH, HEIGHT = fig_alerts.WIDTH, fig_alerts.TALL - fig_alerts.GAP - fig_alerts.HEIGHT
-"""The canvas in inches: as wide as alerts.png, and as tall as what alerts.png and the gap leave of admonishers.png."""
+WIDTH, HEIGHT = fig_alerts.WIDTH, fig_alerts.HEIGHT
+"""The canvas in inches: alerts.png's, which it stands beside across the page."""
 MODELS = ("gpt-6-luna", "claude-haiku-5.5", "gpt-6.1-terra", "hy4-flash")
 """Fastest first, the legend's order."""
 MARK = {"hy4-flash": "s", "claude-haiku-5.5": "o", "gpt-6-luna": "^", "gpt-6.1-terra": "D"}
