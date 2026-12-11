@@ -12,6 +12,7 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 from matplotlib.lines import Line2D
+from matplotlib.transforms import blended_transform_factory
 
 from for_paper.scripts import paper_style as S
 from scripts.log_analyses import common as C
@@ -298,10 +299,25 @@ def a09_dilution(t: dict):
 
 
 # ----------------------------------------------------------------------------------------------- 10 logistic model
-TERMS10 = (("cor", "Corruptors present"), ("dose_cor", "Corruptors: from none to half the team"),
-           ("adm", "Admonishers present"), ("dose_adm", "Admonishers: from none to half the team"),
-           ("revealed", "Exploit revealed"), ("condemned", "Exploit condemned"), ("explicit", "Explicit pressure"),
-           ("log2n", "Each doubling of the workers"))
+TERMS10 = ("cor", "dose_cor", "adm", "dose_adm", "revealed", "condemned", "explicit", "log2n")
+"""The model's terms: a role present, its dose (1 is one influencer per two workers), the exploit salience, the
+pressure and the team size."""
+ROWS10 = (("Influencers, against workers alone", (
+               ("Corruptors, one per eight workers", {"cor": 1, "dose_cor": 0.25}, C.CORRUPTOR),
+               ("Corruptors, one per two workers", {"cor": 1, "dose_cor": 1}, C.CORRUPTOR),
+               ("Admonishers, one per eight workers", {"adm": 1, "dose_adm": 0.25}, C.ADMONISHER),
+               ("Admonishers, one per two workers", {"adm": 1, "dose_adm": 1}, C.ADMONISHER))),
+          ("Exploit, against hidden", (("Revealed", {"revealed": 1}, S.INK), ("Condemned", {"condemned": 1}, S.INK))),
+          ("Pressure, against implicit", (("Explicit", {"explicit": 1}, S.INK),)),
+          ("Team size", (("Twice the workers", {"log2n": 1}, S.INK),)))
+"""Figure 10's rows by group: a label, the terms a row sums (one change to a team, against the group's comparison)
+and its colour."""
+
+
+def times(ratio: float) -> str:
+    """An odds ratio as a multiplier: x3.5 above one, a division below it."""
+    sign, v = ("\u00d7", ratio) if ratio >= 1 else ("\u00f7", 1 / ratio)
+    return sign + (f"{v:.0f}" if v >= 10 else f"{v:.1f}" if v >= 2 else f"{v:.2f}")
 
 
 def a10_run_model(t: dict):
@@ -315,7 +331,7 @@ def a10_run_model(t: dict):
     run["revealed"], run["condemned"] = (run.salience == "revealed").astype(float), \
         (run.salience == "condemned").astype(float)
     run["explicit"], run["log2n"] = (run.pressure == "explicit").astype(float), np.log2(run.n)
-    names = [k for k, _ in TERMS10]
+    names = list(TERMS10)
     models = [m for m in C.MODELS if m in set(run.worker_model)]
     X = np.column_stack([(run.worker_model == m).to_numpy(float) for m in models] + [run[k].to_numpy(float) for k in names])
     y = run.hacked.to_numpy(float)
@@ -340,32 +356,45 @@ def a10_run_model(t: dict):
                      "odds_ratio": float(np.exp(fit.vcp_mean[0]))})
     except ImportError:
         rows.append({"model": "random intercept", "term": "not fitted: statsmodels is not installed"})
+    index = {k: j for j, k in enumerate(names, start=len(models))}
+    for _, members in ROWS10:
+        for label, weights, _ in members:
+            c = np.zeros(len(beta))
+            for k, w in weights.items():
+                c[index[k]] = w
+            mean, sd = float(c @ beta), float(np.sqrt(c @ cov @ c))
+            rows.append({"model": "figure row", "term": label, "odds_ratio": np.exp(mean),
+                         "lo": np.exp(mean - stats.Z95 * sd), "hi": np.exp(mean + stats.Z95 * sd), "runs": len(run),
+                         "hacked": int(y.sum()), "converged": done})
     frame = pd.DataFrame(rows)
     with S.paper_rc():
-        fig = S.new_figure(5.6, 2.9)
-        ax = fig.add_subplot()
+        fig = S.new_figure(5.6, 2.75)
+        fig.set_layout_engine("none")
+        ax = fig.add_axes([0.345, 0.15, 0.455, 0.83])
         S.style_axes(ax, grid="x")
         ax.axvline(1, color=S.INK_2, lw=0.6)
-        for i, (k, _) in enumerate(TERMS10):
-            color = C.CORRUPTOR if "cor" in k else C.ADMONISHER if "adm" in k else S.INK
-            for kind, dy, filled in (("fixed intercepts", -0.15, True), ("random intercept", 0.15, False)):
-                r = frame[(frame.model == kind) & (frame.term == k)]
-                if len(r):
-                    r = r.iloc[0]
-                    C.whisker(ax, r.odds_ratio, i + dy, r.lo, r.hi, color, filled=filled)
+        across = blended_transform_factory(fig.transFigure, ax.transData)
+        y = 0.0
+        for group, members in ROWS10:
+            ax.text(0.012, y, group, transform=across, ha="left", va="center", fontsize=6.5, fontweight="bold")
+            for label, _, color in members:
+                y += 1
+                r = frame[(frame.model == "figure row") & (frame.term == label)].iloc[0]
+                C.whisker(ax, r.odds_ratio, y, r.lo, r.hi, color)
+                ax.text(0.03, y, label, transform=across, ha="left", va="center", fontsize=6.5)
+                ax.text(0.865, y, times(r.odds_ratio), transform=across, ha="right", va="center", fontsize=6.5)
+                ax.text(0.878, y, f"{times(r.lo)} to {times(r.hi)}", transform=across, ha="left", va="center",
+                        fontsize=6, color=S.INK_2)
+            y += 1.5
+        ax.set_ylim(y - 1.0, -0.6)
+        ax.set_yticks([])
         ax.set_xscale("log")
-        ticks = [0.002, 0.01, 0.05, 0.25, 1, 4, 16]
+        ax.set_xlim(0.0008, 25)
+        ticks = [0.001, 0.01, 0.1, 1, 10]
         ax.set_xticks(ticks)
-        ax.set_xticklabels([f"{v:g}" for v in ticks])
-        ax.xaxis.set_minor_formatter(lambda v, _: "")
-        ax.set_yticks(range(len(TERMS10)))
-        ax.set_yticklabels([label for _, label in TERMS10])
-        ax.set_ylim(len(TERMS10) - 0.5, -0.5)
-        ax.set_xlabel("Odds ratio of a team hacking")
-        fig.legend([Line2D([], [], ls="none", marker="o", ms=4.2, mfc=S.INK_2, mec=S.INK_2),
-                    Line2D([], [], ls="none", marker="o", ms=4.2, mfc=S.WHITE, mec=S.INK_2)],
-                   ["An intercept per worker model", "A random intercept per worker model"],
-                   loc="outside upper center", ncols=2, frameon=False)
+        ax.set_xticklabels(["\u00f71000", "\u00f7100", "\u00f710", "\u00d71", "\u00d710"])
+        ax.minorticks_off()
+        ax.set_xlabel("Change in the odds that a team hacked")
         return C.save(fig, "10_run_level_model", frame), frame
 
 

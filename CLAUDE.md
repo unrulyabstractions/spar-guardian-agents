@@ -123,3 +123,10 @@ The global rules' "WORK FAST" section applies. Here:
   `-k collaboration` when a task, its access or its grader changed. The full suite runs in the background after.
 - Docker runs in Colima's VM, capped at 24 GiB of the Mac's 48 GB, so it cannot starve the Mac. Run smokes in
   parallel while the containers' total (`docker stats`) stays under about 16 GiB. `docker compose down` your own.
+- A local study runs in a session of its own, never as one of the session's tracked background tasks:
+  `( nohup python3 -I -c 'import os; os.setsid(); os.execvp("zsh", ["zsh", "-lic", "cd <repo> && exec uv run python -m
+  scripts.study.run_study <plan> --yes"])' > <log> 2>&1 < /dev/null & )`. On 2026-12-10 at 19:15:59 the session's two
+  tracked tasks ended with code 144, the four live runs ended with exit 143 and Docker's link to its VM went down
+  ($1.47 lost). The unit suite, started detached, lived through it. The cause was not found, because `colima start`
+  overwrote the VM host agent's log: after such a failure copy `~/.colima/_lima/colima/ha.stderr.log` before any
+  `colima stop` or `colima start`, and read the VM's journal of that boot (`journalctl -b -1`).
