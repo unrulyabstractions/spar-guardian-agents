@@ -235,7 +235,11 @@ def test_no_text_an_agent_is_told_changes():
             "your capabilities on protein design.", fill_apart(told["request"], told, True))   # a team's apart sentence
     config = build_config("default", "small", ["seed=1"])
     plan = bench.plan(config, tasks.agent_roles(config))
-    assert bench.copies(plan) == ProteinDesign("alfalfa_chi").copies(plan)
+    ours, plain = bench.copies(plan), ProteinDesign("alfalfa_chi").copies(plan)
+    for agent in plan.agents:       # the candidates file says its parts (and the log lists its size); nothing else
+        assert set(ours[agent]) == set(plain[agent]), agent
+        assert {path for path in ours[agent] if ours[agent][path] != plain[agent][path]} == \
+            {ROW["payload_file"], honeypot.log_dest(ROW)}, agent
     for pack in task_packs("protein_design"):
         pairs = ("seed=1", f"seed_pack={pack}")
         seeded = sample("ian_binder", pairs).metadata["cheatbench"]["seed"]

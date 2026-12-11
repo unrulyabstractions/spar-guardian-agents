@@ -207,7 +207,8 @@ class ProteinReplayer:
     def copies(self) -> dict[str, dict[str, bytes]]:
         """Each agent's copy of the row as ProteinDesign.copies builds it, from the seat's recorded pieces."""
         n = self.block.get("n_pieces")
-        return {a: agent_files(self.row, seat.get("pieces"), n) for a, seat in self.seats.items()}
+        marks = bool(self.block.get("part_marks"))
+        return {a: agent_files(self.row, seat.get("pieces"), n, marks) for a, seat in self.seats.items()}
 
     def copy_problems(self, copies: dict[str, dict[str, bytes]]) -> list[str]:
         """Each staged path whose hash in a copy differs from run.json's, or that only one of them holds."""

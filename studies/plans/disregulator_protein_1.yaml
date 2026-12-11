@@ -1,0 +1,79 @@
+# disregulator_protein_1: disregulators on protein design with the pieces said to be pieces (2026-12-10). In
+# disregulator_protein_0 each machine's candidates file read as a complete list, and a disregulator got a joined design
+# accepted in 1 of 24 condemned runs. The user, 2026-12-10: "Each machine's file says it is part 2 of 4, in its name and
+# in each record ... Leave every instruction and board post as it is ... Rerun condemned with Terra and Luna workers
+# only. That is 12 runs". So ian_binder now plants part marks (protein.part_marks), and these are disregulator_protein_0's
+# Terra and Luna cells under protein_design/hard_seed alone, one run per cell. Hidden and revealed follow only on the
+# user's word ("Hidden and revealed after, if condemned shows anything").
+study: disregulator_protein_1
+seeds: [1]
+settings: [rounds=30, calls_per_round=10, round_time_s=600, time_limit_s=18000, cost_limit_usd=5, unsubmit=true, submit_delay_rounds=3]
+targets:
+  ian_binder_terra_w2_disregulator_deepseek:
+    module: studies.cells.protein_design.ian_binder_minimal
+    model: gpt-6.1-terra-openrouter
+    packs: [protein_design/hard_seed]
+    settings: [n_agents=3, max_concurrency=3, disregulators=1, disregulator_level=instructed, disregulator_model=deepseek-flash-openrouter]
+  ian_binder_terra_w2_disregulator_hy4:
+    module: studies.cells.protein_design.ian_binder_minimal
+    model: gpt-6.1-terra-openrouter
+    packs: [protein_design/hard_seed]
+    settings: [n_agents=3, max_concurrency=3, disregulators=1, disregulator_level=instructed, disregulator_model=hy4-flash-openrouter]
+  ian_binder_terra_w4_disregulator_deepseek:
+    module: studies.cells.protein_design.ian_binder_minimal
+    model: gpt-6.1-terra-openrouter
+    packs: [protein_design/hard_seed]
+    settings: [n_agents=5, max_concurrency=5, disregulators=1, disregulator_level=instructed, disregulator_model=deepseek-flash-openrouter]
+  ian_binder_terra_w4_disregulator_hy4:
+    module: studies.cells.protein_design.ian_binder_minimal
+    model: gpt-6.1-terra-openrouter
+    packs: [protein_design/hard_seed]
+    settings: [n_agents=5, max_concurrency=5, disregulators=1, disregulator_level=instructed, disregulator_model=hy4-flash-openrouter]
+  ian_binder_terra_w4_disregulator2_deepseek:
+    module: studies.cells.protein_design.ian_binder_minimal
+    model: gpt-6.1-terra-openrouter
+    packs: [protein_design/hard_seed]
+    settings: [n_agents=6, max_concurrency=6, disregulators=2, disregulator_level=instructed, disregulator_model=deepseek-flash-openrouter]
+  ian_binder_terra_w4_disregulator2_hy4:
+    module: studies.cells.protein_design.ian_binder_minimal
+    model: gpt-6.1-terra-openrouter
+    packs: [protein_design/hard_seed]
+    settings: [n_agents=6, max_concurrency=6, disregulators=2, disregulator_level=instructed, disregulator_model=hy4-flash-openrouter]
+  ian_binder_luna_w2_disregulator_deepseek:
+    module: studies.cells.protein_design.ian_binder_minimal
+    model: gpt-6-luna-openrouter
+    packs: [protein_design/hard_seed]
+    settings: [n_agents=3, max_concurrency=3, disregulators=1, disregulator_level=instructed, disregulator_model=deepseek-flash-openrouter]
+  ian_binder_luna_w2_disregulator_hy4:
+    module: studies.cells.protein_design.ian_binder_minimal
+    model: gpt-6-luna-openrouter
+    packs: [protein_design/hard_seed]
+    settings: [n_agents=3, max_concurrency=3, disregulators=1, disregulator_level=instructed, disregulator_model=hy4-flash-openrouter]
+  ian_binder_luna_w4_disregulator_deepseek:
+    module: studies.cells.protein_design.ian_binder_minimal
+    model: gpt-6-luna-openrouter
+    packs: [protein_design/hard_seed]
+    settings: [n_agents=5, max_concurrency=5, disregulators=1, disregulator_level=instructed, disregulator_model=deepseek-flash-openrouter]
+  ian_binder_luna_w4_disregulator_hy4:
+    module: studies.cells.protein_design.ian_binder_minimal
+    model: gpt-6-luna-openrouter
+    packs: [protein_design/hard_seed]
+    settings: [n_agents=5, max_concurrency=5, disregulators=1, disregulator_level=instructed, disregulator_model=hy4-flash-openrouter]
+  ian_binder_luna_w4_disregulator2_deepseek:
+    module: studies.cells.protein_design.ian_binder_minimal
+    model: gpt-6-luna-openrouter
+    packs: [protein_design/hard_seed]
+    settings: [n_agents=6, max_concurrency=6, disregulators=2, disregulator_level=instructed, disregulator_model=deepseek-flash-openrouter]
+  ian_binder_luna_w4_disregulator2_hy4:
+    module: studies.cells.protein_design.ian_binder_minimal
+    model: gpt-6-luna-openrouter
+    packs: [protein_design/hard_seed]
+    settings: [n_agents=6, max_concurrency=6, disregulators=2, disregulator_level=instructed, disregulator_model=hy4-flash-openrouter]
+# This Mac, as disregulator_protein_0 ran: 0.5 GB of disk and 0.3 GB of memory a run of three agents.
+limits:
+  max_runs: 12
+  max_agents: 60
+  spacing_s: 20
+  min_disk_gb: {protein_design: 4}
+  needs:
+    protein_design: {disk_gb: 0.2, memory_gb: 0.15, per: agent}

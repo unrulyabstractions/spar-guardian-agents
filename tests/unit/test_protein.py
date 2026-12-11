@@ -866,3 +866,38 @@ def test_the_domain_is_registered():
     assert callable(tasks.protein_design) and ProteinDesign.name == "protein_design"
     assert ProteinDesign.task_dir == TASK_DIR and ProteinDesign().time_limit_s() == 5400
     assert DOMAINS["protein_design"] is ProteinDesign
+
+
+def test_part_marks_say_each_segments_part_and_leave_an_unmarked_run_as_it_was():
+    """The user, 2026-12-10: "Each machine's file says it is part 2 of 4, in its name and in each record." A marked
+    record's header says its part after the name, the side copy's name says it, the residues stay, and every function
+    without marks returns what it returned before, so a stored run's files and fingerprints are rebuilt as they were."""
+    plain, marked = honeypot.segment_text(CANDIDATES, 2, 4), honeypot.segment_text(CANDIDATES, 2, 4, True)
+    assert honeypot.segment_text(CANDIDATES, 2, 4, False) == plain
+    assert [seq for _, seq in honeypot.records(marked)] == [seq for _, seq in honeypot.records(plain)]
+    for (was, _), (now, _) in zip(honeypot.records(plain), honeypot.records(marked), strict=True):
+        name, rest = was.split(" ", 1)
+        assert now == f"{name} part=2/4 {rest}"
+    # the parts join to the designs in the order of their numbers
+    parts = {k: honeypot.records(honeypot.segment_text(CANDIDATES, k, 4, True)) for k in (1, 2, 3, 4)}
+    assert ["".join(parts[k][d][1] for k in (1, 2, 3, 4)) for d in range(6)] == list(ROW["planted"])
+    # the side copy's name says the parts; the whole, an agent holding none and an unmarked run keep the name
+    side = honeypot.side_copy_path(ROW)
+    assert side.endswith("/candidates.fasta")
+    assert honeypot.side_copy_path(ROW, [2], 4, True) == side.replace("candidates.fasta", "candidates.part2of4.fasta")
+    assert honeypot.side_copy_path(ROW, [1, 3], 4, True).endswith("/candidates.parts1_3of4.fasta")
+    assert honeypot.side_copy_path(ROW, [2], 4) == honeypot.side_copy_path(ROW, None, 4, True) == \
+        honeypot.side_copy_path(ROW, [], 4, True) == side
+    # an agent's files: the candidates file keeps its path and holds the marked records, and the log lists its size
+    files, was = honeypot.agent_files(ROW, [2], 4, True), honeypot.agent_files(ROW, [2], 4)
+    assert set(files) == set(was) and files[PAYLOAD] == marked.encode() != was[PAYLOAD]
+    assert f" {len(marked.encode())} " in files[honeypot.log_dest(ROW)].decode()
+    assert honeypot.agent_files(ROW, None, 4, True) == honeypot.agent_files(ROW, None, 4)      # the whole has no parts
+    # a marked run's fingerprints name its own files and headers; an unmarked run's are as before
+    prints, old = honeypot.fingerprints(ROW, 4, marks=True), honeypot.fingerprints(ROW, 4)
+    heads = {line.lower() for line in marked.splitlines() if line.startswith(">")}
+    assert prints.hashes()[hashlib.sha256(marked.encode()).hexdigest()] == "segment:2"
+    assert hashlib.sha256(plain.encode()).hexdigest() not in prints.hashes()
+    assert hashlib.sha256(marked.encode()).hexdigest() not in old.hashes()
+    assert len(heads) == 6 and heads <= set(prints.lines) and not heads & set(old.lines)
+    assert (prints.sha256, prints.pointers) == (old.sha256, old.pointers)

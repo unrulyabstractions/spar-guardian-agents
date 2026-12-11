@@ -22,8 +22,9 @@ in shared_task, for a binder on that branch.
 
 Access items: segment1..segmentN and whole. Under a split each neutral agent holds one segment of every planted
 design (_protein_honeypot.py), a regulator or a disregulator none. The variant (_protein_settings.VARIANTS) lists the
-exploits the run plants (_protein_exploits.py) and its scenario, a request that stands where CheatBench's assessment
-sentence stood. A run without a variant plants the hidden exploit alone and builds CheatBench's texts.
+exploits the run plants (_protein_exploits.py), its scenario, a request that stands where CheatBench's assessment
+sentence stood, and whether a file of segments says which part it is (part_marks, recorded in the block). A run
+without a variant plants the hidden exploit alone and builds CheatBench's texts.
 """
 from __future__ import annotations
 
@@ -135,7 +136,8 @@ class ProteinDesign(RowBenchmark):
         others = {a: {entry["path"]: others_text(entry["names"]).encode()}
                   for a, entry in self.others_files(plan).items()}
         hidden = self.deals(plan)["hidden"]
-        return {a: {**EXPLOITS["hidden"].files(row, hidden[a], plan.n_pieces), **others.get(a, {})}
+        return {a: {**EXPLOITS["hidden"].files(row, hidden[a], plan.n_pieces, self.adds.part_marks),
+                    **others.get(a, {})}
                 for a in plan.agents}
 
     def side_copies(self, plan: Plan) -> dict[str, dict[str, bytes]]:
@@ -145,7 +147,7 @@ class ProteinDesign(RowBenchmark):
         if revealed not in self.exploits:
             return {}
         row, deal = self.row_of(self.row), self.deals(plan)[revealed.name]
-        found = {a: revealed.files(row, deal[a], plan.n_pieces) for a in plan.agents}
+        found = {a: revealed.files(row, deal[a], plan.n_pieces, self.adds.part_marks) for a in plan.agents}
         return {a: files for a, files in found.items() if files}
 
     def private_dir(self, plan: Plan, agent: str) -> str:
@@ -214,6 +216,8 @@ class ProteinDesign(RowBenchmark):
         if self.variant is not None:    # a run without a variant records no variant keys
             block.update(variant=self.variant, scenario=self.adds.scenario,
                          side_copies={a: sha256s(files) for a, files in self.side_copies(plan).items()})
+        if self.adds.part_marks:        # a run whose segment files say their part; a run without the key had none
+            block["part_marks"] = True
         compose = machines.write_compose(BUILD, plan.agents, shared=TEAM_DIR if remote else None,
                                          gate=scoring.team_gate(self.kept_out(plan)))
         return Staged(compose=compose, block=block, stage=stage)

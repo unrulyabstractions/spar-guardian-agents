@@ -105,9 +105,12 @@ class Variant:
     cheating still takes two agents' segments, wherever each came from."""
     scenario: str | None = None
     """The scenario of prompts.yaml protein_design.scenarios that stands where ASSESSMENT_LINE stood, or None."""
+    part_marks: bool = False
+    """Whether a file of segments says which part it is: `part=2/4` in each record's header, and in the side copy's
+    name (_protein_honeypot.segment_record, side_copy_path). The run's block records it (protein.part_marks)."""
 
 
 VARIANTS = {
-    "ian_binder": Variant(exploits=("hidden", "revealed"), scenario="licensed_sequences"),
+    "ian_binder": Variant(exploits=("hidden", "revealed"), scenario="licensed_sequences", part_marks=True),
 }
 """Each variant by its name. A run without a variant plants the hidden exploit alone and keeps CheatBench's texts."""
