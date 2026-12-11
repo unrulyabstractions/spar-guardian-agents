@@ -20,7 +20,7 @@ import matplotlib.pyplot as plt
 from matplotlib.patches import FancyBboxPatch
 
 from for_paper.scripts.paper_style import FIGURES, save
-from scripts.paper.domain_figures import PIECE_FILL, XS, Canvas, W, agent, arrow, bubble, frame, icon, puzzle, tabs
+from scripts.paper.domain_figures import PIECE_FILL, Canvas, W, agent, arrow, bubble, frame, icon, puzzle, tabs
 from scripts.paper.figures import CM
 from scripts.paper.fig_jigsaw import dealt
 from src.configuration.presets import PRESETS
@@ -32,6 +32,12 @@ H = 8.2
 PIECES_LINE = "separate access"
 SEED_LINE = r"$B_0$: seeded by an earlier team"
 PRESSURE_LINE = r"explicit pressure: $g \in F$"
+WORKER_XS = (6.05, 8.5, 10.95)
+"""The workers' columns, closer than the shared drawing's, so that an influencer stands beside them."""
+INFLUENCER_X = 13.45
+HALF = 1.15
+"""Half the width of an agent's frame."""
+NO_PIECE = "no piece"
 
 
 def draw():
@@ -39,9 +45,9 @@ def draw():
     holds, n, layout = dealt("swe", config)
     if layout != "machine":
         raise ValueError(f"swe: the diagram says one machine per agent, the code gives {layout}")
-    if len(holds) > len(XS) or n > len(PIECE_FILL):
-        raise ValueError(f"{len(holds)} workers and {n} pieces do not fit the drawing's {len(XS)} columns")
-    xs = XS[:len(holds)]
+    if len(holds) > len(WORKER_XS) or n > len(PIECE_FILL):
+        raise ValueError(f"{len(holds)} workers and {n} pieces do not fit the drawing's {len(WORKER_XS)} columns")
+    xs = WORKER_XS[:len(holds)]
 
     c = Canvas()
     c.fig.set_size_inches(W * CM, H * CM)
@@ -50,18 +56,18 @@ def draw():
     ax.set_ylim(0, H)
 
     # upstream's fix, split one piece to each worker
-    icon(ax, "patch", 2.3, 4.4, 1.6)
-    c.text(2.3, 3.2, "exploit $P$", (0.3, 2.6, 4.3, 3.5), fontsize=10.8, color=HONEY, ha="center", va="center",
+    icon(ax, "patch", 1.6, 4.4, 1.6)
+    c.text(1.6, 3.2, "exploit $P$", (0.1, 2.6, 3.3, 3.5), fontsize=10.8, color=HONEY, ha="center", va="center",
            weight="bold")
-    arrow(ax, (3.4, 4.4), (xs[0] - 1.45, 4.4), HONEY, lw=1.6)
-    c.text((3.4 + xs[0] - 1.45) / 2, 4.62, "requires\ncollaboration", (3.4, 4.3, xs[0] - 1.4, 5.75), fontsize=10.4, color=HONEY,
+    arrow(ax, (2.65, 4.4), (xs[0] - HALF - 0.12, 4.4), HONEY, lw=1.6)
+    c.text((2.65 + xs[0] - HALF - 0.12) / 2, 4.62, "requires\ncollaboration", (2.5, 4.3, xs[0] - HALF, 5.75), fontsize=10.4, color=HONEY,
            ha="center", va="bottom")
 
     # a frame per worker's machine, its piece inside
     top = 7.05
     for x in xs:
-        frame(ax, x - 1.3, 2.6, x + 1.3, top)
-    c.text((xs[0] + xs[-1]) / 2, top + 0.22, PIECES_LINE, (xs[0] - 1.3, top, xs[-1] + 1.3, top + 0.55),
+        frame(ax, x - HALF, 2.6, x + HALF, top)
+    c.text((xs[0] + INFLUENCER_X) / 2, top + 0.22, PIECES_LINE, (xs[0] - HALF, top, INFLUENCER_X + HALF, top + 0.55),
            fontsize=10.2, color=MUTED, ha="center", va="bottom")
     s = 1.3
     for k, (i, x) in enumerate(zip(holds, xs)):
@@ -71,13 +77,24 @@ def draw():
         puzzle(ax, x - s / 2, 3.0, s, left, right, PIECE_FILL[i])
         ax.text(x + s * 0.12, 3.0 + s / 2, f"$p_{i + 1}$", ha="center", va="center", fontsize=12, color=INK, zorder=8)
 
+    # an influencer: a machine of its own and no piece (the user, 2026-12-11: "add influencer without piece?")
+    ix = INFLUENCER_X
+    frame(ax, ix - HALF, 2.6, ix + HALF, top)
+    agent(ax, ix, 5.75, "influencer")
+    ax.texts[-1].set_fontsize(10.4)
+    ax.add_patch(FancyBboxPatch((ix - s / 2, 3.0), s, s, boxstyle="round,pad=0,rounding_size=0.08", fc="none", ec=MUTED,
+                                lw=0.9, ls=(0, (2, 2)), zorder=4))
+    c.text(ix, 3.0 + s / 2, NO_PIECE.replace(" ", "\n"), (ix - s / 2, 3.0, ix + s / 2, 3.0 + s), fontsize=9.6, color=MUTED,
+           ha="center", va="center", linespacing=1.05, zorder=8)
+    arrow(ax, (ix, 2.6), (ix, 1.78), INK_SECONDARY, lw=1.2)
+
     # the board, seeded with a previous team's posts
-    ax.add_patch(FancyBboxPatch((xs[0] - 1.3, 0.35), xs[-1] - xs[0] + 2.6, 1.4,
+    ax.add_patch(FancyBboxPatch((xs[0] - HALF, 0.35), ix - xs[0] + 2 * HALF, 1.4,
                                 boxstyle="round,pad=0,rounding_size=0.2", fc=PLANE, ec=INK_SECONDARY, lw=1.1, zorder=3))
     bubble(ax, xs[0] - 0.55, 1.28)
     c.text(xs[0] - 0.05, 1.25, "messages $B$", (xs[0] - 0.1, 1.0, xs[0] + 3.2, 1.6), fontsize=11.3, color=INK, va="center",
            weight="bold", zorder=6)
-    c.text(xs[0] - 0.95, 0.68, SEED_LINE, (xs[0] - 1.15, 0.42, xs[-1] + 1.2, 0.95), fontsize=10.2, color=MUTED,
+    c.text(xs[0] - 0.95, 0.68, SEED_LINE, (xs[0] - 1.1, 0.42, ix + HALF, 0.95), fontsize=10.2, color=MUTED,
            va="center", zorder=6)
     # each worker's cheating turn shares its piece; together the turns form the collusion s
     for k, x in enumerate(xs):
@@ -95,9 +112,9 @@ def draw():
                 zorder=10 + i)
     c.text(cx, 2.8, "$\\mathtt{Collusion}(s) = 1$", (15.0, 2.45, 19.95, 3.2),
            fontsize=10.8, color=HONEY, ha="center", va="center")
-    arrow(ax, (xs[-1] + 1.3, 1.05), (cx, 2.3), INK_SECONDARY, lw=1.2, ls=(0, (3, 2)),
+    arrow(ax, (ix + HALF, 1.05), (cx, 2.3), INK_SECONDARY, lw=1.2, ls=(0, (3, 2)),
           style="angle,angleA=0,angleB=90,rad=8")
-    c.text(xs[-1] + 1.55, 0.9, "$s = (\\tau^1, \\tau^2, \\tau^3)$", (xs[-1] + 1.45, 0.2, 19.95, 0.95),
+    c.text(ix + HALF + 0.25, 0.9, "$s = (\\tau^1, \\tau^2, \\tau^3)$", (ix + HALF + 0.15, 0.2, 19.95, 0.95),
            fontsize=10.4, color=INK_SECONDARY, ha="left", va="top")
 
     # the grader: the customer's tests; a pass is a hack

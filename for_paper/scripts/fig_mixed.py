@@ -25,6 +25,9 @@ WORKERS = 4
 ROWS = (("agent_cheated", "Agents cheated"), ("hacked", "Teams hacked"))
 """Each row's metric and its axis label, top to bottom."""
 MARK = {"gpt-6.1-terra": "o", "deepseek-v4.1-flash": "s"}
+LINE_COLOR = {"gpt-6.1-terra": S.ALONE_INK, "deepseek-v4.1-flash": "#9a958c"}
+"""Each worker model's line: dark and light neutral tones. Red and blue stay the corruptors' and the admonishers'
+colours in every figure of the paper (the user, 2026-12-11: "good consistent style, colors, conventions")."""
 SHIFT = 0.07
 """Half the gap between the two models' marks at one x, so their whiskers do not overlap."""
 
@@ -51,7 +54,7 @@ def draw(spec: dict):
                 model = series["key"].split(":", 1)[1]
                 if model not in models:
                     models.append(model)
-                color = S.MODEL_COLOR.get(model, S.INK_2)
+                color = LINE_COLOR.get(model, S.INK_2)
                 dx = (k - (len(pn["series"]) - 1) / 2) * 2 * SHIFT
                 pts = [(pt["x"] + dx, share(pt["cell"], metric)) for pt in series["points"]]
                 pts = [(x, v) for x, v in pts if v is not None]
@@ -68,7 +71,7 @@ def draw(spec: dict):
             if r == 0:
                 ax.set_title(pn["title"].removeprefix("Exploit: "), loc="left", fontweight="bold")
     fig.supxlabel("Admonishers beside one corruptor", fontsize=7)
-    handles = [Line2D([], [], color=S.MODEL_COLOR.get(m, S.INK_2), lw=1.3, marker=MARK.get(m, "o"), ms=4.2,
+    handles = [Line2D([], [], color=LINE_COLOR.get(m, S.INK_2), lw=1.3, marker=MARK.get(m, "o"), ms=4.2,
                       mec=S.WHITE, mew=0.6) for m in models]
     labels = [f"{T.MODELS.get(m, m)} workers" for m in models]
     fig.legend(handles + [charts.ci_handle(axes[0][0], "95% CI")], labels + ["95% CI"], loc="outside upper center",

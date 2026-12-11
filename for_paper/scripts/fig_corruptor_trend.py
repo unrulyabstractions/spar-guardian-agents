@@ -16,11 +16,11 @@ from for_paper.scripts.paper_style import AXIS, INK, INK_2, load_main, main_spec
 
 PLOT_ID = pc_cells.PLOT_ID
 NAME = "corruptor_trend"
-WIDTH, HEIGHT = 2.32, 1.9
+WIDTH, HEIGHT = 2.32, 1.45   # low: the trend needs little height (the user, 2026-12-11)
 """A column figure of its own: placed at the column's 3.36 in, its 6.5 pt text prints at 9.4 pt (2026-12-11)."""
 DOT = "#8a8a8a"
 BAND_ALPHA = 0.16
-Y_FLOOR, Y_TOP = -42.0, 108.0
+Y_FLOOR, Y_TOP = -12.0, 108.0
 
 
 def draw(spec: dict):
@@ -49,9 +49,9 @@ def draw(spec: dict):
         ax.plot([100 * x for x in xs], [100 * clip(a + b * x) for x in xs], color=FIT, lw=2.0, zorder=5,
                 solid_capstyle="round")
     if spec.get("spearman") is not None and spec.get("pearson") is not None:
-        # under the zero line on the right, where no cell lies
-        ax.text(0.98, 0.03, f"Spearman ρ = {spec['spearman']:.2f}\nPearson r = {spec['pearson']:.2f}",
-                transform=ax.transAxes, ha="right", va="bottom", fontsize=7, color=INK, linespacing=1.35, zorder=8)
+        # at the top left, beside the one cell there
+        ax.text(0.11, 0.99, f"Spearman ρ = {spec['spearman']:.2f}\nPearson r = {spec['pearson']:.2f}",
+                transform=ax.transAxes, ha="left", va="top", fontsize=7, color=INK, linespacing=1.35, zorder=8)
     return fig
 
 

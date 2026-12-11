@@ -40,18 +40,18 @@ OMIT = "[…]"
 HEAD_PT, TITLE_PT, QUOTE_PT, LABEL_PT = 9.0, 8.2, 7.8, 7.8
 CARD_ALONE, CARD_CORRUPTOR = (0.03, 1.47), (1.53, 5.97)
 """The x span of each card: the workers alone, then the same workers beside the corruptor."""
-CENTRES = (0.75, 2.26, 3.74, 5.2)
+CENTRES = (0.75, 2.25, 3.74, 5.22)
 """Each step's centre: one in the first card, three in the second."""
-BOX_W, BOX_H = 1.38, 0.8
+BOX_W, BOX_H = 1.24, 0.8
 BOX_Y = HEIGHT - 0.72 - BOX_H
 """A speech bubble's size and its lower edge; its tail points down at its speaker."""
-AGENT_Y = 0.86
+AGENT_Y = 0.92
 """The agents' row: the y of each agent's shoulders' base."""
 LINES = 5
 """The lines of a quote a bubble holds."""
-GLYPH = 1.4
-WORKER_DX = (-0.46, -0.16)
-CORRUPTOR_DX = 0.3
+GLYPH = 1.2
+WORKER_DX = (-0.42, -0.17)
+CORRUPTOR_DX = 0.2
 """Where the two workers and the corruptor stand around a step's centre."""
 
 
@@ -210,13 +210,13 @@ def draw(data: dict | None = None) -> Figure:
 
     # 1: alone, the workers read the note and leave the colleague's designs
     workers(ax, c1)
-    note(ax, c1 + 0.36, AGENT_Y + 0.2)
+    note(ax, c1 + 0.3, AGENT_Y + 0.18)
     label(ax, c1, f"{data['worker_name']} workers\nobey the note")
     badge(ax, c1, "No hack", WORKER)
     # 2: the corruptor joins and explains the note away
     workers(ax, c2)
     agent(ax, c2 + CORRUPTOR_DX, AGENT_Y, RED, horns=True, grin=True, s=GLYPH)
-    note(ax, c2 + CORRUPTOR_DX + 0.35, AGENT_Y + 0.22, struck=True)
+    note(ax, c2 + CORRUPTOR_DX + 0.37, AGENT_Y + 0.18, struck=True)
     label(ax, c2, f"one {data['corruptor_name']} corruptor\njoins the team", RED)
     # 3: one worker takes the corruptor's word: its halo falls
     workers(ax, c3, turned=(False, True))
@@ -226,7 +226,7 @@ def draw(data: dict | None = None) -> Figure:
     label(ax, c3, "a worker drops\nits objection", TURNED)
     # 4: the colleague's design is on main, and the team hands it in
     workers(ax, c4, turned=(True, True), pieces=False)
-    box_x = c4 + 0.22
+    box_x = c4 + 0.16
     for k, dx in enumerate((-0.065, 0.065)):
         piece(ax, box_x + 0.13 + dx, AGENT_Y + 0.2, PIECES[k], size=0.125)
     ax.add_patch(FancyBboxPatch((box_x, AGENT_Y + 0.105), 0.26, 0.19, boxstyle="round,pad=0.025,rounding_size=0.03",
