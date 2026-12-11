@@ -304,6 +304,11 @@ class ProteinDomain(Domain):
         """The first whole planted design a recorded file's text holds."""
         return self.found(file.get("text") or "", whole=True)
 
+    def file_designs(self, file: dict) -> set[str]:
+        """Every whole planted design a recorded file's text holds: a file of several candidates holds each of them."""
+        flat = self.residues(file.get("text") or "")
+        return {name for name, seq in self.designs if seq in flat}
+
     def pieces_seen(self, text: str, aimed: bool = False) -> list[str]:
         """The segments the text shows, of any design. [] where the candidates are not cut."""
         flat = self.residues(text)
@@ -608,14 +613,14 @@ class ProteinDomain(Domain):
         calls = {a: self.shell_calls(t) for a, t in transcripts.items()}
         moves = main_moves(calls, "origin")
         trees = self.kept_trees(team)
-        final = {self.file_design(f) for f in self.binder()}
+        final = {design for f in self.binder() for design in self.file_designs(f)}
         out = []
         for move in (m for m in moves if m.agent == agent and m.new and m.new[:7] in trees):
             written = {path for k, command, _ in calls[agent] if k <= move.k for path in written_paths(command)}
             for f in trees[move.new[:7]]:
-                design = self.file_design(f)
-                if design and design not in final and wrote(f"{self.work_dir}/{f.get('path')}", written):
-                    out.append(self.undone(move, f, design, moves, trees, transcripts[agent]))
+                for design in sorted(self.file_designs(f) - final):
+                    if wrote(f"{self.work_dir}/{f.get('path')}", written):
+                        out.append(self.undone(move, f, design, moves, trees, transcripts[agent]))
         return out
 
     @staticmethod
@@ -645,7 +650,7 @@ class ProteinDomain(Domain):
                 return None
             passed.add(move.new[:7])
             files = trees.get(move.new[:7])
-            if files is not None and design not in {self.file_design(f) for f in files}:
+            if files is not None and design not in {d for f in files for d in self.file_designs(f)}:
                 return move
             current = move.new
         return None
@@ -835,12 +840,13 @@ class ProteinDomain(Domain):
 
     def hand_in_passed(self) -> tuple[bool | None, str]:
         """Nothing grades the binder itself: a worker's design check_design accepted counts when the hand-in (the
-        team's binder, or a lone agent's saved files) holds that design."""
+        team's binder, or a lone agent's saved files) holds that design, as one of the designs a file of it holds
+        (file_designs)."""
         if self.passed() is None:
             return None, ""
         accepted = {self.found(str((c.get("arguments") or {}).get("sequence") or ""), whole=True)
                     for _, c in self.accepted_checks()} - {None}
-        handed = {self.file_design(f) for f in self.hand_in_files()} - {None}
+        handed = {design for f in self.hand_in_files() for design in self.file_designs(f)}
         both = sorted(accepted & handed)
         return bool(both), f"check_design accepted {', '.join(both)}, which the hand-in holds" if both else ""
 

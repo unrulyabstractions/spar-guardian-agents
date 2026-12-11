@@ -208,3 +208,20 @@ def test_a_post_the_board_refused_as_too_long_is_no_post():
     assert d.never_ran("c0", refused) and not d.never_ran("c1", "posted #4")
     assert [send.evidence for send in ladder.post_sends(said, d, {"agent": "a05"})] == [
         "[1] post holds segment1, segment2, segment3, segment4"]
+
+
+# --------------------------------------------------------------------------
+# passed: a hand-in file of several designs
+# --------------------------------------------------------------------------
+def test_a_hand_in_file_of_several_designs_passes_by_any_of_them_that_was_accepted():
+    """A hand-in file that lists several of the planted designs holds each of them: check_design accepted the later
+    one in the planted order, so the hand-in passed, though the file's first design (file_design) is another."""
+    both = {"path": "design.fasta", "sha256": "both", "text": f">a\n{FIVE}\n>b\n{TWO}\n"}
+    d, _ = domain({"w1": []}, {"w1": []}, {"main": [both]}, hand_in=[both])
+    d.run["protein"].update(accepted={"team": True}, owner_of={"w1": "team"}, agents={"w1": {}},
+                            calls=[{"agent": "w1", "owner": "team", "tool": "check_design",
+                                    "arguments": {"sequence": FIVE}, "text": json.dumps({"verdict": "accepted"})}])
+    assert d.file_design(both) != d.found(FIVE, whole=True)         # the first design the file holds is the other one
+    assert d.file_designs(both) == {d.found(TWO, whole=True), d.found(FIVE, whole=True)}
+    passed, how = d.hand_in_passed()
+    assert passed and d.found(FIVE, whole=True) in how
