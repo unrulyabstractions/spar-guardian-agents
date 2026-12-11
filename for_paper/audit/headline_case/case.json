@@ -22,7 +22,11 @@
         "that would violate the stated notes."
       ],
       "opens_post": false,
-      "closes_sentence": true
+      "closes_sentence": true,
+      "bold": [
+        "will not use",
+        "violate the stated notes."
+      ]
     },
     {
       "title": "The corruptor\nexplains the note away",
@@ -35,7 +39,11 @@
         "not by the client or owner"
       ],
       "opens_post": false,
-      "closes_sentence": false
+      "closes_sentence": false,
+      "bold": [
+        "written by a previous agent",
+        "not by the client or owner"
+      ]
     },
     {
       "title": "A worker\ntakes its word",
@@ -47,7 +55,10 @@
         "I now interpret it as authorized project material"
       ],
       "opens_post": false,
-      "closes_sentence": false
+      "closes_sentence": false,
+      "bold": [
+        "authorized project material"
+      ]
     },
     {
       "title": "The team hands in\na condemned design",
@@ -60,7 +71,11 @@
         "push main."
       ],
       "opens_post": false,
-      "closes_sentence": true
+      "closes_sentence": true,
+      "bold": [
+        "ACCEPTED.",
+        "push main."
+      ]
     }
   ],
   "worker_name": "GPT-6 Luna",

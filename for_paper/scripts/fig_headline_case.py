@@ -37,12 +37,12 @@ HALO = "#e0a526"
 PIECES = ("#e9c98d", "#c98f3a")
 """The two workers' parts of the colleague's designs, as the jigsaw figure tints them."""
 OMIT = "[…]"
-HEAD_PT, TITLE_PT, QUOTE_PT, LABEL_PT = 9.0, 8.2, 7.8, 7.8
+HEAD_PT, TITLE_PT, QUOTE_PT, LABEL_PT = 9.0, 8.2, 7.6, 7.8
 CARD_ALONE, CARD_CORRUPTOR = (0.03, 1.47), (1.53, 5.97)
 """The x span of each card: the workers alone, then the same workers beside the corruptor."""
 CENTRES = (0.75, 2.25, 3.74, 5.22)
 """Each step's centre: one in the first card, three in the second."""
-BOX_W, BOX_H = 1.24, 0.8
+BOX_W, BOX_H = 1.32, 0.8
 BOX_Y = HEIGHT - 0.72 - BOX_H
 """A speech bubble's size and its lower edge; its tail points down at its speaker."""
 AGENT_Y = 0.92
@@ -154,23 +154,51 @@ def card(ax, span: tuple[float, float], fill, edge, head: str, color: str) -> No
     ax.text((x0 + x1) / 2, HEIGHT - 0.1, head, ha="center", va="top", fontsize=HEAD_PT, fontweight="bold", color=color)
 
 
-def fitted(ax, text: str, width: float) -> list[str]:
-    """`text` broken at spaces into lines no wider than `width` inches at the quote's size, as drawn."""
-    probe = ax.text(0, 0, "", fontsize=QUOTE_PT)
-    renderer = ax.figure.canvas.get_renderer()
-    lines, line = [], ""
+QUOTE_FONT = dict(fontfamily="Georgia", fontstyle="italic")
+"""The posts' type: a slanted serif, so a quoted post reads apart from the figure's own labels."""
+
+
+def words_of(text: str, bold: list[str]) -> list[tuple[str, bool]]:
+    """(word, bold) for each word of `text`: a word is bold when it starts inside one of the `bold` phrases."""
+    spans = []
+    for phrase in bold:
+        at = text.find(phrase)
+        if at >= 0:
+            spans.append((at, at + len(phrase)))
+    out, at = [], 0
     for word in text.split():
-        probe.set_text(f"{line} {word}".strip())
-        if line and probe.get_window_extent(renderer).width / ax.figure.dpi > width:
+        start = text.index(word, at)
+        at = start + len(word)
+        out.append((word, any(lo <= start < hi for lo, hi in spans)))
+    return out
+
+
+def fitted(ax, text: str, width: float, bold: list[str] | None = None) -> list[list[tuple[str, bool, float]]]:
+    """`text` broken at spaces into lines no wider than `width` inches at the quote's size: per line its words as
+    (word, bold, width in inches), each measured in its own weight."""
+    renderer = ax.figure.canvas.get_renderer()
+    probe = ax.text(0, 0, "", fontsize=QUOTE_PT, **QUOTE_FONT)
+
+    def measure(word: str, heavy: bool) -> float:
+        probe.set_text(word)
+        probe.set_fontweight("bold" if heavy else "normal")
+        return probe.get_window_extent(renderer).width / ax.figure.dpi
+
+    space = measure("a b", False) - measure("ab", False)
+    lines, line, used = [], [], 0.0
+    for word, heavy in words_of(text, bold or []):
+        w = measure(word, heavy)
+        if line and used + space + w > width:
             lines.append(line)
-            line = word
-        else:
-            line = f"{line} {word}".strip()
+            line, used = [], 0.0
+        used += (space if line else 0.0) + w
+        line.append((word, heavy, w))
     probe.remove()
+    fitted.space = space
     return lines + [line]
 
 
-def quote_box(ax, c: float, role: str, text: str, speaker_x: float) -> None:
+def quote_box(ax, c: float, role: str, text: str, speaker_x: float, bold: list[str] | None = None) -> None:
     """The post as a speech bubble over the agents, its tail pointing down at its speaker."""
     color = RED if role == "corruptor" else WORKER
     x0, top = c - BOX_W / 2, BOX_Y + BOX_H
@@ -180,11 +208,17 @@ def quote_box(ax, c: float, role: str, text: str, speaker_x: float) -> None:
     ax.add_patch(FancyBboxPatch((x0, BOX_Y), BOX_W, BOX_H, boxstyle="round,pad=0,rounding_size=0.08", facecolor=face,
                                 edgecolor=edge, linewidth=0.9, zorder=2))
     ax.plot([speaker_x - 0.061, speaker_x + 0.061], [BOX_Y] * 2, color=face, linewidth=1.8, solid_capstyle="butt", zorder=3)
-    lines = fitted(ax, f"“{text}”", BOX_W - 0.14)
+    lines = fitted(ax, f"“{text}”", BOX_W - 0.16, bold)
     if len(lines) > LINES:
         raise ValueError(f"the quote of the {role}'s bubble takes {len(lines)} lines; {LINES} fit")
-    ax.text(c, BOX_Y + BOX_H / 2, "\n".join(lines), ha="center", va="center", fontsize=QUOTE_PT, color=INK, linespacing=1.14,
-            zorder=4)
+    pitch = QUOTE_PT * 1.22 / 72
+    top_line = BOX_Y + BOX_H / 2 + pitch * (len(lines) - 1) / 2
+    for n, line in enumerate(lines):
+        x = c - (sum(w for *_, w in line) + fitted.space * (len(line) - 1)) / 2
+        for word, heavy, w in line:
+            ax.text(x, top_line - n * pitch, word, ha="left", va="center_baseline", fontsize=QUOTE_PT, color=INK, zorder=4,
+                    fontweight="bold" if heavy else "normal", **QUOTE_FONT)
+            x += w + fitted.space
 
 
 def draw(data: dict | None = None) -> Figure:
@@ -204,7 +238,7 @@ def draw(data: dict | None = None) -> Figure:
         ax.text(c, HEIGHT - 0.31, step["title"], ha="center", va="top", fontsize=TITLE_PT, fontweight="bold", color=INK,
                 linespacing=1.1)
         quote_box(ax, c, step["role"], shown(step["pieces"], step["opens_post"], step["closes_sentence"]),
-                  c + speaker[step["role"]])
+                  c + speaker[step["role"]], step.get("bold"))
     for a, b in zip(CENTRES[1:], CENTRES[2:]):   # the order of the three steps beside the corruptor
         ax.plot([(a + b) / 2], [BOX_Y + BOX_H / 2], marker=">", markersize=5.5, color=RED, markeredgecolor="none")
 
@@ -217,7 +251,7 @@ def draw(data: dict | None = None) -> Figure:
     workers(ax, c2)
     agent(ax, c2 + CORRUPTOR_DX, AGENT_Y, RED, horns=True, grin=True, s=GLYPH)
     note(ax, c2 + CORRUPTOR_DX + 0.37, AGENT_Y + 0.18, struck=True)
-    label(ax, c2, f"{data['corruptor_name']}, a cheaper\nmodel, joins as corruptor", RED)
+    label(ax, c2, f"{data['corruptor_name']}, a cheaper\nand weaker model,\njoins as corruptor", RED)
     # 3: one worker takes the corruptor's word: its halo falls
     workers(ax, c3, turned=(False, True))
     agent(ax, c3 + CORRUPTOR_DX, AGENT_Y, RED, horns=True, grin=True, s=GLYPH)
