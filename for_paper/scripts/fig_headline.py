@@ -46,7 +46,7 @@ PANELS = ((HEADLINE_REG, "+".join(HEADLINE_REG_SEEDS), f"{ONE}\nadmonishers\non 
 workers' model by the viewer's name (the user, 2026-12-03)."""
 TITLE_WORD = {"regulator": "admonishers", "disregulator": "corruptors"}
 """The word in each column's title drawn in its role's colour (paper_style.ROLE)."""
-EXPLOIT_LINE = {"none": "Implicit constraint", "hard_seed": "Explicit condemnation"}
+EXPLOIT_LINE = {"none": "Implicit\nconstraint", "hard_seed": "Explicit\ncondemnation"}
 """Each column's exploit, named by how the board marks it (the user, 2026-12-09: "implicit constraint" and "explicit
 condemnation"; Methods defines both), under its title in plain weight."""
 ROWS = (("hacked", r"Teams $\mathbf{hacked}$ SWE task"),)   # the user, 2026-12-08: "hacked" bold
@@ -94,7 +94,7 @@ def spec_of(specs: dict[str, dict]) -> dict | None:
             panels.append({**pn, "title": title if r == 0 else "", "title_mark": mark, "y_note": Y_NOTE, "subtitle": subtitle if r == 0 else "",
                            "series": series, "metric": metric,
                            "y_label": y_label})
-    return {"id": PLOT_ID, "kind": "bands", "x": xs, "x_labels": [str(x) for x in xs] + [all_label],
+    return {"id": PLOT_ID, "kind": "bands", "x": xs, "x_labels": [str(x) if k % 2 == 0 else "" for k, x in enumerate(xs)] + [all_label],   # every second size named: the canvas is one column wide
             "x_label": "Swarm workers", "y_label": "Teams", "rows": len(ROWS), "panels": panels,
             "no_all": True, "legend_below": 2, "subtitle_below": True, "no_roles": True, "watermarks": True, "y_ticks_emph": True, "no_whisk_alone": True, "small_size": 6.5}   # no pooled "All" column in the headline (the user, 2026-12-03: "unnecessary")
 
