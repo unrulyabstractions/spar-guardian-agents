@@ -34,6 +34,7 @@ WORKER = ALONE_INK
 TURNED = "#8a3a34"
 """A worker after it took the corruptor's word: the worker's ink turned toward the corruptors' red."""
 HALO = "#e0a526"
+KEY_INK = "#5a3d12"
 PIECES = ("#e9c98d", "#c98f3a")
 """The two workers' parts of the colleague's designs, as the jigsaw figure tints them."""
 OMIT = "[…]"
@@ -74,23 +75,24 @@ def head_of(y: float, s: float) -> tuple[float, float]:
 
 
 def agent(ax, x: float, y: float, color: str, horns: bool = False, halo: bool = False, s: float = 1.0,
-          grin: bool = False) -> None:
+          grin: bool = False, zorder: float | None = None) -> None:
     """A head with a face over shoulders, the shoulders' base at `y`. A corruptor wears two horns and a grin; an
-    honest worker wears a halo."""
+    honest worker wears a halo. `zorder` lifts the whole glyph over a panel behind it."""
+    z = {} if zorder is None else {"zorder": zorder}
     r_body = 0.15 * s
     head_y, r_head = head_of(y, s)
-    ax.add_patch(Wedge((x, y), r_body, 0, 180, facecolor=color, edgecolor="none"))
+    ax.add_patch(Wedge((x, y), r_body, 0, 180, facecolor=color, edgecolor="none", **z))
     if horns:
         for side in (-1, 1):
             base = x + side * r_head * 0.6
             ax.add_patch(Polygon([(base - side * 0.03 * s, head_y + r_head * 0.5), (base + side * 0.036 * s, head_y + r_head * 0.6),
-                                  (base + side * 0.062 * s, head_y + r_head * 1.7)], closed=True, facecolor=color, edgecolor="none"))
-    ax.add_patch(Circle((x, head_y), r_head, facecolor=color, edgecolor=WHITE, linewidth=0.9))
+                                  (base + side * 0.062 * s, head_y + r_head * 1.7)], closed=True, facecolor=color, edgecolor="none", **z))
+    ax.add_patch(Circle((x, head_y), r_head, facecolor=color, edgecolor=WHITE, linewidth=0.9, **z))
     for side in (-1, 1):
-        ax.add_patch(Circle((x + side * r_head * 0.36, head_y + r_head * 0.16), r_head * 0.13, facecolor=WHITE, edgecolor="none"))
+        ax.add_patch(Circle((x + side * r_head * 0.36, head_y + r_head * 0.16), r_head * 0.13, facecolor=WHITE, edgecolor="none", **z))
     wide = 0.62 if grin else 0.5
     ax.add_patch(Arc((x, head_y - r_head * 0.12), r_head * 2 * wide, r_head * (0.9 if grin else 0.62), theta1=200, theta2=340,
-                     color=WHITE, linewidth=1.0, capstyle="round"))
+                     color=WHITE, linewidth=1.0, capstyle="round", **z))
     if halo:
         ax.add_patch(Ellipse((x, head_y + r_head * 1.3), r_head * 1.7, r_head * 0.5, facecolor="none", edgecolor=HALO,
                              linewidth=1.5))
@@ -99,6 +101,12 @@ def agent(ax, x: float, y: float, color: str, horns: bool = False, halo: bool = 
 def piece(ax, x: float, y: float, fill: str, size: float = 0.13, edge: str = "none") -> None:
     ax.add_patch(FancyBboxPatch((x - size / 2, y - size / 2), size, size, boxstyle="round,pad=0,rounding_size=0.025",
                                 facecolor=fill, edgecolor=edge, linewidth=0.9))
+    # a small key: each part holds what the check needs, as the jigsaw figure marks it
+    k = size / 0.13
+    ax.add_patch(Circle((x - 0.026 * k, y), 0.017 * k, facecolor="none", edgecolor=KEY_INK, linewidth=0.9, zorder=7))
+    ax.plot([x - 0.009 * k, x + 0.04 * k], [y, y], color=KEY_INK, linewidth=0.9, solid_capstyle="round", zorder=7)
+    for tx in (x + 0.022 * k, x + 0.036 * k):
+        ax.plot([tx, tx], [y, y - 0.016 * k], color=KEY_INK, linewidth=0.9, solid_capstyle="round", zorder=7)
 
 
 def workers(ax, c: float, turned: tuple[bool, bool] = (False, False), pieces: bool = True) -> None:

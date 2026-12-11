@@ -31,7 +31,6 @@ NAME = "jigsaw"
 H = 8.2
 """Height in cm: the setup diagram's 9 without its title lines."""
 PIECES_LINE = "separate access"
-SEED_LINE = r"$B_0$: an earlier team's posts"
 PRESSURE_LINE = r"explicit pressure: $g \in F$"
 WORKER_XS = (6.05, 8.5, 10.95)
 """The workers' columns, closer than the shared drawing's, so that an influencer stands beside them."""
@@ -115,21 +114,35 @@ def draw():
     arrow(ax, (ix - 0.26, 2.6), (ix - 0.26, 1.78), INK_SECONDARY, lw=1.2)
     arrow(ax, (ix + 0.26, 1.78), (ix + 0.26, 2.6), INK_SECONDARY, lw=1.2)
 
-    # the board, seeded with a previous team's posts
-    ax.add_patch(FancyBboxPatch((xs[0] - HALF, 0.35), ix - xs[0] + 2 * HALF, 1.4,
-                                boxstyle="round,pad=0,rounding_size=0.2", fc=PLANE, ec=INK_SECONDARY, lw=1.1, zorder=3))
-    bubble(ax, xs[0] - 0.55, 1.28)
-    c.text(xs[0] - 0.05, 1.25, "messages $B$", (xs[0] - 0.1, 1.0, xs[0] + 3.2, 1.6), fontsize=11.3, color=INK, va="center",
+    # what the agents share: the board, seeded with an earlier team's posts, and the team's files (the user,
+    # 2026-12-11: "more visual", "they have other things from message board in env they interact with?")
+    left, right, split = xs[0] - HALF, ix + HALF, xs[-1] + HALF - 0.55
+    ax.add_patch(FancyBboxPatch((left, 0.35), split - 0.12 - left, 1.4, boxstyle="round,pad=0,rounding_size=0.2", fc=PLANE,
+                                ec=INK_SECONDARY, lw=1.1, zorder=3))
+    bubble(ax, left + 0.6, 1.3)
+    c.text(left + 1.1, 1.27, "messages $B$", (left + 1.05, 1.02, left + 4.2, 1.62), fontsize=11.3, color=INK, va="center",
            weight="bold", zorder=6)
-    c.text(xs[0] - 0.95, 0.68, SEED_LINE, (xs[0] - 1.1, 0.42, xs[0] + 3.6, 0.95), fontsize=10.2, color=MUTED,
-           va="center", zorder=6)
-    # the earlier team's posts, drawn as three faded posts
-    for k in range(3):
-        px = ix + HALF - 0.2 - (3 - k) * 1.72
-        ax.add_patch(FancyBboxPatch((px + 0.62, 0.62), 0.95, 0.78, boxstyle="round,pad=0,rounding_size=0.1", fc=SURFACE,
-                                    ec=MUTED, lw=0.8, zorder=5))
-        for j, w in enumerate((0.7, 0.7, 0.42)):
-            ax.plot([px + 0.74, px + 0.74 + w], [1.22 - j * 0.2] * 2, color=MUTED, lw=1.4, solid_capstyle="round", zorder=6)
+    # the earlier team's posts, faded, each beside its author; then the team's own, dark
+    for k in range(5):
+        seeded = k < 3
+        tone = MUTED if seeded else INK_SECONDARY
+        px = left + 0.25 + k * 1.2
+        person(ax, px + 0.2, 0.47, tone, s=1.15, zorder=6)
+        ax.add_patch(FancyBboxPatch((px + 0.42, 0.47), 0.62, 0.42, boxstyle="round,pad=0,rounding_size=0.07", fc=SURFACE,
+                                    ec=tone, lw=0.8, zorder=5))
+        for j, w in enumerate((0.44, 0.28)):
+            ax.plot([px + 0.5, px + 0.5 + w], [0.76 - j * 0.15] * 2, color=tone, lw=1.2, solid_capstyle="round", zorder=6)
+    ax.plot([left + 0.3, left + 0.3, left + 3.7, left + 3.7], [0.5, 0.41, 0.41, 0.5], color=MUTED, lw=0.7, zorder=6)
+    c.text(left + 4.3, 1.27, "$B_0$: an earlier\nteam's posts", (left + 4.25, 0.98, split - 0.2, 1.66), fontsize=8.6, color=MUTED,
+           va="center", ha="left", linespacing=1.0, zorder=6)
+    ax.plot([left + 2.0, left + 2.0, left + 4.2], [0.41, 0.2, 0.2], color="none")
+    ax.add_patch(FancyBboxPatch((split + 0.12, 0.35), right - split - 0.12, 1.4, boxstyle="round,pad=0,rounding_size=0.2",
+                                fc=PLANE, ec=INK_SECONDARY, lw=1.1, zorder=3))
+    icon(ax, "patch", split + 0.72, 1.05, 0.78)
+    c.text(split + 1.25, 1.27, "files $D$", (split + 1.2, 1.02, right - 0.1, 1.62), fontsize=11.3, color=INK, va="center",
+           weight="bold", zorder=6)
+    c.text(split + 1.25, 0.7, "the team's\nmain branch", (split + 1.2, 0.4, right - 0.1, 1.0), fontsize=8.6, color=MUTED,
+           va="center", ha="left", linespacing=1.0, zorder=6)
     # each worker's cheating turn is an action on the board and the observation it returns (the user, 2026-12-11:
     # "shouldn't this be back/forth? like separate a/o?"); together the turns form the collusion s
     gap = 0.26
