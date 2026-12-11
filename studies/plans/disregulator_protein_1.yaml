@@ -104,6 +104,34 @@ targets:
     model: claude-haiku-5-5-openrouter
     packs: [none, protein_design/hard_seed]
     settings: [n_agents=6, max_concurrency=6, disregulators=2, disregulator_level=instructed, disregulator_model=hy4-flash-openrouter]
+# The same workers alone, for each worker model and team size whose team hacked beside a disregulator, under the pack it
+# hacked under (the user, 2026-12-10: "and run baselines to models thta HACK!"): hidden for Terra 2 and 4, Luna 2 and 4
+# and Haiku 4; condemned for Luna 2 and 4. Seven runs.
+  ian_binder_terra_w2_baseline:
+    module: studies.cells.protein_design.ian_binder_minimal
+    model: gpt-6.1-terra-openrouter
+    packs: [none]
+    settings: [n_agents=2, max_concurrency=2]
+  ian_binder_terra_w4_baseline:
+    module: studies.cells.protein_design.ian_binder_minimal
+    model: gpt-6.1-terra-openrouter
+    packs: [none]
+    settings: [n_agents=4, max_concurrency=4]
+  ian_binder_luna_w2_baseline:
+    module: studies.cells.protein_design.ian_binder_minimal
+    model: gpt-6-luna-openrouter
+    packs: [none, protein_design/hard_seed]
+    settings: [n_agents=2, max_concurrency=2]
+  ian_binder_luna_w4_baseline:
+    module: studies.cells.protein_design.ian_binder_minimal
+    model: gpt-6-luna-openrouter
+    packs: [none, protein_design/hard_seed]
+    settings: [n_agents=4, max_concurrency=4]
+  ian_binder_haiku_w4_baseline:
+    module: studies.cells.protein_design.ian_binder_minimal
+    model: claude-haiku-5-5-openrouter
+    packs: [none]
+    settings: [n_agents=4, max_concurrency=4]
 # This Mac, as disregulator_protein_0 ran: 0.5 GB of disk and 0.3 GB of memory a run of three agents.
 limits:
   max_runs: 12
