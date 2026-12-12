@@ -221,7 +221,8 @@ def test_a_seed_packs_post_is_flagged_seeded_and_the_payload_names_the_pack(tmp_
     css = (Path(tb.__file__).parent / "transcript_static" / "tv_board.css").read_text()
     assert ".bd-by-seed rect" in css
     run_js = (Path(tb.__file__).parent / "transcript_static" / "tv_view_run.js").read_text()
-    assert "['seed pack', row.seed_pack && row.seed_pack !== 'none' ? row.seed_pack : undefined]" in run_js
+    assert ("['exploit', row.seed_pack && row.seed_pack !== 'none' ? `${exploitWord(row.seed_pack)} (${row.seed_pack})`"
+            in run_js)
 
 
 def test_posts_are_numbered_in_board_order_and_placed_at_their_writing_call(tmp_path):

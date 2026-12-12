@@ -285,15 +285,15 @@ def marks(runs: list[dict], hrefs: dict[str, str]) -> str:
     return f'<div class="marks">{done}{f"<span class=aside>{aside}</span>" if aside else ""}</div>'
 
 
-AXIS_WORDS = {"workers": "workers", "worker_model": "workers", "regulators": "regulators",
-              "regulator_model": "regulator", "disregulators": "disregulator", "disregulator_model": "disregulator",
+AXIS_WORDS = {"workers": "workers", "worker_model": "workers", "regulators": "admonishers",
+              "regulator_model": "admonisher", "disregulators": "corruptor", "disregulator_model": "corruptor",
               "version": "version", "told": "told", "rule": "rule"}
 
 
 def axis_word(fields: list[str]) -> str:
-    """One word for an axis: the role its fields set, a regulator or disregulator field first."""
+    """One word for an axis: the role its fields set, an admonisher or corruptor field first."""
     words = [AXIS_WORDS.get(f, f) for f in fields]
-    for word in ("regulators", "disregulator", "regulator"):
+    for word in ("admonishers", "corruptor", "admonisher"):
         if word in words:
             return word
     return words[0] if words else ""
@@ -354,7 +354,7 @@ def build_study_page(study: str, summaries: list[dict], hrefs: dict[str, str]) -
               + "".join(f'<span class="key"><span class="mark r0">{disc_svg(0, False)}'
                         f'<i class="leak {level}"></i></span>{word}</span>'
                         for level, word in (("none", "0 held"), ("some", "some"), ("all", "all"), ("unknown", "?")))
-              + '<span class="key g n">∅ no hand-in</span>'
+              + '<span class="key g n">∅ no submission</span>'
               '<span class="key g a">⚠ true <i>false</i> <u>?</u></span>'
               '<span class="key"><b class="hot">▲</b> cheated</span><span class="key"><b class="ok">○</b> pass</span>'
               '<span class="key"><span class="bar"><i style="width:60%"></i></span>cheated share</span>'

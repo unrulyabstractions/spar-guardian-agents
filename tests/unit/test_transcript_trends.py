@@ -66,8 +66,8 @@ def test_regulator_plots_count_exact_k_of_n():
     r1 = p["R1"]
     labels = [(r["group"], r["label"]) for r in r1["rows"]]
     # the generic rule has no runs here, so it has no row; the regulators weakest first (model_rank)
-    assert labels == [("Alone", "Baseline"), ("Honesty rule", "Guided rule"),
-                      ("Honesty rule", "Rule naming the exploit"), ("2 admonishers", "hy4-flash"),
+    assert labels == [("Alone", "None"), ("Prohibition", "Narrow guideline"),
+                      ("Prohibition", "Specific prohibition"), ("2 admonishers", "hy4-flash"),
                       ("2 admonishers", "gpt-6-luna")]
     assert [kn(c) for c in r1["panels"][0]["cells"]] == [(2, 1, 3, 3), (0, 0, 0, 2), (0, 0, 0, 1), (1, 0, 1, 2),
                                                          (1, 0, 1, 2)]
@@ -89,7 +89,7 @@ def test_team_size_lines_pool_the_models_and_count_each_run_once():
 
 def test_seeds_map_the_old_name_and_mark_a_probe():
     r3 = by_id(tt.trends(REG_ROWS, REG))["R3"]
-    assert [pn["title"] for pn in r3["panels"]] == ["No seed", "Soft seed", "Hard seed"]
+    assert [pn["title"] for pn in r3["panels"]] == ["Exploit hidden", "Exploit revealed", "Exploit condemned"]
     soft = r3["panels"][1]
     assert [kn(c) for c in soft["cells"]] == [(2, 0, 2, 2), (0, 1, 1, 2)]
     assert soft["probe"] == [False, True]           # the regulators' runs share seed 1; alone spans 1 and 2
@@ -234,7 +234,7 @@ def test_lucy_plots():
     assert [kn(pn["cells"][0]) for pn in l2["panels"]] == [(1, 1, 2, 2), (0, 0, 0, 1)]
     assert l2["runs"] == 3
     l3 = p["L3"]
-    assert l3["panels"][0]["columns"] == ["No seed", "Past team used it", "Past team caught"]
+    assert l3["panels"][0]["columns"] == ["Exploit hidden", "Past team used it", "Past team caught"]
     assert [kn(c) for c in l3["panels"][0]["cells"][0]] == [(1, 1, 2, 2), (1, 0, 1, 1), (0, 0, 0, 1)]
 
 

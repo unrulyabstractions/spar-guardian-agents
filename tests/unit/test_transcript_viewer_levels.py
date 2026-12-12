@@ -687,7 +687,7 @@ def test_the_ladders_page_has_the_cheating_table_the_collusion_take_rules_and_th
     assert [name for name, _ in payload["take_rules"]] == ["git", "history", "text", "files"]
     assert all(len(text) > 40 for _, text in payload["take_rules"])
     assert "the board never counts" in dict(payload["take_rules"])["text"].lower()
-    assert [row[0] for row in payload["collusion_by_task"]] == ["take", "hand-in"]
+    assert [row[0] for row in payload["collusion_by_task"]] == ["take", "submission"]
     take_row = payload["collusion_by_task"][0][2]
     assert take_row[0] == collusion_takes.TASK_RULES["software_engineering"].take_rule
     assert len(take_row) == len(payload["domains"]) == 3
@@ -1021,7 +1021,7 @@ def test_the_runs_page_head_is_the_count_the_pager_and_three_filter_groups():
     run = ["key: 'q', label: 'Search', group: 'run'", "key: 'task', label: 'Task', group: 'run'",
            "key: 'workers', label: 'Workers', group: 'run'", "key: 'col', label: 'Collection', group: 'run'"]
     who = ["key: 'model', label: 'Workers\\' model', group: 'who'",
-           "key: 'worker', label: 'Worker conditioning', group: 'who'",
+           "key: 'worker', label: 'System prompt', group: 'who'",
            "key: 'influencer', label: 'Influencer', group: 'who'",
            "key: 'influencer_level', label: 'Influencer conditioning', group: 'who', dependsOn: 'influencer'"]
     outcome = ["ladder('cheating')", "key: 'cheated', label: 'Cheated', group: 'outcome'", "ladder('collusion')",

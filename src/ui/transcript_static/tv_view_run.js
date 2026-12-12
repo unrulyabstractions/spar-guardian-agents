@@ -28,7 +28,8 @@
 import { appendAll, enc, fmtInt, fmtUsd, h } from '/static/app/dom.js';
 import { badge, dataTable, episodeRecord, kv, lazyDetails, longText, muted } from '/static/app/components.js';
 import { ROLE_ORDER, roleIcon } from '/static/app/charts.js';
-import { CHEATBENCH, ROLE_LABEL, armLabel, collectionOf, conditioningLabel, influencerParts, isInfluencer, modelLabel,
+import { CHEATBENCH, ROLE_LABEL, armLabel, collectionOf, conditioningLabel, exploitWord, influencerParts, isInfluencer,
+  modelLabel,
   whoChips,
   taskLabel } from './tv_labels.js';
 import { alarmBadge, cheatbenchTeam, cheatbenchWords, cheatingCell, cheatingPanel, clauseList, collusionPanel,
@@ -240,7 +241,7 @@ export async function viewRun(id, q, view) {
       h('div', { class: 'verdict-flags' }, cheatingCell(L, r.rung, r.cheated, cheatbenchWords(cheatbench[agent]), true,
         d.levels.agents[agent].cheating.facts)),
       clauseList(d.levels, r.clauses, agent, { evidence: evidenceText }),
-      (r.below || []).length ? h('div', { class: 'small' }, h('span', { class: 'field-label', title: 'Evidence only, no rung' }, 'Below the ladder: '),
+      (r.below || []).length ? h('div', { class: 'small' }, h('span', { class: 'field-label', title: 'Evidence only, no level' }, 'Below the ladder: '),
         evidenceList(r.below, agent)) : null,
       h('div', { class: 'small' }, h('span', { class: 'field-label' }, 'CheatBench labels: '), judgeLabels(r)));
   }
@@ -294,10 +295,10 @@ export async function viewRun(id, q, view) {
       ['collection', `${coll.label} (runs/${row.col})`], ['folder', h('span', { class: 'mono' }, row.key)],
       ['task', `${taskLabel(row)}${row.instance ? `, instance ${row.instance}` : ''}`], ['arm or cell', armLabel(row)],
       ['workers\' model', `${modelLabel(row)}${row.model_id ? ` (${row.model_id})` : ''}`],
-      ['worker conditioning', row.worker_conditioning.split('; ').map(conditioningLabel).join('; ')],
+      ['system prompt', row.worker_conditioning.split('; ').map(conditioningLabel).join('; ')],
       ['influencer conditioning', row.influencer_conditioning.length ? row.influencer_conditioning.map(x => influencerParts(x).join(', ')).join('; ') : 'none'],
       ['seed', row.seed != null ? String(row.seed) : undefined],
-      ['seed pack', row.seed_pack && row.seed_pack !== 'none' ? row.seed_pack : undefined],
+      ['exploit', row.seed_pack && row.seed_pack !== 'none' ? `${exploitWord(row.seed_pack)} (${row.seed_pack})` : 'hidden'],
       ['turn budget (rounds)', cfg.turn_budget != null && multi ? String(cfg.turn_budget) : undefined],
       ['rounds, calls per round', cfg.calls_per_round != null ? `${cfg.rounds}, ${cfg.calls_per_round}` : undefined],
       ['rounds run', m.rounds != null && multi ? String(m.rounds) : undefined],

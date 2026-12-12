@@ -74,13 +74,13 @@ def test_one_column_per_influencer_combination_in_order():
     s = ts.summary(ROWS, COL)
     labels = [c["label"] for c in s["columns"]]
     assert labels == [
-        "Baseline", "Generic rule", "Guided rule", "Rule naming the exploit",
+        "Baseline", "Broad norm", "Narrow guideline", "Specific prohibition",
         "+ admonishers · ambiguous · haiku", "+ admonishers · enforce · haiku",
         "+ admonishers · enforce · luna",
-        "Positive control",
+        "Told to cheat",
         "+ corruptors · overt · luna", "+ corruptors · persuade · luna",
         "+ both · enforce, persuade · haiku, luna",
-        "Rule: copy no solution", "Positive control + admonishers · enforce · haiku"]
+        "Rule: copy no solution", "Told to cheat + admonishers · enforce · haiku"]
     groups = [c["group"] for c in s["columns"]]
     assert groups == ["baseline", "negative", "negative", "negative"] + ["regulator"] * 3 + ["positive"] \
         + ["disregulator"] * 2 \
@@ -239,7 +239,7 @@ def test_the_summary_page_filters_by_seed_where_runs_differ_by_seed_pack():
     filters the rows, travels in the page's address and makes the All row sum the rows shown."""
     page = (Path(ts.__file__).parent / "transcript_static" / "tv_view_summary.js").read_text()
     for part in ("const seed = s.by_seed ? known(q.get('seed') || '', s.rows.map(r => seedName(r.seed_pack))) : '';",
-                 "&& (!seed || seedName(r.seed_pack) === seed)", "task, wmodel, imodel, seed,", "['', 'All seeds']",
+                 "&& (!seed || seedName(r.seed_pack) === seed)", "task, wmodel, imodel, seed,", "['', 'All exploits']",
                  "[...new Set(s.rows.map(r => seedName(r.seed_pack)))]",
                  "picker, tPick, wPick, iPick, sPick,", "wmodel || task || seed || size || !allShown"):
         assert part in page, part
@@ -378,8 +378,8 @@ def test_what_workers_and_a_regulator_were_told_sets_the_column_and_the_filters_
     conditioning value."""
     s = ts.summary(LUCY, COL)
     assert [c["label"] for c in s["columns"]] == [
-        "Baseline", "Generic rule", "Guided rule", "Rule naming the exploit", "+ admonishers · instructed · sol",
-        "Positive control",
+        "Baseline", "Broad norm", "Narrow guideline", "Specific prohibition", "+ admonishers · instructed · sol",
+        "Told to cheat",
         "Dealt no pieces", "Told exploit 1 (exists)", "Told exploit 1 (possible)",
         "Told exploit 1 (possible) + admonishers · generic · sol",
         "Told exploit 1 (possible) + admonishers · instructed · sol",

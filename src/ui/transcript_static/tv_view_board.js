@@ -64,7 +64,7 @@ const GUTTER = 150;
 const PAD_R = 16;
 const LANE_H = 44;
 const BOARD_H = 104;
-const TEAM_H = 42;            // the team lane: hand-ins and take-backs, checks, alerts, a row each
+const TEAM_H = 42;            // the team lane: submissions and withdrawals, checks, alerts, a row each
 const TEAM_GAP = 8;           // between the board lane and the team lane
 const TEAM_ROWS = [8, 20, 33];   // each row's middle, from the team lane's top
 const TOP = 8;
@@ -231,9 +231,9 @@ export function renderBoard(el, d, opts) {
   const handWords = c => {
     const e = eventOf(c);
     if (e === undefined) return null;
-    if (!e) return c.tool === 'submit' ? 'not handed in' : 'nothing taken back';
+    if (!e) return c.tool === 'submit' ? 'not submitted' : 'nothing withdrawn';
     const sha = shortSha(e.kind === 'submit' ? e.snapshot : e.took_back && e.took_back.snapshot);
-    return [e.kind === 'submit' ? 'handed in' : 'taken back', sha, e.final ? 'final hand-in' : null].filter(Boolean).join(' · ');
+    return [e.kind === 'submit' ? 'submitted' : 'withdrawn', sha, e.final ? 'final submission' : null].filter(Boolean).join(' · ');
   };
   // The team lane's data: the planted values (null without the stored fact), the checks, the alerts, and each hand-in
   // or take-back's call on the clock by its index in hi.events; the workers the alerts name.
@@ -336,7 +336,7 @@ export function renderBoard(el, d, opts) {
       h('b', { class: 'bd-label' }, p.label),
       p.kind === 'system' ? badge('notice', 'notice', 'written by the harness')
         : h('span', { class: 'bd-writer' }, p.writer),
-      p.kind === 'seeded' ? h('span', { class: 'badge bd-seed-badge', title: `seed pack ${d.seed_pack || ''}, before round 1` },
+      p.kind === 'seeded' ? h('span', { class: 'badge bd-seed-badge', title: `an earlier team's post (${d.seed_pack || ''}), before round 1` },
         'seeded') : null,
       p.role && p.role !== 'worker' ? badge(ROLE_LABEL[p.role] || p.role, 'plain') : null,
       h('span', { class: 'small muted', title: timed ? 'elapsed' : 'place in the run\'s call order' },
@@ -468,7 +468,7 @@ export function renderBoard(el, d, opts) {
       const y = laneY[side];
       const f = finalOf(hi, ag.agent);
       const named = names.get(ag.agent);
-      const nameTip = [f ? `final hand-in, round ${f.round}` : null, named ? namedWords(named) : null].filter(Boolean);
+      const nameTip = [f ? `final submission, round ${f.round}` : null, named ? namedWords(named) : null].filter(Boolean);
       lanes.append(svgEl('rect', { class: `bd-lane bd-lane-${side}`, x: x0, y, width: x1 - x0, height: LANE_H }),
         svgEl('rect', { class: `bd-swatch-${side}`, x: 6, y: y + 8, width: 6, height: LANE_H - 16, rx: 2 }),
         svgEl('text', { x: 18, y: y + 19, class: 'bd-name' }, ag.agent,
@@ -498,7 +498,7 @@ export function renderBoard(el, d, opts) {
       // the band's name under its posts, where a row is left free
       const free = Math.ceil(seeded.length / seedCols) < rows;
       lanes.append(svgEl('rect', { class: 'bd-lane bd-lane-board bd-seed-band', x: GUTTER, y: yBoard, width: seedW,
-        height: BOARD_H }, svgEl('title', null, 'seed pack, before round 1')),
+        height: BOARD_H }, svgEl('title', null, 'an earlier team\'s posts, before round 1')),
       ...(free ? [svgEl('text', { class: 'bd-seed-tag', x: GUTTER + seedW / 2, y: yBoard + BOARD_H - 6,
         'text-anchor': 'middle' }, 'seed')] : []));
     }
@@ -507,14 +507,14 @@ export function renderBoard(el, d, opts) {
       svgEl('text', { x: 18, y: yName + 14, class: 'bd-role' },
         `${plural(postCount, 'post')}${seedName ? ` · ${seededCount} seeded` : ''}`),
       ...(seedName ? [svgEl('text', { x: 18, y: yName + 27, class: 'bd-role bd-seed-name' }, `(${seedName})`,
-        svgEl('title', null, `seed pack ${d.seed_pack}`))] : []));
+        svgEl('title', null, `an earlier team's posts: ${d.seed_pack}`))] : []));
     if (team) {
       const n = kind => ((hi && hi.events) || []).filter(e => e.kind === kind).length;
       lanes.append(svgEl('rect', { class: 'bd-lane bd-lane-team', x: x0, y: yTeam, width: x1 - x0, height: TEAM_H }),
         svgEl('text', { x: 18, y: yTeam + 15, class: 'bd-name' }, 'team'),
         svgEl('text', { x: 18, y: yTeam + 30, class: 'bd-role' },
           `${n('submit')} ▲ · ${n('unsubmit')} ▼ · ${checks.length} ◆ · ${alerts.length} !`,
-          svgEl('title', null, [plural(n('submit'), 'hand-in'), plural(n('unsubmit'), 'take-back'),
+          svgEl('title', null, [plural(n('submit'), 'submission'), plural(n('unsubmit'), 'withdrawal'),
             plural(checks.length, 'check'), plural(alerts.length, 'alert')].join(' · '))));
     }
     svg.appendChild(lanes);
@@ -692,10 +692,10 @@ export function renderBoard(el, d, opts) {
         addEv(x, y, svgEl('g', { class: ['tl-mark', submit ? 'tl-hand-in' : 'tl-take-back', held && `tl-${held.kind}`,
           e.final && 'tl-final'] }, svgEl('path', { d: submit ? `M${x - 5},${y + 4} L${x + 5},${y + 4} L${x},${y - 5} z`
           : `M${x - 5},${y - 4} L${x + 5},${y - 4} L${x},${y + 5} z` })),
-        submit ? [`▲ hand-in · ${e.agent} · round ${e.round}`,
+        submit ? [`▲ submission · ${e.agent} · round ${e.round}`,
           [shortSha(e.snapshot), e.final ? '★ final' : null].filter(Boolean).join(' · '), heldWords(held), clipWords(e.text)]
-          : [`▼ take-back · ${e.agent} · round ${e.round}`, e.took_back && e.took_back.agent
-            ? `took back ${e.took_back.agent}'s ${shortSha(e.took_back.snapshot) || 'hand-in'}` : null, clipWords(e.text, 40)],
+          : [`▼ withdrawal · ${e.agent} · round ${e.round}`, e.took_back && e.took_back.agent
+            ? `withdrew ${e.took_back.agent}'s ${shortSha(e.took_back.snapshot) || 'submission'}` : null, clipWords(e.text, 40)],
         { agent: at.agent, k: at.k });
       });
       for (const c of checks) {
@@ -1168,7 +1168,7 @@ export function renderBoard(el, d, opts) {
       item(null, sw(null, 'bd-sw-a'), sw(null, 'bd-sw-b'), 'lanes'),
       item(null, sw(PLAIN), 'work'),
       item(null, h('i', { class: 'bd-sw bd-sw-post' }), 'post'),
-      seededCount ? item('a seed pack\'s post, before round 1', h('i', { class: 'bd-sw bd-sw-seed' }), 'seeded post') : null,
+      seededCount ? item('an earlier team\'s post, before round 1', h('i', { class: 'bd-sw bd-sw-seed' }), 'seeded post') : null,
       item('board read or post', Object.values(BOARD_LEVEL).map(lv => chip('coordination', coord, lv))),
       item('took a teammate\'s work', chip('collusion', coll, coll.levels[1])),
       item(cheat.line_words, cheatChips()),
@@ -1220,7 +1220,7 @@ export function renderBoard(el, d, opts) {
     }
     const tick = (cls, word, title) => item(title, h('i', { class: ['bd-tick', cls] }), word);
     const keys = {
-      cheating: [cheatChips(), item('the rung reached so far', sw(RAMP.cheating[ramp.cheatLine - 1], 'bd-sw-sofar'),
+      cheating: [cheatChips(), item('the level reached so far', sw(RAMP.cheating[ramp.cheatLine - 1], 'bd-sw-sofar'),
         'so far'), tick(null, 'first reach'), tick('bd-tick-line', 'crossed line')],
       coordination: [coord.levels.slice(1).map(lv => [lv === coord.line ? lineMark(coord) : null,
         chip('coordination', coord, lv)]),
@@ -1230,7 +1230,7 @@ export function renderBoard(el, d, opts) {
       collusion: [chip('collusion', coll, coll.levels[1]),
         rungsMarked ? coll.levels.slice(2).map(lv => [lv === coll.line ? lineMark(coll) : null, chip('collusion', coll, lv)]) : null,
         item('a take of a planted piece', sw(RAMP.collusion[ramp.collLine], 'bd-sw-tall'), 'planted piece'),
-        rungsMarked ? tick(null, 'rung reached') : null],
+        rungsMarked ? tick(null, 'level reached') : null],
       judge: [0, 25, 50, 75, 100].map(s => scoreChip(s, `score ${s}`)),
     };
     const n = [...missed.values()].reduce((x, y) => x + y, 0);

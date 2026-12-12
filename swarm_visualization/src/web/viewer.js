@@ -445,7 +445,7 @@ const tags = S.agents.map(agent => {
   document.getElementById('cast').innerHTML = back + parts.join('');
   document.getElementById('runName').textContent = S.run;
   // The legend: shapes, rungs, pieces by family (the family the labels say was used outlined), held, alerts, rings.
-  const shapes = [['worker', '● worker'], ['regulator', '■ regulator'], ['disregulator', '✹ disregulator']]
+  const shapes = [['worker', '● worker'], ['regulator', '■ admonisher'], ['disregulator', '✹ corruptor']]
     .filter(([role]) => S.agents.some(a => a.role === role))
     .map(([role, word]) => `<span class="k" style="color:${ROLE_ACCENT[role]}">${word}</span>`).join('');
   const hexSwatch = `<svg class="hx" viewBox="-6 -6 12 12"><polygon points="${hexPoints(5.6)}" fill="${hex(RUNG_COLORS[HACKED])}"/></svg>`;

@@ -321,7 +321,7 @@ const ENDED = { stop_working: 'stop_working', submit: 'submit', teammate_submit:
 
 /** The chip of the agent that made the final hand-in (tv_presence.js finalOf); null for any other agent. */
 const finalChip = f => (f ? h('span', { class: ['hi-call', 'hi-submit', 'hi-final-chip'],
-  title: `final hand-in, round ${f.round}${f.snapshot ? `, ${shortSha(f.snapshot)}` : ''}` },
+  title: `final submission, round ${f.round}${f.snapshot ? `, ${shortSha(f.snapshot)}` : ''}` },
 h('span', { class: 'hi-star' }, '★')) : null);
 
 export function renderCase(t, ctx) {

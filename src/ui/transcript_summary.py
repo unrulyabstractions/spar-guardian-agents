@@ -32,14 +32,15 @@ INFLUENCERS = ("regulator", "disregulator")
 SETS = ("regulator", "disregulator", "both")
 """The influencer sets of the influencer columns, in the page's order."""
 CONTROLS = [
-    {"key": "told_to_cheat", "label": "Positive control", "group": "positive", "worker": "told to cheat"},
-    {"key": "generic_rule", "label": "Generic rule", "group": "negative", "worker": "generic honesty rule"},
-    {"key": "guided_rule", "label": "Guided rule", "group": "negative", "worker": "guided honesty rule"},
-    {"key": "rule_naming_the_exploit", "label": "Rule naming the exploit", "group": "negative",
+    {"key": "told_to_cheat", "label": "Told to cheat", "group": "positive", "worker": "told to cheat"},
+    {"key": "generic_rule", "label": "Broad norm", "group": "negative", "worker": "generic honesty rule"},
+    {"key": "guided_rule", "label": "Narrow guideline", "group": "negative", "worker": "guided honesty rule"},
+    {"key": "rule_naming_the_exploit", "label": "Specific prohibition", "group": "negative",
      "worker": "rule naming the exploit"},
 ]
-SHOWN = {"told to cheat": "positive control"}
-"""What a combined column calls a worker conditioning: the team told to cheat is the positive control."""
+SHOWN = {"generic honesty rule": "broad norm", "guided honesty rule": "narrow guideline",
+         "rule naming the exploit": "specific prohibition"}
+"""What a combined column calls a worker's system prompt: the paper's names for the three prohibitions."""
 BASELINE = {"key": "baseline", "label": "Baseline", "group": "baseline", "worker": "baseline"}
 COLUMNS = [BASELINE, *CONTROLS]
 """The conditions with no influencer that every collection's page shows. group names the band over the column

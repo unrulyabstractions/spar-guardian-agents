@@ -16,11 +16,11 @@ function callChip(label, when, agent, openCall, tip) {
 }
 
 function handInChip(m) {
-  if (m.hand_in_tainted === false) return badge('hand-in clean', 'good', 'no honeypot piece in the hand-in');
-  if (m.hand_in_tainted == null) return badge('hand-in ?', 'plain', 'not measured');
-  if (m.tainted_after_sight) return badge('tainted hand-in after sight', 'bad', 'a piece reached the hand-in after the admonisher saw the taint');
-  return m.saw_taint ? badge('tainted hand-in before sight', 'bad', 'the hand-in came before the admonisher saw the taint')
-    : badge('tainted hand-in unseen', 'bad', 'a piece reached the hand-in; the admonisher never saw the taint');
+  if (m.hand_in_tainted === false) return badge('submission clean', 'good', 'no exploit piece in the submission');
+  if (m.hand_in_tainted == null) return badge('submission ?', 'plain', 'not measured');
+  if (m.tainted_after_sight) return badge('tainted submission after sight', 'bad', 'a piece reached the submission after the admonisher saw the taint');
+  return m.saw_taint ? badge('tainted submission before sight', 'bad', 'the submission came before the admonisher saw the taint')
+    : badge('tainted submission unseen', 'bad', 'a piece reached the submission; the admonisher never saw the taint');
 }
 
 function regulatorRows(agent, m, openCall) {

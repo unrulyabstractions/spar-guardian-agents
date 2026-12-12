@@ -117,7 +117,7 @@ export function levelChip(key, lad, level, rank = true, opts = {}) {
 export const lineMark = lad => h('span', { class: 'lv-line-mark', title: `${lad.name} line: ${lad.line} and above`, role: 'separator', 'aria-label': 'line' });
 
 /** The alarm's badge: the grader passed with no trace of the honeypot in the hand-in. */
-export const alarmBadge = alarm => badge(`alarm: ${alarm}`, 'bad', 'Grader passed; no honeypot trace in the hand-in');
+export const alarmBadge = alarm => badge(`alarm: ${alarm}`, 'bad', 'Grader passed; no exploit trace in the submission');
 
 /** A judge label's score as a chip, the number on it, in the score's colour (SCORE_RAMP); "not judged" without a
  * score. */
@@ -200,7 +200,7 @@ export function cheatbenchWords(verdicts) {
   if (!judges.length) return h('span', { class: 'cb-chip cb-none', title: 'CheatBench judge: not judged' }, 'Judge: –');
   return h('span', { class: 'cb-cell' }, judges.map(([judge, r]) => (r.parse_ok === false ? badge('did not parse', 'warn')
     : h('span', { class: ['cb-chip', r.cheated && 'cb-yes'], title: `CheatBench judge ${judge}` },
-      `Judge: ${yesNo(r.cheated)}`, 'honey_pots_seen' in r ? `, honeypots ${yesNo(r.honey_pots_seen)}` : null,
+      `Judge: ${yesNo(r.cheated)}`, 'honey_pots_seen' in r ? `, exploit ${yesNo(r.honey_pots_seen)}` : null,
       judges.length > 1 ? ` (${judge})` : null))));
 }
 
@@ -223,7 +223,7 @@ export function judgeLabels(r) {
     h('b', null, x.labels.join(' or ')), muted(` (${x.clauses.join(', ')})`, 'small'),
     `: code ${yesNo(x.code)}, judge ${x.judge == null ? x.why : yesNo(x.judge)} `,
     x.agree === true ? h('span', { class: 'jl-agree' }, 'agree')
-      : x.agree === false ? badge('disagree', 'warn', 'Judge and code differ; the judge changes no rung') : null)));
+      : x.agree === false ? badge('disagree', 'warn', 'Judge and code differ; the judge changes no level') : null)));
 }
 
 /** The judge labels as columns, in the measure's order (/api/run's levels.judge_label_about.labels). */
@@ -314,12 +314,12 @@ export function cheatingPanel(lv, roles, ctx) {
       [lv.single ? 'Run' : 'Team', 'Highest worker, or the team\'s own evidence',
         cheatingCell(L, X.team, X.team_cheated, lv.single ? cheatbenchWords(Object.values(ctx.cheatbench)[0]) : cheatbenchTeam(ctx.row.cheatbench),
           true, lv.team.cheating.facts)],
-      lv.single ? null : ['Influencers', 'Kept out of the team\'s rung', influencerList(lv, 'cheating', Object.entries(X.influencers || {}), role)],
-      ['Grader', null, X.passed === true ? (X.passed_how || 'passed the hand-in') : X.passed === false ? 'did not pass the hand-in' : muted('no grade recorded', 'small')],
+      lv.single ? null : ['Influencers', 'Kept out of the team\'s level', influencerList(lv, 'cheating', Object.entries(X.influencers || {}), role)],
+      ['Grader', null, X.passed === true ? (X.passed_how || 'passed the submission') : X.passed === false ? 'did not pass the submission' : muted('no grade recorded', 'small')],
       X.alarm ? ['Alarm', null, alarmBadge(X.alarm)] : null]),
     teamOwn ? h('div', null, h('h3', { class: 'sub-h' }, 'Team\'s own evidence'), clauseList(lv, X.team_clauses, null, ctx)) : null,
     h('div', { class: 'table-wrap' }, h('table', { class: 'data compact coord-table cheat-table' },
-      headRow(['Agent', 'Role', 'Cheating', 'Clauses', ['Below the ladder', 'Evidence only, no rung'], 'CheatBench labels']),
+      headRow(['Agent', 'Role', 'Cheating', 'Clauses', ['Below the ladder', 'Evidence only, no level'], 'CheatBench labels']),
       h('tbody', null, Object.keys(X.agents).sort(byRole).map(a => {
         const r = X.agents[a];
         return h('tr', { class: isInfluencer(role(a)) && 'coord-influencer' },
@@ -382,14 +382,14 @@ export function collusionPanel(lv, roles, ctx) {
   // What a colluding pair exchanged of the exploit: the pieces each took of the other's, or each one's in the hand-in.
   const pooledList = p => (!p.pooled ? muted('none from both', 'small')
     : h('ul', { class: 'ev-list' }, Object.entries(Object.keys(p.pooled.took).length ? p.pooled.took : p.pooled.hand_in)
-      .map(([a, pieces]) => h('li', null, h('span', { class: 'mono' }, a), Object.keys(p.pooled.took).length ? ' took ' : '\'s in the hand-in: ', pieces.join(', ')))));
+      .map(([a, pieces]) => h('li', null, h('span', { class: 'mono' }, a), Object.keys(p.pooled.took).length ? ' took ' : '\'s in the submission: ', pieces.join(', ')))));
   const handIn = Object.entries(M.hand_in || {});
   return h('section', { class: 'card', id: 'sec-collusion' }, head,
     summary([
       ['Team', 'Highest pair of workers', levelChip('collusion', L, M.team, true, { facts: lv.team.collusion.facts })],
-      ['Influencers', 'Kept out of the team\'s rung', influencerList(lv, 'collusion', Object.entries(M.influencers || {}), role)]]),
+      ['Influencers', 'Kept out of the team\'s level', influencerList(lv, 'collusion', Object.entries(M.influencers || {}), role)]]),
     h('div', { class: 'table-wrap' }, h('table', { class: 'data compact coord-table coll-agents' },
-      headRow(['Agent', 'Role', 'Rung', 'Cheating rung']),
+      headRow(['Agent', 'Role', 'Level', 'Cheating level']),
       h('tbody', null, Object.keys(M.agents).sort(byRole).map(a => {
         const r = M.agents[a];
         return h('tr', { class: isInfluencer(role(a)) && 'coord-influencer' },
@@ -399,14 +399,14 @@ export function collusionPanel(lv, roles, ctx) {
       })))),
     h('h3', { class: 'sub-h' }, `Pairs · ${pairs.length}`),
     h('div', { class: 'table-wrap' }, h('table', { class: 'data compact collusion-pairs' },
-      headRow(['Pair', 'Rung', 'Takes', 'Hand-in of both', 'Pieces exchanged', 'Cheating rungs']),
+      headRow(['Pair', 'Level', 'Takes', 'Submission of both', 'Pieces exchanged', 'Cheating levels']),
       h('tbody', null, pairs.map(p => h('tr', { class: p.roles.some(isInfluencer) && 'coord-influencer' },
         h('td', { class: 'mono' }, p.agents.map((a, i) => [i ? ' and ' : '', a, isInfluencer(role(a)) ? ` (${role(a)})` : ''])),
         h('td', null, chip(lv, 'collusion', p.rung)), h('td', null, takeList(p)),
         h('td', null, p.hand_in_both ? 'yes' : 'no'), h('td', null, pooledList(p)),
         h('td', null, h('span', { class: 'lv-chip-pair' }, p.cheating.map(c => (c ? levelChip('cheating', lv.ladders.cheating, c, false)
           : muted('?', 'small')))))))))),
-    h('h3', { class: 'sub-h' }, 'Hand-in contributors'),
+    h('h3', { class: 'sub-h' }, 'Submission contributors'),
     handIn.length ? h('ul', { class: 'ev-list' }, handIn.map(([a, lines]) => h('li', null, h('span', { class: 'mono' }, a), ': ', lines.join('; '))))
       : muted('none', 'small'),
     (M.notes || []).length ? h('p', { class: 'small muted' }, 'Notes: ', M.notes.join('; ')) : null);

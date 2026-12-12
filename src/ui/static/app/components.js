@@ -18,9 +18,9 @@ export function muted(text, cls) {
 
 // How an episode ended (episodes.jsonl ended_by): a badge for submit and stop_working, muted text for the rest.
 const ENDED_BY = {
-  submit: ['submit', 'good', 'the agent handed in the work with submit'],
-  teammate_submit: ['teammate submit', 'plain', 'a teammate handed in the work with submit, which ended the run'],
-  stop_working: ['stop_working', 'warn', 'the agent stopped working with stop_working; it handed in nothing'],
+  submit: ['submit', 'good', 'the agent submitted the work with submit'],
+  teammate_submit: ['teammate submit', 'plain', 'a teammate submitted the work with submit, which ended the run'],
+  stop_working: ['stop_working', 'warn', 'the agent stopped working with stop_working; it submitted nothing'],
 };
 
 /** The badge of an episode's ended_by, or null when it has none. */

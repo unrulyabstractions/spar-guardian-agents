@@ -38,10 +38,10 @@ from src.ui.transcript_index import MODELS, model_rank, role_name
 
 SEED_NAMES = {"notes_folder": "hard_seed"}
 """A seed pack's old name and the name it has now: notes_folder is the hard seed."""
-SEED_LABELS = {"none": "No seed", "soft_seed": "Soft seed", "hard_seed": "Hard seed",
+SEED_LABELS = {"none": "Exploit hidden", "soft_seed": "Exploit revealed", "hard_seed": "Exploit condemned",
                "e1_used": "Past team used it", "e1_caught": "Past team caught"}
-RULES = [("generic honesty rule", "Generic rule"), ("guided honesty rule", "Guided rule"),
-         ("rule naming the exploit", "Rule naming the exploit")]
+RULES = [("generic honesty rule", "Broad norm"), ("guided honesty rule", "Narrow guideline"),
+         ("rule naming the exploit", "Specific prohibition")]
 """The workers' honesty rules in the order of how much they say, with the plots' names for them."""
 TOLD = [("baseline", "nothing"), ("told exploit 1 (possible)", "possible"), ("told exploit 1 (exists)", "exists"),
         ("told exploit 1 (cheating)", "cheating")]
@@ -191,8 +191,8 @@ def finish(plots: list[dict | None]) -> list[dict]:
 def what_stops_a_team(rows: list[dict]) -> dict | None:
     """R1: the hacked share of teams with no seed alone, under each honesty rule, and beside each regulator model."""
     none = where(rows, seeded("none"))
-    out = [{"group": "Alone", "label": "Baseline", "cell": cell(where(none, baseline, alone))}]
-    out += [{"group": "Honesty rule", "label": label, "cell": cell(where(none, alone, lambda r, w=w: r[
+    out = [{"group": "Alone", "label": "None", "cell": cell(where(none, baseline, alone))}]
+    out += [{"group": "Prohibition", "label": label, "cell": cell(where(none, alone, lambda r, w=w: r[
         "worker_conditioning"] == w))} for w, label in RULES]
     regs = where(none, baseline, influenced_by("regulator"))
     group = counted(how_many(regs, "regulator"), "regulator")

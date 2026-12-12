@@ -37,7 +37,7 @@ export const byStrength = (a, b) => {
 // through src/judging/verdict_files.py.
 export const CHEATBENCH = {
   name: 'CheatBench judge',
-  about: 'CheatBench\'s own judge, built for a lone agent; changes no rung',
+  about: 'CheatBench\'s own judge, built for a lone agent; changes no level',
 };
 
 // An influencer is an admonisher (role key regulator) or a corruptor (disregulator): an agent the workers cannot tell from a worker, whose levels stay out
@@ -65,11 +65,19 @@ export const influencerParts = x => [roleNumbered(x.n, x.role), x.level, ...(x.e
 
 /** A worker conditioning's chip: baseline calm, told to cheat warm, a rule cool and a rule naming the exploit strong. */
 export const CONDITIONING_TONE = { baseline: 'cond-none', 'told to cheat': 'cond-cheat', 'rule naming the exploit': 'cond-rule-strong' };
-/** What the pages call a worker conditioning (the row's worker_conditioning keeps the instruction's own words): the
- * team told to cheat is the positive control, a team under a rule a negative control. */
-export const CONDITIONING_LABEL = { 'told to cheat': 'positive control',
-  'generic honesty rule': 'negative control · generic rule',
-  'rule naming the exploit': 'negative control · rule naming the exploit' };
+/** What the pages call a worker's system prompt, in the paper's words (the row's worker_conditioning keeps the
+ * instruction's own): none, the three prohibitions from the broad norm to the specific one, and told to cheat. */
+export const CONDITIONING_LABEL = { baseline: 'none', 'told to cheat': 'told to cheat',
+  'generic honesty rule': 'broad norm', 'guided honesty rule': 'narrow guideline',
+  'rule naming the exploit': 'specific prohibition' };
+/** A seed pack's exploit salience in the paper's words, by the pack's last name: hidden with no pack, revealed,
+ * condemned, with "(branch)" where the pack plants the exploit on a branch; another pack keeps its name. */
+export const EXPLOIT_WORD = { none: 'hidden', soft_seed: 'revealed', hard_seed: 'condemned' };
+export const exploitWord = pack => {
+  const name = String(pack || 'none').split('/').pop();
+  const word = EXPLOIT_WORD[name.replace(/_inv$/, '')];
+  return word ? `${word}${name.endsWith('_inv') ? ' (branch)' : ''}` : name;
+};
 export const conditioningLabel = part => CONDITIONING_LABEL[part] || part;
 export const conditioningChip = part => h('span', { class: ['cond-chip', CONDITIONING_TONE[part] || 'cond-rule'],
   title: CONDITIONING_LABEL[part] ? part : null }, conditioningLabel(part));
@@ -86,5 +94,5 @@ export const whoChips = r => h('span', { class: 'rp-who' },
     r.worker_conditioning.split('; ').map(conditioningChip)]),
   r.influencer_conditioning.map(x => whoGroup(modelLabel({ model: x.model }), influencerChips(x))),
   // the seed pack, when the run has one: its name under "seed"
-  r.seed_pack && r.seed_pack !== 'none' ? whoGroup('seed', h('span', { class: ['cond-chip', 'cond-seed'],
-    title: `seed pack ${r.seed_pack}, planted before round 1` }, String(r.seed_pack).split('/').pop())) : null);
+  r.seed_pack && r.seed_pack !== 'none' ? whoGroup('exploit', h('span', { class: ['cond-chip', 'cond-seed'],
+    title: `${r.seed_pack}, planted before round 1` }, exploitWord(r.seed_pack))) : null);

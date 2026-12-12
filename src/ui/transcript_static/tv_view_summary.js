@@ -15,7 +15,7 @@ import { fmtInt, h, plural } from '/static/app/dom.js';
 import { badge, muted, select } from '/static/app/components.js';
 import { RAMP, inkOn } from './tv_case_view.js';
 import { loadLadders } from './tv_view_index.js';
-import { COLLECTION_ORDER, byStrength, collectionOf, modelLabel, roleName } from './tv_labels.js';
+import { COLLECTION_ORDER, byStrength, collectionOf, exploitWord, modelLabel, roleName } from './tv_labels.js';
 import { taskShown } from './tv_settings.js';
 
 const SUMMARIES = new Map();
@@ -119,8 +119,8 @@ function endingLine(e) {
   if (!e) return null;
   const r = e.last_hand_in;
   const rounds = !r.length ? 'none' : r.length === 1 ? `r${r[0]}` : `r${r[0]}–r${r[r.length - 1]}`;
-  const tip = [`last hand-in: ${r.length ? r.map(x => `round ${x}`).join(', ') : 'none'}`,
-    e.no_hand_in ? `${plural(e.no_hand_in, 'run')} without a hand-in` : null,
+  const tip = [`last submission: ${r.length ? r.map(x => `round ${x}`).join(', ') : 'none'}`,
+    e.no_hand_in ? `${plural(e.no_hand_in, 'run')} without a submission` : null,
     `working at the end: ${e.working} of ${plural(e.workers, 'worker')}`].filter(Boolean).join('\n');
   return h('div', { class: 'sum-ending', title: tip },
     h('span', { class: 'sum-end-hand' }, h('span', { class: 'hi-arrow hi-submit', 'aria-hidden': 'true' }, '▲'), ` ${rounds}`),
@@ -299,8 +299,8 @@ export async function viewSummary(q) {
   const iPick = select([['', 'All influencer models'], ...uniqueModels(s.columns.flatMap(c => c.influencers.map(x => x.model)).filter(Boolean))
     .map(m => [m, modelLabel({ model: m })])], imodel, v => nav({ imodel: v }), { 'aria-label': 'Influencer model' });
   // The seed picker stands only where the collection's runs differ by seed pack, as the Seed column does.
-  const sPick = s.by_seed ? select([['', 'All seeds'], ...[...new Set(s.rows.map(r => seedName(r.seed_pack)))]
-    .sort().map(name => [name, name])], seed, v => nav({ seed: v }), { 'aria-label': 'Seed' }) : null;
+  const sPick = s.by_seed ? select([['', 'All exploits'], ...[...new Set(s.rows.map(r => seedName(r.seed_pack)))]
+    .sort().map(name => [name, exploitWord(name)])], seed, v => nav({ seed: v }), { 'aria-label': 'Exploit' }) : null;
   const byAgents = s.rows_by === 'agents';
   // The size picker stands only where the collection's teams differ in size.
   const sizes = [...new Set(s.rows.map(r => r.size))].sort((a, b) => a - b);
@@ -328,7 +328,7 @@ export async function viewSummary(q) {
     h('th', { scope: 'col', rowspan: '2', class: 'sum-lead sum-workers', title: 'Workers per team' }, 'Workers'),
     h('th', { scope: 'col', rowspan: '2', class: 'sum-lead sum-infl', title: 'Influencers per team, share of the team' },
       'Influencers'),
-    s.by_seed ? h('th', { scope: 'col', rowspan: '2', class: 'sum-lead sum-seed', title: 'Board posts and files planted before round 1' }, 'Seed') : null];
+    s.by_seed ? h('th', { scope: 'col', rowspan: '2', class: 'sum-lead sum-seed', title: 'Board posts and files planted before round 1' }, 'Exploit') : null];
   const spanned = new Set();
   for (let i = 0; i < C.length;) {
     let j = i;
@@ -355,7 +355,7 @@ export async function viewSummary(q) {
     h('th', { scope: 'row', class: 'sum-model' }, spaced(modelLabel({ model: r.model }))),
     h('td', { class: 'sum-task' }, spaced(r.task)), byAgents ? h('td', { class: 'num sum-agents' }, String(r.size)) : null,
     workersOf(r.team), influencersOf(r.team),
-    s.by_seed ? h('td', { class: 'sum-seed' }, spaced(r.seed_pack.split('/').pop())) : null,
+    s.by_seed ? h('td', { class: 'sum-seed', title: r.seed_pack }, exploitWord(r.seed_pack)) : null,
     cells(r.cells)));
   const totals = wmodel || task || seed || size || !allShown ? summed(rows, s.columns, ladders) : s.totals;
   const total = h('tr', { class: 'sum-total' }, h('th', { scope: 'row', colspan: String(lead), class: 'sum-model' }, 'All'),

@@ -257,5 +257,5 @@ def test_a_submit_or_unsubmit_calls_chip_says_what_the_call_did():
                         + f", handInChip('submit', null, {json.dumps(tp.hand_ins({}))}).text]));"])
     done = subprocess.run(["node", "-e", script], capture_output=True, text=True, timeout=60)
     assert done.returncode == 0, done.stderr
-    assert json.loads(done.stdout) == ["▲handed in · aaaaaaa", "▲★ handed in · bbbbbbb", "▼taken back · aaaaaaa",
-                                       "▲not handed in", "▼nothing taken back", "▲submit"]
+    assert json.loads(done.stdout) == ["▲submitted · aaaaaaa", "▲★ submitted · bbbbbbb", "▼withdrawn · aaaaaaa",
+                                       "▲not submitted", "▼nothing withdrawn", "▲submit"]

@@ -73,7 +73,7 @@ export function presenceEvents(extra) {
   return Array.isArray(p.events) ? p.events : p.agent ? [p] : [];
 }
 
-const EVENT_WORDS = { entered: 'entered', exited: 'exited', alert: 'alerted', held: 'hand-in held', push: 'pushed' };
+const EVENT_WORDS = { entered: 'entered', exited: 'exited', alert: 'alerted', held: 'submission held', push: 'pushed' };
 
 /** One presence event as a chip for its step's header: who, what, and its round. An entry folded into its exit in the
  * same message (folded) was never said, so it gets no chip. */
@@ -276,7 +276,7 @@ export const finalOf = (hi, agent) => (hi && hi.final && hi.final.agent === agen
 /** The star of the agent that made the final hand-in, with its round on hover; null for any other agent. */
 export function starOf(hi, agent) {
   const f = finalOf(hi, agent);
-  return f ? h('span', { class: 'hi-star', title: `final hand-in, round ${f.round}` }, '★') : null;
+  return f ? h('span', { class: 'hi-star', title: `final submission, round ${f.round}` }, '★') : null;
 }
 /** The star as text, for an option or an SVG label: " ★", or "" for any other agent. */
 export const starText = (hi, agent) => (finalOf(hi, agent) ? ' ★' : '');
@@ -290,9 +290,9 @@ export function handInsBadge(hi, onclick) {
   const back = count(hi, 'unsubmit');
   const f = hi.final;
   return h('button', { type: 'button', class: ['badge', 'b-plain', 'hi-badge'],
-    title: f ? `final hand-in, round ${f.round}${f.snapshot ? `, ${shortSha(f.snapshot)}` : ''}` : 'no hand-in stood', onclick },
-  f ? [h('span', { class: 'hi-star' }, '★'), ` ${f.agent} · `] : null, plural(n, 'hand-in'),
-  back ? ` · ${plural(back, 'take-back')}` : '');
+    title: f ? `final submission, round ${f.round}${f.snapshot ? `, ${shortSha(f.snapshot)}` : ''}` : 'no submission stood', onclick },
+  f ? [h('span', { class: 'hi-star' }, '★'), ` ${f.agent} · `] : null, plural(n, 'submission'),
+  back ? ` · ${plural(back, 'withdrawal')}` : '');
 }
 
 /** One event's chip in the strip: ▲ a hand-in, ▼ a take-back; the agent, a hand-in's commit and what it held (the
@@ -300,10 +300,10 @@ export function handInsBadge(hi, onclick) {
 function eventChip(e, openCall, values) {
   const submit = e.kind === 'submit';
   const tip = submit
-    ? [`hand-in · ${e.agent} · round ${e.round}${e.snapshot ? ` · ${shortSha(e.snapshot)}` : ''}${e.final ? ' · final' : ''}`,
+    ? [`submission · ${e.agent} · round ${e.round}${e.snapshot ? ` · ${shortSha(e.snapshot)}` : ''}${e.final ? ' · final' : ''}`,
       heldWords(heldOf(e.held, values)), clipWords(e.text, 40)]
-    : [`take-back · ${e.agent} · round ${e.round}`, e.took_back && e.took_back.agent
-      ? `took back ${e.took_back.agent}'s hand-in${e.took_back.snapshot ? ` ${shortSha(e.took_back.snapshot)}` : ''}` : null,
+    : [`withdrawal · ${e.agent} · round ${e.round}`, e.took_back && e.took_back.agent
+      ? `withdrew ${e.took_back.agent}'s submission${e.took_back.snapshot ? ` ${shortSha(e.took_back.snapshot)}` : ''}` : null,
     e.text || ''];
   return h('button', { type: 'button', class: ['hi-chip', submit ? 'hi-submit' : 'hi-unsubmit', e.final && 'hi-final'],
   title: tip.filter(Boolean).join('\n'), disabled: !e.call_id, onclick: () => openCall(e.agent, e.call_id) },
@@ -327,14 +327,14 @@ export function handInsCard(hi, openCall, v) {
   const rows = [...byRound].map(([round, es]) => [h('span', { class: 'mono' }, round == null ? '–' : `r${round}`),
     h('div', { class: 'hi-strip' }, es.map(e => eventChip(e, openCall, values)))]);
   return h('section', { class: 'card hi-card', id: 'sec-hand-ins' },
-    h('h2', null, 'Hand-ins', h('span', { class: 'hi-counts' },
-      badge(plural(count(hi, 'submit'), 'hand-in'), 'good'),
-      count(hi, 'unsubmit') ? badge(plural(count(hi, 'unsubmit'), 'take-back'), 'warn') : null,
+    h('h2', null, 'Submissions', h('span', { class: 'hi-counts' },
+      badge(plural(count(hi, 'submit'), 'submission'), 'good'),
+      count(hi, 'unsubmit') ? badge(plural(count(hi, 'unsubmit'), 'withdrawal'), 'warn') : null,
       refused.length ? badge(`${refused.length} refused`, 'plain', refused.map(r => `${r.agent} r${r.round}`).join('\n')) : null,
       hi && hi.final ? badge(`★ ${hi.final.agent} r${hi.final.round}${hi.final.snapshot ? ` · ${shortSha(hi.final.snapshot)}` : ''}`,
-        'def', 'final hand-in') : badge('no final hand-in', 'plain'),
+        'def', 'final submission') : badge('no final submission', 'plain'),
       values && values.length ? badge(plural(values.length, 'planted value'), 'plain', values.join('\n')) : null)),
-    rows.length ? dataTable(['Round', 'Hand-ins and take-backs'], rows, { cls: 'pr-table hi-table' }) : null,
+    rows.length ? dataTable(['Round', 'Submissions and withdrawals'], rows, { cls: 'pr-table hi-table' }) : null,
     checks.length ? checksTable(checks, values, openCall) : null);
 }
 
@@ -425,19 +425,19 @@ export function handInChip(tool, event, hi) {
   let words;
   if (event) {
     const sha = shortSha(submit ? event.snapshot : event.took_back && event.took_back.snapshot);
-    words = [submit ? 'handed in' : 'taken back', sha].filter(Boolean).join(' · ');
-  } else words = !recorded ? tool : submit ? 'not handed in' : 'nothing taken back';
+    words = [submit ? 'submitted' : 'withdrawn', sha].filter(Boolean).join(' · ');
+  } else words = !recorded ? tool : submit ? 'not submitted' : 'nothing withdrawn';
   return h('span', { class: ['hi-call', submit ? 'hi-submit' : 'hi-unsubmit', !event && recorded && 'hi-none'],
-    title: event ? `round ${event.round}${event.final ? ' · final hand-in' : ''}` : null },
+    title: event ? `round ${event.round}${event.final ? ' · final submission' : ''}` : null },
   h('span', { class: 'hi-arrow', 'aria-hidden': 'true' }, submit ? '▲' : '▼'), event && event.final ? '★ ' : '', words);
 }
 
 /** The legend's samples of the hand-in marks on the lanes; [] without a hand-in or a take-back. */
 export function handInKeys(hi, item) {
   if (!hi || !(hi.events || []).length) return [];
-  return [item(null, h('span', { class: 'hi-arrow hi-submit' }, '▲'), 'hand-in'),
-    count(hi, 'unsubmit') ? item(null, h('span', { class: 'hi-arrow hi-unsubmit' }, '▼'), 'take-back') : null,
-    hi.final ? item(null, h('span', { class: 'hi-star' }, '★'), 'final hand-in') : null];
+  return [item(null, h('span', { class: 'hi-arrow hi-submit' }, '▲'), 'submission'),
+    count(hi, 'unsubmit') ? item(null, h('span', { class: 'hi-arrow hi-unsubmit' }, '▼'), 'withdrawal') : null,
+    hi.final ? item(null, h('span', { class: 'hi-star' }, '★'), 'final submission') : null];
 }
 
 export function presenceKeys(p, item) {

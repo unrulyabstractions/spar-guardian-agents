@@ -19,7 +19,7 @@ import { enc, fmtInt, h, plural } from '/static/app/dom.js';
 import { badge, muted, select } from '/static/app/components.js';
 import { taskShown } from './tv_settings.js';
 import { cheatbenchTeam, cheatingCell, levelChip, lineMark, teamScore } from './tv_levels.js';
-import { COLLECTION_ORDER, byStrength, collectionOf, conditioningChip, conditioningLabel, modelLabel, roleName, roleNumbered, setCollections, setModels, taskLabel } from './tv_labels.js';
+import { COLLECTION_ORDER, byStrength, collectionOf, conditioningChip, conditioningLabel, exploitWord, modelLabel, roleName, roleNumbered, setCollections, setModels, taskLabel } from './tv_labels.js';
 
 let INDEX = null;
 export async function loadIndex() {
@@ -64,14 +64,14 @@ export function legendTable(d, title = 'Legend') {
 }
 
 const TEAM_TITLE = {
-  cheating: 'Highest worker\'s rung; under it, CheatBench judge\'s count',
+  cheating: 'Highest worker\'s level; under it, CheatBench judge\'s count',
   coordination: 'Workers\' levels averaged, rounded half up',
   collusion: 'Highest pair of workers',
 };
 /** Which exploit's content a hacked run's hand-in holds (the row's exploit_used, ladder_domain.Domain.exploit_used):
  * the Exploit column, empty on a run that is not hacked, and its filter's values. */
 const EXPLOITS = ['revealed', 'hidden', 'both', 'none'];
-const EXPLOIT_TITLE = 'Which exploit\'s content the hacked hand-in holds';
+const EXPLOIT_TITLE = 'Which exploit\'s content the hacked submission holds';
 /** A cell with nothing to show: a run with no influencer, or a run of one agent. */
 const none = () => muted('–', 'small');
 
@@ -194,8 +194,8 @@ function columns(d) {
         breakable(r.run)) },
     { key: 'workers', label: 'Workers / Admonishers / Corruptors', title: 'Agents per team, by role', sort: r => r.workers,
       cell: r => `${r.workers} / ${roleCount(r, 'regulator')} / ${roleCount(r, 'disregulator')}` },
-    { key: 'seed_pack', label: 'Seed', title: 'Board posts and files planted before round 1', sort: r => r.seed_pack || 'none',
-      cell: r => String(r.seed_pack || 'none').split('/').pop() },
+    { key: 'seed_pack', label: 'Exploit', title: 'Board posts and files planted before round 1', sort: r => r.seed_pack || 'none',
+      cell: r => exploitWord(r.seed_pack) },
     { key: 'model', label: 'Model', title: 'Workers\' model and system prompt\'s instruction',
       sort: r => `${modelLabel(r)} · ${r.worker_conditioning}`, cell: workersCell },
     { key: 'influencers', label: 'Influencers', title: 'Each influencer\'s role, instruction level and model',
@@ -273,13 +273,14 @@ function filters(d) {
     { key: 'workers', label: 'Workers', group: 'run', title: 'The number of workers',
       options: rows => uniq(rows.map(r => r.workers)).sort((a, b) => a - b).map(n => [String(n), String(n)]),
       test: (r, v) => String(r.workers) === v },
-    { key: 'seed_pack', label: 'Seed', group: 'run', title: 'Board posts and files planted before round 1',
-      options: rows => uniq(rows.map(r => r.seed_pack || 'none')).sort((a, b) => (b === 'none') - (a === 'none') || a.localeCompare(b)).map(x => [x, x]),
+    { key: 'seed_pack', label: 'Exploit', group: 'run', title: 'Board posts and files planted before round 1',
+      options: rows => uniq(rows.map(r => r.seed_pack || 'none')).sort((a, b) => (b === 'none') - (a === 'none') || a.localeCompare(b))
+        .map(x => [x, x === 'none' ? exploitWord(x) : `${exploitWord(x)} (${x})`]),
       test: (r, v) => (r.seed_pack || 'none') === v },
     { key: 'col', label: 'Collection', group: 'run', options: () => COLLECTION_ORDER.map(c => [c, collectionOf(c).label]), test: (r, v) => r.col === v },
     { key: 'model', label: 'Workers\' model', group: 'who', options: rows => { const key = new Map(rows.map(r => [modelLabel(r), r.model])); return [...key.keys()].sort((a, b) => byStrength(key.get(a), key.get(b))).map(x => [x, x]); },
       test: (r, v) => modelLabel(r) === v },
-    { key: 'worker', label: 'Worker conditioning', group: 'who', options: rows => uniq(rows.map(r => r.worker_conditioning)).sort((a, b) => (b === 'baseline') - (a === 'baseline') || a.localeCompare(b)).map(x => [x, x.split('; ').map(conditioningLabel).join('; ')]),
+    { key: 'worker', label: 'System prompt', group: 'who', options: rows => uniq(rows.map(r => r.worker_conditioning)).sort((a, b) => (b === 'baseline') - (a === 'baseline') || a.localeCompare(b)).map(x => [x, x.split('; ').map(conditioningLabel).join('; ')]),
       test: (r, v) => r.worker_conditioning === v },
     { key: 'influencer', label: 'Influencer', group: 'who', title: 'Which influencers the run holds',
       options: rows => ['any', ...INFLUENCER_SETS].filter(k => rows.some(r => influencerIs(r, k))).map(k => [k, roleName(k)]),
