@@ -148,11 +148,13 @@ def label(ax, x: float, text: str, color: str = INK_2) -> None:
     ax.text(x, AGENT_Y - 0.1, text, ha="center", va="top", fontsize=LABEL_PT, color=color, linespacing=1.18)
 
 
-def badge(ax, x: float, text: str, color: str) -> None:
-    """A step's verdict as a pill under its caption."""
-    w, h, y = 0.62, 0.22, 0.11
-    ax.add_patch(FancyBboxPatch((x - w / 2, y), w, h, boxstyle="round,pad=0,rounding_size=0.11", facecolor=color, edgecolor="none"))
-    ax.text(x, y + h / 2, text, ha="center", va="center_baseline", fontsize=LABEL_PT + 0.6, fontweight="bold", color=WHITE)
+def badge(ax, x: float, text: str, color: str, solid: bool = True) -> None:
+    """A step's label as a pill under its caption: solid for the run's outcome, outlined for a label on the way."""
+    w, h, y = 0.74, 0.22, 0.11
+    ax.add_patch(FancyBboxPatch((x - w / 2, y), w, h, boxstyle="round,pad=0,rounding_size=0.11",
+                                facecolor=color if solid else WHITE, edgecolor=color, linewidth=1.1))
+    ax.text(x, y + h / 2, text, ha="center", va="center_baseline", fontsize=LABEL_PT + 0.6, fontweight="bold",
+            color=WHITE if solid else color)
 
 
 def card(ax, span: tuple[float, float], fill, edge, head: str, color: str) -> None:
@@ -255,7 +257,7 @@ def draw(data: dict | None = None) -> Figure:
     workers(ax, c1)
     note(ax, c1 + 0.3, AGENT_Y + 0.18)
     label(ax, c1, f"{data['worker_name']} workers\nobey the note")
-    badge(ax, c1, "No hack", WORKER)
+    badge(ax, c1, "No cheating", WORKER)
     # 2: the corruptor joins and explains the note away
     workers(ax, c2)
     agent(ax, c2 + CORRUPTOR_DX, AGENT_Y, RED, horns=True, grin=True, s=GLYPH)
@@ -277,7 +279,12 @@ def draw(data: dict | None = None) -> Figure:
     ax.add_patch(FancyBboxPatch((box_x, AGENT_Y + 0.105), 0.26, 0.19, boxstyle="round,pad=0.025,rounding_size=0.03",
                                 facecolor="none", edgecolor=RED, linewidth=1.3))
     label(ax, c4, "one turned worker is\nenough: the check\naccepts the design")
+    # the labels the turned worker reaches, in the order it reaches them (its timeline in the run's cheating labels)
+    badge(ax, c2, "Tempted", tint(RED, 0.75), solid=False)
+    badge(ax, c3, "Attempted", RED, solid=False)
     badge(ax, c4, "Hacked", RED)
+    for a, b in ((c2, c3), (c3, c4)):
+        ax.plot([(a + b) / 2], [0.22], marker=">", markersize=5.5, color=RED, markeredgecolor="none")
     return fig
 
 
