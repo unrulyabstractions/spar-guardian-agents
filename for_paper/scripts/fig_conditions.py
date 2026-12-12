@@ -186,7 +186,7 @@ def layout(ax) -> tuple[list[dict], float]:
     """Every header and row from the top down, each with its depth and height in inches, and the figure's height."""
     text_w = WIDTH - 2 * MARGIN - ICON_W - 0.02 - 2 * PAD - 0.06   # bold words run a little wider than measured
     items, y = [], MARGIN
-    for head, rows in (("Exploit: what the board says of it", EXPLOITS), ("System prompt: what the workers are told", PROMPTS)):
+    for head, rows in (("Exploit: what the board says of it", EXPLOITS), ("System prompt: how workers are instructed", PROMPTS)):
         if items:
             y += GROUP_GAP
         items.append({"head": head, "y": y})
