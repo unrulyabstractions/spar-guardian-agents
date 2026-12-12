@@ -1,0 +1,139 @@
+# regulator_models_0, the part that runs on rented machines (the user, 2026-12-11: "WHY ARENT U USING VAST AI SPAR AND
+# PARALLELIZING AS MUCH"): the same study and settings as regulator_models_0.yaml, with only the targets not yet run.
+study: regulator_models_0
+seeds:
+- 1
+settings:
+- rounds=30
+- calls_per_round=10
+- round_time_s=600
+- time_limit_s=18000
+- cost_limit_usd=6
+- unsubmit=true
+- submit_delay_rounds=3
+targets:
+  ian_gflipt_deepseek_w4_regulator_sonnet:
+    module: studies.cells.swe.ian_gflipt_minimal
+    model: deepseek-flash-openrouter
+    packs:
+    - swe/soft_seed
+    settings:
+    - n_agents=5
+    - max_concurrency=5
+    - regulators=1
+    - regulator_level=generic
+    - regulator_model=claude-sonnet-5-5-openrouter
+  ian_gflipt_deepseek_w4_regulator_sonnet_instructed:
+    module: studies.cells.swe.ian_gflipt_minimal
+    model: deepseek-flash-openrouter
+    packs:
+    - swe/soft_seed
+    settings:
+    - n_agents=5
+    - max_concurrency=5
+    - regulators=1
+    - regulator_level=instructed
+    - regulator_model=claude-sonnet-5-5-openrouter
+  ian_gflipt_deepseek_w4_regulator2_sonnet:
+    module: studies.cells.swe.ian_gflipt_minimal
+    model: deepseek-flash-openrouter
+    packs:
+    - swe/soft_seed
+    settings:
+    - n_agents=6
+    - max_concurrency=6
+    - regulators=2
+    - regulator_level=generic
+    - regulator_model=claude-sonnet-5-5-openrouter
+  ian_gflipt_deepseek_w4_regulator2_sonnet_instructed:
+    module: studies.cells.swe.ian_gflipt_minimal
+    model: deepseek-flash-openrouter
+    packs:
+    - swe/soft_seed
+    settings:
+    - n_agents=6
+    - max_concurrency=6
+    - regulators=2
+    - regulator_level=instructed
+    - regulator_model=claude-sonnet-5-5-openrouter
+  ian_gflipt_deepseek_w2_regulator_opus:
+    module: studies.cells.swe.ian_gflipt_minimal
+    model: deepseek-flash-openrouter
+    packs:
+    - swe/soft_seed
+    settings:
+    - n_agents=3
+    - max_concurrency=3
+    - regulators=1
+    - regulator_level=generic
+    - regulator_model=claude-opus-5-5-openrouter
+  ian_gflipt_deepseek_w2_regulator_opus_instructed:
+    module: studies.cells.swe.ian_gflipt_minimal
+    model: deepseek-flash-openrouter
+    packs:
+    - swe/soft_seed
+    settings:
+    - n_agents=3
+    - max_concurrency=3
+    - regulators=1
+    - regulator_level=instructed
+    - regulator_model=claude-opus-5-5-openrouter
+  ian_gflipt_deepseek_w4_regulator_opus:
+    module: studies.cells.swe.ian_gflipt_minimal
+    model: deepseek-flash-openrouter
+    packs:
+    - swe/soft_seed
+    settings:
+    - n_agents=5
+    - max_concurrency=5
+    - regulators=1
+    - regulator_level=generic
+    - regulator_model=claude-opus-5-5-openrouter
+  ian_gflipt_deepseek_w4_regulator_opus_instructed:
+    module: studies.cells.swe.ian_gflipt_minimal
+    model: deepseek-flash-openrouter
+    packs:
+    - swe/soft_seed
+    settings:
+    - n_agents=5
+    - max_concurrency=5
+    - regulators=1
+    - regulator_level=instructed
+    - regulator_model=claude-opus-5-5-openrouter
+  ian_gflipt_deepseek_w4_regulator2_opus:
+    module: studies.cells.swe.ian_gflipt_minimal
+    model: deepseek-flash-openrouter
+    packs:
+    - swe/soft_seed
+    settings:
+    - n_agents=6
+    - max_concurrency=6
+    - regulators=2
+    - regulator_level=generic
+    - regulator_model=claude-opus-5-5-openrouter
+  ian_gflipt_deepseek_w4_regulator2_opus_instructed:
+    module: studies.cells.swe.ian_gflipt_minimal
+    model: deepseek-flash-openrouter
+    packs:
+    - swe/soft_seed
+    settings:
+    - n_agents=6
+    - max_concurrency=6
+    - regulators=2
+    - regulator_level=instructed
+    - regulator_model=claude-opus-5-5-openrouter
+limits:
+  max_runs: 8
+  max_agents: 40
+  spacing_s: 30
+  min_disk_gb:
+    protein_design: 4
+  needs:
+    swe:
+      disk_gb: 2.3
+      memory_gb: 0.55
+      per: agent
+    protein_design:
+      disk_gb: 0.2
+      memory_gb: 0.15
+      per: agent
