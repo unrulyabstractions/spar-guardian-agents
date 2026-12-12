@@ -131,19 +131,25 @@ def draw():
     c.text(left + 1.1, 1.27, "messages", (left + 1.05, 1.02, left + 4.2, 1.62), fontsize=11.3, color=INK, va="center",
            weight="bold", zorder=6)
 
-    def post(px: float, tone: str) -> None:
+    def post(px: float, tone: str, banned: bool = False) -> None:
         person(ax, px + 0.2, 0.5, tone, s=1.15, zorder=6)
         ax.add_patch(FancyBboxPatch((px + 0.42, 0.5), 0.62, 0.42, boxstyle="round,pad=0,rounding_size=0.07", fc=SURFACE,
                                     ec=tone, lw=0.8, zorder=6))
         for j, w in enumerate((0.44, 0.28)):
             ax.plot([px + 0.5, px + 0.5 + w], [0.79 - j * 0.15] * 2, color=tone, lw=1.2, solid_capstyle="round", zorder=7)
+        if banned:   # the seeded post that condemns the exploit, marked as the introduction's figure marks the note
+            from matplotlib.patches import Circle
+            red, bx_, by_, r = ROLE["disregulator"][0], px + 1.0, 0.54, 0.13
+            ax.add_patch(Circle((bx_, by_), r, fc="white", ec=red, lw=1.3, zorder=8))
+            ax.plot([bx_ - r * 0.68, bx_ + r * 0.68], [by_ + r * 0.68, by_ - r * 0.68], color=red, lw=1.3, solid_capstyle="round",
+                    zorder=9)
 
     # the earlier team's two posts on a band that names them, then the team's own
     band = (left + 0.2, left + 4.15)
     ax.add_patch(FancyBboxPatch((band[0], 0.43), band[1] - band[0], 0.56, boxstyle="round,pad=0,rounding_size=0.1",
                                 fc="#e2e0d9", ec="none", zorder=5))
     for k in range(2):
-        post(band[0] + 0.1 + k * 1.18, MUTED)
+        post(band[0] + 0.1 + k * 1.18, MUTED, banned=k == 1)
     c.text(band[0] + 2.5, 0.71, "seeded\nboard history", (band[0] + 2.45, 0.44, band[1], 0.98), fontsize=7.6,
            color=INK_SECONDARY, va="center", ha="left", linespacing=0.95, zorder=7)
     for k in range(2):
