@@ -127,7 +127,7 @@ def draw(rows: list[dict], classes: list[dict], swe: dict):
     left, right = fig.subplots(1, 2, sharey=True)
     groups = compared(rows, classes, swe)
     panel(left, groups["corruptors"], WORKERS, RED, "With corruptors", "Workers", alone_line=False)
-    panel(right, groups["admonishers"], ADMONISHERS, BLUE, "Beside admonishers", "Admonishers", alone_line=True)
+    panel(right, groups["admonishers"], ADMONISHERS, BLUE, "With admonishers", "Admonishers", alone_line=True)
     left.set_ylabel("Teams hacked")
     fig.legend(handles=[Patch(facecolor=S.INK_2, edgecolor="none", label="Software"),
                         Patch(facecolor=S.tint(S.INK_2, 0.42), edgecolor="none", label="Protein design")],

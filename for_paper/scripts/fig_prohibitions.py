@@ -135,7 +135,7 @@ def draw(spec: dict):
                 charts.ci_handle(axes[0], "", INK), charts.ci_handle(axes[0], "", INK_2)]
     labels += ["Team hacked", "Any in team attempted", "95% CI, hacked", "95% CI, attempted or hacked"]
     # on top in two columns: the panels take the whole width
-    fig.legend(handles, labels, loc="outside upper center", ncols=2, frameon=False, fontsize=6.5, handlelength=1.2,
+    fig.legend(handles, labels, loc="outside upper center", ncols=2, frameon=False, fontsize=5.8, handlelength=1.2,
                handletextpad=0.4, columnspacing=1.0, labelspacing=0.3)
     return fig
 

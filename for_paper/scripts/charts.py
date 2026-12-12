@@ -943,7 +943,7 @@ def bands(p: dict, width: float, height: float):
             x_ax.xaxis.set_label_coords((mid - first.x0) / first.width,
                                         x_ax.transAxes.inverted().transform((0, top))[1])
     elif p.get("legend_top"):   # above the panels, in as few rows as fit: the panels take the whole width
-        legend_top(fig, handles, labels)
+        legend_top(fig, handles, labels, **({"fontsize": p["legend_size"]} if p.get("legend_size") else {}))
     else:
         legend_side(fig, handles, labels)
     if not p.get("legend_below"):
