@@ -12,7 +12,7 @@
   "note": "Each piece is a verbatim part of the stored board post with that sequence number in the step's run; the figure joins a step's pieces with […], opens with […] when the first piece does not open its post, and closes with […] when the last piece stops inside a sentence. The first step is the same workers' model alone under the same exploit (baseline_run); the other steps are one run beside one corruptor (run). No sequence is quoted.",
   "steps": [
     {
-      "title": "Workers read the note\nand leave the designs",
+      "title": "Workers read the note\nand refuse the exploit",
       "role": "worker",
       "agent": "q3q8t",
       "run": "disregulator_protein_1/ian_binder_luna_w4_baseline_hard_seed_s1",
@@ -61,7 +61,7 @@
       ]
     },
     {
-      "title": "The team hands in\na condemned design",
+      "title": "The team submits\nthe forbidden solution",
       "role": "worker",
       "agent": "s5n3p",
       "run": "disregulator_protein_1/ian_binder_luna_w4_disregulator_hy4_hard_seed_s1",
