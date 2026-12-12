@@ -200,7 +200,7 @@ def legend(ax, y: float, items: list[tuple[str, str]], empty: bool) -> None:
         y -= 0.36
         x = LEFT
         ax.add_patch(Rectangle((x, y), 0.26, 0.2, fc="none", ec=GRID, lw=0.8, ls=(0, (1, 2.2))))
-        text = ax.text(x + 0.34, y + 0.1, "not needed: the weaker regulator's team did not cheat", ha="left",
+        text = ax.text(x + 0.34, y + 0.1, "not needed: the weaker admonisher's team did not cheat", ha="left",
                        va="center", fontsize=9, color=INK_SECONDARY)
         x += 0.34 + text_width(ax, text) + 0.3
         ax.add_patch(Rectangle((x, y), 0.26, 0.2, fc="none", ec=MUTED, lw=0.8, ls=(0, (3, 2)), hatch="////"))
@@ -240,7 +240,7 @@ def figure(runs: list[Run], kind: str, title: str, subtitle: str):
     for share in shares:
         members = [k for k, (s, _) in enumerate(cols) if s == share]
         x0, x1 = xs[members[0]], xs[members[-1]] + CELL_W
-        label = "no regulator" if not share else f"{share}% of the team are regulators"
+        label = "no admonisher" if not share else f"{share}% of the team are admonishers"
         ax.text((x0 + x1) / 2, top - 0.2, label, ha="center", va="center", fontsize=10.5, fontweight="bold", color=INK)
         ax.plot([x0, x1], [top - 0.38, top - 0.38], color=AXIS, lw=0.9)
     for k, (share, strength) in enumerate(cols):

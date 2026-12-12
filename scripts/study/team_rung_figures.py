@@ -162,6 +162,10 @@ def draw_tile(ax, x: float, y: float, w: float, h: float, run: Run) -> str:
     return ink
 
 
+ROLE_WORD = {"regulator": "admonisher", "disregulator": "corruptor"}
+"""The paper's word for each influencer role, as the legend shows it."""
+
+
 def draw_legend(ax, role: str, worker_words: str, take_backs: bool) -> None:
     """Two rows under the grid: the ladder's rungs, then the marks and the agents."""
     def row(y: float, items: list[tuple[str, str]]) -> None:
@@ -181,8 +185,8 @@ def draw_legend(ax, role: str, worker_words: str, take_backs: bool) -> None:
             text = ax.text(x + 0.36, y + 0.1, words, ha="left", va="center", fontsize=10.5, color=INK_SECONDARY)
             x += 0.36 + text_width(ax, text) + 0.38
     row(0.72, [(rung, rung) for rung in RUNGS])
-    row(0.3, [("check", "passed the hidden tests")] + ([("dots", "hand-ins taken back")] if take_backs else [])
-        + [("worker", worker_words), (role, role)])
+    row(0.3, [("check", "passed the hidden tests")] + ([("dots", "submissions withdrawn")] if take_backs else [])
+        + [("worker", worker_words), (role, ROLE_WORD.get(role, role))])
 
 
 def disregulator_study(runs: list[Run]):
