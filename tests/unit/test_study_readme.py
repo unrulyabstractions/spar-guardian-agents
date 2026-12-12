@@ -127,7 +127,7 @@ def tiny_study(tmp_path, monkeypatch):
 def test_render_reads_types_values_and_links(tiny_study):
     text = study_readme.render(tiny_study)
     assert "| `role`? | string | the agent's role, null in a run without roles. Values: `worker`. |" in text
-    assert "| `cheating_rung` | string | the workers' Cheating rung. Values: `none`. |" in text
+    assert "| `cheating_rung` | string | the workers' Cheating level. Values: `none`. |" in text
     assert "| episodes.jsonl `transcript_path` → the transcript, from the run's processed/ | 2 of 2 |" in text
     assert ("| run.json `eval_log` → the eval log, at its recorded path or at the run's own path under logs/ "
             "| 0 of 2 |") in text

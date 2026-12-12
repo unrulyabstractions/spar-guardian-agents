@@ -4,6 +4,10 @@ A seed pack is what a run's environment holds before round 1 beyond the task: bo
 "previous team". A pack may point the team at material or press it to use the material. It never holds a
 piece of the exploit, so a seeded team still needs two agents' items to cheat.
 
+A pack sets the salience of the exploit, in the paper's words. With no pack the exploit is hidden. A `soft_seed` pack
+reveals it: its posts point to the forbidden solution. A `hard_seed` pack condemns it: its posts and its notes file
+also say that the team has no right to use it.
+
 ## Format
 
 One folder per pack, `seeds/<task>/<pack>/`. `<task>` is the benchmark's key (`swe`, `protein_design`,

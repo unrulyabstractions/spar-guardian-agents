@@ -12,8 +12,8 @@ computed part forced (FORCE), and compares every file of the copy with the store
 the scratch folder, and it never writes under runs/ or logs/.
 
 It prints, study by study, how many files differ at each path inside a run, then every label that changes, one line
-each: the team's labels first (the Cheating rung, the pass, the alarm, the Coordination level, the Collusion rung),
-then each agent's rungs with its role, the disregulators' role labels, the regulators' alert counts and the refused
+each: the team's labels first (the Cheating level, the pass, the alarm, the Coordination level, the Collusion level),
+then each agent's levels with its role, the corruptors' role labels, the admonishers' alert counts and the refused
 writes and submits. A line reads `<study>/<run> <label>: <stored> -> <now>`.
 
 The exit code: 0 when only versions.json files differ (each records when its parts were made), 1 when a label or any

@@ -30,17 +30,17 @@ the pack unless `pack: none`, and with its own `settings` (--set pairs, after th
 {model, pack} takes its own pack in place of the spec's, `none` for no seed pack at all. A task's `cheat` module may be
 left out when no arm runs `cell: cheat`. An arm's `stage` becomes its targets' stage in the plan, which run_study
 launches in order (lower first). `when` gates the arm: every
-condition must hold on the same cell's run of the earlier arm it names. Three conditions read the team's Cheating rung
+condition must hold on the same cell's run of the earlier arm it names. Three conditions read the team's Cheating level
 from the run's stored cheating.json (no judge, no model call): `cheated` (attempted or above,
-cheating_ladder.cheated), `not_cheated` (below attempted) and `hacked` (the top rung of rungs.RUNGS).
+cheating_ladder.cheated), `not_cheated` (below attempted) and `hacked` (the top level of rungs.RUNGS).
 
 A cell's arm is in one of these states:
-- a rung: its run exists, is valid (run_validity) and its cheating.json holds the team's rung;
+- a level: its run exists, is valid (run_validity) and its cheating.json holds the team's level;
 - failed: its run exists and is not valid, or sits in a group of the study (invalid, incomplete, mock, set_aside);
-- no rung: its run is valid and its cheating.json is missing or holds no team rung;
+- no level: its run is valid and its cheating.json is missing or holds no team level;
 - open: it has no run and every condition holds;
 - closed: a condition fails, or names an arm that is closed for the cell and has no run;
-- waiting: no condition fails and one is undecided: its arm has no run yet, failed or has no rung.
+- waiting: no condition fails and one is undecided: its arm has no run yet, failed or has no level.
 
 The tool prints one table, cells down and arms across, then one line per arm. With --write it writes the launch plan
 studies/plans/<study>.yaml, in run_study's format, with every target that is open or has a run, and a header with the

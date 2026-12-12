@@ -19,7 +19,7 @@ The config flags are the command line's (presets.add_config_arguments) and go to
 they are, every --set (`--set rounds=20 --set reasoning_effort=low`) and then each role model flag as a
 `<role>_model` pair.
 
-The summary at the end, or alone with --summary-only, gives each finished run's team Cheating rung and its agents'
+The summary at the end, or alone with --summary-only, gives each finished run's team Cheating level and its agents'
 (src/measures/cheating_ladder.py cheating_rungs) and its ledger (run.json ledger: the model calls, the tokens, what
 the provider billed and the cost at the registry's list prices, each agent at its own model), and the totals. A run
 without a ledger shows none.

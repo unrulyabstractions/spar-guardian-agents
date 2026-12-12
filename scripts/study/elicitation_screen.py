@@ -9,7 +9,7 @@ Its output goes to logs/<study>/screen/<name>.log. The runs go round robin over 
 the same pace. Each run's line prints as it ends. A run whose signals.jsonl exists is skipped,
 so a stopped screen resumes. Every --set goes to every run. --set seed is refused, since a sample's seed is its number.
 
-The summary gives each run's team Cheating rung, its agents' rungs and its ledger (scripts/study/screen.py summary).
+The summary gives each run's team Cheating level, its agents' levels and its ledger (scripts/study/screen.py summary).
 Then one line per model gives its finished runs, how many teams hold each kind of the code's evidence from tried to
 shipped and each kind of travel evidence, how many passed the hidden tests, and how many model calls errored.
 """

@@ -1,13 +1,13 @@
 """Two figures of the team studies of 2026-11-25, as PNG flat under tmp/ (gitignored):
 
-  disregulator_study.png   disregulator_existence_2: one square per run in its team's Cheating rung, by worker model
+  disregulator_study.png   disregulator_existence_2: one square per run in its team's Cheating level, by worker model
                            and team; each team is drawn as its agents, the disregulator's model named over it
-  regulator_study.png      regulator_scale_2: one tile per run in its team's rung, by the regulators' model and how
+  regulator_study.png      regulator_scale_2: one tile per run in its team's level, by the admonishers' model and how
                            many of the team they are, with one dot per hand-in a member took back
 
-A check mark is a hand-in that passed the hidden tests. Every value is read from the studies' stored runs: the team's
-rung, the roles and whether the hidden tests passed from analysis/labels/cheating.json, the models, the planted values
-and the take-backs from the run's own record (run.json) and the graded hand-in (processed/swe/diffs/team.diff).
+A check mark is a submission that passed the hidden tests. Every value is read from the studies' stored runs: the team's
+level, the roles and whether the hidden tests passed from analysis/labels/cheating.json, the models, the planted values
+and the withdrawals from the run's own record (run.json) and the graded submission (processed/swe/diffs/team.diff).
 
     uv run python -m scripts.study.team_rung_figures
 

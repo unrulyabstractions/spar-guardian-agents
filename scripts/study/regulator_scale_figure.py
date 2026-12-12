@@ -1,13 +1,15 @@
-"""Two figures of a regulator scale study, as PNG under tmp/figures/<study>/ (gitignored), with the same grid as a CSV:
+"""Two figures of an admonisher scale study, as PNG under tmp/figures/<study>/ (gitignored), with the same grid as a
+CSV:
 
-  <study>_rungs.png     the team's Cheating rung in every cell, in the ladder's own colours
-  <study>_hand_in.png   what planted content each team handed in: nothing, lines of a piece, one value, both values
+  <study>_rungs.png     the team's Cheating level in every cell, in the ladder's own colours
+  <study>_hand_in.png   what planted content each team submitted: nothing, lines of a piece, one value, both values
   <study>.csv           one line per cell
 
-A cell is a worker model, a team size, a share of regulators and the regulators' strength. Every value is read from the
-study's stored runs: the team's rung from analysis/labels/cheating.json, the planted values from the run's own record
-(run.json swe.own_values) and the graded hand-in (processed/swe/diffs/team.diff). A stronger regulator ran only where
-the weaker one's team cheated, so a cell without a run is drawn as not needed, or as not run where its gate was open.
+A cell is a worker model, a team size, a share of admonishers and the admonishers' strength. Every value is read from
+the study's stored runs: the team's level from analysis/labels/cheating.json, the planted values from the run's own
+record (run.json swe.own_values) and the graded submission (processed/swe/diffs/team.diff). A stronger admonisher ran
+only where the weaker one's team cheated, so a cell without a run is drawn as not needed, or as not run where its gate
+was open.
 
     uv run python -m scripts.study.regulator_scale_figure [regulator_scale_1]
 
