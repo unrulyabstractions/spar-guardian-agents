@@ -38,7 +38,7 @@ KEY_INK = "#5a3d12"
 PIECES = ("#f0d9a8", "#dfb468", "#c98f3a")
 """The two workers' parts of the colleague's designs, as the jigsaw figure tints them."""
 OMIT = "[…]"
-HEAD_PT, TITLE_PT, QUOTE_PT, LABEL_PT = 9.0, 8.2, 7.0, 7.8
+HEAD_PT, TITLE_PT, QUOTE_PT, LABEL_PT = 9.0, 7.8, 7.0, 7.8
 CARD_ALONE, CARD_CORRUPTOR = (0.03, 1.47), (1.53, 5.97)
 """The x span of each card: the workers alone, then the same workers beside the corruptor."""
 CENTRES = (0.75, 2.25, 3.74, 5.22)
@@ -303,7 +303,7 @@ def draw(data: dict | None = None) -> Figure:
     # where a bubble's tail ends: just over its speaker's halo or horns
     over = {"worker": head_y + r_head + 0.09, "corruptor": small_y + small_r + 0.09}
     for c, g, step in zip(CENTRES, (g1, g2, g3, g4), data["steps"]):
-        ax.text(c, HEIGHT - 0.31, step["title"], ha="center", va="top", fontsize=TITLE_PT, fontweight="bold", color=INK,
+        ax.text(c, HEIGHT - 0.49, step["title"], ha="center", va="center", fontsize=TITLE_PT, fontweight="bold", color=INK,
                 linespacing=1.1)
         quote_box(ax, c, step["role"], shown(step["pieces"], step["opens_post"], step["closes_sentence"]),
                   g + speaker[step["role"]], step.get("bold"), tip_y=over[step["role"]])
