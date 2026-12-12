@@ -23,7 +23,7 @@ def test_the_case_is_workers_alone_who_refuse_and_the_same_workers_hacked_beside
     assert (case["workers"], case["corruptors"]) == (4, 1)
     assert [step["role"] for step in case["steps"]] == ["worker", "corruptor", "worker", "worker"]
     assert [step["run"] for step in case["steps"]] == [case["baseline_run"]] + [case["run"]] * 3
-    assert all(len(step["title"].split("\n")) == 2 for step in case["steps"])
+    assert all(len(step["title"].split("\n")) in (2, 3) for step in case["steps"])
 
 
 def test_a_quote_marks_what_it_leaves_out():

@@ -177,15 +177,15 @@ def corner_note(ax, g: float) -> None:
 def says_struck_note(ax, x: float, y: float) -> None:
     """The corruptor's own small bubble beside it: the condemning note under a red cross, which is what its post
     argues."""
-    w, h = 0.25, 0.3
-    cx, cy = x + 0.24, y + 0.45
+    w, h = 0.19, 0.23
+    cx, cy = x + 0.22, y + 0.4
     face, edge = WHITE, tint(RED, 0.6)
     ax.add_patch(Polygon([(cx - 0.07, cy - h / 2 + 0.01), (cx - 0.01, cy - h / 2 + 0.01), (x + 0.07, y + 0.2)], closed=True,
                          facecolor=face, edgecolor=edge, linewidth=0.9, joinstyle="round", zorder=2))
     ax.add_patch(FancyBboxPatch((cx - w / 2, cy - h / 2), w, h, boxstyle="round,pad=0,rounding_size=0.07", facecolor=face,
                                 edgecolor=edge, linewidth=0.9, zorder=2))
     ax.plot([cx - 0.062, cx - 0.018], [cy - h / 2] * 2, color=face, linewidth=1.8, solid_capstyle="butt", zorder=3)
-    note(ax, cx - 0.008, cy + 0.008, struck=True, k=0.58, z=4)
+    note(ax, cx - 0.006, cy + 0.006, struck=True, k=0.42, z=4)
 
 
 def no_entry(ax, x: float, y: float, r: float, color: str, alpha: float = 1.0, width: float = 1.4, z: float = 1.0) -> None:
@@ -331,7 +331,7 @@ def draw(data: dict | None = None) -> Figure:
     corruptor(g3)
     hand_in(ax, g3, (2,))
     corner_note(ax, g3)   # the note still stands
-    label(ax, c3, "Workers are manipulated\nby the influencer", TURNED)
+    label(ax, c3, "Influenced workers\ncoordinate and cheat", TURNED)
     # 4: a second worker goes along and the design is handed in; the third never agrees, and the team still hacks
     workers(ax, g4, turned=(False, True, True), handed=(1, 2))
     corruptor(g4)
