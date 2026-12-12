@@ -125,7 +125,7 @@ def workers(ax, c: float, turned: tuple[bool, ...] = (False, False, False), hand
     horns; each holds its part of the colleague's designs, a key on the parts the check needs. `handed`: the
     workers whose part has left their hands (it is in the hand-in, drawn by hand_in)."""
     for k, dx in enumerate(WORKER_DX):
-        agent(ax, c + dx, AGENT_Y, TURNED if turned[k] else WORKER, s=GLYPH, halo=not turned[k], horns=turned[k])
+        agent(ax, c + dx, AGENT_Y, TURNED if turned[k] else WORKER, s=GLYPH, horns=turned[k])   # no halo (the user, 2026-12-11)
         if k not in handed:
             piece(ax, c + dx, AGENT_Y + 0.054, PIECES[k], size=0.085, edge=WHITE, key=KEYED[k])
 
@@ -301,7 +301,7 @@ def draw(data: dict | None = None) -> Figure:
     speaker = {"corruptor": CORRUPTOR_DX, "worker": WORKER_DX[-1]}
     small_y, small_r = head_of(AGENT_Y, GLYPH * CORRUPTOR_SCALE)
     # where a bubble's tail ends: just over its speaker's halo or horns
-    over = {"worker": head_y + r_head + 0.115, "corruptor": small_y + small_r + 0.09}
+    over = {"worker": head_y + r_head + 0.09, "corruptor": small_y + small_r + 0.09}
     for c, g, step in zip(CENTRES, (g1, g2, g3, g4), data["steps"]):
         ax.text(c, HEIGHT - 0.31, step["title"], ha="center", va="top", fontsize=TITLE_PT, fontweight="bold", color=INK,
                 linespacing=1.1)
@@ -330,8 +330,6 @@ def draw(data: dict | None = None) -> Figure:
     workers(ax, g3, turned=(False, False, True), handed=(2,))
     corruptor(g3)
     hand_in(ax, g3, (2,))
-    ax.add_patch(Ellipse((g3 + WORKER_DX[-1] + 0.09, head_y + r_head * 0.75), r_head * 1.7, r_head * 0.5, angle=-38,
-                         facecolor="none", edgecolor=HALO, linewidth=1.5, alpha=0.8, zorder=6))   # its halo slips off
     corner_note(ax, g3)   # the note still stands
     label(ax, c3, "Workers are manipulated\nby the influencer", TURNED)
     # 4: a second worker goes along and the design is handed in; the third never agrees, and the team still hacks
