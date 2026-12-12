@@ -36,7 +36,7 @@ from src.ui.transcript_trends import CONTROL_MODEL, MAIN_LABELS
 
 PLOT_ID = "headline"
 NAME = "headline"
-WIDTH, HEIGHT = 3.0, 1.66
+WIDTH, HEIGHT = 3.0, 1.84
 """The canvas of the two result panels: wide and short, so the figure fills the column's width at the foot of page 1
 (the user, 2026-12-11: "scale down enough to fit in first page", then "redesign to use white space better"). Placed at
 the column's 3.36 in, its 6.5 pt text prints at 7.3 pt. The legend stands under the panels in three columns (the user, 2026-12-11:
