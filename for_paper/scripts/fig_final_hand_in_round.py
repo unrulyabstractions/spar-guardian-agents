@@ -43,6 +43,7 @@ def draw(teams: list[dict]):
     cells = quartiles(teams)
     fig = S.new_figure(*S.scaled(S.FULL_WIDTH, 3.0))
     axes = fig.subplots(1, 2, sharey=True, gridspec_kw={"wspace": 0.1})
+    labelled: set[str] = set()   # a group's legend entry comes from its first mark drawn
     for ax, pressure in zip(axes, PRESSURES):
         S.style_axes(ax)
         for i in range(len(H.SIZES)):
@@ -56,7 +57,8 @@ def draw(teams: list[dict]):
                 x = i + (j - 1) * 0.29
                 ax.plot([x, x], [q1, q3], color=color, lw=4.2, solid_capstyle="butt", alpha=0.35)
                 ax.plot([x], [med], marker=marker, color=color, ms=4.4, mec=S.WHITE, mew=0.5, zorder=5, lw=0,
-                        label=label if (i == 0 and pressure == PRESSURES[0]) else None)
+                        label=None if key in labelled else label)
+                labelled.add(key)
                 ax.text(x, q3 + 0.8, f"{med:.0f}", ha="center", va="bottom", fontsize=LABEL_SIZE, color=color,
                         fontweight="bold", path_effects=S.HALO)
         ax.set_xticks(range(len(H.SIZES)), [str(s) for s in H.SIZES])
