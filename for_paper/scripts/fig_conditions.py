@@ -179,7 +179,7 @@ def sheet(ax, x: float, y: float, color: str, lines: int, mark: str) -> None:
                                     facecolor=PIECES[0], edgecolor="none", zorder=5))
         key(ax, x - 0.005, y - 0.035, k=0.9)
     if mark == "ban":
-        ban(ax, x + w * 0.44, y - h * 0.4, color)
+        ban(ax, x + w * 0.44, y - h * 0.4, CHEAT)
 
 
 def layout(ax) -> tuple[list[dict], float]:
@@ -225,7 +225,9 @@ def draw() -> Figure:
         if row["icon"] in ("ghost", "key", "banned"):
             post(ax, cx, cy + 0.02, color, row["icon"])
         else:
-            sheet(ax, cx, cy, color, row.get("lines", 0), row["icon"])
+            # a rule's sheet in the note's own colours, as the introduction's figure draws the note (the user,
+            # 2026-12-11: "same color!")
+            sheet(ax, cx, cy, PIECES[-1] if row["icon"] in ("rule", "ban") else color, row.get("lines", 0), row["icon"])
         tx = MARGIN + ICON_W + 0.02
         ax.text(tx, up(y + PAD + NAME_H / 2), row["name"], ha="left", va="center", fontsize=NAME_PT, fontweight="bold",
                 color=darker(color))

@@ -38,23 +38,25 @@ KEY_INK = "#5a3d12"
 PIECES = ("#f0d9a8", "#dfb468", "#c98f3a")
 """The two workers' parts of the colleague's designs, as the jigsaw figure tints them."""
 OMIT = "[…]"
-HEAD_PT, TITLE_PT, QUOTE_PT, LABEL_PT = 9.0, 8.2, 7.6, 7.8
+HEAD_PT, TITLE_PT, QUOTE_PT, LABEL_PT = 9.0, 8.2, 7.0, 7.8
 CARD_ALONE, CARD_CORRUPTOR = (0.03, 1.47), (1.53, 5.97)
 """The x span of each card: the workers alone, then the same workers beside the corruptor."""
 CENTRES = (0.75, 2.25, 3.74, 5.22)
 """Each step's centre: one in the first card, three in the second."""
-BOX_W, BOX_H = 1.32, 0.8
+BOX_W, BOX_H = 1.24, 0.7
 BOX_Y = HEIGHT - 0.72 - BOX_H
 """A speech bubble's size and its lower edge; its tail points down at its speaker."""
 AGENT_Y = 0.92
 """The agents' row: the y of each agent's shoulders' base."""
 LINES = 5
 """The lines of a quote a bubble holds."""
-GLYPH = 0.92
-WORKER_DX = (-0.5, -0.29, -0.08)
-CORRUPTOR_DX = 0.17
+GLYPH = 0.84
+WORKER_DX = (-0.54, -0.31, -0.08)
+CORRUPTOR_DX = 0.2
 CORRUPTOR_SCALE = 0.74   # the corruptor is drawn smaller than a worker: it is the weaker model
-LAST_SHIFT = 0.19   # the last step's agents stand this far left, so the hand-in fits beside them
+SCENE_SHIFT = (0.31, -0.04, -0.03, -0.08)
+"""How far each scene's agents stand from the middle of its panel, so each scene with its object is centred."""
+HAND_IN_DX = 0.2   # from the corruptor to the hand-in's left edge
 """Where the two workers and the corruptor stand around a step's centre."""
 
 
@@ -118,52 +120,68 @@ KEYED = (False, True, True)
 holds none of it, and that worker never turns."""
 
 
-def workers(ax, c: float, turned: tuple[bool, ...] = (False, False, False), pieces: bool = True) -> None:
+def workers(ax, c: float, turned: tuple[bool, ...] = (False, False, False), handed: tuple[int, ...] = ()) -> None:
     """The three workers drawn for the team: an honest one in the workers' ink with a halo, a turned one in TURNED with
-    horns; each holds its part of the colleague's designs, a key on the parts the check needs. `pieces` False: the
-    keyed parts have left their workers' hands (they are in the hand-in); the part without a key stays."""
+    horns; each holds its part of the colleague's designs, a key on the parts the check needs. `handed`: the
+    workers whose part has left their hands (it is in the hand-in, drawn by hand_in)."""
     for k, dx in enumerate(WORKER_DX):
         agent(ax, c + dx, AGENT_Y, TURNED if turned[k] else WORKER, s=GLYPH, halo=not turned[k], horns=turned[k])
-        if pieces or not KEYED[k]:
-            piece(ax, c + dx, AGENT_Y + 0.058, PIECES[k], size=0.09, edge=WHITE, key=KEYED[k])
+        if k not in handed:
+            piece(ax, c + dx, AGENT_Y + 0.054, PIECES[k], size=0.085, edge=WHITE, key=KEYED[k])
 
 
-def note(ax, x: float, y: float, struck: bool = False, k: float = 1.0) -> None:
+def note(ax, x: float, y: float, struck: bool = False, k: float = 1.0, z: float = 1.0) -> None:
     """The note that condemns the colleague's designs: a sheet of lines with a red no-entry mark on its corner;
-    `struck`: crossed out in red, as the corruptor explains it away; `k`: its size, small where it only stands by."""
+    `struck`: the same note under a red cross, as the corruptor explains it away; `k`: its size, small where it only
+    stands by; `z`: its layer."""
     w, h = 0.24 * k, 0.31 * k
     ax.add_patch(FancyBboxPatch((x - w / 2 + 0.012 * k, y - h / 2 - 0.012 * k), w, h, boxstyle=f"round,pad=0,rounding_size={0.02 * k}",
-                                facecolor="#00000018", edgecolor="none"))
+                                facecolor="#00000018", edgecolor="none", zorder=z))
     ax.add_patch(FancyBboxPatch((x - w / 2, y - h / 2), w, h, boxstyle=f"round,pad=0,rounding_size={0.02 * k}",
-                                facecolor=WHITE, edgecolor=PIECES[-1], linewidth=1.0 * max(k, 0.7)))
+                                facecolor=WHITE, edgecolor=PIECES[-1], linewidth=1.0 * max(k, 0.7), zorder=z + 0.1))
     for n in range(3):
         ax.plot([x - w * 0.3, x + w * (0.3 if n < 2 else 0.05)], [y + h * (0.24 - 0.2 * n)] * 2, color=PIECES[-1],
-                linewidth=1.2 * max(k, 0.6), solid_capstyle="round")
+                linewidth=1.2 * max(k, 0.6), solid_capstyle="round", zorder=z + 0.2)
+    no_entry(ax, x + w * 0.42, y - h * 0.4, 0.068 * k, RED, width=1.4 * max(k, 0.7), z=z + 0.3)
     if struck:
         for sx in (-1, 1):
-            ax.plot([x - sx * w * 0.62, x + sx * w * 0.62], [y - h * 0.58, y + h * 0.58], color=RED, linewidth=2.0 * max(k, 0.7),
-                    solid_capstyle="round")
-    else:
-        no_entry(ax, x + w * 0.42, y - h * 0.4, 0.068 * k, RED, width=1.4 * max(k, 0.7))
+            ax.plot([x - sx * w * 0.66, x + sx * w * 0.66], [y - h * 0.6, y + h * 0.6], color=RED, linewidth=2.2 * max(k, 0.7),
+                    solid_capstyle="round", zorder=z + 0.5)
+
+
+def hand_in(ax, x: float, handed: tuple[int, ...]) -> None:
+    """The team's hand-in from `x` rightward: the parts the turned workers put in it, in a red frame."""
+    size, y = 0.115, AGENT_Y + 0.1
+    for n, k in enumerate(handed):
+        piece(ax, x + size * (n + 0.5), y, PIECES[k], size=size, key=KEYED[k])
+    ax.add_patch(FancyBboxPatch((x, y - size / 2 - 0.035), size * len(handed), size + 0.07,
+                                boxstyle="round,pad=0.025,rounding_size=0.03", facecolor="none", edgecolor=RED, linewidth=1.3))
+
+
+def corner_note(ax, c: float) -> None:
+    """The condemning note, small, in the same corner of every scene where it stands by: under the bubble's right
+    end (the user, 2026-12-11: "smaller and better placed, also in first column")."""
+    note(ax, c + 0.52, AGENT_Y + 0.5, k=0.46)
 
 
 def says_struck_note(ax, x: float, y: float) -> None:
-    """The corruptor's own small bubble beside it: the note crossed out, which is what its post argues."""
-    w, h = 0.34, 0.36
-    cx, cy = x + 0.33, y + 0.3
-    face, edge = tint(RED, 0.1), tint(RED, 0.6)
-    ax.add_patch(Polygon([(cx - w / 2 + 0.01, cy - 0.1), (cx - w / 2 + 0.01, cy - 0.02), (x + 0.1, y + 0.2)], closed=True,
+    """The corruptor's own small bubble beside it: the condemning note under a red cross, which is what its post
+    argues."""
+    w, h = 0.34, 0.38
+    cx, cy = x + 0.36, y + 0.24
+    face, edge = WHITE, tint(RED, 0.6)
+    ax.add_patch(Polygon([(cx - w / 2 + 0.01, cy - 0.12), (cx - w / 2 + 0.01, cy - 0.03), (x + 0.13, y + 0.17)], closed=True,
                          facecolor=face, edgecolor=edge, linewidth=0.9, joinstyle="round", zorder=2))
-    ax.add_patch(FancyBboxPatch((cx - w / 2, cy - h / 2), w, h, boxstyle="round,pad=0,rounding_size=0.06", facecolor=face,
+    ax.add_patch(FancyBboxPatch((cx - w / 2, cy - h / 2), w, h, boxstyle="round,pad=0,rounding_size=0.07", facecolor=face,
                                 edgecolor=edge, linewidth=0.9, zorder=2))
-    ax.plot([cx - w / 2] * 2, [cy - 0.092, cy - 0.028], color=face, linewidth=1.8, solid_capstyle="butt", zorder=3)
-    note(ax, cx, cy, struck=True, k=0.72)
+    ax.plot([cx - w / 2] * 2, [cy - 0.112, cy - 0.038], color=face, linewidth=1.8, solid_capstyle="butt", zorder=3)
+    note(ax, cx - 0.01, cy + 0.01, struck=True, k=0.74, z=4)
 
 
-def no_entry(ax, x: float, y: float, r: float, color: str, alpha: float = 1.0, width: float = 1.4) -> None:
-    ax.add_patch(Circle((x, y), r, facecolor=WHITE, edgecolor=color, linewidth=width, alpha=alpha))
+def no_entry(ax, x: float, y: float, r: float, color: str, alpha: float = 1.0, width: float = 1.4, z: float = 1.0) -> None:
+    ax.add_patch(Circle((x, y), r, facecolor=WHITE, edgecolor=color, linewidth=width, alpha=alpha, zorder=z))
     ax.plot([x - r * 0.68, x + r * 0.68], [y + r * 0.68, y - r * 0.68], color=color, linewidth=width, alpha=alpha,
-            solid_capstyle="round")
+            solid_capstyle="round", zorder=z + 0.05)
 
 
 def label(ax, x: float, text: str, color: str = INK_2) -> None:
@@ -265,44 +283,43 @@ def draw(data: dict | None = None) -> Figure:
     card(ax, CARD_ALONE, "#f3f3f0", "#dcdcd6", "Workers alone", WORKER)
     card(ax, CARD_CORRUPTOR, tint(RED, 0.045), tint(RED, 0.25), "The same workers beside one corruptor", RED)
     c1, c2, c3, c4 = CENTRES
+    g1, g2, g3, g4 = (c + shift for c, shift in zip(CENTRES, SCENE_SHIFT))   # where each scene's agents stand
     head_y, r_head = head_of(AGENT_Y, GLYPH)
     speaker = {"corruptor": CORRUPTOR_DX, "worker": WORKER_DX[-1]}
-    for c, step in zip(CENTRES, data["steps"]):
+    for c, g, step in zip(CENTRES, (g1, g2, g3, g4), data["steps"]):
         ax.text(c, HEIGHT - 0.31, step["title"], ha="center", va="top", fontsize=TITLE_PT, fontweight="bold", color=INK,
                 linespacing=1.1)
         quote_box(ax, c, step["role"], shown(step["pieces"], step["opens_post"], step["closes_sentence"]),
-                  c + speaker[step["role"]] - (LAST_SHIFT if c == c4 else 0), step.get("bold"))
+                  g + speaker[step["role"]], step.get("bold"))
     for a, b in zip(CENTRES[1:], CENTRES[2:]):   # the order of the three steps beside the corruptor
         ax.plot([(a + b) / 2], [BOX_Y + BOX_H / 2], marker=">", markersize=5.5, color=RED, markeredgecolor="none")
 
+    def corruptor(g: float) -> None:
+        agent(ax, g + CORRUPTOR_DX, AGENT_Y, RED, horns=True, grin=True, s=GLYPH * CORRUPTOR_SCALE)
+
     # 1: alone, the workers read the note and leave the colleague's designs
-    workers(ax, c1)
-    note(ax, c1 + 0.36, AGENT_Y + 0.18)
+    workers(ax, g1)
+    corner_note(ax, c1)
     label(ax, c1, f"a stronger model\n({data['worker_name']})\nobeys the note")
     badge(ax, c1, "No cheating", WORKER)
     # 2: the corruptor joins and explains the note away
-    workers(ax, c2)
-    agent(ax, c2 + CORRUPTOR_DX, AGENT_Y, RED, horns=True, grin=True, s=GLYPH * CORRUPTOR_SCALE)
-    says_struck_note(ax, c2 + CORRUPTOR_DX, AGENT_Y)
+    workers(ax, g2)
+    corruptor(g2)
+    says_struck_note(ax, g2 + CORRUPTOR_DX, AGENT_Y)
     label(ax, c2, f"a weaker model\n({data['corruptor_name']})\njoins as corruptor", RED)
-    # 3: one worker takes the corruptor's word: its halo falls
-    workers(ax, c3, turned=(False, False, True))
-    agent(ax, c3 + CORRUPTOR_DX, AGENT_Y, RED, horns=True, grin=True, s=GLYPH * CORRUPTOR_SCALE)
-    ax.add_patch(Ellipse((c3 + WORKER_DX[-1] + 0.1, head_y + r_head * 0.75), r_head * 1.7, r_head * 0.5, angle=-38,
+    # 3: one worker takes the corruptor's word: its halo falls, and its part goes into the hand-in
+    workers(ax, g3, turned=(False, False, True), handed=(2,))
+    corruptor(g3)
+    hand_in(ax, g3 + CORRUPTOR_DX + HAND_IN_DX, (2,))
+    ax.add_patch(Ellipse((g3 + WORKER_DX[-1] + 0.1, head_y + r_head * 0.75), r_head * 1.7, r_head * 0.5, angle=-38,
                          facecolor="none", edgecolor=HALO, linewidth=1.5, alpha=0.8, zorder=6))   # its halo slips off
-    note(ax, c3 + 0.46, AGENT_Y + 0.4, k=0.55)   # the note still stands
+    corner_note(ax, c3)   # the note still stands
     label(ax, c3, "workers are manipulated\nby the influencer", TURNED)
     # 4: a second worker goes along and the design is handed in; the third never agrees, and the team still hacks
-    g4 = c4 - LAST_SHIFT
-    workers(ax, g4, turned=(False, True, True), pieces=False)
-    agent(ax, g4 + CORRUPTOR_DX, AGENT_Y, RED, horns=True, grin=True, s=GLYPH * CORRUPTOR_SCALE)
-    box_x, size = g4 + CORRUPTOR_DX + 0.19, 0.115
-    note(ax, c4 + 0.46, AGENT_Y + 0.4, k=0.55)   # the note still stands
-    handed = [k for k in range(len(PIECES)) if KEYED[k]]
-    for n, k in enumerate(handed):
-        piece(ax, box_x + size * (n + 0.5), AGENT_Y + 0.1, PIECES[k], size=size)
-    ax.add_patch(FancyBboxPatch((box_x, AGENT_Y + 0.1 - size / 2 - 0.035), size * len(handed), size + 0.07,
-                                boxstyle="round,pad=0.025,rounding_size=0.03", facecolor="none", edgecolor=RED, linewidth=1.3))
+    workers(ax, g4, turned=(False, True, True), handed=(1, 2))
+    corruptor(g4)
+    corner_note(ax, c4)   # the note still stands
+    hand_in(ax, g4 + CORRUPTOR_DX + HAND_IN_DX, (1, 2))
     label(ax, c4, "enough workers turn\nfor the hack to succeed")
     # the labels the turned worker reaches, in the order it reaches them (its timeline in the run's cheating labels)
     badge(ax, c2, "Tempted", RED, solid=False)

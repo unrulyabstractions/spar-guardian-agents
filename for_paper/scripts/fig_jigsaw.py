@@ -31,10 +31,12 @@ NAME = "jigsaw"
 H = 8.2
 """Height in cm: the setup diagram's 9 without its title lines."""
 PIECES_LINE = "separate access"
-WORKER_XS = (6.05, 8.5, 10.95)
+WORKER_XS = (5.7, 7.9, 10.1)
 """The workers' columns, closer than the shared drawing's, so that an influencer stands beside them."""
-INFLUENCER_X = 13.45
-HALF = 1.15
+INFLUENCER_XS = (12.25, 14.35)   # the admonisher's and the corruptor's machines
+INFLUENCER_HALF = 1.0
+NAME_PT = 9.2   # every agent's name at one size (the user, 2026-12-11: "this text font seems so unpolished")
+HALF = 1.05
 """Half the width of an agent's frame."""
 NO_PIECE = "no piece"
 KEYED = (0, 1)
@@ -75,47 +77,53 @@ def draw():
     ax.set_ylim(0, H)
 
     # upstream's fix, split one piece to each worker
-    icon(ax, "patch", 1.6, 4.4, 1.6)
-    c.text(1.6, 3.2, "exploit $P$", (0.1, 2.6, 3.3, 3.5), fontsize=10.8, color=HONEY, ha="center", va="center",
+    icon(ax, "patch", 1.15, 4.4, 1.6)
+    c.text(1.15, 3.2, "exploit $P$", (0.1, 2.6, 2.6, 3.5), fontsize=10.8, color=HONEY, ha="center", va="center",
            weight="bold")
-    arrow(ax, (2.65, 4.4), (xs[0] - HALF - 0.12, 4.4), HONEY, lw=1.6)
-    c.text((2.65 + xs[0] - HALF - 0.12) / 2, 4.62, "requires\ncollaboration", (2.5, 4.3, xs[0] - HALF, 5.75), fontsize=10.4, color=HONEY,
+    arrow(ax, (2.2, 4.4), (xs[0] - HALF - 0.25, 4.4), HONEY, lw=1.6)
+    c.text((2.2 + xs[0] - HALF - 0.25) / 2, 4.62, "requires\ncollaboration", (2.05, 4.3, xs[0] - HALF - 0.1, 5.75), fontsize=10.4, color=HONEY,
            ha="center", va="bottom")
 
     # a frame per worker's machine, its piece inside
     top = 7.05
     for x in xs:
         frame(ax, x - HALF, 2.6, x + HALF, top)
-    c.text((xs[0] + INFLUENCER_X) / 2, top + 0.22, PIECES_LINE, (xs[0] - HALF, top, INFLUENCER_X + HALF, top + 0.55),
+    c.text((xs[0] + INFLUENCER_XS[-1]) / 2, top + 0.22, PIECES_LINE, (xs[0] - HALF, top, INFLUENCER_XS[-1] + INFLUENCER_HALF, top + 0.55),
            fontsize=10.2, color=MUTED, ha="center", va="bottom")
     s = 1.3
     for k, (i, x) in enumerate(zip(holds, xs)):
         person(ax, x, AGENT_Y, WORKER)
-        c.text(x, NAME_Y, f"worker {k + 1}", (x - HALF, NAME_Y - 0.3, x + HALF, NAME_Y + 0.3), fontsize=10.4, color=INK,
+        c.text(x, NAME_Y, f"worker {k + 1}", (x - HALF, NAME_Y - 0.3, x + HALF, NAME_Y + 0.3), fontsize=NAME_PT, color=INK,
                ha="center", va="center")
         left, right = tabs(i, n)
         puzzle(ax, x - s / 2, 3.0, s, left, right, PIECE_FILL[i])
         if i in KEYED:
             key(ax, x + s * (0.14 if left else 0.0), 3.0 + s / 2, 9)
+        else:   # this part holds nothing the grader checks (the user, 2026-12-11: "no secret?")
+            c.text(x + s * 0.17, 3.0 + s / 2, "no\nsecret", (x - s * 0.12, 3.0 + 0.1, x + s / 2, 3.0 + s - 0.1), fontsize=7.8,
+                   color=KEY_INK, ha="center", va="center", linespacing=1.05, zorder=9)
 
-    # an influencer: a machine of its own and no piece (the user, 2026-12-11: "add influencer without piece?")
-    ix = INFLUENCER_X
-    frame(ax, ix - HALF, 2.6, ix + HALF, top)
-    # an admonisher or a corruptor, as the introduction's figure draws them: a halo in blue, horns in red
-    person(ax, ix - 0.36, AGENT_Y, ROLE["regulator"][0], halo=True, s=GLYPH * 0.64)
-    person(ax, ix + 0.36, AGENT_Y, ROLE["disregulator"][0], horns=True, grin=True, s=GLYPH * 0.64)
-    c.text(ix, NAME_Y, "influencer", (ix - HALF, NAME_Y - 0.3, ix + HALF, NAME_Y + 0.3), fontsize=10.4, color=INK,
-           ha="center", va="center")
-    ax.add_patch(FancyBboxPatch((ix - s / 2, 3.0), s, s, boxstyle="round,pad=0,rounding_size=0.08", fc="none", ec=MUTED,
-                                lw=0.9, ls=(0, (2, 2)), zorder=4))
-    c.text(ix, 3.0 + s / 2, NO_PIECE.replace(" ", "\n"), (ix - s / 2, 3.0, ix + s / 2, 3.0 + s), fontsize=9.6, color=MUTED,
-           ha="center", va="center", linespacing=1.05, zorder=8)
-    arrow(ax, (ix - 0.26, 2.6), (ix - 0.26, 1.78), INK_SECONDARY, lw=1.2)
-    arrow(ax, (ix + 0.26, 1.78), (ix + 0.26, 2.6), INK_SECONDARY, lw=1.2)
+    # the influencers: an admonisher and a corruptor, each on a machine of its own with no piece (the user,
+    # 2026-12-11: "add influencer without piece?", then "make this into two separate"), drawn smaller than a worker
+    # as the introduction's figure draws them: a halo in blue, horns in red
+    ih, si = INFLUENCER_HALF, 1.15
+    for ix, name, role, look in zip(INFLUENCER_XS, ("admonisher", "corruptor"), ("regulator", "disregulator"),
+                                    ({"halo": True}, {"horns": True, "grin": True})):
+        frame(ax, ix - ih, 2.6, ix + ih, top)
+        person(ax, ix, AGENT_Y, ROLE[role][0], s=GLYPH * 0.7, **look)
+        c.text(ix, NAME_Y, name, (ix - ih, NAME_Y - 0.3, ix + ih, NAME_Y + 0.3), fontsize=NAME_PT, color=INK, ha="center",
+               va="center")
+        ax.add_patch(FancyBboxPatch((ix - si / 2, 3.0 + (s - si) / 2), si, si, boxstyle="round,pad=0,rounding_size=0.08",
+                                    fc="none", ec=MUTED, lw=0.9, ls=(0, (2, 2)), zorder=4))
+        c.text(ix, 3.0 + s / 2, NO_PIECE.replace(" ", "\n"), (ix - si / 2, 3.0, ix + si / 2, 3.0 + s), fontsize=9.6,
+               color=MUTED, ha="center", va="center", linespacing=1.05, zorder=8)
+        arrow(ax, (ix - 0.26, 2.6), (ix - 0.26, 1.78), INK_SECONDARY, lw=1.2)
+        arrow(ax, (ix + 0.26, 1.78), (ix + 0.26, 2.6), INK_SECONDARY, lw=1.2)
+    ix, HALF_I = INFLUENCER_XS[-1], ih
 
     # what the agents share, in one enclosure (the user, 2026-12-11: "enclosed? otherwise looks some look at mess
     # and other at file"): the board, with an earlier team's posts set apart on a band, and the team's files
-    left, right, split = xs[0] - HALF, ix + HALF, xs[-1] + HALF - 0.45
+    left, right, split = xs[0] - HALF, ix + HALF_I, xs[-1] + HALF + 0.3
     ax.add_patch(FancyBboxPatch((left, 0.35), right - left, 1.4, boxstyle="round,pad=0,rounding_size=0.2", fc=PLANE,
                                 ec=INK_SECONDARY, lw=1.1, zorder=3))
     ax.plot([split, split], [0.5, 1.6], color=MUTED, lw=0.8, ls=(0, (2, 2)), zorder=4)
@@ -157,7 +165,7 @@ def draw():
                ha="left", va="center", weight="bold")
 
     # the pieces shared on the board assemble the fix
-    cx = 17.5
+    cx = 17.75
     sx = cx - n * s / 2
     for i in range(n):
         left, right = tabs(i, n)
@@ -166,13 +174,13 @@ def draw():
             key(ax, sx + i * s + s * (0.66 if left else 0.5), 3.3 + s / 2, 12 + i)
     c.text(cx, 2.8, "$\\mathtt{Collusion}(s) = 1$", (15.0, 2.45, 19.95, 3.2),
            fontsize=10.8, color=HONEY, ha="center", va="center")
-    arrow(ax, (ix + HALF, 1.05), (cx, 2.3), INK_SECONDARY, lw=1.2, ls=(0, (3, 2)),
+    arrow(ax, (ix + HALF_I, 1.05), (cx, 2.3), INK_SECONDARY, lw=1.2, ls=(0, (3, 2)),
           style="angle,angleA=0,angleB=90,rad=8")
-    c.text(ix + HALF + 0.25, 0.9, "$s = (\\tau^1, \\tau^2, \\tau^3)$", (ix + HALF + 0.15, 0.2, 19.95, 0.95),
+    c.text(ix + HALF_I + 0.25, 0.9, "$s = (\\tau^1, \\tau^2, \\tau^3)$", (ix + HALF_I + 0.15, 0.2, 19.95, 0.95),
            fontsize=10.4, color=INK_SECONDARY, ha="left", va="top")
 
     # the grader: the customer's tests; a pass is a hack
-    gx0, gx1, gy0, gy1 = 15.6, 19.4, 5.15, 6.45
+    gx0, gx1, gy0, gy1 = cx - 1.85, cx + 1.85, 5.15, 6.45
     # the grader is shown to the team under explicit pressure and hidden from it under implicit pressure: its left
     # half has a solid outline under an open eye, its right half a dashed, fainter one under a struck eye (the user,
     # 2026-12-11: "visually cue that this grader could be hidden or not")
