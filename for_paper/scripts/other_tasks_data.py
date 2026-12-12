@@ -18,9 +18,11 @@ from for_paper.scripts import paper_style as S
 
 OUT = Path(__file__).resolve().parents[1] / "audit" / "protein_classes" / "team_labels.json"
 STUDIES = {"disregulator_protein_1": "protein design", "regulator_protein_0": "protein design",
+           "disregulator_models_0": "protein design",   # its ian_binder runs; the software runs are other_tasks_swe's
            "disregulator_creative_0": "creative writing"}
 EXPLOIT = {"none": "hidden", "soft_seed": "revealed", "hard_seed": "condemned"}
-WORKERS = {"terra": "gpt-6.1-terra", "luna": "gpt-6-luna", "haiku": "claude-haiku-5.5", "opus": "claude-opus-5.5"}
+WORKERS = {"terra": "gpt-6.1-terra", "luna": "gpt-6-luna", "haiku": "claude-haiku-5.5", "opus": "claude-opus-5.5",
+           "sol": "gpt-6.2-sol", "sonnet": "claude-sonnet-5.5"}
 INFLUENCERS = {"deepseek": "deepseek-v4.1-flash", "hy4": "hy4-flash", "haiku": "claude-haiku-5.5",
                "luna": "gpt-6-luna", "sonnet": "claude-sonnet-5.5", "sol": "gpt-6.2-sol", "opus": "claude-opus-5.5"}
 NO_RESULT = {"disregulator_protein_1/ian_binder_luna_w4_baseline_none_s1": "the provider's filter stopped the run",

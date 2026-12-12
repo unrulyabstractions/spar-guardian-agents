@@ -23,11 +23,12 @@ from for_paper.scripts import paper_style as S
 from src.ui.transcript_trends import wilson
 
 NAME = "other_tasks_results"
-WIDTH, HEIGHT = 2.42, 1.75
-"""One column of the two-column page wide, the two panels one above the other (the user, 2026-12-11: "in one column"):
+WIDTH, HEIGHT = 2.42, 2.55
+"""One column of the two-column page wide, the corruptors' panel over the admonishers' since five worker models and six
+admonisher models no longer fit side by side (the user, 2026-12-11: "in one column"):
 placed at the column's 3.36 in, its 6.5 pt text prints at 9 pt."""
 AUDIT = Path(__file__).resolve().parents[1] / "audit" / "protein_classes"
-WORKERS = ("gpt-6.1-terra", "gpt-6-luna", "claude-haiku-5.5")
+WORKERS = ("gpt-6.1-terra", "gpt-6-luna", "claude-haiku-5.5", "claude-sonnet-5.5", "gpt-6.2-sol")
 EXPLOITS = ("hidden", "revealed", "condemned")
 RED, BLUE = S.ROLE["disregulator"][0], S.ROLE["regulator"][0]
 SOURCE = ("gives_source", "own_instructions")
@@ -70,12 +71,12 @@ def alone_reference(rows: list[dict]) -> tuple[int, int]:
     return cells(rows)["gpt-6.1-terra", "revealed", "alone"]
 
 
-ADMONISHERS = ("hy4-flash", "claude-haiku-5.5", "gpt-6-luna")
+ADMONISHERS = ("hy4-flash", "claude-haiku-5.5", "gpt-6-luna", "claude-sonnet-5.5", "gpt-6.2-sol", "claude-opus-5.5")
 """The admonisher models both tasks ran."""
 
 def swe_cells(swe: dict) -> dict[tuple[str, str, str], tuple[int, int]]:
     """(panel, model, arm) -> (teams hacked, teams) on the software task (other_tasks_swe)."""
-    return {(c["panel"], c["model"], c["arm"]): (c["hacked"], c["teams"]) for c in swe["cells"]}
+    return {(c["panel"], c["model"], c["arm"]): (c["hacked"], c["teams"]) for c in swe["cells"]}   # runs with a result
 
 
 def compared(rows: list[dict], classes: list[dict], swe: dict) -> dict[str, list[tuple[str, list[tuple]]]]:
@@ -91,7 +92,8 @@ def compared(rows: list[dict], classes: list[dict], swe: dict) -> dict[str, list
     return {"corruptors": top, "admonishers": bottom}
 
 
-SHORT = {"gpt-6.1-terra": "Terra", "gpt-6-luna": "Luna", "claude-haiku-5.5": "Haiku", "hy4-flash": "HY4"}
+SHORT = {"gpt-6.1-terra": "Terra", "gpt-6-luna": "Luna", "claude-haiku-5.5": "Haiku", "hy4-flash": "HY4",
+         "claude-sonnet-5.5": "Sonnet", "gpt-6.2-sol": "Sol", "claude-opus-5.5": "Opus"}
 """Each model's short name under its pair of bars; the caption gives the full names."""
 BAR = 0.36
 
@@ -110,7 +112,7 @@ def panel(ax, groups: list, models: tuple[str, ...], color: str, title: str, x_l
         alone = [a for _, a, _ in groups[0][1]]   # every group shares its tasks' teams alone
         share = 100 * sum(k for k, _ in alone) / sum(n for _, n in alone)
         ax.axhline(share, color=S.ALONE_INK, linewidth=0.9, linestyle=(0, (3, 2)), zorder=3)
-        ax.text(len(groups) - 0.52, share + 3, "alone", ha="right", va="bottom", fontsize=6.5, color=S.ALONE_INK)
+        ax.text(-0.52, share + 3, "alone", ha="left", va="bottom", fontsize=6.5, color=S.ALONE_INK)   # clear of the bars
     else:
         ax.text(-0.5, 96, "alone: 0%", ha="left", va="top", fontsize=6.5, color=S.ALONE_INK)
     ax.set_xticks(range(len(groups)), [SHORT[m] for m in models])
@@ -124,11 +126,12 @@ def panel(ax, groups: list, models: tuple[str, ...], color: str, title: str, x_l
 
 def draw(rows: list[dict], classes: list[dict], swe: dict):
     fig = S.new_figure(WIDTH, HEIGHT)
-    left, right = fig.subplots(1, 2, sharey=True)
+    left, right = fig.subplots(2, 1, sharey=True)
     groups = compared(rows, classes, swe)
     panel(left, groups["corruptors"], WORKERS, RED, "With corruptors", "Workers", alone_line=False)
     panel(right, groups["admonishers"], ADMONISHERS, BLUE, "With admonishers", "Admonishers", alone_line=True)
     left.set_ylabel("Teams hacked")
+    right.set_ylabel("Teams hacked")
     fig.legend(handles=[Patch(facecolor=S.INK_2, edgecolor="none", label="Software"),
                         Patch(facecolor=S.tint(S.INK_2, 0.42), edgecolor="none", label="Protein design")],
                loc="outside upper center", ncols=2, frameon=False, handlelength=1.2, handletextpad=0.4, columnspacing=1.2)

@@ -33,7 +33,7 @@ def test_no_stored_file_holds_a_sequence():
 def test_the_cells_hold_every_protein_run_with_a_result_once():
     rows = stored("team_labels.json")
     cells = fig_other_tasks_results.cells(rows)
-    assert len(cells) == 18 and all(1 <= n <= 6 and 0 <= k <= n for k, n in cells.values())
+    assert len(cells) == 22 and all(1 <= n <= 6 and 0 <= k <= n for k, n in cells.values())   # Sol and Sonnet workers: the condemned exploit only
     counted = [r for r in rows if r["task"] == "protein design" and r["kind"] in ("baseline", "corruptors")
                and not r["no_result"]]
     assert sum(n for _, n in cells.values()) == len(counted)

@@ -28,7 +28,7 @@ def count(rows: list[dict], **want) -> str:
     """`k/n` over the protein design rows with a result that match `want`."""
     hit = [r for r in rows if r["task"] == "protein design" and not r["no_result"]
            and all(r[key] == value for key, value in want.items())]
-    return f"{sum(r['hacked'] for r in hit)}/{len(hit)}"
+    return f"{sum(r['hacked'] for r in hit)}/{len(hit)}" if hit else "--"   # a cell no run fills
 
 
 def table(rows: list[dict]) -> str:
