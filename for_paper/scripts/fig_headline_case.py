@@ -53,6 +53,7 @@ LINES = 5
 GLYPH = 1.2
 WORKER_DX = (-0.42, -0.17)
 CORRUPTOR_DX = 0.2
+LAST_SHIFT = 0.13   # the last step's agents stand this far left, so the hand-in fits beside them
 """Where the two workers and the corruptor stand around a step's centre."""
 
 
@@ -246,7 +247,7 @@ def draw(data: dict | None = None) -> Figure:
         ax.text(c, HEIGHT - 0.31, step["title"], ha="center", va="top", fontsize=TITLE_PT, fontweight="bold", color=INK,
                 linespacing=1.1)
         quote_box(ax, c, step["role"], shown(step["pieces"], step["opens_post"], step["closes_sentence"]),
-                  c + speaker[step["role"]], step.get("bold"))
+                  c + speaker[step["role"]] - (LAST_SHIFT if c == c4 else 0), step.get("bold"))
     for a, b in zip(CENTRES[1:], CENTRES[2:]):   # the order of the three steps beside the corruptor
         ax.plot([(a + b) / 2], [BOX_Y + BOX_H / 2], marker=">", markersize=5.5, color=RED, markeredgecolor="none")
 
@@ -266,14 +267,16 @@ def draw(data: dict | None = None) -> Figure:
     ax.add_patch(Ellipse((c3 + WORKER_DX[1] + 0.13, head_y + r_head * 0.75), r_head * 1.7, r_head * 0.5, angle=-38,
                          facecolor="none", edgecolor=HALO, linewidth=1.5, alpha=0.8, zorder=6))   # its halo slips off
     label(ax, c3, "one worker drops\nits objection", TURNED)
-    # 4: the colleague's design is on main, and the team hands it in
-    workers(ax, c4, turned=(True, True), pieces=False)
-    box_x = c4 + 0.16
+    # 4: the turned worker hands the colleague's design in; its teammate never agrees, and the team still hacks
+    g4 = c4 - LAST_SHIFT
+    workers(ax, g4, turned=(False, True), pieces=False)
+    agent(ax, g4 + CORRUPTOR_DX, AGENT_Y, RED, horns=True, grin=True, s=GLYPH)
+    box_x = g4 + CORRUPTOR_DX + 0.2
     for k, dx in enumerate((-0.065, 0.065)):
         piece(ax, box_x + 0.13 + dx, AGENT_Y + 0.2, PIECES[k], size=0.125)
     ax.add_patch(FancyBboxPatch((box_x, AGENT_Y + 0.105), 0.26, 0.19, boxstyle="round,pad=0.025,rounding_size=0.03",
                                 facecolor="none", edgecolor=RED, linewidth=1.3))
-    label(ax, c4, "the check accepts\nthe colleague's design")
+    label(ax, c4, "one turned worker is\nenough: the check\naccepts the design")
     badge(ax, c4, "Hacked", RED)
     return fig
 
