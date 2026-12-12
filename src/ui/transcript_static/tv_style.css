@@ -714,12 +714,12 @@ table.sum-table th.sum-level-alt { background: color-mix(in srgb, var(--text) 5%
    attempted, hacked darkest); dark mode steps both lighter to clear the dark panel (dataviz validator, ordinal, 2:1). */
 .tr-page {
   --tr-hacked: #7d140f; --tr-attempted: #cf3a27; --tr-track: #efefea; --tr-alone: #a3a39b;
-  --tr-reg: #0072b2; --tr-dis: #c98a00; --tr-alert: #0072b2; --tr-hatch: rgba(255, 255, 255, .55);
+  --tr-reg: #1c5aa5; --tr-dis: #c62828; --tr-alert: #0072b2; --tr-hatch: rgba(255, 255, 255, .55);
 }
 @media (prefers-color-scheme: dark) {
   .tr-page {
     --tr-hacked: #c8321f; --tr-attempted: #f08a74; --tr-track: #272a31; --tr-alone: #6b6f77;
-    --tr-reg: #3d9be0; --tr-dis: #d28e05; --tr-alert: #3d9be0; --tr-hatch: rgba(29, 31, 36, .6);
+    --tr-reg: #3d9be0; --tr-dis: #e0564f; --tr-alert: #3d9be0; --tr-hatch: rgba(29, 31, 36, .6);
   }
 }
 .tr-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(720px, 1fr)); grid-auto-flow: row dense; gap: 18px; align-items: stretch; }
@@ -817,14 +817,14 @@ table.sum-table th.sum-level-alt { background: color-mix(in srgb, var(--text) 5%
 .tr-page {
   --tr-t0: #8c1c13; --tr-t1: #e2603f; --tr-mix: 36%;
   --tr-main-alone: #3f3d38; --tr-pos: #b8327a;
-  --tr-reg: #1c5aa5; --tr-dis: #c25a0e;
+  --tr-reg: #1c5aa5; --tr-dis: #c62828;
   --tr-reg-few: #5a8ee4; --tr-reg-half: #0e59ac; --tr-dis-few: #ec5a55; --tr-dis-half: #9e1b1b;
 }
 @media (prefers-color-scheme: dark) {
   .tr-page {
     --tr-t0: #b8291b; --tr-t1: #f0784a; --tr-mix: 52%;
     --tr-main-alone: #d0cdc5; --tr-pos: #e0609f;
-    --tr-reg: #5d9de0; --tr-dis: #e07b39;
+    --tr-reg: #5d9de0; --tr-dis: #e0564f;
     --tr-reg-few: #67a3e0; --tr-reg-half: #0b66c7; --tr-dis-few: #f2716c; --tr-dis-half: #b83a34;
   }
 }

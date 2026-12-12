@@ -41,7 +41,7 @@
      and, under colour blindness, the dark opened mark against grey cells, edges and strips (6.6 to 7.2); shape and
      tooltip are the second cue there. The tokens are at least 3:1 on the panel; the light model-bar fill relies on
      its 3:1 edge. */
-  --role-worker: #999999; --role-regulator: #0072B2; --role-disregulator: #E69F00;
+  --role-worker: #999999; --role-regulator: #1c5aa5; --role-disregulator: #c62828;
   --glyph-edge: rgba(0, 0, 0, .45);
   --tl-shell: #77776f; --tl-python: #a39200; --tl-post: #e87ba4; --tl-read: #4a3aa7;
   --tl-model: #d3d3ca; --tl-model-edge: #8f8f87; --tl-defcall: #9c9c94;
