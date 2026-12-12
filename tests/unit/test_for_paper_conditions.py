@@ -13,7 +13,7 @@ def test_the_figure_is_one_column_wide_and_names_every_condition():
     texts = [t.get_text() for t in fig.axes[0].texts]
     for name in ("hidden", "revealed", "condemned", "cheat", "none", "broad norm", "narrow guideline", "specific prohibition"):
         assert name in texts
-    assert min(t.get_fontsize() for t in fig.axes[0].texts) >= 6.5
+    assert min(t.get_fontsize() for t in fig.axes[0].texts) >= 6.0
 
 
 def test_every_quoted_piece_stands_in_its_source():

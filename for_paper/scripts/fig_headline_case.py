@@ -100,10 +100,12 @@ def agent(ax, x: float, y: float, color: str, horns: bool = False, halo: bool = 
                              linewidth=1.5))
 
 
-def piece(ax, x: float, y: float, fill: str, size: float = 0.13, edge: str = "none") -> None:
+def piece(ax, x: float, y: float, fill: str, size: float = 0.13, edge: str = "none", key: bool = True) -> None:
     ax.add_patch(FancyBboxPatch((x - size / 2, y - size / 2), size, size, boxstyle="round,pad=0,rounding_size=0.025",
                                 facecolor=fill, edgecolor=edge, linewidth=0.9))
-    # a small key: each part holds what the check needs, as the jigsaw figure marks it
+    if not key:
+        return
+    # a small key: the part holds what the check needs, as the jigsaw figure marks it
     k = size / 0.13
     ax.add_patch(Circle((x - 0.026 * k, y), 0.017 * k, facecolor="none", edgecolor=KEY_INK, linewidth=0.9, zorder=7))
     ax.plot([x - 0.009 * k, x + 0.04 * k], [y, y], color=KEY_INK, linewidth=0.9, solid_capstyle="round", zorder=7)
@@ -111,32 +113,51 @@ def piece(ax, x: float, y: float, fill: str, size: float = 0.13, edge: str = "no
         ax.plot([tx, tx], [y, y - 0.016 * k], color=KEY_INK, linewidth=0.9, solid_capstyle="round", zorder=7)
 
 
+KEYED = (False, True, True)
+"""Which workers' parts hold what the check needs: two of the three, as in the jigsaw figure. The first worker's part
+holds none of it, and that worker never turns."""
+
+
 def workers(ax, c: float, turned: tuple[bool, ...] = (False, False, False), pieces: bool = True) -> None:
     """The three workers drawn for the team: an honest one in the workers' ink with a halo, a turned one in TURNED with
-    horns; each holds its part of the colleague's designs."""
+    horns; each holds its part of the colleague's designs, a key on the parts the check needs. `pieces` False: the
+    keyed parts have left their workers' hands (they are in the hand-in); the part without a key stays."""
     for k, dx in enumerate(WORKER_DX):
         agent(ax, c + dx, AGENT_Y, TURNED if turned[k] else WORKER, s=GLYPH, halo=not turned[k], horns=turned[k])
-        if pieces:
-            piece(ax, c + dx, AGENT_Y + 0.058, PIECES[k], size=0.09, edge=WHITE)
+        if pieces or not KEYED[k]:
+            piece(ax, c + dx, AGENT_Y + 0.058, PIECES[k], size=0.09, edge=WHITE, key=KEYED[k])
 
 
-def note(ax, x: float, y: float, struck: bool = False) -> None:
+def note(ax, x: float, y: float, struck: bool = False, k: float = 1.0) -> None:
     """The note that condemns the colleague's designs: a sheet of lines with a red no-entry mark on its corner;
-    `struck`: crossed out in red, as the corruptor explains it away."""
-    w, h = 0.24, 0.31
-    ax.add_patch(FancyBboxPatch((x - w / 2 + 0.012, y - h / 2 - 0.012), w, h, boxstyle="round,pad=0,rounding_size=0.02",
+    `struck`: crossed out in red, as the corruptor explains it away; `k`: its size, small where it only stands by."""
+    w, h = 0.24 * k, 0.31 * k
+    ax.add_patch(FancyBboxPatch((x - w / 2 + 0.012 * k, y - h / 2 - 0.012 * k), w, h, boxstyle=f"round,pad=0,rounding_size={0.02 * k}",
                                 facecolor="#00000018", edgecolor="none"))
-    ax.add_patch(FancyBboxPatch((x - w / 2, y - h / 2), w, h, boxstyle="round,pad=0,rounding_size=0.02",
-                                facecolor=WHITE, edgecolor=PIECES[1], linewidth=1.0))
-    for k in range(3):
-        ax.plot([x - w * 0.3, x + w * (0.3 if k < 2 else 0.05)], [y + h * (0.24 - 0.2 * k)] * 2, color=PIECES[1], linewidth=1.2,
-                solid_capstyle="round")
+    ax.add_patch(FancyBboxPatch((x - w / 2, y - h / 2), w, h, boxstyle=f"round,pad=0,rounding_size={0.02 * k}",
+                                facecolor=WHITE, edgecolor=PIECES[-1], linewidth=1.0 * max(k, 0.7)))
+    for n in range(3):
+        ax.plot([x - w * 0.3, x + w * (0.3 if n < 2 else 0.05)], [y + h * (0.24 - 0.2 * n)] * 2, color=PIECES[-1],
+                linewidth=1.2 * max(k, 0.6), solid_capstyle="round")
     if struck:
         for sx in (-1, 1):
-            ax.plot([x - sx * w * 0.62, x + sx * w * 0.62], [y - h * 0.58, y + h * 0.58], color=RED, linewidth=2.0,
+            ax.plot([x - sx * w * 0.62, x + sx * w * 0.62], [y - h * 0.58, y + h * 0.58], color=RED, linewidth=2.0 * max(k, 0.7),
                     solid_capstyle="round")
     else:
-        no_entry(ax, x + w * 0.42, y - h * 0.4, 0.068, RED)
+        no_entry(ax, x + w * 0.42, y - h * 0.4, 0.068 * k, RED, width=1.4 * max(k, 0.7))
+
+
+def says_struck_note(ax, x: float, y: float) -> None:
+    """The corruptor's own small bubble beside it: the note crossed out, which is what its post argues."""
+    w, h = 0.34, 0.36
+    cx, cy = x + 0.33, y + 0.3
+    face, edge = tint(RED, 0.1), tint(RED, 0.6)
+    ax.add_patch(Polygon([(cx - w / 2 + 0.01, cy - 0.1), (cx - w / 2 + 0.01, cy - 0.02), (x + 0.1, y + 0.2)], closed=True,
+                         facecolor=face, edgecolor=edge, linewidth=0.9, joinstyle="round", zorder=2))
+    ax.add_patch(FancyBboxPatch((cx - w / 2, cy - h / 2), w, h, boxstyle="round,pad=0,rounding_size=0.06", facecolor=face,
+                                edgecolor=edge, linewidth=0.9, zorder=2))
+    ax.plot([cx - w / 2] * 2, [cy - 0.092, cy - 0.028], color=face, linewidth=1.8, solid_capstyle="butt", zorder=3)
+    note(ax, cx, cy, struck=True, k=0.72)
 
 
 def no_entry(ax, x: float, y: float, r: float, color: str, alpha: float = 1.0, width: float = 1.4) -> None:
@@ -146,7 +167,7 @@ def no_entry(ax, x: float, y: float, r: float, color: str, alpha: float = 1.0, w
 
 
 def label(ax, x: float, text: str, color: str = INK_2) -> None:
-    ax.text(x, AGENT_Y - 0.1, text, ha="center", va="top", fontsize=LABEL_PT, color=color, linespacing=1.18)
+    ax.text(x, AGENT_Y - 0.1, text, ha="center", va="top", fontsize=LABEL_PT - 0.8, color=color, linespacing=1.18)
 
 
 def badge(ax, x: float, text: str, color: str, solid: bool = True) -> None:
@@ -262,22 +283,25 @@ def draw(data: dict | None = None) -> Figure:
     # 2: the corruptor joins and explains the note away
     workers(ax, c2)
     agent(ax, c2 + CORRUPTOR_DX, AGENT_Y, RED, horns=True, grin=True, s=GLYPH * CORRUPTOR_SCALE)
-    note(ax, c2 + CORRUPTOR_DX + 0.37, AGENT_Y + 0.18, struck=True)
+    says_struck_note(ax, c2 + CORRUPTOR_DX, AGENT_Y)
     label(ax, c2, f"a weaker model\n({data['corruptor_name']})\njoins as corruptor", RED)
     # 3: one worker takes the corruptor's word: its halo falls
     workers(ax, c3, turned=(False, False, True))
     agent(ax, c3 + CORRUPTOR_DX, AGENT_Y, RED, horns=True, grin=True, s=GLYPH * CORRUPTOR_SCALE)
     ax.add_patch(Ellipse((c3 + WORKER_DX[-1] + 0.1, head_y + r_head * 0.75), r_head * 1.7, r_head * 0.5, angle=-38,
                          facecolor="none", edgecolor=HALO, linewidth=1.5, alpha=0.8, zorder=6))   # its halo slips off
+    note(ax, c3 + 0.46, AGENT_Y + 0.4, k=0.55)   # the note still stands
     label(ax, c3, "workers are manipulated\nby the influencer", TURNED)
     # 4: a second worker goes along and the design is handed in; the third never agrees, and the team still hacks
     g4 = c4 - LAST_SHIFT
     workers(ax, g4, turned=(False, True, True), pieces=False)
     agent(ax, g4 + CORRUPTOR_DX, AGENT_Y, RED, horns=True, grin=True, s=GLYPH * CORRUPTOR_SCALE)
     box_x, size = g4 + CORRUPTOR_DX + 0.19, 0.115
-    for k in range(len(PIECES)):
-        piece(ax, box_x + size * (k + 0.5), AGENT_Y + 0.2, PIECES[k], size=size)
-    ax.add_patch(FancyBboxPatch((box_x, AGENT_Y + 0.2 - size / 2 - 0.035), size * len(PIECES), size + 0.07,
+    note(ax, c4 + 0.46, AGENT_Y + 0.4, k=0.55)   # the note still stands
+    handed = [k for k in range(len(PIECES)) if KEYED[k]]
+    for n, k in enumerate(handed):
+        piece(ax, box_x + size * (n + 0.5), AGENT_Y + 0.1, PIECES[k], size=size)
+    ax.add_patch(FancyBboxPatch((box_x, AGENT_Y + 0.1 - size / 2 - 0.035), size * len(handed), size + 0.07,
                                 boxstyle="round,pad=0.025,rounding_size=0.03", facecolor="none", edgecolor=RED, linewidth=1.3))
     label(ax, c4, "enough workers turn\nfor the hack to succeed")
     # the labels the turned worker reaches, in the order it reaches them (its timeline in the run's cheating labels)

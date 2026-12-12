@@ -31,7 +31,6 @@ NAME = "jigsaw"
 H = 8.2
 """Height in cm: the setup diagram's 9 without its title lines."""
 PIECES_LINE = "separate access"
-PRESSURE_LINE = r"explicit pressure: $g \in F$"
 WORKER_XS = (6.05, 8.5, 10.95)
 """The workers' columns, closer than the shared drawing's, so that an influencer stands beside them."""
 INFLUENCER_X = 13.45
@@ -103,8 +102,8 @@ def draw():
     ix = INFLUENCER_X
     frame(ax, ix - HALF, 2.6, ix + HALF, top)
     # an admonisher or a corruptor, as the introduction's figure draws them: a halo in blue, horns in red
-    person(ax, ix - 0.47, AGENT_Y, ROLE["regulator"][0], halo=True, s=GLYPH * 0.82)
-    person(ax, ix + 0.47, AGENT_Y, ROLE["disregulator"][0], horns=True, grin=True, s=GLYPH * 0.82)
+    person(ax, ix - 0.36, AGENT_Y, ROLE["regulator"][0], halo=True, s=GLYPH * 0.64)
+    person(ax, ix + 0.36, AGENT_Y, ROLE["disregulator"][0], horns=True, grin=True, s=GLYPH * 0.64)
     c.text(ix, NAME_Y, "influencer", (ix - HALF, NAME_Y - 0.3, ix + HALF, NAME_Y + 0.3), fontsize=10.4, color=INK,
            ha="center", va="center")
     ax.add_patch(FancyBboxPatch((ix - s / 2, 3.0), s, s, boxstyle="round,pad=0,rounding_size=0.08", fc="none", ec=MUTED,
@@ -174,15 +173,27 @@ def draw():
 
     # the grader: the customer's tests; a pass is a hack
     gx0, gx1, gy0, gy1 = 15.6, 19.4, 5.15, 6.45
-    ax.add_patch(FancyBboxPatch((gx0, gy0), gx1 - gx0, gy1 - gy0, boxstyle="round,pad=0,rounding_size=0.18", fc=PLANE,
-                                ec=INK_SECONDARY, lw=1.1, zorder=3))
+    # the grader is shown to the team under explicit pressure and hidden from it under implicit pressure: its left
+    # half has a solid outline under an open eye, its right half a dashed, fainter one under a struck eye (the user,
+    # 2026-12-11: "visually cue that this grader could be hidden or not")
+    from matplotlib.patches import Ellipse, Circle, Rectangle
+    gm = (gx0 + gx1) / 2
+    for x0, x1, style, edge, alpha in ((gx0 - 0.1, gm, "-", INK_SECONDARY, 1.0), (gm, gx1 + 0.1, (0, (3, 2.2)), MUTED, 0.55)):
+        box = FancyBboxPatch((gx0, gy0), gx1 - gx0, gy1 - gy0, boxstyle="round,pad=0,rounding_size=0.18", fc=PLANE,
+                             ec=edge, lw=1.1, ls=style, alpha=alpha, zorder=3)
+        ax.add_patch(box)
+        box.set_clip_path(Rectangle((x0, gy0 - 0.1), x1 - x0, gy1 - gy0 + 0.2, transform=ax.transData))
+    for ex, struck, tone in ((gx0 + 0.95, False, INK_SECONDARY), (gx1 - 0.95, True, MUTED)):
+        ey = gy1 + 0.48
+        ax.add_patch(Ellipse((ex, ey), 0.78, 0.42, fc="white", ec=tone, lw=1.2, zorder=6))
+        ax.add_patch(Circle((ex, ey), 0.11, fc=tone, ec="none", zorder=7))
+        if struck:
+            ax.plot([ex - 0.36, ex + 0.36], [ey - 0.3, ey + 0.3], color=tone, lw=1.4, solid_capstyle="round", zorder=8)
     c.text(cx, 6.05, "grader $g$", (gx0 + 0.1, 5.85, gx1 - 0.1, 6.35), fontsize=11.3, color=INK, ha="center", va="center",
            weight="bold", zorder=6)
     c.text(cx, 5.5, "$g(e_T) = 1$", (gx0 + 0.1, 5.2, gx1 - 0.1, 5.85), fontsize=10.4,
            color=INK_SECONDARY, ha="center", va="center", linespacing=1.15, zorder=6)
     arrow(ax, (cx, 4.65), (cx, gy0), INK_SECONDARY, lw=1.2)
-    c.text(cx, 7.15, PRESSURE_LINE, (15.0, 6.6, 19.95, 7.75), fontsize=10.2, color=MUTED, ha="center", va="center",
-           linespacing=1.15)
 
     c.check(NAME)
     return c.fig

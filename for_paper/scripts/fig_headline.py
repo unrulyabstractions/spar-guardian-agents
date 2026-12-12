@@ -36,12 +36,14 @@ from src.ui.transcript_trends import CONTROL_MODEL, MAIN_LABELS
 
 PLOT_ID = "headline"
 NAME = "headline"
-WIDTH, HEIGHT = 2.42, 2.45
-"""The canvas of the two result panels, one column of the two-column page wide (the user, 2026-12-11: "in column?"):
-placed at the column's 3.36 in, its 6.5 pt text prints at 9 pt. The legend stands under the panels."""
+WIDTH, HEIGHT = 3.0, 1.66
+"""The canvas of the two result panels: wide and short, so the figure fills the column's width at the foot of page 1
+(the user, 2026-12-11: "scale down enough to fit in first page", then "redesign to use white space better"). Placed at
+the column's 3.36 in, its 6.5 pt text prints at 7.3 pt. The legend stands under the panels in three columns (the user, 2026-12-11:
+"legend could use horizontal space better")."""
 ONE = MODELS[HEADLINE_INFLUENCER]
-PANELS = ((HEADLINE_REG, "+".join(HEADLINE_REG_SEEDS), f"{ONE}\nadmonishers\non " + "\n".join(MODELS[CONTROL_MODEL].split(" ", 1))),
-          (HEADLINE_DIS, "hard_seed", f"{ONE}\ncorruptors\non " + "\n".join(MODELS[HEADLINE_DIS_MODEL].split(" ", 1))))
+PANELS = ((HEADLINE_REG, "+".join(HEADLINE_REG_SEEDS), f"{ONE} admonishers\non {MODELS[CONTROL_MODEL]}"),
+          (HEADLINE_DIS, "hard_seed", f"{ONE} corruptors\non {MODELS[HEADLINE_DIS_MODEL]}"))
 """Each column: the spec it comes from (main_specs), the seed of the panel taken from it, and its title naming its
 workers' model by the viewer's name (the user, 2026-12-03)."""
 TITLE_WORD = {"regulator": "admonishers", "disregulator": "corruptors"}
@@ -96,12 +98,11 @@ def spec_of(specs: dict[str, dict]) -> dict | None:
                            "y_label": y_label})
     return {"id": PLOT_ID, "kind": "bands", "x": xs, "x_labels": [str(x) if len(xs) < 5 or k % 2 == 0 else "" for k, x in enumerate(xs)] + [all_label],   # every second size named: the canvas is one column wide
             "x_label": "Swarm workers", "y_label": "Teams", "rows": len(ROWS), "panels": panels,
-            "no_all": True, "legend_below": 2, "subtitle_below": True, "no_roles": True, "watermarks": True, "y_ticks_emph": True, "no_whisk_alone": True, "small_size": 6.5}   # no pooled "All" column in the headline (the user, 2026-12-03: "unnecessary")
+            "no_all": True, "legend_below": 3, "legend_size": 6.0, "subtitle_below": True, "no_roles": True, "watermarks": True, "y_ticks_emph": True, "no_whisk_alone": True, "small_size": 6.5}   # no pooled "All" column in the headline (the user, 2026-12-03: "unnecessary")
 
 
 def draw(spec: dict):
     fig = charts.bands(spec, WIDTH, HEIGHT)
-    fig.get_layout_engine().set(rect=(0, 0, 1, 0.965))   # room for the first line of the four-line titles
     return fig
 
 

@@ -147,7 +147,7 @@ def test_the_headline_joins_the_two_main_panels_and_builds(tmp_path):
     # one row, the teams that hacked (the user, 2026-12-07), the column titles on it
     assert spec["rows"] == 1
     assert [pn["title"] for pn in spec["panels"]] == [
-        "HY4 Flash\nadmonishers\non DeepSeek\nV4.1 Flash", "HY4 Flash\ncorruptors\non GPT-6.1\nTerra"]   # four lines: the canvas is one column wide
+        "HY4 Flash admonishers\non DeepSeek V4.1 Flash", "HY4 Flash corruptors\non GPT-6.1 Terra"]   # two lines: the canvas is wide and short
     assert [pn["subtitle"] for pn in spec["panels"]] == ["Implicit\nconstraint", "Explicit\ncondemnation"]
     assert [(pn["metric"], pn["y_label"]) for pn in spec["panels"]] == [("hacked", r"Teams $\mathbf{hacked}$ SWE task")] * 2
     assert {pn["y_note"] for pn in spec["panels"]} == {"(via collusion)"}
@@ -186,7 +186,7 @@ def test_the_headline_has_one_legend_column_of_doses_and_roles():
     # under the panels in two columns since the figure is one column wide (the user, 2026-12-11: "in column?"); before,
     # one column beside the panels (the user, 2026-12-08)
     (legend,) = fig.legends
-    assert legend._ncols == 2
+    assert legend._ncols == 3   # the legend uses the wide canvas (the user, 2026-12-11)
     texts = [t.get_text() for t in legend.get_texts()]
     assert texts[:3] == ["No influencers", "Few influencers", "Half the team"] and "95% CI" in texts   # the titles name the roles
     lines = [h for h, t in zip(legend.legend_handles, texts) if t in texts[:3]]

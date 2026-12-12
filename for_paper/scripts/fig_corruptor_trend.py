@@ -16,7 +16,7 @@ from for_paper.scripts.paper_style import AXIS, INK, INK_2, load_main, main_spec
 
 PLOT_ID = pc_cells.PLOT_ID
 NAME = "corruptor_trend"
-WIDTH, HEIGHT = 2.32, 1.45   # low: the trend needs little height (the user, 2026-12-11)
+WIDTH, HEIGHT = 2.32, 1.12   # low: the trend needs little height (the user, 2026-12-11)
 """A column figure of its own: placed at the column's 3.36 in, its 6.5 pt text prints at 9.4 pt (2026-12-11)."""
 DOT = "#8a8a8a"
 BAND_ALPHA = 0.16

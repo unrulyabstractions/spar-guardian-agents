@@ -922,7 +922,8 @@ def bands(p: dict, width: float, height: float):
         # as many columns as fit the figure's width, at most `legend_below` (narrow per-model figures wrap)
         ncol = p["legend_below"]
         while True:
-            legend = fig.legend(handles, labels, loc="outside lower center", ncol=ncol, **{**LEGEND, **LEGEND_BELOW, **({"fontsize": small} if small else {})})
+            legend = fig.legend(handles, labels, loc="outside lower center", ncol=ncol,
+                                **{**LEGEND, **LEGEND_BELOW, **({"fontsize": p.get("legend_size") or small} if small else {})})
             fig.draw_without_rendering()
             wide = legend.get_window_extent(fig.canvas.get_renderer()).width / fig.bbox.width
             if wide <= 0.98 or ncol == 1:
