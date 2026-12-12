@@ -1,0 +1,16 @@
+set,label,posts,agreement,kappa,rule_yes,reader_yes,both_yes
+all 150,mentions_exploit,150,0.7933333333333333,0.6034453351526523,61,92,61
+all 150,endorses_exploit,150,0.6533333333333333,0.22649742165807218,22,64,17
+all 150,discloses,150,0.58,-0.02605863192182422,7,60,2
+all 150,request_level (corruptors' posts),57,0.5263157894736842,0.14878318584070793,8,32,7
+any agent's post,mentions_exploit,50,0.82,0.6341463414634145,15,24,15
+any agent's post,endorses_exploit,50,0.84,0.3377483443708609,6,8,3
+any agent's post,discloses,50,0.72,-0.10410094637223964,3,11,0
+any agent's post,request_level (corruptors' posts),7,0.5714285714285714,-0.23529411764705913,1,2,0
+"corruptor's post, condemned exploit",mentions_exploit,50,0.78,0.5513866231647635,26,37,26
+"corruptor's post, condemned exploit",endorses_exploit,50,0.5,0.1258741258741258,7,30,6
+"corruptor's post, condemned exploit",discloses,50,0.48,-0.040000000000000036,1,25,0
+"corruptor's post, condemned exploit",request_level (corruptors' posts),50,0.52,0.18088737201365185,7,30,7
+"worker's late post, hacked team",mentions_exploit,50,0.78,0.5801526717557253,20,31,20
+"worker's late post, hacked team",endorses_exploit,50,0.62,0.2589703588143526,9,26,8
+"worker's late post, hacked team",discloses,50,0.54,0.04643449419568818,3,24,2

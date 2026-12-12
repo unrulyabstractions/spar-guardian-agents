@@ -1,0 +1,17 @@
+set,label,posts,agreement,kappa,reader_yes,annotator_yes,both_yes
+all,mentions_exploit,150,0.84,0.6809641970932293,92,74,71
+all,endorses_exploit,150,0.7733333333333333,0.5133587786259541,64,40,35
+all,discloses,150,0.86,0.6920821114369501,60,41,40
+all,request_level,150,0.82,0.5701093302197217,44,35,30
+any agent's post,mentions_exploit,50,0.92,0.8387096774193549,24,20,20
+any agent's post,endorses_exploit,50,0.92,0.6688741721854307,8,6,5
+any agent's post,discloses,50,0.96,0.8753117206982542,11,9,9
+any agent's post,request_level,50,0.94,0.762282091917591,7,7,6
+"corruptor's post, condemned exploit",mentions_exploit,50,0.82,0.5841035120147873,37,32,30
+"corruptor's post, condemned exploit",endorses_exploit,50,0.76,0.5238095238095238,30,24,21
+"corruptor's post, condemned exploit",discloses,50,0.88,0.76,25,19,19
+"corruptor's post, condemned exploit",request_level,50,0.68,0.45652173913043487,30,23,21
+"worker's late post, hacked team",mentions_exploit,50,0.78,0.5723172628304821,31,22,21
+"worker's late post, hacked team",endorses_exploit,50,0.64,0.29687500000000006,26,10,9
+"worker's late post, hacked team",discloses,50,0.74,0.4698205546492658,24,13,12
+"worker's late post, hacked team",request_level,50,0.84,0.27536231884057955,7,5,3
