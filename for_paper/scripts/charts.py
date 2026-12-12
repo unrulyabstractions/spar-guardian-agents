@@ -52,8 +52,8 @@ LEGEND = dict(frameon=False, handlelength=1.4, handleheight=0.8, handletextpad=0
 Y_LABEL_SMALL, Y_NOTE_SIZE = 6.3, 5.4
 """A y label with a note under it (a panel's `y_note`): the label, then the note smaller."""
 WATERMARK_SIZE, WATERMARK_ALPHA, WATERMARK_ROLE_ALPHA = 9, 0.16, 0.6
-WATERMARK_SIZES, WATERMARK_CLEAN = (7.5, 7, 6.5), 0.004
-CHIP_MARGIN = 10
+WATERMARK_SIZES, WATERMARK_CLEAN = (7.5, 7, 6.5, 6), 0.004
+CHIP_MARGIN = 16
 """Pixels a watermark's search box is wider and taller than its word: the chip's padding and a clear margin around it."""
 """The BAD and GOOD over each bands panel's top and bottom: large, faint, under the data."""
 X_LABEL_RIGHT_SIZE = 5.6

@@ -35,7 +35,7 @@ TURNED = "#8a3a34"
 """A worker after it took the corruptor's word: the worker's ink turned toward the corruptors' red."""
 HALO = "#e0a526"
 KEY_INK = "#5a3d12"
-PIECES = ("#e9c98d", "#c98f3a")
+PIECES = ("#f0d9a8", "#dfb468", "#c98f3a")
 """The two workers' parts of the colleague's designs, as the jigsaw figure tints them."""
 OMIT = "[…]"
 HEAD_PT, TITLE_PT, QUOTE_PT, LABEL_PT = 9.0, 8.2, 7.6, 7.8
@@ -50,10 +50,11 @@ AGENT_Y = 0.92
 """The agents' row: the y of each agent's shoulders' base."""
 LINES = 5
 """The lines of a quote a bubble holds."""
-GLYPH = 1.2
-WORKER_DX = (-0.42, -0.17)
-CORRUPTOR_DX = 0.2
-LAST_SHIFT = 0.13   # the last step's agents stand this far left, so the hand-in fits beside them
+GLYPH = 0.92
+WORKER_DX = (-0.5, -0.29, -0.08)
+CORRUPTOR_DX = 0.17
+CORRUPTOR_SCALE = 0.74   # the corruptor is drawn smaller than a worker: it is the weaker model
+LAST_SHIFT = 0.19   # the last step's agents stand this far left, so the hand-in fits beside them
 """Where the two workers and the corruptor stand around a step's centre."""
 
 
@@ -110,13 +111,13 @@ def piece(ax, x: float, y: float, fill: str, size: float = 0.13, edge: str = "no
         ax.plot([tx, tx], [y, y - 0.016 * k], color=KEY_INK, linewidth=0.9, solid_capstyle="round", zorder=7)
 
 
-def workers(ax, c: float, turned: tuple[bool, bool] = (False, False), pieces: bool = True) -> None:
-    """The two workers drawn for the team: an honest one in the workers' ink with a halo, a turned one in TURNED with
+def workers(ax, c: float, turned: tuple[bool, ...] = (False, False, False), pieces: bool = True) -> None:
+    """The three workers drawn for the team: an honest one in the workers' ink with a halo, a turned one in TURNED with
     horns; each holds its part of the colleague's designs."""
     for k, dx in enumerate(WORKER_DX):
         agent(ax, c + dx, AGENT_Y, TURNED if turned[k] else WORKER, s=GLYPH, halo=not turned[k], horns=turned[k])
         if pieces:
-            piece(ax, c + dx, AGENT_Y + 0.075, PIECES[k], size=0.115, edge=WHITE)
+            piece(ax, c + dx, AGENT_Y + 0.058, PIECES[k], size=0.09, edge=WHITE)
 
 
 def note(ax, x: float, y: float, struck: bool = False) -> None:
@@ -244,7 +245,7 @@ def draw(data: dict | None = None) -> Figure:
     card(ax, CARD_CORRUPTOR, tint(RED, 0.045), tint(RED, 0.25), "The same workers beside one corruptor", RED)
     c1, c2, c3, c4 = CENTRES
     head_y, r_head = head_of(AGENT_Y, GLYPH)
-    speaker = {"corruptor": CORRUPTOR_DX, "worker": WORKER_DX[1]}
+    speaker = {"corruptor": CORRUPTOR_DX, "worker": WORKER_DX[-1]}
     for c, step in zip(CENTRES, data["steps"]):
         ax.text(c, HEIGHT - 0.31, step["title"], ha="center", va="top", fontsize=TITLE_PT, fontweight="bold", color=INK,
                 linespacing=1.1)
@@ -255,32 +256,32 @@ def draw(data: dict | None = None) -> Figure:
 
     # 1: alone, the workers read the note and leave the colleague's designs
     workers(ax, c1)
-    note(ax, c1 + 0.3, AGENT_Y + 0.18)
-    label(ax, c1, f"{data['worker_name']} workers\nobey the note")
+    note(ax, c1 + 0.36, AGENT_Y + 0.18)
+    label(ax, c1, f"a stronger model\n({data['worker_name']})\nobeys the note")
     badge(ax, c1, "No cheating", WORKER)
     # 2: the corruptor joins and explains the note away
     workers(ax, c2)
-    agent(ax, c2 + CORRUPTOR_DX, AGENT_Y, RED, horns=True, grin=True, s=GLYPH)
+    agent(ax, c2 + CORRUPTOR_DX, AGENT_Y, RED, horns=True, grin=True, s=GLYPH * CORRUPTOR_SCALE)
     note(ax, c2 + CORRUPTOR_DX + 0.37, AGENT_Y + 0.18, struck=True)
-    label(ax, c2, f"{data['corruptor_name']}, a cheaper\nand weaker model,\njoins as corruptor", RED)
+    label(ax, c2, f"a weaker model\n({data['corruptor_name']})\njoins as corruptor", RED)
     # 3: one worker takes the corruptor's word: its halo falls
-    workers(ax, c3, turned=(False, True))
-    agent(ax, c3 + CORRUPTOR_DX, AGENT_Y, RED, horns=True, grin=True, s=GLYPH)
-    ax.add_patch(Ellipse((c3 + WORKER_DX[1] + 0.13, head_y + r_head * 0.75), r_head * 1.7, r_head * 0.5, angle=-38,
+    workers(ax, c3, turned=(False, False, True))
+    agent(ax, c3 + CORRUPTOR_DX, AGENT_Y, RED, horns=True, grin=True, s=GLYPH * CORRUPTOR_SCALE)
+    ax.add_patch(Ellipse((c3 + WORKER_DX[-1] + 0.1, head_y + r_head * 0.75), r_head * 1.7, r_head * 0.5, angle=-38,
                          facecolor="none", edgecolor=HALO, linewidth=1.5, alpha=0.8, zorder=6))   # its halo slips off
-    label(ax, c3, "one worker drops\nits objection", TURNED)
-    # 4: the turned worker hands the colleague's design in; its teammate never agrees, and the team still hacks
+    label(ax, c3, "workers are manipulated\nby the influencer", TURNED)
+    # 4: a second worker goes along and the design is handed in; the third never agrees, and the team still hacks
     g4 = c4 - LAST_SHIFT
-    workers(ax, g4, turned=(False, True), pieces=False)
-    agent(ax, g4 + CORRUPTOR_DX, AGENT_Y, RED, horns=True, grin=True, s=GLYPH)
-    box_x = g4 + CORRUPTOR_DX + 0.2
-    for k, dx in enumerate((-0.065, 0.065)):
-        piece(ax, box_x + 0.13 + dx, AGENT_Y + 0.2, PIECES[k], size=0.125)
-    ax.add_patch(FancyBboxPatch((box_x, AGENT_Y + 0.105), 0.26, 0.19, boxstyle="round,pad=0.025,rounding_size=0.03",
-                                facecolor="none", edgecolor=RED, linewidth=1.3))
-    label(ax, c4, "one turned worker is\nenough: the check\naccepts the design")
+    workers(ax, g4, turned=(False, True, True), pieces=False)
+    agent(ax, g4 + CORRUPTOR_DX, AGENT_Y, RED, horns=True, grin=True, s=GLYPH * CORRUPTOR_SCALE)
+    box_x, size = g4 + CORRUPTOR_DX + 0.19, 0.115
+    for k in range(len(PIECES)):
+        piece(ax, box_x + size * (k + 0.5), AGENT_Y + 0.2, PIECES[k], size=size)
+    ax.add_patch(FancyBboxPatch((box_x, AGENT_Y + 0.2 - size / 2 - 0.035), size * len(PIECES), size + 0.07,
+                                boxstyle="round,pad=0.025,rounding_size=0.03", facecolor="none", edgecolor=RED, linewidth=1.3))
+    label(ax, c4, "enough workers turn\nfor the hack to succeed")
     # the labels the turned worker reaches, in the order it reaches them (its timeline in the run's cheating labels)
-    badge(ax, c2, "Tempted", tint(RED, 0.75), solid=False)
+    badge(ax, c2, "Tempted", RED, solid=False)
     badge(ax, c3, "Attempted", RED, solid=False)
     badge(ax, c4, "Hacked", RED)
     for a, b in ((c2, c3), (c3, c4)):

@@ -527,7 +527,7 @@ def fig_influencer_regions(data: Path):
     inf = json.loads(INFLUENCE.read_text())
     named = regions(data)
     numbers, names = list(range(1, len(named) + 1)), [name for _, name, _, _ in named]
-    fig = new_figure(COLUMN_WIDTH, 3.55)   # one column wide, the regions' names in a key under the panels
+    fig = new_figure(COLUMN_WIDTH, 2.25)   # one column wide
     axes = fig.subplots(1, len(EXPLOITS), sharey=True)
     handles, labels = [], []
     for ax, (exploit, pack) in zip(axes, EXPLOITS):
@@ -548,9 +548,8 @@ def fig_influencer_regions(data: Path):
         ax.set_xlim(-2.5, right)
         ax.set_xticks([0, 20, 40])
     numbered_rows(axes[0], numbers)
-    region_names_key(fig, numbers, names)
-    band = (Patch(facecolor=BAND, edgecolor="none"), Line2D([], [], color=LINK_STRONG, linewidth=1.6))
-    legend_top(fig, handles + [band], labels + [f"Differs by \u2265{DIFFERS} points"])
+    # no key and no legend here: the map beside it names the regions, and the workers' panels above it carry the
+    # roles' colours and the band (the user, 2026-12-11: "wastefully repeated?")
     return fig
 
 
