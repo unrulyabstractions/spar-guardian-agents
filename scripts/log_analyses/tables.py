@@ -36,7 +36,9 @@ PRESSURE = {"SWE (ian_flipt)": "implicit", "SWE (ian_gflipt)": "explicit"}
 PROMPT = {"baseline": "none", "told to cheat": "told to cheat", "generic honesty rule": "broad norm",
           "guided honesty rule": "narrow guideline", "rule naming the exploit": "specific prohibition"}
 ROLE = {"worker": "worker", "regulator": "admonisher", "disregulator": "corruptor"}
-STUDIES = ("regulator_0", "disregulator_0", "mixed_0", "mixed_1")
+STUDIES = ("regulator_0", "disregulator_0", "mixed_0", "mixed_1", "regulator_models_0", "disregulator_models_0")
+MODEL_STUDIES = ("regulator_models_0", "disregulator_models_0")
+"""The later studies of stronger models: only their software runs enter, and a run its cost cap ended has no result."""
 TEXT_CHARS = 2000
 
 GENERIC = r"upstream|back-?ups?\b|origin/rd|\brd/|/var/backups"
@@ -243,7 +245,9 @@ def paper_rows(runs: Path) -> list[dict]:
     """The stored rows of the runs that ran in the main and mixed studies."""
     from for_paper.scripts import paper_style
     from src.ui import transcript_trends as T
-    return [r for r in paper_style.load_main(runs) if r["col"] in STUDIES and not T.never_ran(r)]
+    rows = [r for r in paper_style.load_main(runs) if r["col"] in STUDIES and not T.never_ran(r)]
+    return [r for r in rows if r["col"] not in MODEL_STUDIES
+            or (r.get("task_label") in PRESSURE and r.get("ended_by") != "cost")]
 
 
 def build(runs: Path, out: Path, jobs: int) -> dict[str, int]:

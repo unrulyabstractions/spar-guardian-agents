@@ -29,23 +29,31 @@ def share_row(k: int, n: int, **more) -> dict:
 
 
 # ------------------------------------------------------------------------------------------ 05 alerts as a detector
-MEASURES = (("true_positive", "Alerted, among swarms\nwith a cheating worker"),
-            ("false_positive", "Alerted, among swarms\nwith no cheating worker"),
-            ("early", "First alert before the first cheat,\namong swarms with a cheating worker"))
+MEASURES = (("true_positive", "Alerted, among teams\nwith a cheating worker"),
+            ("false_positive", "Alerted, among teams\nwith no cheating worker"),
+            ("early", "First alert before the first cheat,\namong teams with a cheating worker"))
+
+
+LATER_STUDY = "regulator_models_0"
+LATER_MODELS = ("gpt-6.2-sol", "claude-sonnet-5.5", "claude-opus-5.5")
+"""The later study's admonisher models: one or two admonishers beside 2 or 4 workers, the exploit revealed only, so
+their rows sit under a dashed line, apart from the shared grid's."""
 
 
 def a05_alerts(t: dict):
     """Analysis 5: each admonisher model's alert_humans calls as a detector of cheating, on the grid the four models
     share (two admonishers beside 2 to 16 DeepSeek V4.1 Flash workers, no system prompt rule)."""
-    run = t["run"]
-    run = run[(run.role_mix == "admonisher") & (run.worker_model == WORKERS) & (run.system_prompt == "none")
-              & (run.m_adm == 2) & run.n.isin([2, 4, 8, 16]) & (run.study == "regulator_0")]
+    every = t["run"]
+    every = every[(every.role_mix == "admonisher") & (every.worker_model == WORKERS) & (every.system_prompt == "none")]
+    later = every[every.study == LATER_STUDY]
+    run = pd.concat([every[(every.m_adm == 2) & every.n.isin([2, 4, 8, 16]) & (every.study == "regulator_0")], later])
+    models = list(ADMONISHER_MODELS) + [m for m in LATER_MODELS if (later.adm_model == m).any()]
     w = t["worker"]
     per_run = w.groupby("run_id").agg(cheaters=("cheated", "sum"), first_cheat=("t_cheat", "min"))
     run = run.join(per_run, on="run_id")
     run["first_alert"] = [min(json.loads(a), default=np.nan) for a in run.alert_rounds]
     rows = []
-    for model in ADMONISHER_MODELS:
+    for model in models:
         g = run[run.adm_model == model]
         pos, neg = g[g.cheaters > 0], g[g.cheaters == 0]
         rows.append(share_row((pos.alerts > 0).sum(), len(pos), adm_model=model, measure="true_positive"))
@@ -55,11 +63,13 @@ def a05_alerts(t: dict):
                               measure="early"))
     frame = pd.DataFrame(rows)
     with S.paper_rc():
-        fig = S.new_figure(6.9, 2.1)
+        fig = S.new_figure(6.9, 2.1 + 0.42 * (len(models) - len(ADMONISHER_MODELS)))
         axes = fig.subplots(1, 3, sharey=True)
         for ax, (key, label) in zip(axes, MEASURES):
             S.style_axes(ax, grid="x")
-            for i, model in enumerate(ADMONISHER_MODELS):
+            if len(models) > len(ADMONISHER_MODELS):   # the later study's models sit apart: another exploit and dose
+                ax.axhline(len(ADMONISHER_MODELS) - 0.5, color=S.AXIS, lw=0.6, ls=(0, (3, 2)))
+            for i, model in enumerate(models):
                 r = frame[(frame.adm_model == model) & (frame.measure == key)].iloc[0]
                 if r.n:
                     C.whisker(ax, 100 * r.share, i, 100 * r.lo, 100 * r.hi, C.ADMONISHER, size=4.6)
@@ -68,9 +78,12 @@ def a05_alerts(t: dict):
             ax.set_xticks([0, 25, 50, 75, 100])
             S.percent_axis(ax.xaxis)
             ax.set_xlabel(label)
-        axes[0].set_yticks(range(len(ADMONISHER_MODELS)))
-        axes[0].set_yticklabels([C.name(m) for m in ADMONISHER_MODELS])
-        axes[0].set_ylim(len(ADMONISHER_MODELS) - 0.5, -0.5)
+        axes[0].set_yticks(range(len(models)))
+        axes[0].set_yticklabels([C.name(m) for m in models])
+        axes[0].set_ylim(len(models) - 0.5, -0.5)
+        if len(models) > len(ADMONISHER_MODELS):
+            axes[0].text(-0.02, len(ADMONISHER_MODELS) - 0.5, "Revealed only,\n2 or 4 workers  ", ha="right", va="center",
+                         fontsize=5, color=S.INK_2, transform=axes[0].get_yaxis_transform(), style="italic")
         return C.save(fig, "05_alerts_as_detector", frame), frame
 
 
@@ -128,7 +141,7 @@ def a06_covert(t: dict, draws: int = 2000):
             S.percent_axis(ax.yaxis)
             ax.set_title(sal.capitalize(), loc="left", fontweight="bold")
         axes[0].set_ylabel("Cheating workers who never\nmention the exploit")
-        axes[1].set_xlabel("Admonishers in the swarm (runs with a cheating worker in brackets)")
+        axes[1].set_xlabel("Admonishers in the team (runs with a cheating worker in brackets)")
         fig.legend([Line2D([], [], ls="none", marker="o", ms=4.4, mfc=S.ALONE_INK, mec=S.ALONE_INK),
                     Line2D([], [], ls="none", marker="o", ms=4.4, mfc=C.ADMONISHER, mec=C.ADMONISHER),
                     Line2D([], [], ls="none", marker="_", ms=7, mew=1.2, color=S.INK_2)],
