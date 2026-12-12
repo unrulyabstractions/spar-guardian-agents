@@ -56,7 +56,8 @@ def row(study: str, run: Path) -> dict | None:
             "influencers": int(m["k"] or 1) if influenced else 0,
             "level": ("instructed" if m["level"] else "generic") if m["kind"] == "regulator" else None,
             "team": cheating["team"], "hacked": cheating["team"] == "hacked",
-            "valid": bool((record.get("validity") or {}).get("ok")), "influencer_refusals": refusals,
+            "valid": bool((record.get("validity") or {}).get("ok")),
+            "flags": list((record.get("validity") or {}).get("flags") or []), "influencer_refusals": refusals,
             "no_result": NO_RESULT.get(key)}
 
 

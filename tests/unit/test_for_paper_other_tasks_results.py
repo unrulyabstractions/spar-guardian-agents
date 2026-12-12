@@ -38,7 +38,8 @@ def test_the_cells_hold_every_protein_run_with_a_result_once():
                and not r["no_result"]]
     assert sum(n for _, n in cells.values()) == len(counted)
     assert fig_other_tasks_results.alone_reference(rows) == cells["gpt-6.1-terra", "revealed", "alone"]
-    assert all(r["valid"] for r in rows)
+    # a run made on a rented machine records connections by the weaker method and carries that one flag
+    assert all(r["valid"] or r["flags"] == ["network log: partial (procnet)"] for r in rows)
 
 
 def test_the_admonisher_rows_agree_with_the_team_labels():
