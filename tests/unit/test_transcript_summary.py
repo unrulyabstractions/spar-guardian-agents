@@ -211,7 +211,8 @@ def test_the_stored_index_lands_every_valid_run_in_one_cell():
                 if x is None or x["filters"] is None:
                     continue
                 kept = {r["id"] for r in idx["rows"] if ts.runs_page_keeps(r, x["filters"])}
-                want = cell_runs(mine, s, row["model"], row["task"], row["size"], key)
+                counts = tuple(tuple(c) for c in row["counts"]) if row.get("counts") else None
+                want = cell_runs(mine, s, row["model"], row["task"], row["size"], key, counts)
                 if s["by_seed"]:        # a seeded collection's rows split by seed pack too
                     want = [r for r in want if r.get("seed_pack", "none") == row["seed_pack"]]
                 assert kept == {r["id"] for r in want} and len(kept) == x["n"], (c["key"], row["task"], key)
