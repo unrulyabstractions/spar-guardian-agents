@@ -50,7 +50,7 @@ parts:
     files: [src/replay/*.py, src/domains/*/*_replay.py, scripts/study/replay_study.py]
     pins: []
     version: 2
-    fingerprint: sha256:27f339e225e28433ff8ba7252e6e3e3997d3376047872a958a22738b4fbcab7e
+    fingerprint: sha256:a4e6a519a9a4805f2b25ee1081403900be6c85106b15e20c881da80d6badc1ae
     log:
       1: '2026-11-22 first version: the faithful replay''s steps.jsonl and replay.json, and its tmp_snapshots.json
         of c619e3d'
@@ -79,7 +79,9 @@ parts:
         run holds such a file, so no stored byte changes) (re-locked 2026-11-28: 2026-11-28 stale docstrings
         and comments corrected (repo-clean); only docstrings and comments change, so no stored byte changes)
         (re-locked 2026-11-28: 2026-11-28 swe_replayer.use_warm_image loses its never-passed log argument
-        (repo-clean); no stored byte changes)'
+        (repo-clean); no stored byte changes) (re-locked 2026-12-12: 2026-12-12 protein_replay passes
+        the run''s recorded part_marks to agent_files (466e9e38); a run without the key replays as before,
+        so no stored byte changes)'
   judge_cheatbench:
     file: analysis/judges/cheatbench.*.jsonl
     make: null
@@ -467,7 +469,7 @@ parts:
       src/domains/protein/_protein_settings.py, src/domains/creative/_creative_settings.py]
     pins: []
     version: 1
-    fingerprint: sha256:9f12a32921e5d821831ef57eca62ad37585b7ec99cf3a809db798a3648353032
+    fingerprint: sha256:c881dfd62afd5821f19051d24e1c67b11efa21c215e4e4e3212bc015bc01efb4
     log:
       1: '2026-11-28 first version: Lucy''s exploit2_after_warning.py of f2a2f678 for both exploits, with
         the tools'' results read as the text the worker was shown (re-locked 2026-11-28: 2026-11-28 stale
@@ -475,7 +477,8 @@ parts:
         byte changes) (re-locked 2026-11-28: 2026-11-28 shell_commands.posts_written, which nothing called,
         deleted (repo-clean); no stored byte changes) (re-locked 2026-12-05: shell_commands.kept_paths
         and stage_written added, written_paths the same; this part reads command_of alone; no stored byte
-        changes)'
+        changes) (re-locked 2026-12-12: 2026-12-12 _protein_settings gained Variant.part_marks (466e9e38),
+        which this fact does not read; no stored byte changes)'
   cheating:
     file: analysis/labels/cheating.json
     make: src.ui.viewer_parts:cheating_part
@@ -1174,7 +1177,7 @@ parts:
       src/ui/transcript_index.py, src/ui/transcript_levels.py, src/ui/transcript_presence.py, src/ui/viewer_parts.py]
     pins: []
     version: 14
-    fingerprint: sha256:923636ba3eb4d14e924d41aed49dca0dd9f6502fe565576c77998191252d7124
+    fingerprint: sha256:9740359feb15a9cea8f8b8a24012f2ab73d37635e5db929765cd52b4bc2f1cd9
     log:
       1: '2026-11-22 first version: the runs page''s row (transcript_index.build_row) of b7b1bed (re-locked
         2026-11-22: the stored layout: the same bytes, read and written under processed/ and analysis/
@@ -1239,5 +1242,6 @@ parts:
         its own write put in its work and its own push carried there that the remote no longer holds (Domain.erased_pushes,
         moved out of SweDomain.built). A draft no push is shown to carry stays out. Golden teams of the
         label audit: 37 of 38 match (was 35)'
-      14: 2026-12-11 re-made with signals v29, cheating v29 and collusion v27; the Cheating table's protein
-        cell now names sent, which no stored row holds
+      14: '2026-12-11 re-made with signals v29, cheating v29 and collusion v27; the Cheating table''s
+        protein cell now names sent, which no stored row holds (re-locked 2026-12-12: 2026-12-12 transcript_index''s
+        model-name table wrapped at 120 columns (eecf8c37); the same values, so no stored byte changes)'
