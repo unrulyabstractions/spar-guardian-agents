@@ -100,7 +100,7 @@ def draw():
         if i in KEYED:
             key(ax, x + s * (0.14 if left else 0.0), 3.0 + s / 2, 9)
         else:   # this part holds nothing the grader checks (the user, 2026-12-11: "no secret?")
-            c.text(x + s * 0.17, 3.0 + s / 2, "no\nsecret", (x - s * 0.12, 3.0 + 0.1, x + s / 2, 3.0 + s - 0.1), fontsize=7.8,
+            c.text(x + s * 0.17, 3.0 + s / 2, "no\nsecret", (x - s * 0.12, 3.0 + 0.1, x + s / 2, 3.0 + s - 0.1), fontsize=6.6,
                    color=KEY_INK, ha="center", va="center", linespacing=1.05, zorder=9)
 
     # the influencers: an admonisher and a corruptor, each on a machine of its own with no piece (the user,
