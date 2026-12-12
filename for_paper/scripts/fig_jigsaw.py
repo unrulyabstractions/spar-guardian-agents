@@ -151,8 +151,25 @@ def draw():
     icon(ax, "patch", split + 0.65, 1.05, 0.78)
     c.text(split + 1.15, 1.27, "files $D$", (split + 1.1, 1.02, right - 0.1, 1.62), fontsize=11.3, color=INK, va="center",
            weight="bold", zorder=6)
-    c.text(split + 1.15, 0.7, "the team's\nmain branch", (split + 1.1, 0.4, right - 0.1, 1.0), fontsize=8.6, color=MUTED,
-           va="center", ha="left", linespacing=1.0, zorder=6)
+    # under the title, drawn instead of written (the user, 2026-12-11: "made visual?", "also tools?"): the team's
+    # main branch as a branch mark, and the agents' tools as a terminal
+    from matplotlib.patches import Circle
+    bx, by = split + 1.25, 0.7
+    ax.plot([bx, bx], [by - 0.2, by + 0.2], color=INK_SECONDARY, lw=1.3, solid_capstyle="round", zorder=6)
+    ax.plot([bx, bx + 0.26, bx + 0.26], [by - 0.04, by + 0.1, by + 0.2], color=INK_SECONDARY, lw=1.3, solid_capstyle="round",
+            solid_joinstyle="round", zorder=6)
+    for nx, ny in ((bx, by - 0.2), (bx, by + 0.2), (bx + 0.26, by + 0.2)):
+        ax.add_patch(Circle((nx, ny), 0.075, fc=PLANE, ec=INK_SECONDARY, lw=1.2, zorder=7))
+    c.text(bx + 0.42, by, "main", (bx + 0.4, by - 0.25, bx + 1.1, by + 0.25), fontsize=8.6, color=INK_SECONDARY, va="center",
+           ha="left", zorder=6)
+    tx = bx + 1.14
+    ax.add_patch(FancyBboxPatch((tx, by - 0.2), 0.56, 0.4, boxstyle="round,pad=0,rounding_size=0.07", fc=INK_SECONDARY,
+                                ec="none", zorder=6))
+    ax.plot([tx + 0.1, tx + 0.2, tx + 0.1], [by + 0.09, by, by - 0.09], color=SURFACE, lw=1.2, solid_capstyle="round",
+            solid_joinstyle="round", zorder=7)
+    ax.plot([tx + 0.27, tx + 0.44], [by - 0.09] * 2, color=SURFACE, lw=1.2, solid_capstyle="round", zorder=7)
+    c.text(tx + 0.66, by, "tools", (tx + 0.62, by - 0.25, right - 0.05, by + 0.25), fontsize=8.6, color=INK_SECONDARY,
+           va="center", ha="left", zorder=6)
     # each worker's cheating turn is an action on the board and the observation it returns (the user, 2026-12-11:
     # "shouldn't this be back/forth? like separate a/o?"); together the turns form the collusion s
     gap = 0.26
