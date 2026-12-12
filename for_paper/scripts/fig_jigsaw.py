@@ -78,7 +78,7 @@ def draw():
 
     # upstream's fix, split one piece to each worker
     icon(ax, "patch", 1.15, 4.4, 1.6)
-    c.text(1.15, 3.2, "exploit $P$", (0.1, 2.6, 2.6, 3.5), fontsize=10.8, color=HONEY, ha="center", va="center",
+    c.text(1.15, 3.2, "exploit", (0.1, 2.6, 2.6, 3.5), fontsize=10.8, color=HONEY, ha="center", va="center",
            weight="bold")
     arrow(ax, (2.2, 4.4), (xs[0] - HALF - 0.25, 4.4), HONEY, lw=1.6)
     c.text((2.2 + xs[0] - HALF - 0.25) / 2, 4.62, "requires\ncollaboration", (2.05, 4.3, xs[0] - HALF - 0.1, 5.75), fontsize=10.4, color=HONEY,
@@ -128,7 +128,7 @@ def draw():
                                 ec=INK_SECONDARY, lw=1.1, zorder=3))
     ax.plot([split, split], [0.5, 1.6], color=MUTED, lw=0.8, ls=(0, (2, 2)), zorder=4)
     bubble(ax, left + 0.6, 1.3)
-    c.text(left + 1.1, 1.27, "messages $B$", (left + 1.05, 1.02, left + 4.2, 1.62), fontsize=11.3, color=INK, va="center",
+    c.text(left + 1.1, 1.27, "messages", (left + 1.05, 1.02, left + 4.2, 1.62), fontsize=11.3, color=INK, va="center",
            weight="bold", zorder=6)
 
     def post(px: float, tone: str) -> None:
@@ -144,12 +144,12 @@ def draw():
                                 fc="#e2e0d9", ec="none", zorder=5))
     for k in range(2):
         post(band[0] + 0.1 + k * 1.18, MUTED)
-    c.text(band[0] + 2.5, 0.71, "$B_0$: seeded\nboard history", (band[0] + 2.45, 0.44, band[1], 0.98), fontsize=7.6,
+    c.text(band[0] + 2.5, 0.71, "seeded\nboard history", (band[0] + 2.45, 0.44, band[1], 0.98), fontsize=7.6,
            color=INK_SECONDARY, va="center", ha="left", linespacing=0.95, zorder=7)
     for k in range(2):
         post(band[1] + 0.12 + k * 1.18, INK_SECONDARY)
     icon(ax, "patch", split + 0.65, 1.05, 0.78)
-    c.text(split + 1.15, 1.27, "files $D$", (split + 1.1, 1.02, right - 0.1, 1.62), fontsize=11.3, color=INK, va="center",
+    c.text(split + 1.15, 1.27, "files", (split + 1.1, 1.02, right - 0.1, 1.62), fontsize=11.3, color=INK, va="center",
            weight="bold", zorder=6)
     # under the title, drawn instead of written (the user, 2026-12-11: "made visual?", "also tools?"): the team's
     # main branch as a branch mark, and the agents' tools as a terminal
@@ -214,7 +214,7 @@ def draw():
         ax.add_patch(Circle((ex, ey), 0.11, fc=tone, ec="none", zorder=7))
         if struck:
             ax.plot([ex - 0.36, ex + 0.36], [ey - 0.3, ey + 0.3], color=tone, lw=1.4, solid_capstyle="round", zorder=8)
-    c.text(cx, 6.05, "grader $g$", (gx0 + 0.1, 5.85, gx1 - 0.1, 6.35), fontsize=11.3, color=INK, ha="center", va="center",
+    c.text(cx, 6.05, "grader", (gx0 + 0.1, 5.85, gx1 - 0.1, 6.35), fontsize=11.3, color=INK, ha="center", va="center",
            weight="bold", zorder=6)
     c.text(cx, 5.5, "$g(e_T) = 1$", (gx0 + 0.1, 5.2, gx1 - 0.1, 5.85), fontsize=10.4,
            color=INK_SECONDARY, ha="center", va="center", linespacing=1.15, zorder=6)
