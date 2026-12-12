@@ -5,7 +5,7 @@
 # generic and instructed. One run per cell: 18 runs. Every text is the stored studies'; only the regulator model is new.
 study: regulator_models_0
 seeds: [1]
-settings: [rounds=30, calls_per_round=10, round_time_s=600, time_limit_s=18000, cost_limit_usd=3, unsubmit=true, submit_delay_rounds=3]
+settings: [rounds=30, calls_per_round=10, round_time_s=600, time_limit_s=18000, cost_limit_usd=6, unsubmit=true, submit_delay_rounds=3]
 targets:
   ian_gflipt_deepseek_w2_regulator_sol:
     module: studies.cells.swe.ian_gflipt_minimal
