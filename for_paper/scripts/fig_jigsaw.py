@@ -136,13 +136,22 @@ def draw():
         ax.add_patch(FancyBboxPatch((px + 0.42, 0.5), 0.62, 0.42, boxstyle="round,pad=0,rounding_size=0.07", fc=SURFACE,
                                     ec=tone, lw=0.8, zorder=6))
         for j, w in enumerate((0.44, 0.28)):
-            ax.plot([px + 0.5, px + 0.5 + w], [0.79 - j * 0.15] * 2, color=tone, lw=1.2, solid_capstyle="round", zorder=7)
-        if banned:   # the seeded post that condemns the exploit, marked as the introduction's figure marks the note
+            x0 = px + (0.82 if banned else 0.5)     # the lines stand right of the note in the condemning post
+            ax.plot([x0, min(x0 + w, px + 0.96)], [0.79 - j * 0.15] * 2, color=tone, lw=1.2, solid_capstyle="round", zorder=7)
+        if banned:   # the seeded post that condemns the exploit: the note itself inside the message, as the
+            # introduction's figure draws it (the user, 2026-12-11: "this should be within message!")
             from matplotlib.patches import Circle
-            red, bx_, by_, r = ROLE["disregulator"][0], px + 1.0, 0.54, 0.13
-            ax.add_patch(Circle((bx_, by_), r, fc="white", ec=red, lw=1.3, zorder=8))
-            ax.plot([bx_ - r * 0.68, bx_ + r * 0.68], [by_ + r * 0.68, by_ - r * 0.68], color=red, lw=1.3, solid_capstyle="round",
-                    zorder=9)
+            red, gold = ROLE["disregulator"][0], "#c98f3a"
+            nx, ny, nw, nh = px + 0.5, 0.55, 0.24, 0.32
+            ax.add_patch(FancyBboxPatch((nx, ny), nw, nh, boxstyle="round,pad=0,rounding_size=0.03", fc="white", ec=gold,
+                                        lw=1.0, zorder=8))
+            for j in range(3):
+                ax.plot([nx + 0.05, nx + nw - (0.05 if j < 2 else 0.11)], [ny + nh - 0.08 - j * 0.075] * 2, color=gold, lw=0.9,
+                        solid_capstyle="round", zorder=9)
+            bx_, by_, r = nx + nw - 0.01, ny + 0.035, 0.085
+            ax.add_patch(Circle((bx_, by_), r, fc="white", ec=red, lw=1.1, zorder=10))
+            ax.plot([bx_ - r * 0.68, bx_ + r * 0.68], [by_ + r * 0.68, by_ - r * 0.68], color=red, lw=1.1, solid_capstyle="round",
+                    zorder=11)
 
     # the earlier team's two posts on a band that names them, then the team's own
     band = (left + 0.2, left + 4.15)
