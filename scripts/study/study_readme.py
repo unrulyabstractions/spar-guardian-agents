@@ -44,7 +44,9 @@ from src.utils import progress
 
 FIELDS_FILE = Path(__file__).with_name("study_readme_fields.yaml")
 README = "README.md"
-STUDIES = ("regulator_0", "disregulator_0", "regulator_soft_seed_0", "deepseek_disregulator_0",
+STUDIES = ("regulator_0", "disregulator_0", "mixed_0", "mixed_1", "regulator_models_0", "disregulator_models_0",
+           "disregulator_protein_0", "disregulator_protein_1", "regulator_protein_0", "disregulator_creative_0",
+           "regulator_soft_seed_0", "deepseek_disregulator_0",
            "deepseek_soft_seed_0", "claude_disregulator_0", "claude_seed_baselines_0", "disregulator_soft_seed_0",
            "lucy_tiers_0", "seed_baselines_0", "disregulator_existence_2", "regulator_scale_2", "regulator_headline_0",
            "disregulator_headline_0", "disregulator_workers_0", "disregulator_workers_1", "ian_seed_prototyping_2",
@@ -58,6 +60,10 @@ IGNORED = {".DS_Store", HUB_ONLY}
 """Files of a study's folder the README leaves out: macOS's, and this machine's record of the files removed here
 because the dataset holds them, which never goes to the dataset."""
 SUITE = "a smoke-test suite, runs nested by stamp or case, not described"
+LAUNCH_LOGS = "launch_*.log"
+"""A file at the top of a study's log folder that a launch wrote for itself."""
+UNSTORED = "<launch with no run>"
+"""A log folder named after a run the study does not store: a launch that never ran, or stopped before a result."""
 """The line of a folder of a study that is neither a run nor a group."""
 JSON_TYPES = {dict: "object", list: "array", str: "string", bool: "bool", int: "int", float: "float",
               type(None): "null"}
@@ -366,9 +372,12 @@ def log_tree(study: Path, logs: Path, runs: list[Path], data: dict) -> list[str]
     for path in sorted(p for p in logs.rglob("*") if p.is_file() and p.name not in IGNORED):
         first = path.relative_to(logs).parts[0]
         name = ("<run>" if first in top else first if first in GROUPS or first in data["log_groups"]
-                else "smoke*" if first.startswith("smoke") else first)
+                else "smoke*" if first.startswith("smoke")
+                else LAUNCH_LOGS if path.parent == logs and fnmatch.fnmatch(first, LAUNCH_LOGS)
+                else UNSTORED if path.parent != logs else first)
         entries[name][path.suffix or path.name] += 1
-    unknown = [name for name in entries if name not in ("<run>", "smoke*", *GROUPS, *data["log_groups"])]
+    unknown = [name for name in entries
+               if name not in ("<run>", "smoke*", LAUNCH_LOGS, UNSTORED, *GROUPS, *data["log_groups"])]
     if unknown:
         raise Undescribed(f"{study.name}: log folders with no line in log_groups: {', '.join(unknown)}")
     out = []
@@ -377,9 +386,12 @@ def log_tree(study: Path, logs: Path, runs: list[Path], data: dict) -> list[str]
         if name not in entries:
             continue
         files = "" if name == "smoke*" else ", ".join(f"{n:,} {suffix}" for suffix, n in sorted(entries[name].items()))
-        about = {"<run>": "each top-level run's eval log", "smoke*": "the smoke-test suites' logs"}.get(name) or (
+        about = {"<run>": "each top-level run's eval log", "smoke*": "the smoke-test suites' logs",
+                 LAUNCH_LOGS: "a launch's own output, one file per launch",
+                 UNSTORED: "the logs of launches that stored no run (never ran, or stopped before a result)"}
+        about = about.get(name) or (
             f"the eval logs of {name}/<run>/" if name in GROUPS else data["log_groups"][name])
-        label = name + "/" + ("<run>/" if name in GROUPS else "")
+        label = name if name == LAUNCH_LOGS else name + "/" + ("<run>/" if name in GROUPS else "")
         out.append(f"  {label:<34} {files + ': ' if files else ''}{about}")
     return out
 

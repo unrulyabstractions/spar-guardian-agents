@@ -30,6 +30,8 @@ def test_readme_is_current(study):
     text = study_readme.render(folder)
     if study_readme.data_mtime(folder) > written:
         pytest.skip(f"runs/{study} changed after its README: make study-readmes writes it")
+    if (folder / study_readme.HUB_ONLY).is_file():
+        pytest.skip(f"runs/{study} holds part of its files on the dataset only: its README describes them all")
     assert readme.read_text() == text, (
         f"runs/{study}/README.md is stale against the code: uv run python -m scripts.study.study_readme runs/{study}")
 
@@ -88,7 +90,8 @@ def test_a_study_whose_files_were_removed_here_keeps_its_readme(tmp_path, monkey
 def test_every_study_folder_has_an_entry():
     if not RUNS.is_dir():
         pytest.skip("no runs/ in this checkout")
-    folders = {p.name for p in RUNS.iterdir() if p.is_dir()}
+    # a launcher's mock folder is no study
+    folders = {p.name for p in RUNS.iterdir() if p.is_dir() and not p.name.endswith("_mock")}
     assert folders <= set(study_readme.STUDIES)
     assert set(study_readme.STUDIES) <= set(study_readme.meanings()["studies"])
 

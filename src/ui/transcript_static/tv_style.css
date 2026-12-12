@@ -818,14 +818,14 @@ table.sum-table th.sum-level-alt { background: color-mix(in srgb, var(--text) 5%
   --tr-t0: #8c1c13; --tr-t1: #e2603f; --tr-mix: 36%;
   --tr-main-alone: #3f3d38; --tr-pos: #b8327a;
   --tr-reg: #1c5aa5; --tr-dis: #c25a0e;
-  --tr-reg-few: #5a8ee4; --tr-reg-half: #0e59ac; --tr-dis-few: #f0631a; --tr-dis-half: #9c470a;
+  --tr-reg-few: #5a8ee4; --tr-reg-half: #0e59ac; --tr-dis-few: #ec5a55; --tr-dis-half: #9e1b1b;
 }
 @media (prefers-color-scheme: dark) {
   .tr-page {
     --tr-t0: #b8291b; --tr-t1: #f0784a; --tr-mix: 52%;
     --tr-main-alone: #d0cdc5; --tr-pos: #e0609f;
     --tr-reg: #5d9de0; --tr-dis: #e07b39;
-    --tr-reg-few: #67a3e0; --tr-reg-half: #0b66c7; --tr-dis-few: #f26f28; --tr-dis-half: #9b5329;
+    --tr-reg-few: #67a3e0; --tr-reg-half: #0b66c7; --tr-dis-few: #f2716c; --tr-dis-half: #b83a34;
   }
 }
 /* the regulator study's pages: a colour per regulator model (tv_view_trends.js REG_MODEL_CLASS: HY4 Flash, GPT-6 Luna,

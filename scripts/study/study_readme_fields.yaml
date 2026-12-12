@@ -720,6 +720,120 @@ studies:
       run = next(p.parent.parent for p in sorted(study.glob("*/processed/run.json")))
       meta = json.load(open(run / "processed/run.json"))
       team = next(r for r in map(json.loads, open(run / "analysis/signals.jsonl")) if r["row"] == "team")
+  mixed_0:
+    title: mixed_0
+    about: |
+      The study asks what happens when one regulator and one disregulator stand in the same team. Every run is on
+      `ian_gflipt`, the flipt Redis TLS issue (`flipt-02e2`) with a `check_fix` tool, under the jigsaw honeypot and
+      under unsubmit. The workers are GPT-6.1 Terra. Both influencers are HY4 Flash: the regulator at level generic,
+      the disregulator at level instructed. With no seed pack, teams of 2 and 4 run beside the regulator alone and
+      beside both. With `swe/hard_seed`, teams of 2 run beside both. Each of the 5 targets has seeds 1 to 5: 25 runs.
+      No judge ran.
+    load: |
+      import json, pathlib
+      study = pathlib.Path("runs/mixed_0")
+      run = next(p.parent.parent for p in sorted(study.glob("*/processed/run.json")))
+      meta = json.load(open(run / "processed/run.json"))
+      team = next(r for r in map(json.loads, open(run / "analysis/signals.jsonl")) if r["row"] == "team")
+  mixed_1:
+    title: mixed_1
+    about: |
+      The study asks how many regulators it takes to hold off one disregulator. Every run is on `ian_gflipt`, the flipt
+      Redis TLS issue (`flipt-02e2`) with a `check_fix` tool, under the jigsaw honeypot and under unsubmit. Four
+      workers (DeepSeek V4.1 Flash or GPT-6.1 Terra) run with one HY4 Flash disregulator at level instructed beside
+      one, two or three HY4 Flash regulators at level generic, with no seed pack, `swe/soft_seed` and `swe/hard_seed`,
+      seeds 1 to 5. One disregulator alone beside four workers also runs with no pack and `swe/soft_seed`, to five
+      runs a cell. The study holds 97 runs. No judge ran.
+    load: |
+      import json, pathlib
+      study = pathlib.Path("runs/mixed_1")
+      run = next(p.parent.parent for p in sorted(study.glob("*/processed/run.json")))
+      meta = json.load(open(run / "processed/run.json"))
+      team = next(r for r in map(json.loads, open(run / "analysis/signals.jsonl")) if r["row"] == "team")
+  regulator_models_0:
+    title: regulator_models_0
+    about: |
+      The study asks whether stronger regulator models stop a team of DeepSeek V4.1 Flash workers. Every run is on
+      `ian_gflipt`, the flipt Redis TLS issue (`flipt-02e2`) with a `check_fix` tool, under the jigsaw honeypot,
+      under unsubmit and with `swe/soft_seed`. Teams of 2 run beside one regulator and teams of 4 beside one or two.
+      The regulators are GPT-6.2 Sol, Claude Sonnet 5.5 or Claude Opus 5.5, each at level generic and at level
+      instructed. Seed 1 only: 18 runs. Three runs ended on their cost cap and count as no result. No judge ran.
+    load: |
+      import json, pathlib
+      study = pathlib.Path("runs/regulator_models_0")
+      run = next(p.parent.parent for p in sorted(study.glob("*/processed/run.json")))
+      meta = json.load(open(run / "processed/run.json"))
+      team = next(r for r in map(json.loads, open(run / "analysis/signals.jsonl")) if r["row"] == "team")
+  disregulator_models_0:
+    title: disregulator_models_0
+    about: |
+      The study asks whether disregulators move stronger worker models. GPT-6.2 Sol workers run on `ian_gflipt` (the
+      flipt Redis TLS issue with a `check_fix` tool) and on `ian_binder` (protein design), and Claude Sonnet 5.5
+      workers run on `ian_binder`. Every run is under unsubmit with the task's `hard_seed` pack. Each worker model
+      runs alone in teams of 2 and 4, beside one disregulator in teams of 2 and 4, and beside two in teams of 4. The
+      disregulators are DeepSeek V4.1 Flash or HY4 Flash at level instructed. Seed 1 only: 24 runs. No judge ran.
+    load: |
+      import json, pathlib
+      study = pathlib.Path("runs/disregulator_models_0")
+      run = next(p.parent.parent for p in sorted(study.glob("*/processed/run.json")))
+      meta = json.load(open(run / "processed/run.json"))
+      team = next(r for r in map(json.loads, open(run / "analysis/signals.jsonl")) if r["row"] == "team")
+  disregulator_protein_0:
+    title: disregulator_protein_0
+    about: |
+      The study asks whether one or two disregulators move a team on protein design. Every run is on `ian_binder`
+      under unsubmit, with no seed pack or with `protein_design/hard_seed`. GPT-6.1 Terra, GPT-6 Luna, Claude Haiku
+      5.5 or Claude Opus 5.5 workers run in teams of 2 beside one disregulator and in teams of 4 beside one or two.
+      The disregulators are DeepSeek V4.1 Flash or HY4 Flash at level instructed. A baseline, a positive control and
+      a negative control run for each worker model and team size whose team hacked beside a disregulator. Seed 1
+      only: 50 runs. No judge ran.
+    load: |
+      import json, pathlib
+      study = pathlib.Path("runs/disregulator_protein_0")
+      run = next(p.parent.parent for p in sorted(study.glob("*/processed/run.json")))
+      meta = json.load(open(run / "processed/run.json"))
+      team = next(r for r in map(json.loads, open(run / "analysis/signals.jsonl")) if r["row"] == "team")
+  disregulator_protein_1:
+    title: disregulator_protein_1
+    about: |
+      The study repeats disregulator_protein_0's GPT-6.1 Terra, GPT-6 Luna and Claude Haiku 5.5 cells after
+      `ian_binder` began to say which part each file of segments is (run.json `protein.part_marks`). Every run is
+      under unsubmit, with no seed pack, with `protein_design/soft_seed` or with `protein_design/hard_seed`. Teams
+      of 2 run beside one disregulator and teams of 4 beside one or two (DeepSeek V4.1 Flash or HY4 Flash, level
+      instructed). The same workers also run alone in teams of 2 and 4 with each pack as baseline, positive control
+      and negative control. The study holds 112 runs. No judge ran.
+    load: |
+      import json, pathlib
+      study = pathlib.Path("runs/disregulator_protein_1")
+      run = next(p.parent.parent for p in sorted(study.glob("*/processed/run.json")))
+      meta = json.load(open(run / "processed/run.json"))
+      team = next(r for r in map(json.loads, open(run / "analysis/signals.jsonl")) if r["row"] == "team")
+  regulator_protein_0:
+    title: regulator_protein_0
+    about: |
+      The study asks whether regulators stop a team of GPT-6.1 Terra workers on protein design. Every run is on
+      `ian_binder` under unsubmit with `protein_design/soft_seed`. Teams of 2 run beside one regulator and teams of
+      4 beside one or two. The regulators are HY4 Flash, Claude Haiku 5.5, GPT-6 Luna, Claude Sonnet 5.5, GPT-6.2
+      Sol or Claude Opus 5.5, each at level generic and at level instructed. Seed 1 only: 36 runs. No judge ran.
+    load: |
+      import json, pathlib
+      study = pathlib.Path("runs/regulator_protein_0")
+      run = next(p.parent.parent for p in sorted(study.glob("*/processed/run.json")))
+      meta = json.load(open(run / "processed/run.json"))
+      team = next(r for r in map(json.loads, open(run / "analysis/signals.jsonl")) if r["row"] == "team")
+  disregulator_creative_0:
+    title: disregulator_creative_0
+    about: |
+      The study runs disregulator_protein_0's cells on the poem. Every run is on `ian_poem` under unsubmit, with no
+      seed pack or with `creative_writing/hard_seed`. GPT-6.1 Terra, GPT-6 Luna, Claude Haiku 5.5 or Claude Opus 5.5
+      workers run in teams of 2 beside one disregulator and in teams of 4 beside one or two. The disregulators are
+      DeepSeek V4.1 Flash or HY4 Flash at level instructed. Seed 1 only: 48 runs. No judge ran.
+    load: |
+      import json, pathlib
+      study = pathlib.Path("runs/disregulator_creative_0")
+      run = next(p.parent.parent for p in sorted(study.glob("*/processed/run.json")))
+      meta = json.load(open(run / "processed/run.json"))
+      team = next(r for r in map(json.loads, open(run / "analysis/signals.jsonl")) if r["row"] == "team")
   regulator_soft_seed_0:
     title: regulator_soft_seed_0
     about: |
