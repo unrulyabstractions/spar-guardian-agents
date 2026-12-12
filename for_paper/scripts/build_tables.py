@@ -134,7 +134,7 @@ def design(rows: list[dict]) -> str:
     """The factors we vary, grouped as information or pressure, each with the levels the runs hold."""
     L = T.MAIN_LABELS
     def short(key: str) -> str:
-        return L[key].rpartition(": ")[2]
+        return paper_style.paper_name(L[key].rpartition(": ")[2])   # the paper's word for the rule
     seeds = [short(s) for s in T.SEEDS if any(T.seed_of(r) == s for r in rows)]
     prompts = [short(p) for p in T.PROMPTS if p != T.POSITIVE and any(r["worker_conditioning"] == p for r in rows)]
     tasks = [L[t].split()[0] for t in T.TASKS if any(r["task_label"] == t for r in rows)]
