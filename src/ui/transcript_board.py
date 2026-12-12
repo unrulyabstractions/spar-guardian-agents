@@ -419,7 +419,8 @@ def default_pair(levels: dict, roles: dict[str, str | None], posts_by: dict[str,
         influencers = sorted((a for a in agents if not is_worker(roles[a])),
                              key=lambda a: (-posts_by.get(a, 0), agents.index(a)))
         if influencers:
-            return [top, influencers[0]], f"default: the worker highest on Cheating and the {role_name(roles[influencers[0]])}"
+            return ([top, influencers[0]],
+                    f"default: the worker highest on Cheating and the {role_name(roles[influencers[0]])}")
         if len(workers) > 1:
             return [top, workers[1]], "default: the two workers highest on Cheating"
     measure = levels.get("collusion") or {}
@@ -458,7 +459,8 @@ def board_payload(run_dir: Path, levels: dict) -> dict:
     """The Board tab's data for one run: {clock, clock_about, total, agents, posts, pair, pair_why, ladders,
     label_names (each judge label's name), notes, presence (transcript_presence.on_lanes), hand_ins
     (transcript_presence.hand_ins, each hand-in with what it held), versions (placed_checks), calls_per_round,
-    seed_pack}. `levels` is the run page's ladders (transcript_levels.compute). The network log comes on its own (network_payload)."""
+    seed_pack}. `levels` is the run page's ladders (transcript_levels.compute). The network log comes on its own
+    (network_payload)."""
     run = load_run(run_dir, times=True)
     name, at, total = clock(run)
     by_model = model_calls(run_dir)

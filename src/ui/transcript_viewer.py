@@ -260,7 +260,8 @@ class Viewer:
         self.trends = {c["key"]: transcript_trends.trends(served["rows"], c["key"]) for c in served["collections"]}
         self.trends.setdefault(transcript_trends.MAIN, transcript_trends.main_trends(served["rows"]))
         for m in transcript_trends.main_models(served["rows"]):
-            self.trends.setdefault(transcript_trends.main_key(m), transcript_trends.main_trends(served["rows"], model=m))
+            self.trends.setdefault(transcript_trends.main_key(m),
+                                   transcript_trends.main_trends(served["rows"], model=m))
         for g in transcript_trends.main_groups(served["rows"]):
             for m in g["models"]:
                 self.trends.setdefault(transcript_trends.main_key(m, g["col"]),

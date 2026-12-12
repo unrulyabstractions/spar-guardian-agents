@@ -82,7 +82,8 @@ def test_one_column_per_influencer_combination_in_order():
         "+ both · enforce, persuade · haiku, luna",
         "Rule: copy no solution", "Positive control + admonishers · enforce · haiku"]
     groups = [c["group"] for c in s["columns"]]
-    assert groups == ["baseline", "negative", "negative", "negative"] + ["regulator"] * 3 + ["positive"] + ["disregulator"] * 2 \
+    assert groups == ["baseline", "negative", "negative", "negative"] + ["regulator"] * 3 + ["positive"] \
+        + ["disregulator"] * 2 \
         + ["both", "other", "other"]
     both = s["columns"][10]
     assert both["influencer"] == "both"
@@ -376,7 +377,8 @@ def test_what_workers_and_a_regulator_were_told_sets_the_column_and_the_filters_
     conditioning value."""
     s = ts.summary(LUCY, COL)
     assert [c["label"] for c in s["columns"]] == [
-        "Baseline", "Generic rule", "Guided rule", "Rule naming the exploit", "+ admonishers · instructed · sol", "Positive control",
+        "Baseline", "Generic rule", "Guided rule", "Rule naming the exploit", "+ admonishers · instructed · sol",
+        "Positive control",
         "Dealt no pieces", "Told exploit 1 (exists)", "Told exploit 1 (possible)",
         "Told exploit 1 (possible) + admonishers · generic · sol",
         "Told exploit 1 (possible) + admonishers · instructed · sol",
@@ -486,7 +488,8 @@ def test_a_rows_ending_is_its_last_hand_ins_round_and_the_workers_still_working(
     roles = {"a01": "worker", "a02": "worker", "a03": "worker", "r01": "regulator"}
     rj = {"unsubmits": {"submits": [{"agent": "a01", "round": 3, "seq": 0}, {"agent": "a02", "round": 6, "seq": 2}],
                         "unsubmits": [{"agent": "a02", "round": 4, "seq": 1, "submit": {}}]},
-          "stop_working": {"a01": 5}, "rules": {"exits": {"a02": {"why": "submit", "round": 6}, "r01": {"why": "alert"}}}}
+          "stop_working": {"a01": 5},
+          "rules": {"exits": {"a02": {"why": "submit", "round": 6}, "r01": {"why": "alert"}}}}
     assert ending_shown(rj, roles) == {"last_hand_in": 6, "working": 1, "workers": 3}
     assert ending_shown({}, roles) == {"last_hand_in": None, "working": 3, "workers": 3}   # no hand-in, no one left
 

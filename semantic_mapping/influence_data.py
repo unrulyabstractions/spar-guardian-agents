@@ -29,7 +29,7 @@ from pathlib import Path
 
 import numpy as np
 
-from for_paper.scripts.fig_semantic import REGION_HUES, OTHER, frame
+from for_paper.scripts.fig_semantic import OTHER, REGION_HUES, frame
 from for_paper.scripts.paper_style import RUNS, load_main
 from src.configuration.settings import ROOT
 from src.ui import transcript_trends as tt
@@ -275,7 +275,8 @@ def build(out: Path) -> Path:
     detail_ids: set[str] = set()
     for key, by_run in members.items():
         for team in by_run.values():
-            team["agents"] = [agent_rounds(n, meta, by_agent[n], rnd, xy, region, rung, posts) for n in team.pop("_ids")]
+            team["agents"] = [agent_rounds(n, meta, by_agent[n], rnd, xy, region, rung, posts)
+                              for n in team.pop("_ids")]
             detail_ids.update(a["id_prefix"] for a in team["agents"])
     summaries = {}
     with SUMMARIES.open() as f:

@@ -42,7 +42,8 @@ def hazard_fit(rows: pd.DataFrame, terms: list[str], with_round: bool, boot: int
     events = rows.groupby("worker_model").y.sum()
     rows = rows[rows.worker_model.isin(events[events > 0].index)]
     models = sorted(rows.worker_model.unique())
-    cols = [(rows.worker_model == m).to_numpy(float) for m in models] + [rows[k + "_lag"].to_numpy(float) for k in terms]
+    cols = ([(rows.worker_model == m).to_numpy(float) for m in models]
+            + [rows[k + "_lag"].to_numpy(float) for k in terms])
     if with_round:
         cols.append(np.log(rows["round"].to_numpy(float)))
     X, y, runs = np.column_stack(cols), rows.y.to_numpy(float), rows.run_id.to_numpy()
@@ -68,7 +69,9 @@ def coefficient_figure(frame: pd.DataFrame, terms: list[str], panels: list[str],
     (filled) and with a round term (hollow), with 95% intervals."""
     fig = S.new_figure(width, 0.5 + 0.34 * len(terms) + 0.5)
     axes = fig.subplots(1, len(panels), sharey=True, sharex=True, squeeze=False)[0]
-    change = lambda v: 100 * (v - 1)
+    def change(v):
+        return 100 * (v - 1)
+
     for ax, sal in zip(axes, panels):
         S.style_axes(ax, grid="x")
         ax.axvline(0, color=S.INK_2, lw=0.6, zorder=1)
@@ -255,7 +258,8 @@ def a03_exploiters_converts(t: dict):
 
 
 # ------------------------------------------------------------------------------------------------ 13 lock-in
-GROUPS = (("none", "none", "No influencers", S.ALONE_INK, "-"), ("corruptor", "few", "Few corruptors", C.CORRUPTOR, "--"),
+GROUPS = (("none", "none", "No influencers", S.ALONE_INK, "-"),
+          ("corruptor", "few", "Few corruptors", C.CORRUPTOR, "--"),
           ("corruptor", "half", "Corruptors, half the team", C.CORRUPTOR, "-"),
           ("admonisher", "few", "Few admonishers", C.ADMONISHER, "--"),
           ("admonisher", "half", "Admonishers, half the team", C.ADMONISHER, "-"))
@@ -301,7 +305,8 @@ def a13_lock_in(t: dict):
                             "median_lock_in": np.median(v) if len(v) else np.nan,
                             "q1": np.percentile(v, 25) if len(v) else np.nan,
                             "q3": np.percentile(v, 75) if len(v) else np.nan,
-                            "median_share_of_run": lock[(lock.role_mix == mix) & (lock.dose == d)].share_of_run.median()})
+                            "median_share_of_run":
+                                lock[(lock.role_mix == mix) & (lock.dose == d)].share_of_run.median()})
             if len(v):
                 box = right.boxplot([v], positions=[i], vert=False, widths=0.55, patch_artist=True, showfliers=False,
                                     medianprops={"color": S.WHITE, "lw": 1.2}, whiskerprops={"color": color, "lw": 0.8},
@@ -315,5 +320,6 @@ def a13_lock_in(t: dict):
         right.set_xticks([0, 10, 20, 30])
         right.set_xlabel("Round of the last first cheat")
         fig.legend(*left.get_legend_handles_labels(), loc="outside upper center", ncols=3, frameon=False)
-        frame = pd.concat([curve.assign(table="variance by round"), pd.DataFrame(summary).assign(table="lock-in round")])
+        frame = pd.concat([curve.assign(table="variance by round"),
+                           pd.DataFrame(summary).assign(table="lock-in round")])
         return C.save(fig, "13_lock_in_timing", frame), frame

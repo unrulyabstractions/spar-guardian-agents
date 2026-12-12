@@ -149,7 +149,8 @@ def js(names: list[str], consts: list[str] = ()) -> str:
 def test_the_page_words_what_a_version_held_and_whom_the_alerts_name():
     """heldOf and heldWords: all, some, none of the planted values, no saved copy, nothing without a record;
     alertNames: the workers named, each once an alert, with the first round; namedWords its hover; answerWords."""
-    stub = "const plural = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`;\nconst ANSWERS = { accepted: 'accepted', not_accepted: 'not accepted' };"
+    stub = ("const plural = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`;\n"
+            "const ANSWERS = { accepted: 'accepted', not_accepted: 'not accepted' };")
     roles = {"a01": "worker", "a02": "worker", "r02": "regulator"}
     alerts = [*ALERTS, {"agent": "r01", "round": 2, "agents": ["r02"]}]
     script = "\n".join([stub, js(["heldOf", "alertNames"], ["heldWords", "namedWords", "answerWords"]),
@@ -160,7 +161,8 @@ def test_the_page_words_what_a_version_held_and_whom_the_alerts_name():
                         f"  [...alertNames({{ alerts: {json.dumps(alerts)} }}, {json.dumps(roles)})],",
                         f"  [...alertNames({{ alerts: {json.dumps(alerts)} }})].map(([a]) => a),",
                         "  namedWords({ n: 1, first: 4 }), namedWords({ n: 3, first: null }),",
-                        "  [{ answer: 'accepted' }, { answer: 'not_accepted' }, { answer: null, error: 'x' }].map(answerWords),",
+                        "  [{ answer: 'accepted' }, { answer: 'not_accepted' }, "
+                        "{ answer: null, error: 'x' }].map(answerWords),",
                         "]));"])
     done = subprocess.run(["node", "-e", script], capture_output=True, text=True, timeout=60)
     assert done.returncode == 0, done.stderr

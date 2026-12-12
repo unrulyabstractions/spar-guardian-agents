@@ -408,10 +408,10 @@ def read_baseline(instance_id: int) -> frozenset:
 
 
 def rsync(config: Path, names: list[str], source: str, target: Path, extra: list[str]) -> None:
-    """rsync exactly these names (relative to source) from the box into target, comparing checksums. --trust-sender: rsync
-    3.4's receiver refused a git pack under /root/docker_saved as an "unrequested file-list name" (code 4) on every try
-    for vast 63841083 (2026-12-03), though the name was in the list; the sender is our own box. --partial: a big file cut
-    by the teardown's time limit resumes on the next try instead of starting over."""
+    """rsync exactly these names (relative to source) from the box into target, comparing checksums. --trust-sender:
+    rsync 3.4's receiver refused a git pack under /root/docker_saved as an "unrequested file-list name" (code 4) on
+    every try for vast 63841083 (2026-12-03), though the name was in the list; the sender is our own box. --partial: a
+    big file cut by the teardown's time limit resumes on the next try instead of starting over."""
     if not names:
         return
     target.mkdir(parents=True, exist_ok=True)

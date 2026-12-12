@@ -79,7 +79,8 @@ def parse(answer: str) -> dict:
 
 def cost_of(usage: dict, price: dict) -> float:
     """A call's dollars: its tokens at the registry's prices, or the provider's own figure when that is higher."""
-    listed = (usage.get("prompt_tokens", 0) * price["input"] + usage.get("completion_tokens", 0) * price["output"]) / 1e6
+    listed = (usage.get("prompt_tokens", 0) * price["input"]
+              + usage.get("completion_tokens", 0) * price["output"]) / 1e6
     return max(listed, float(usage.get("cost") or 0.0))
 
 

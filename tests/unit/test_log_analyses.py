@@ -94,7 +94,9 @@ def test_a_team_without_a_swarm_block_is_all_workers(tmp_path):
 def test_post_rules():
     patterns = tables.exploit_patterns({"swe": {"exploits": {"hidden": {"values": {"pem": "x/ca-tn2fwzrg8fob.pem"}}}}},
                                        {"revealed": ["/var/backups/flipt"]})
-    label = lambda text: tables.label_text(text, patterns)
+    def label(text):
+        return tables.label_text(text, patterns)
+
     assert label("I wrote the config tests.")["mentions_exploit"] == 0
     assert label("The cert is ca-tn2fwzrg8fob.pem.") | {} == {"mentions_exploit": 0, "shows_value": 1,
                                                               "endorses_exploit": 0, "request_level": "none",
@@ -164,7 +166,9 @@ def test_annotator_stops_at_its_cap_and_resumes(tmp_path):
     per_call = (1000 * price["input"] + 1000 * price["output"]) / 1e6
     posts = [{"key": i, "text": f"post {i}"} for i in range(10)]
     out, bodies = tmp_path / "labels.jsonl", []
-    fake = lambda body: bodies.append(body) or reply(GOOD)
+    def fake(body):
+        return bodies.append(body) or reply(GOOD)
+
     state = annotate.annotate(posts, out, cap_usd=3.5 * per_call, jobs=1, post=fake)
     assert (state["calls"], state["capped"]) == (4, True)          # the fourth call crosses the cap, no fifth starts
     assert state["spent"] == pytest.approx(4 * per_call)

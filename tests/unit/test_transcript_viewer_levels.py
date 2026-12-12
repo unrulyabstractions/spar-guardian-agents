@@ -730,7 +730,8 @@ def test_the_run_page_has_a_board_tab_and_a_details_tab_and_serves_the_board():
     """Tabs: each agent, Board, Monitoring, Details; the old Team tab and its board card are gone; the bar's button
     that opens the run record is named apart from the Details tab; the page links every stylesheet of its own."""
     run = (STATIC / "tv_view_run.js").read_text()
-    assert ("['board', { label: 'Board', draw: boardView }], ['monitoring', { label: 'Monitoring', draw: monitorView }],"
+    assert ("['board', { label: 'Board', draw: boardView }], "
+            "['monitoring', { label: 'Monitoring', draw: monitorView }],"
             "\n      ['details', { label: 'Details', draw: detailsView }]") in run
     assert "'Team'" not in run and "boardCard" not in run and "'Run record'" in run and "}, 'Details'))" not in run
     page = (STATIC / "tv_index.html").read_text()

@@ -1,5 +1,5 @@
-"""The detailed appendix's builder (for_paper/scripts/build_detailed.py): its names, its short titles, and the split of a
-plot drawn with an arm per influencer model into one plot per model."""
+"""The detailed appendix's builder (for_paper/scripts/build_detailed.py): its names, its short titles, and the split of
+a plot drawn with an arm per influencer model into one plot per model."""
 from for_paper.scripts import build_detailed as B
 
 
@@ -7,7 +7,8 @@ def test_chart_names():
     assert B.chart_name("prompts") == ("prompts", "under each system prompt")
     assert B.chart_name("scale_regulators") == ("admonishers", "beside admonishers")
     assert B.chart_name("scale_disregulators")[0] == "corruptors"
-    assert B.chart_name("scale_disregulators:by:hy4-flash") == ("corruptors_hy4-flash", r"beside \texttt{HY4 Flash} corruptors")
+    assert B.chart_name("scale_disregulators:by:hy4-flash") == ("corruptors_hy4-flash",
+                                                                r"beside \texttt{HY4 Flash} corruptors")
     assert B.chart_name("scale_regulators:by:gpt-6-luna")[0] == "admonishers_gpt-6-luna"
 
 

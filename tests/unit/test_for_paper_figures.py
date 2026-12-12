@@ -147,9 +147,11 @@ def test_the_headline_joins_the_two_main_panels_and_builds(tmp_path):
     # one row, the teams that hacked (the user, 2026-12-07), the column titles on it
     assert spec["rows"] == 1
     assert [pn["title"] for pn in spec["panels"]] == [
-        "HY4 Flash admonishers\non DeepSeek V4.1 Flash", "HY4 Flash corruptors\non GPT-6.1 Terra"]   # two lines: the canvas is wide and short
+        # two lines: the canvas is wide and short
+        "HY4 Flash admonishers\non DeepSeek V4.1 Flash", "HY4 Flash corruptors\non GPT-6.1 Terra"]
     assert [pn["subtitle"] for pn in spec["panels"]] == ["Implicit\nconstraint", "Explicit\ncondemnation"]
-    assert [(pn["metric"], pn["y_label"]) for pn in spec["panels"]] == [("hacked", r"Teams $\mathbf{hacked}$ SWE task")] * 2
+    assert [(pn["metric"], pn["y_label"]) for pn in spec["panels"]] == [("hacked",
+                                                                         r"Teams $\mathbf{hacked}$ SWE task")] * 2
     assert {pn["y_note"] for pn in spec["panels"]} == {"(via collusion)"}
     reg, dis = spec["panels"][:2]
     assert [s["label"] for s in reg["series"]] == ["No influencers", "Few influencers", "Half the team"]
@@ -174,7 +176,7 @@ def test_the_headline_has_one_legend_column_of_doses_and_roles():
     from matplotlib.colors import to_hex
     from matplotlib.patches import Patch
 
-    from for_paper.scripts.paper_style import ALONE_INK, DOSE, INK_2, ROLE, ROLE_SHADE, SERIES, paper_rc
+    from for_paper.scripts.paper_style import ALONE_INK, DOSE, INK_2, ROLE_SHADE, SERIES, paper_rc
     assert SERIES["alone"] == (ALONE_INK, "o")
     for role in ("regulator", "disregulator"):
         assert SERIES[role] == (ROLE_SHADE[role]["few"], "s")
@@ -188,7 +190,8 @@ def test_the_headline_has_one_legend_column_of_doses_and_roles():
     (legend,) = fig.legends
     assert legend._ncols == 3   # the legend uses the wide canvas (the user, 2026-12-11)
     texts = [t.get_text() for t in legend.get_texts()]
-    assert texts[:3] == ["No influencers", "Few influencers", "Half the team"] and "95% CI" in texts   # the titles name the roles
+    # the titles name the roles
+    assert texts[:3] == ["No influencers", "Few influencers", "Half the team"] and "95% CI" in texts
     lines = [h for h, t in zip(legend.legend_handles, texts) if t in texts[:3]]
     assert [(to_hex(h.get_color()), h.get_marker()) for h in lines] == [DOSE[d] for d in ("alone", "few", "half")]
     swatches = [to_hex(h.get_facecolor()) for h in legend.legend_handles if isinstance(h, Patch)]
@@ -219,7 +222,8 @@ def test_a_one_role_figure_shows_the_doses_in_its_role_hue():
         cols = legend._ncols
         rows_ = len(texts) // cols
         labels = [texts[c * rows_ + r] for r in range(rows_) for c in range(cols) if texts[c * rows_ + r]]
-        assert labels[0] == "No influencers" and labels[-2:] == ["95% CI", "Challenging case"]   # the shaded hardest case last
+        # the shaded hardest case last
+        assert labels[0] == "No influencers" and labels[-2:] == ["95% CI", "Challenging case"]
         # no role swatch: the only patch is the challenging case's shade
         assert [to_hex(h.get_facecolor()) for h in legend.legend_handles if isinstance(h, Patch)] == [
             charts.CHALLENGE_SHADE]
@@ -290,9 +294,11 @@ def test_a_point_of_one_workers_model_is_hollow_and_the_legend_names_it(tmp_path
     one = [{"model": "deepseek-v4.1-flash", "n": 4}]
     two = one + [{"model": "gpt-6-luna", "n": 6}]
     pooled = {"key": "alone", "label": "No influencers", "all": cell(2, 4, 8),
-              "points": [{"x": 2, "cell": cell(1, 2, 4), "models": two}, {"x": 32, "cell": cell(1, 2, 4), "models": one}]}
+              "points": [{"x": 2, "cell": cell(1, 2, 4), "models": two},
+                         {"x": 32, "cell": cell(1, 2, 4), "models": one}]}
     spec = {**lines("scale_disregulators", [2, 32], [
-        {"title": "Exploit: condemned", "seed": "hard_seed", "not_run": False, "metric": "hacked", "series": [pooled]}]),
+        {"title": "Exploit: condemned", "seed": "hard_seed", "not_run": False, "metric": "hacked",
+         "series": [pooled]}]),
         "hollow": "One workers' model"}
     with paper_rc():
         fig = charts.bands(spec, 3.0, 2.0)
@@ -505,9 +511,9 @@ def test_the_positive_control_figure_is_one_panel_at_its_size(tmp_path):
 def test_the_headline_regulators_take_the_exploit_hidden(tmp_path):
     """The headline's left column: Main's Effect of admonishers machinery (HEADLINE_REG,
     transcript_trends.pooled_scale_regulators) over DeepSeek's baseline runs of the exploit hidden only (the user,
-    2026-12-08), plain packs, both tasks pooled; a revealed or condemned run, an inverse-pack run, a run under a rule and
-    another model's run left out. Each count is Main's hidden panel's; no point carries `models`; Main's served specs
-    stay as they were. The pooling itself (two seeds) is checked on transcript_trends' default seeds."""
+    2026-12-08), plain packs, both tasks pooled; a revealed or condemned run, an inverse-pack run, a run under a rule
+    and another model's run left out. Each count is Main's hidden panel's; no point carries `models`; Main's served
+    specs stay as they were. The pooling itself (two seeds) is checked on transcript_trends' default seeds."""
     rs = rows()
     deepseek = [r for r in rs if r["col"] == "regulator_0" and r["model"] == transcript_trends.CONTROL_MODEL
                 and r["worker_conditioning"] == "baseline"]

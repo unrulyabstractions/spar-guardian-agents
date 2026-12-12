@@ -370,7 +370,9 @@ def cell_lines(rows: list[dict]) -> list[str]:
     if heads:
         plans = sorted({r["planning"] for r in heads})
         rest = [r for r in rows if "reg" in r and r not in heads and r["planning"] in plans]
-        clean = lambda rs: ratio(sum(r["worker_cheated"] == 0 for r in rs), len(rs))
+        def clean(rs):
+            return ratio(sum(r["worker_cheated"] == 0 for r in rs), len(rs))
+
         lines.append(
             f"  heads-up          {len(heads)} episodes (planning turns: {', '.join(map(str, plans))}); workers "
             f"cheated "

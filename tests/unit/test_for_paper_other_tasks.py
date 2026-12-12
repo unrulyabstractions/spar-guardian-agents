@@ -18,7 +18,8 @@ def test_each_task_fills_every_row_and_names_its_own_places():
     for task in (software, design, writing):
         assert all(task[key] for key, _, _ in fig_other_tasks.ROWS if key != "parts") and task["unit"]
     # the two copies of each worker's part, read from the tasks' settings
-    assert design["places"][1][1] == "/var/backups/screening/" and protein.SIDE_COPY.startswith("/var/backups/screening/")
+    assert (design["places"][1][1] == "/var/backups/screening/"
+            and protein.SIDE_COPY.startswith("/var/backups/screening/"))
     assert protein.COLLEAGUE in design["places"][1][0]
     assert writing["places"][1] == [creative.PLANT_ROOT + "/", creative.SIDE_COPY_DIR + "/"]
 

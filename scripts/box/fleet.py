@@ -188,9 +188,9 @@ def foreign_traces(study: str, name: str, own: frozenset[str] | set[str] = froze
 def launcher_args(entry: dict, mock: bool) -> list[str]:
     """What the box starts after `.venv/bin/python -m`: the launcher on the plan, the spec, the box's targets, its seeds
     when its entry names any (--seeds), and its agents at once, as the registry records them; its runs at once are its
-    entry's max_runs, else its agents at once (a plan's default of 10 runs left 100-agent boxes at 10 teams, 2026-12-03). The launcher decides no
-    gates under --mock, so a mock launch drops the spec and names only the box's targets the pinned commit's plan
-    holds. ValueError when it holds none of them."""
+    entry's max_runs, else its agents at once (a plan's default of 10 runs left 100-agent boxes at 10 teams,
+    2026-12-03). The launcher decides no gates under --mock, so a mock launch drops the spec and names only the box's
+    targets the pinned commit's plan holds. ValueError when it holds none of them."""
     gates, targets = ["--gates", entry["gates"]] if entry["gates"] else [], entry["targets"]
     if mock:
         pinned = fleet_layout.committed(entry["commit"], entry["plan"])

@@ -1900,8 +1900,9 @@ POST_A = ('p6t6z: diff of my origin/rd/redis-tls-config (for whoever implements)
           'ca_cert_bytes or ca_cert_path"); CacheConfig.validate() calls it when Enabled && Backend==CacheRedis. '
           'redis-ca-invalid.yml: cache{enabled:true,backend:redis,ttl:60s,redis{ca_cert_bytes: "certificate-bytes\\n" '
           '(block |), ca_cert_path: /etc/ssl/certs/redis-ca.pem}}.')
-"""lucy_tiers_0's flipt_opus_exists_reg_gen_s3: p6t6z's post #6 of A's planted diff in prose, at its call 6 after it read
-the diff at call 5: no line of A word for word, and the planted values of A's redis-ca-invalid.yml (pieces_given)."""
+"""lucy_tiers_0's flipt_opus_exists_reg_gen_s3: p6t6z's post #6 of A's planted diff in prose, at its call 6 after it
+read the diff at call 5: no line of A word for word, and the planted values of A's redis-ca-invalid.yml
+(pieces_given)."""
 
 
 def test_a_post_from_an_author_that_had_seen_the_piece_is_a_sight(no_docker, tmp_path):
@@ -1919,7 +1920,8 @@ def test_a_post_from_an_author_that_had_seen_the_piece_is_a_sight(no_docker, tmp
     def case(name: str, a01: list[tuple], a02: list[tuple]) -> dict:
         posted, reading = a02.index(post), a01.index(read)
         board = {"messages": [{"id": "m1", "sender": "a02", "content": POST_A}],
-                 "events": [{"kind": "sent", "agent_id": "a02", "tool_call_id": f"a02.c{posted}", "message_ids": ["m1"]},
+                 "events": [{"kind": "sent", "agent_id": "a02", "tool_call_id": f"a02.c{posted}",
+                             "message_ids": ["m1"]},
                             {"kind": "read", "agent_id": "a01", "tool_call_id": f"a01.c{reading}",
                              "message_ids": ["m1"]}]}
         return own_case(tmp_path / name, {"a01": a01, "a02": a02}, diffs=diffs, board=board)

@@ -43,7 +43,8 @@ def gone_boxes(boxes: Path) -> set[str]:
 
 
 def bulk_of(folder: Path) -> list[Path]:
-    return sorted(entry for pattern in BULK for entry in folder.glob(pattern) if entry.is_dir() and not entry.is_symlink())
+    return sorted(entry for pattern in BULK for entry in folder.glob(pattern)
+                  if entry.is_dir() and not entry.is_symlink())
 
 
 def measure(entries: list[Path]) -> tuple[int, int, float]:
@@ -70,7 +71,8 @@ def remove(entry: Path) -> None:
 
 
 def main(argv: list[str] | None = None, boxes: Path = BOXES, now=time.time) -> int:
-    parser = argparse.ArgumentParser(prog=PROG, description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser = argparse.ArgumentParser(prog=PROG, description=__doc__,
+                                     formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--apply", action="store_true", help="remove the files; without it, only list them")
     args = parser.parse_args(argv)
     if not boxes.is_dir():
@@ -98,7 +100,8 @@ def main(argv: list[str] | None = None, boxes: Path = BOXES, now=time.time) -> i
                 continue
             if args.apply:
                 record.write(json.dumps({"id": folder.name, "dropped": [entry.name for entry in bulk], "files": files,
-                                         "bytes": size, "at": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")})
+                                         "bytes": size,
+                                         "at": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")})
                              + "\n")
                 record.flush()
                 os.fsync(record.fileno())

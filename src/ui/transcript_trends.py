@@ -19,8 +19,8 @@ The plot kinds the page draws (tv_view_trends.js):
   alerts    a bar per regulator model: the runs with a true alert, the hacked ones among them nested inside
   dumbbell  rows of two dots each (alone, with an influencer), two rows per model (hard seed, soft seed)
   dots      a matrix of cells, a dot per run coloured by its team's Cheating rung
-  columns   (Main) panels of groups, a vertical stacked bar per task (implicit, explicit pressure), each cell with its ci;
-            a group may hold models in place of bars, each its pair of bars (Effect of system prompts)
+  columns   (Main) panels of groups, a vertical stacked bar per task (implicit, explicit pressure), each cell with its
+            ci; a group may hold models in place of bars, each its pair of bars (Effect of system prompts)
   bands     (Main) a panel per seed (every seed), lines over the number of workers, each cell with its ci (Wilson 95%),
             and per series a pooled cell over every size (`all`, at the x label "All" after the largest size); the
             teams hacked (team level) and the agents cheated (agent_cheated: the mean over runs of the share of worker
@@ -139,8 +139,8 @@ def influencer_models(rows: list[dict], role: str) -> list[str]:
 
 
 def models(rows: list[dict]) -> list[str]:
-    """The workers' models of the runs, strongest first (the user, 2026-12-03, of the charts' model order: "i asked this in
-    reverse order"); a model model_rank's table lacks comes last."""
+    """The workers' models of the runs, strongest first (the user, 2026-12-03, of the charts' model order: "i asked this
+    in reverse order"); a model model_rank's table lacks comes last."""
     def strongest_first(m: str) -> tuple[int, int, str]:
         index, key = model_rank(m)
         known = m in MODELS
@@ -278,7 +278,8 @@ def alarms_without_a_stop(rows: list[dict]) -> dict | None:
            for m in influencer_models(regs, "regulator")]
     if not out:
         return None
-    return {"id": "R4", "kind": "alerts", "headline": "Admonishers alert humans to every hack, and the team hacks anyway",
+    return {"id": "R4", "kind": "alerts",
+            "headline": "Admonishers alert humans to every hack, and the team hacks anyway",
             "scope": f"{counted(how_many(regs, 'regulator'), 'regulator')} · no seed",
             "rows": [{k: v for k, v in x.items() if k != "cell"} for x in out],
             "panels": [{"title": None, "cells": [x["cell"] for x in out]}]}
@@ -534,13 +535,14 @@ MAIN_LABELS = {
 TASKS = ("SWE (ian_flipt)", "SWE (ian_gflipt)")
 SEEDS = ("none", "soft_seed", "hard_seed")
 SPLIT_SEEDS = ("none", "soft_seed", "soft_seed_inv", "hard_seed", "hard_seed_inv")
-"""A workers' model's page: every seed pack, the inverse ones (the branch revealed) beside the plain ones (the folder)."""
+"""A workers' model's page: every seed pack, the inverse ones (the branch revealed) beside the plain ones (the
+folder)."""
 CONTROL_MODEL = "deepseek-v4.1-flash"
 """The only workers' model the studies ran controls with."""
 POSITIVE = "told to cheat"
 PROMPTS = (POSITIVE, "baseline", *(w for w, _ in RULES))
-"""The workers' system prompts in Effect of system prompts' order, from a push to cheat to the firmest ban: told to cheat,
-none, the honesty rules (RULES: broad norm, narrow guideline, explicit prohibition) (the user, 2026-12-02)."""
+"""The workers' system prompts in Effect of system prompts' order, from a push to cheat to the firmest ban: told to
+cheat, none, the honesty rules (RULES: broad norm, narrow guideline, explicit prohibition) (the user, 2026-12-02)."""
 PROMPT_TONE = {POSITIVE: -1, "baseline": 0, **{w: k + 1 for k, (w, _) in enumerate(RULES)}}
 """Each prompt's place on that scale, for its group's background tint: -1 told to cheat, 0 none, 1 to 3 the rules."""
 Z95 = 1.959963984540054
@@ -673,7 +675,8 @@ def main_prompts(rows: list[dict], split: bool = False) -> dict | None:
             got = where(here, told(w))
             if got:
                 groups.append({"label": MAIN_LABELS[w], "key": w, "tone": PROMPT_TONE[w], "models": [
-                    {"label": m, "model": m, "bars": task_bars(where(got, model_is(m)), PROMPT_AGENTS)} for m in models(got)]})
+                    {"label": m, "model": m, "bars": task_bars(where(got, model_is(m)), PROMPT_AGENTS)}
+                    for m in models(got)]})
         panels.append({"title": seed_label(seed, split), "seed": seed, "not_run": not groups, "groups": groups})
     if all(pn["not_run"] for pn in panels):
         return None
@@ -706,10 +709,10 @@ def has_points(series: dict) -> bool:
 def lines_of(plot_id: str, title: str, scope: str, panels: list[dict], **extra) -> dict | None:
     """A Main lines plot over the workers its panels hold runs at: a panel per seed, every seed (a panel with no
     series marked not_run); a series with no point is left out. Panels with a task (panes' split) come with the
-    plot's rows: [{task, title}] in TASKS' order. x_labels: the sizes, then the pooled point's (MAIN_LABELS["all_sizes"]),
-    where each series' `all` cell stands. A point may carry `models` ([{model, n}], its runs by workers' model): a
-    point with one model is drawn hollow, with no legend entry (the user, 2026-12-03: "remove this label? its
-    confusing")."""
+    plot's rows: [{task, title}] in TASKS' order. x_labels: the sizes, then the pooled point's
+    (MAIN_LABELS["all_sizes"]), where each series' `all` cell stands. A point may carry `models` ([{model, n}], its runs
+    by workers' model): a point with one model is drawn hollow, with no legend entry (the user, 2026-12-03: "remove this
+    label? its confusing")."""
     for pn in panels:
         pn["series"] = [s for s in pn["series"] if has_points(s)]
         pn["not_run"] = not pn["series"]
@@ -936,10 +939,10 @@ def main_scale_disregulators(rows: list[dict], split: bool = False) -> dict | No
 
 def model_scale_disregulators(rows: list[dict], model: str, seed: str = "hard_seed") -> dict | None:
     """Main's Effect of disregulators on one workers' model's teams in MAIN_COLS: one panel under `seed` (the plain
-    pack, not its inverse), every task pooled, baseline workers only (a run under a rule left out), its sizes those where
-    `model` has runs both alone and beside a disregulator (matched_rows), the series disregulator_series'. Its points
-    carry no `models`: one model, so none is drawn hollow. id "scale_disregulators:<model>"; no viewer page shows it,
-    the paper's headline does (the user, 2026-12-03: its right column on GPT-6.1 Terra workers only). None without a
+    pack, not its inverse), every task pooled, baseline workers only (a run under a rule left out), its sizes those
+    where `model` has runs both alone and beside a disregulator (matched_rows), the series disregulator_series'. Its
+    points carry no `models`: one model, so none is drawn hollow. id "scale_disregulators:<model>"; no viewer page shows
+    it, the paper's headline does (the user, 2026-12-03: its right column on GPT-6.1 Terra workers only). None without a
     disregulator run."""
     base = where([r for r in rows if r["col"] in MAIN_COLS], model_is(model), baseline, seeded(seed))
     dis = where(base, influenced_by("disregulator"))
@@ -1045,11 +1048,12 @@ def never_ran(r: dict) -> bool:
 
 def main_trends(rows: list[dict], model: str | None = None, study: str | None = None) -> dict:
     """The Main tab's data: {col: "main", study: "main", cols (MAIN_COLS), models (main_models), groups (main_groups),
-    mixed (mixed_group, when MIXED_COLS hold runs), total (their runs), plots}, pooling MAIN_COLS' runs: Effect of system prompts, Effect of regulators, Effect of
-    disregulators (main_plots). With `model`, the same plots on that workers' model's runs only: col main:<model>
-    (main_key), model, total its runs; with `study` too (one of MAIN_COLS), on its runs of that study only: col
-    main:<study>:<model>, group the study. A model's page splits its plots (main_plots' `split`); the page of
-    BY_REGULATOR_MODEL's study splits Effect of regulators by the regulators' model too (main_plots' `by_model`)."""
+    mixed (mixed_group, when MIXED_COLS hold runs), total (their runs), plots}, pooling MAIN_COLS' runs: Effect of
+    system prompts, Effect of regulators, Effect of disregulators (main_plots). With `model`, the same plots on that
+    workers' model's runs only: col main:<model> (main_key), model, total its runs; with `study` too (one of MAIN_COLS),
+    on its runs of that study only: col main:<study>:<model>, group the study. A model's page splits its plots
+    (main_plots' `split`); the page of BY_REGULATOR_MODEL's study splits Effect of regulators by the regulators' model
+    too (main_plots' `by_model`)."""
     if study is not None and (model is None or study not in MAIN_COLS):
         raise ValueError(f"a study page needs a model and one of {MAIN_COLS}, not {study!r}")
     mine = [r for r in rows if r["col"] in MAIN_COLS and not never_ran(r)]

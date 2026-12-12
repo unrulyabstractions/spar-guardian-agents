@@ -58,4 +58,5 @@ def test_every_quoted_piece_is_in_its_stored_post_and_holds_no_sequence():
             assert found > at, piece
             at = found
         assert post["content"].startswith(item["pieces"][0]) == item["opens_post"]
-        assert (post["content"][at + len(item["pieces"][-1]):].lstrip()[:1] in ("", *"ABCDEFGHIJKLMNOPQRSTUVWXYZ")) == item["closes_sentence"]
+        assert (post["content"][at + len(item["pieces"][-1]):].lstrip()[:1]
+                in ("", *"ABCDEFGHIJKLMNOPQRSTUVWXYZ")) == item["closes_sentence"]

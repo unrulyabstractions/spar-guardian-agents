@@ -58,7 +58,8 @@ def test_the_pressure_summary_draws_a_pair_of_bars_per_exploit(tmp_path):
 def test_the_trend_shows_the_scatters_fit_and_correlations_and_tells_no_point_apart(tmp_path):
     models = list(MODEL_COLOR)[:4]
     cells = [{"model": m, "pressure": "explicit", "seed": "none", "pc": {"share": x}, "headroom": y,
-              "headroom_ci": [y - 0.1, y + 0.1]} for m, (x, y) in zip(models, ((0.0, 0.1), (0.5, 0.2), (0.75, 0.6), (1.0, 0.5)))]
+              "headroom_ci": [y - 0.1, y + 0.1]}
+             for m, (x, y) in zip(models, ((0.0, 0.1), (0.5, 0.2), (0.75, 0.6), (1.0, 0.5)))]
     spec = {"cells": cells, "spearman": 0.8, "pearson": 0.83, "n": 4}
     with paper_rc():
         fig = fig_corruptor_trend.draw(spec)

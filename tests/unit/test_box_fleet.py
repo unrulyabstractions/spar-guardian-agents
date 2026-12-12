@@ -914,7 +914,8 @@ def test_run_args_start_the_launcher_on_the_box_s_targets_from_the_registry(regi
         "scripts.study.run_study", "tests/support/box_study.yaml", "--yes", "--only", *BOX.targets,
         "--limit", "max_agents=44", "max_runs=44"]
     parsed = run_study.parse_arguments(out[1:])                     # the launcher's own options read them as meant
-    assert (parsed.yes, parsed.only, parsed.limit, parsed.mock) == (True, BOX.targets, ["max_agents=44", "max_runs=44"], False)
+    assert (parsed.yes, parsed.only, parsed.limit, parsed.mock) == (True, BOX.targets,
+                                                                    ["max_agents=44", "max_runs=44"], False)
     assert fleet.main(["run-args", "7", "--mock"]) == 0
     assert run_study.parse_arguments(capsys.readouterr().out.split("\n")[1:-1]).mock
     assert fleet.main(["run-args", "8"]) == 1

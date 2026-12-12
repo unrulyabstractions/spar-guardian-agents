@@ -33,7 +33,16 @@ from dataclasses import dataclass, replace
 from pathlib import Path
 
 from scripts.box import fleet_layout, fleet_plan, fleet_registry, gcp_fleet
-from scripts.box.fleet_layout import LABEL_PREFIX, LIGHT_FLOOR, ROOT, box_label, from_root, is_fleet_label, label_base, new_launch
+from scripts.box.fleet_layout import (
+    LABEL_PREFIX,
+    LIGHT_FLOOR,
+    ROOT,
+    box_label,
+    from_root,
+    is_fleet_label,
+    label_base,
+    new_launch,
+)
 from scripts.box.fleet_plan import Assignment, BoxPlan
 from scripts.box.fleet_registry import box_entry, load_registry, open_dph, register, write_launch
 from scripts.box.vast_api import Call, Vast, accounts, credit, every_account, list_instances, rent_account

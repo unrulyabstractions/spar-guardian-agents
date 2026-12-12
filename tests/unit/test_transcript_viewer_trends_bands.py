@@ -1,6 +1,7 @@
-"""The Trends tab's bands charts (tv_view_trends.js) follow the paper figures (for_paper/scripts/charts.py split_rows and
-bands with a metric): two rows, agents cheated above and teams hacked below, one solid line per series and row, the gap
-to the teams alone shaded and hatched on its unexpected side, split where the lines cross. gapPieces runs under node."""
+"""The Trends tab's bands charts (tv_view_trends.js) follow the paper figures (for_paper/scripts/charts.py split_rows
+and bands with a metric): two rows, agents cheated above and teams hacked below, one solid line per series and row, the
+gap to the teams alone shaded and hatched on its unexpected side, split where the lines cross. gapPieces runs under
+node."""
 from __future__ import annotations
 
 import json
@@ -49,14 +50,16 @@ def test_the_gap_splits_where_the_lines_cross_by_linear_interpolation():
 def test_bands_draw_two_rows_of_solid_lines_and_a_legend_of_series_and_ci_only():
     chart = SOURCE[SOURCE.index("const BAND_ROWS"):SOURCE.index("const CHARTS = {")]
     # agents cheated on top, teams hacked below, each row's whiskers its own interval
-    assert chart.index("metric: 'agent_cheated', label: 'Agents cheated'") < chart.index("metric: 'hacked', label: 'Teams hacked'")
+    assert (chart.index("metric: 'agent_cheated', label: 'Agents cheated'")
+            < chart.index("metric: 'hacked', label: 'Teams hacked'"))
     assert "c.ci[row.metric]" in chart
     # no dashed line, no envelope, no hollow marker
     for gone in ("tr-envelope", "is-attempted", "is-open"):
         assert gone not in SOURCE
     # the regulators' expected side is below the teams alone, the disregulators' above
     assert "gapPieces(run, s.key.startsWith('regulator'))" in chart
-    bands_legend = SOURCE[SOURCE.index("if (p.kind === 'bands') {"):SOURCE.index("return [];", SOURCE.index("if (p.kind === 'bands') {"))]
+    bands_legend = SOURCE[SOURCE.index("if (p.kind === 'bands') {"):
+                          SOURCE.index("return [];", SOURCE.index("if (p.kind === 'bands') {"))]
     assert "'95% CI'" in bands_legend
     assert "Teams hacked" not in bands_legend and "Agents cheated" not in bands_legend
     # the tooltips keep both measures
@@ -88,7 +91,8 @@ def test_a_point_of_one_workers_model_is_hollow_and_its_tooltip_lists_each_model
     assert hollow == [False, True, True, True, False, False]
     chart = SOURCE[SOURCE.index("function bandsChart"):SOURCE.index("const CHARTS = {")]
     assert "oneModel(s.points[i])" in chart and "'is-hollow'" in chart and "...pointModels(pn.series, i)" in chart
-    bands_legend = SOURCE[SOURCE.index("if (p.kind === 'bands') {"):SOURCE.index("return [];", SOURCE.index("if (p.kind === 'bands') {"))]
+    bands_legend = SOURCE[SOURCE.index("if (p.kind === 'bands') {"):
+                          SOURCE.index("return [];", SOURCE.index("if (p.kind === 'bands') {"))]
     assert "p.hollow ? glyphKey('tr-neutral', p.hollow, 'hollow') : null" in bands_legend
     css = (STATIC / "tv_style.css").read_text()
     assert ".tr-svg .tr-mark.is-hollow, .tr-glyph .tr-mark.is-hollow { fill: var(--panel); stroke: var(--c);" in css

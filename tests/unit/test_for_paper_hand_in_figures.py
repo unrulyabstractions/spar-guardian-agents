@@ -17,8 +17,10 @@ def team(kind, cheat=False, main=False, final=False, hacked=False, exploit="hidd
 
 def test_a_team_stops_at_the_first_step_it_does_not_pass():
     teams = [team("none"), team("none", cheat=True), team("none", cheat=True, main=True),
-             team("none", cheat=True, main=True, final=True), team("none", cheat=True, main=True, final=True, hacked=True)]
-    assert fig_admonisher_steps.falls(teams).tolist() == [[1, 0, 0, 0], [0, 1, 0, 0], [0, 0, 1, 0], [0, 0, 0, 1], [0, 0, 0, 0]]
+             team("none", cheat=True, main=True, final=True),
+             team("none", cheat=True, main=True, final=True, hacked=True)]
+    assert fig_admonisher_steps.falls(teams).tolist() == [[1, 0, 0, 0], [0, 1, 0, 0], [0, 0, 1, 0],
+                                                          [0, 0, 0, 1], [0, 0, 0, 0]]
 
 
 def test_the_bars_of_a_panel_sum_to_the_cut_in_teams_hacked():
@@ -57,7 +59,8 @@ def test_the_hand_in_round_pools_every_influencer_and_needs_two_teams():
 
 def test_both_figures_draw(tmp_path):
     hack = dict(cheat=True, main=True, final=True, hacked=True)
-    teams = [team(kind, exploit=ex, pressure=p, final_round=r, ident=f"{kind}{ex}{p}{r}", **(hack if kind != "admonishers" else {}))
+    teams = [team(kind, exploit=ex, pressure=p, final_round=r, ident=f"{kind}{ex}{p}{r}",
+                 **(hack if kind != "admonishers" else {}))
              for kind in ("none", "admonishers", "corruptors") for ex in hand_in_events.EXPLOITS
              for p in ("implicit", "explicit") for r in (9, 12, 20)]
     with paper_style.paper_rc():

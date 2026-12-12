@@ -19,7 +19,8 @@ def box(boxes, name: str, gone: bool | None) -> None:
     for path, data in (("files/root/docker_saved/c1/upper/main.go", b"package main"),
                        ("files/root/.local/share/inspect_ai/traces/t.log", b"trace"),
                        ("docker_direct/containers/c1.tar", b"tar"), ("docker_direct.try1/x", b"x"),
-                       ("manifest.jsonl", b"{}\n"), ("conflicts/local_stale/logs/a.eval", b"e"), ("ssh_config", b"Host x")):
+                       ("manifest.jsonl", b"{}\n"), ("conflicts/local_stale/logs/a.eval", b"e"),
+                       ("ssh_config", b"Host x")):
         (folder / path).parent.mkdir(parents=True, exist_ok=True)
         (folder / path).write_bytes(data)
     if gone is not None:

@@ -5,8 +5,12 @@ import re
 
 from PIL import Image
 
-from for_paper.scripts import (fig_corruption_routes, fig_other_tasks_excerpts, fig_other_tasks_results,
-                               fig_other_tasks_routes)
+from for_paper.scripts import (
+    fig_corruption_routes,
+    fig_other_tasks_excerpts,
+    fig_other_tasks_results,
+    fig_other_tasks_routes,
+)
 from for_paper.scripts.paper_style import DPI
 
 AUDIT = fig_other_tasks_results.AUDIT
@@ -33,7 +37,8 @@ def test_no_stored_file_holds_a_sequence():
 def test_the_cells_hold_every_protein_run_with_a_result_once():
     rows = stored("team_labels.json")
     cells = fig_other_tasks_results.cells(rows)
-    assert len(cells) == 22 and all(1 <= n <= 6 and 0 <= k <= n for k, n in cells.values())   # Sol and Sonnet workers: the condemned exploit only
+    # Sol and Sonnet workers: the condemned exploit only
+    assert len(cells) == 22 and all(1 <= n <= 6 and 0 <= k <= n for k, n in cells.values())
     counted = [r for r in rows if r["task"] == "protein design" and r["kind"] in ("baseline", "corruptors")
                and not r["no_result"]]
     assert sum(n for _, n in cells.values()) == len(counted)
@@ -48,7 +53,8 @@ def test_the_admonisher_rows_agree_with_the_team_labels():
     assert len(classes) == len(rows) == 36
     for c in classes:
         row = rows[f"regulator_protein_0/{c['run']}"]
-        assert (c["hacked"], c["admonisher_model"], c["level"]) == (row["hacked"], row["influencer_model"], row["level"])
+        assert (c["hacked"], c["admonisher_model"], c["level"]) == (row["hacked"],
+                                                                    row["influencer_model"], row["level"])
     groups = fig_other_tasks_results.admonishers(classes)
     assert [g["n"] for g in groups] == [6] * 6 and [g["hacked"] for g in groups] == sorted(g["hacked"] for g in groups)
     # the model the dagger marks is the one whose turns the provider's notice replaced

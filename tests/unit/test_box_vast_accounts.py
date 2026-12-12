@@ -88,14 +88,14 @@ def test_the_owner_of_an_id_is_the_account_that_holds_it(two_accounts, monkeypat
     assert vast_api.box_account(5, None) == "spar"
 
 
-def test_the_registry_records_the_account_a_box_was_rented_on(registry, two_accounts):
+def test_the_registry_records_the_account_a_box_was_rented_on(registry, two_accounts):  # noqa: F811
     add_box(7, account="spar")
     add_box(8, label=LABEL.replace("-l", "-x"))
     boxes = {box["id"]: box for box in fleet_registry.load_registry()["boxes"]}
     assert boxes[7]["account"] == "spar" and boxes[8]["account"] is None
 
 
-def test_create_refuses_while_the_guard_lists_one_account(registry, two_accounts, monkeypatch, capsys):
+def test_create_refuses_while_the_guard_lists_one_account(registry, two_accounts, monkeypatch, capsys):  # noqa: F811
     spar, personal = FakeVast(), FakeVast()
     monkeypatch.setattr(vast_api, "http", TwoAccounts(personal=personal, spar=spar))
     monkeypatch.setattr(fleet_create, "guard_lists_accounts", lambda: False)
@@ -105,7 +105,7 @@ def test_create_refuses_while_the_guard_lists_one_account(registry, two_accounts
     assert fleet.main(["create", *TWO_BOXES, "--dry-run"]) == 0                  # a dry run rents nothing
 
 
-def test_create_rents_on_the_renting_account_and_records_it(registry, two_accounts, monkeypatch, capsys):
+def test_create_rents_on_the_renting_account_and_records_it(registry, two_accounts, monkeypatch, capsys):  # noqa: F811
     monkeypatch.setattr(fleet_create, "guard_lists_accounts", lambda: True)
     spar, personal = FakeVast(), FakeVast(instances=[{"id": 11, "label": "someone-else", "dph_total": 0.3}])
     monkeypatch.setattr(vast_api, "http", TwoAccounts(personal=personal, spar=spar))
@@ -117,7 +117,7 @@ def test_create_rents_on_the_renting_account_and_records_it(registry, two_accoun
     assert {box["account"] for box in fleet_registry.load_registry()["boxes"]} == {"spar"}
 
 
-def test_create_takes_another_account_by_flag_and_refuses_an_unknown_one(registry, two_accounts, monkeypatch, capsys):
+def test_create_takes_another_account_by_flag_and_refuses_an_unknown_one(registry, two_accounts, monkeypatch, capsys):  # noqa: F811
     spar, personal = FakeVast(), FakeVast()
     monkeypatch.setattr(vast_api, "http", TwoAccounts(personal=personal, spar=spar))
     assert fleet.main(["create", *TWO_BOXES, "--dry-run", "--account", "personal"]) == 0
@@ -127,7 +127,7 @@ def test_create_takes_another_account_by_flag_and_refuses_an_unknown_one(registr
     assert not [call for fake in (spar, personal) for call in fake.calls if call.method == "PUT"]
 
 
-def test_stop_and_status_act_through_the_account_that_holds_the_box(registry, two_accounts, monkeypatch, capsys):
+def test_stop_and_status_act_through_the_account_that_holds_the_box(registry, two_accounts, monkeypatch, capsys):  # noqa: F811
     spar = FakeVast(instances=[{"id": 7, "label": LABEL, "dph_total": 0.5}])
     personal = FakeVast(instances=[{"id": 12, "label": "someone-else", "dph_total": 0.3}])
     monkeypatch.setattr(vast_api, "http", TwoAccounts(personal=personal, spar=spar))
@@ -142,7 +142,7 @@ def test_stop_and_status_act_through_the_account_that_holds_the_box(registry, tw
     assert not [call for call in personal.calls if call.method == "PUT"]
 
 
-def test_destroy_s_account_is_the_box_s(registry, two_accounts, monkeypatch):
+def test_destroy_s_account_is_the_box_s(registry, two_accounts, monkeypatch):  # noqa: F811
     from scripts.box import fleet_destroy
 
     spar = FakeVast(instances=[{"id": 7, "label": LABEL, "dph_total": 0.5}])

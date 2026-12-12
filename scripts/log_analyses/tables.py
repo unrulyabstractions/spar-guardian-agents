@@ -181,7 +181,8 @@ def derive(job: tuple[str, dict]) -> dict:
             cheated = c_round is not None and rnd is not None and (
                 c_time <= when if when and c_time else c_round < rnd)
             text = m.get("content") or ""
-            post = {"run_id": row["id"], "post_id": m["id"], "seq": m.get("sequence"), "round": rnd, "author_id": author,
+            post = {"run_id": row["id"], "post_id": m["id"], "seq": m.get("sequence"), "round": rnd,
+                    "author_id": author,
                     "author_role": "seeded" if seeded else ROLE.get(roles.get(author), "other"),
                     "author_cheated": int(bool(cheated)), **label_text(text, mentions),
                     "chars": len(text), "text": text[:TEXT_CHARS]}

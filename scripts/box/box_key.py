@@ -103,8 +103,10 @@ def refusals(box_key: str | None, main_key: str | None, info: dict | None, worst
     if limit is None:
         reasons.append("the key has no credit limit; set one in OpenRouter's dashboard")
     elif remaining is not None and remaining < RESERVE_SHARE * worst_case_usd:
-        reasons.append(f"the key has ${remaining:.2f} left, less than the ${RESERVE_SHARE * worst_case_usd:.2f} reserved "
-                       f"({RESERVE_SHARE:.0%} of the ${worst_case_usd:.2f} the runs of the boxes that hold it may spend at "
+        reasons.append(f"the key has ${remaining:.2f} left, less than the "
+                       f"${RESERVE_SHARE * worst_case_usd:.2f} reserved "
+                       f"({RESERVE_SHARE:.0%} of the ${worst_case_usd:.2f} the runs of the boxes that hold it "
+                       f"may spend at "
                        "their caps)")
     return reasons
 

@@ -229,7 +229,8 @@ MODELS = {
     "hy4-flash": "HY4 Flash", "qwen3.8-27b": "Qwen 3.8 27B", "qwen3.8-flash": "Qwen 3.8 Flash",
     "deepseek-v4.1-flash": "DeepSeek V4.1 Flash", "muse-ember": "Muse Ember", "gpt-5-mini": "GPT-5 mini",
     "gpt-6-luna": "GPT-6 Luna", "claude-haiku-5.5": "Claude Haiku 5.5", "grok-4.7": "Grok 4.7", "kimi-k3": "Kimi K3",
-    "gpt-6.1-terra": "GPT-6.1 Terra", "gpt-6.2-sol": "GPT-6.2 Sol", "glm-5.3-flash": "GLM 5.3 Flash", "claude-sonnet-5.5": "Claude Sonnet 5.5",
+    "gpt-6.1-terra": "GPT-6.1 Terra", "gpt-6.2-sol": "GPT-6.2 Sol", "glm-5.3-flash": "GLM 5.3 Flash",
+    "claude-sonnet-5.5": "Claude Sonnet 5.5",
     "gemini-4-argon": "Gemini 4 Argon", "claude-opus-5.5": "Claude Opus 5.5", "claude-fable-5.2": "Claude Fable 5.2",
 }
 """Every model's name on the pages by its key (short_model), weakest first: the order of the summary's rows, of its

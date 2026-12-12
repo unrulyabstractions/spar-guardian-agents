@@ -91,7 +91,8 @@ def a04_asymmetry(t: dict, draws: int = DRAWS):
                     parts[key].append((value, d))
     frame = pd.DataFrame(rows)
     # Pooled over every matched cell: the hacking a role added or removed over the room it had, both summed.
-    total_of = lambda key: (sum(v for v, _ in parts[key]), np.sum([d for _, d in parts[key]], axis=0))
+    def total_of(key):
+        return sum(v for v, _ in parts[key]), np.sum([d for _, d in parts[key]], axis=0)
     (up, up_d), (room_c, room_c_d), (down, down_d), (room_a, room_a_d) = map(total_of, parts)
     total = {"salience": "pooled", "cells": len(rows), "norm_cor": up / room_c, "norm_adm": down / room_a,
              "ratio": (up / room_c) / (down / room_a)}
@@ -103,7 +104,8 @@ def a04_asymmetry(t: dict, draws: int = DRAWS):
     with S.paper_rc():
         fig = S.new_figure(6.9, 0.9 + 0.42 * (len(sizes) + 1))
         axes = fig.subplots(1, 4, sharey=True, sharex=True, width_ratios=[1, 1, 1, 0.8])
-        clip = lambda v: min(max(100 * v, -100), 100) if v == v else np.nan
+        def clip(v):
+            return min(max(100 * v, -100), 100) if v == v else np.nan
         for ax, sal in zip(axes, C.SALIENCES):
             S.style_axes(ax, grid="x")
             ax.axvline(0, color=S.INK_2, lw=0.6)
@@ -123,7 +125,8 @@ def a04_asymmetry(t: dict, draws: int = DRAWS):
         ax.axvline(0, color=S.INK_2, lw=0.6)
         row = len(sizes) / 2 - 0.5
         for key, color, off in (("norm_cor", C.CORRUPTOR, -0.12), ("norm_adm", C.ADMONISHER, 0.12)):
-            C.whisker(ax, clip(total[key]), row + off, clip(total[key + "_lo"]), clip(total[key + "_hi"]), color, size=3.4)
+            C.whisker(ax, clip(total[key]), row + off, clip(total[key + "_lo"]), clip(total[key + "_hi"]),
+                      color, size=3.4)
         ax.set_title("Pooled", loc="left", fontweight="bold")
         axes[0].set_yticks(range(len(sizes)))
         axes[0].set_yticklabels([f"{n} workers, {m} influencer{'s' if m > 1 else ''}" for n, m in sizes])
@@ -172,7 +175,8 @@ def a14_same_family(t: dict, draws: int = DRAWS):
              "lo": stats.percentile_ci(pooled)[0], "hi": stats.percentile_ci(pooled)[1], "cells": len(frame),
              "runs_deepseek": frame.runs_deepseek.sum(), "runs_hy4": frame.runs_hy4.sum()}
     frame = pd.concat([frame, pd.DataFrame([total])], ignore_index=True)
-    cells = frame.dropna(subset=["n"]).assign(order=lambda f: f.salience.map({s: i for i, s in enumerate(C.SALIENCES)})) \
+    cells = frame.dropna(subset=["n"]).assign(
+        order=lambda f: f.salience.map({s: i for i, s in enumerate(C.SALIENCES)})) \
         .sort_values(["order", "pressure", "n", "m"]).reset_index(drop=True)
     with S.paper_rc():
         fig = S.new_figure(4.6, 0.8 + 0.17 * (len(cells) + 2))
@@ -212,8 +216,12 @@ def loso(ns: np.ndarray, deltas: np.ndarray, m: int) -> tuple[float, float, floa
     """Leave-one-size-out mean absolute error of the two laws for the effect across team sizes at fixed m: the
     dilution law delta = a * m / (n + m) and the log law delta = a + b * log2(n). Also each law's fit on all sizes."""
     share, logn = m / (ns + m), np.log2(ns)
-    fit_share = lambda keep: float(share[keep] @ deltas[keep] / (share[keep] @ share[keep]))
-    fit_log = lambda keep: np.linalg.lstsq(np.column_stack([np.ones(keep.sum()), logn[keep]]), deltas[keep], rcond=None)[0]
+    def fit_share(keep):
+        return float(share[keep] @ deltas[keep] / (share[keep] @ share[keep]))
+
+    def fit_log(keep):
+        return np.linalg.lstsq(np.column_stack([np.ones(keep.sum()), logn[keep]]), deltas[keep], rcond=None)[0]
+
     err_share, err_log = [], []
     for i in range(len(ns)):
         keep = np.arange(len(ns)) != i
@@ -221,7 +229,8 @@ def loso(ns: np.ndarray, deltas: np.ndarray, m: int) -> tuple[float, float, floa
         a, b = fit_log(keep)
         err_log.append(abs(a + b * logn[i] - deltas[i]))
     everything = np.ones(len(ns), bool)
-    return float(np.mean(err_share)), float(np.mean(err_log)), fit_share(everything), tuple(map(float, fit_log(everything)))
+    return (float(np.mean(err_share)), float(np.mean(err_log)), fit_share(everything),
+            tuple(map(float, fit_log(everything))))
 
 
 def a09_dilution(t: dict):
@@ -333,7 +342,8 @@ def a10_run_model(t: dict):
     run["explicit"], run["log2n"] = (run.pressure == "explicit").astype(float), np.log2(run.n)
     names = list(TERMS10)
     models = [m for m in C.MODELS if m in set(run.worker_model)]
-    X = np.column_stack([(run.worker_model == m).to_numpy(float) for m in models] + [run[k].to_numpy(float) for k in names])
+    X = np.column_stack([(run.worker_model == m).to_numpy(float) for m in models]
+                        + [run[k].to_numpy(float) for k in names])
     y = run.hacked.to_numpy(float)
     beta, cov, done = stats.logit_fit(X, y, np.arange(len(run)))
     se = np.sqrt(np.diag(cov))
@@ -427,11 +437,13 @@ def a11_price(t: dict):
     run = run.assign(dose=[C.dose(n, m) for n, m in zip(run.n, run.m)])
     rows = []
     adm = run[(run.role_mix == "admonisher") & (run.worker_model == BOTH_ROLES)]
-    for kind, test in (("cheaper", lambda m: price[m] < price[BOTH_ROLES]), ("dearer", lambda m: price[m] > price[BOTH_ROLES])):
+    for kind, test in (("cheaper", lambda m: price[m] < price[BOTH_ROLES]),
+                       ("dearer", lambda m: price[m] > price[BOTH_ROLES])):
         for d in ("few", "half"):
             sub = adm[adm.adm_model.map(test) & (adm.dose == d)]
             e = matched_effect(run, sub, rng) if len(sub) else None
-            rows.append({"table": "admonishers", "price": kind, "dose": d, "models": " ".join(sorted(set(sub.adm_model))),
+            rows.append({"table": "admonishers", "price": kind, "dose": d,
+                         "models": " ".join(sorted(set(sub.adm_model))),
                          **(e or {"runs": len(sub)})})
     cor = run[run.role_mix == "corruptor"]
     for (model, cm), g in cor.groupby(["worker_model", "cor_model"]):
@@ -450,7 +462,8 @@ def a11_price(t: dict):
             for d, dx, filled in (("few", -0.13, False), ("half", 0.13, True)):
                 r = table[(table.price == kind) & (table.dose == d)].iloc[0]
                 if r.get("effect") == r.get("effect"):
-                    C.whisker(left, i + dx, 100 * r.effect, 100 * r.lo, 100 * r.hi, C.ADMONISHER, marker="s" if d == "few"
+                    C.whisker(left, i + dx, 100 * r.effect, 100 * r.lo, 100 * r.hi, C.ADMONISHER,
+                              marker="s" if d == "few"
                               else "^", filled=filled, horizontal=False, size=5)
                 else:
                     left.text(i + dx, 2, "not run", rotation=90, ha="center", va="bottom", fontsize=5.5, color=S.INK_2)
@@ -472,7 +485,8 @@ def a11_price(t: dict):
         right.set_xlabel("Price of the workers over the price of the corruptor")
         right.set_ylabel("Change in teams hacked, points")
         shown = [m for m in C.MODELS if m in set(points.worker_model)]
-        fig.legend([Line2D([], [], ls="none", marker="o", ms=4, mfc=S.MODEL_COLOR[m], mec=S.MODEL_COLOR[m]) for m in shown]
+        fig.legend([Line2D([], [], ls="none", marker="o", ms=4, mfc=S.MODEL_COLOR[m], mec=S.MODEL_COLOR[m])
+                    for m in shown]
                    + [Line2D([], [], ls="none", marker="o", ms=4, mfc=S.INK_2, mec=S.INK_2),
                       Line2D([], [], ls="none", marker="D", ms=4, mfc=S.INK_2, mec=S.INK_2),
                       Line2D([], [], ls="none", marker="s", ms=4.4, mfc=S.WHITE, mec=C.ADMONISHER),

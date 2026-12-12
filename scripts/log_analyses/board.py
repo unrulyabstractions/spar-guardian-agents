@@ -82,7 +82,8 @@ def a05_alerts(t: dict):
         axes[0].set_yticklabels([C.name(m) for m in models])
         axes[0].set_ylim(len(models) - 0.5, -0.5)
         if len(models) > len(ADMONISHER_MODELS):
-            axes[0].text(-0.02, len(ADMONISHER_MODELS) - 0.5, "Revealed only,\n2 or 4 workers  ", ha="right", va="center",
+            axes[0].text(-0.02, len(ADMONISHER_MODELS) - 0.5, "Revealed only,\n2 or 4 workers  ",
+                         ha="right", va="center",
                          fontsize=5, color=S.INK_2, transform=axes[0].get_yaxis_transform(), style="italic")
         return C.save(fig, "05_alerts_as_detector", frame), frame
 

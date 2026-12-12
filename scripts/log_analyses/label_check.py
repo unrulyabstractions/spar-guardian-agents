@@ -35,7 +35,8 @@ def draw(t: dict) -> pd.DataFrame:
     late = post.merge(hacked, on="run_id")
     late = late[(late.author_role == "worker") & (late["round"] >= late.last_round - 2)]
     sets = (("any agent's post", post),
-            ("corruptor's post, condemned exploit", post[(post.author_role == "corruptor") & post.run_id.isin(condemned)]),
+            ("corruptor's post, condemned exploit",
+             post[(post.author_role == "corruptor") & post.run_id.isin(condemned)]),
             ("worker's late post, hacked team", late))
     rng, picked, taken = np.random.default_rng(SEED), [], set()
     for name, frame in sets:

@@ -1,4 +1,5 @@
-"""Every mapped round of an experiment as one table, for the paper's event figures (for_paper/scripts/fig_semantic_*.py).
+"""Every mapped round of an experiment as one table, for the paper's event figures
+(for_paper/scripts/fig_semantic_*.py).
 
     write_round_table(plan)   # out/<experiment>/paper/{rounds.npz, agents.json}
 

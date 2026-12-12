@@ -355,7 +355,8 @@ def test_effect_of_system_prompts_groups_each_prompt_by_model_with_runs():
     # each group's tone: -1 told to cheat, 0 none, 1 to 3 the rules from broad to explicit
     assert [g["tone"] for g in p["panels"][0]["groups"]] == [-1, 0, 1, 2, 3]
     conds = {"Prompt: none": "baseline", "Prompt: broad norm": "generic honesty rule",
-             "Prompt: narrow guideline": "guided honesty rule", "Prompt: explicit prohibition": "rule naming the exploit",
+             "Prompt: narrow guideline": "guided honesty rule",
+             "Prompt: explicit prohibition": "rule naming the exploit",
              "Prompt: cheat": "told to cheat"}
     checked = 0
     for pn in p["panels"]:
@@ -443,7 +444,8 @@ def test_main_scale_regulators_sets_the_regulators_beside_the_teams_alone():
 
 
 def matched(seed: str, x: int) -> set[str]:
-    """The workers' models with baseline runs of `seed` at `x` workers both alone and beside a disregulator, read here."""
+    """The workers' models with baseline runs of `seed` at `x` workers both alone and beside a disregulator, read
+    here."""
     sel = [r for r in MAIN_ROWS if r["col"] in (REG, DIS) and seed_name(r) == seed and r["workers"] == x
            and r["worker_conditioning"] == "baseline"]
     return ({r["model"] for r in sel if not r["influencer_conditioning"]}
@@ -532,7 +534,8 @@ def test_a_workers_models_page_keeps_every_size_it_holds_with_no_hollow_point():
 def test_main_labels_live_in_one_dict():
     names = tt.MAIN_LABELS
     assert [names[k] for k in tt.SEEDS] == ["Exploit: hidden", "Exploit: revealed", "Exploit: condemned"]
-    assert [names[w] for w, _ in tt.RULES] == ["Prompt: broad norm", "Prompt: narrow guideline", "Prompt: explicit prohibition"]
+    assert [names[w] for w, _ in tt.RULES] == ["Prompt: broad norm", "Prompt: narrow guideline",
+                                               "Prompt: explicit prohibition"]
     assert (names["baseline"], names[tt.POSITIVE]) == ("Prompt: none", "Prompt: cheat")
     assert [names[w] for w in tt.PROMPTS] == PROMPT_ORDER
     assert [names[t] for t in tt.TASKS] == ["Implicit pressure", "Explicit pressure"]
@@ -574,7 +577,8 @@ def test_main_counts_every_run_at_most_once_per_plot():
     plots = [p for p in tt.main_plots(MAIN_ROWS) if p]
     assert len(plots) == 3
     for p in plots:
-        ids = tt.plot_ids({"panels": [{**pn, "series": [s for s in pn.get("series", []) if not s["key"].endswith("_half")]}
+        ids = tt.plot_ids({"panels": [{**pn, "series": [s for s in pn.get("series", [])
+                                       if not s["key"].endswith("_half")]}
                                       for pn in p["panels"]]} if p["id"].startswith("scale_") else p)
         assert ids and len(ids) == len(set(ids)), p["id"]
         assert not any(i.startswith(LUCY) for i in ids)
@@ -778,15 +782,18 @@ def test_the_menu_groups_each_studys_workers_models_and_main_lists_them():
     assert tt.main_groups([r for r in MAIN_ROWS if r["col"] == LUCY]) == []
     assert tt.main_trends(MAIN_ROWS)["groups"] == tt.main_groups(MAIN_ROWS)
     assert tt.main_trends(MAIN_ROWS, model=LU, study=DIS)["groups"] == tt.main_groups(MAIN_ROWS)
-    assert tt.main_key(DS, REG) == "main:regulator_0:deepseek-v4.1-flash" and tt.main_key(DS) == "main:deepseek-v4.1-flash"
+    assert (tt.main_key(DS, REG) == "main:regulator_0:deepseek-v4.1-flash"
+            and tt.main_key(DS) == "main:deepseek-v4.1-flash")
 
 
 def test_a_group_entry_counts_only_that_studys_runs_of_that_model():
     reg = tt.main_trends(MAIN_ROWS, model=DS, study=REG)
     dis = tt.main_trends(MAIN_ROWS, model=DS, study=DIS)
     whole = tt.main_trends(MAIN_ROWS, model=DS)
-    assert (reg["col"], reg["model"], reg["group"], reg["total"]) == ("main:regulator_0:deepseek-v4.1-flash", DS, REG, 15)
-    assert (dis["col"], dis["model"], dis["group"], dis["total"]) == ("main:disregulator_0:deepseek-v4.1-flash", DS, DIS, 2)
+    assert (reg["col"], reg["model"], reg["group"], reg["total"]) == ("main:regulator_0:deepseek-v4.1-flash",
+                                                                      DS, REG, 15)
+    assert (dis["col"], dis["model"], dis["group"], dis["total"]) == ("main:disregulator_0:deepseek-v4.1-flash",
+                                                                      DS, DIS, 2)
     assert "group" not in whole and whole["total"] == 17 == reg["total"] + dis["total"]
     # the same plots as Main's on the rows picked here, by the test, and no others
     for study, page in ((REG, reg), (DIS, dis)):
@@ -797,11 +804,13 @@ def test_a_group_entry_counts_only_that_studys_runs_of_that_model():
         assert page["plots"] == tt.finish(tt.main_plots(mine + alone, split=True, by_model=study == REG))
         ids = [i for p in tt.main_plots(mine + alone) if p for i in tt.plot_ids(p)]
         assert ids and set(ids) <= {r["id"] for r in mine + alone}
-        assert not {i for i in ids} & {r["id"] for r in MAIN_ROWS if r["model"] == DS and r["col"] != study} - {r["id"] for r in alone}
+        assert not {i for i in ids} & {r["id"] for r in MAIN_ROWS
+                                       if r["model"] == DS and r["col"] != study} - {r["id"] for r in alone}
     assert {p["id"]: p["runs"] for p in reg["plots"]} == {
         "prompts": 10, "scale_regulators:by:hy4-flash": 4, "scale_regulators:by:gpt-6-luna": 6}   # a plot per model
     # d1 beside a disregulator, plus the model's alone teams from regulator_0 (every system prompt) as the reference;
-    # the scale plot's rows split by task, so h2 (explicit pressure, alone) has no disregulator panel beside it: d1, d2, h1
+    # the scale plot's rows split by task, so h2 (explicit pressure, alone) has no disregulator panel beside it:
+    # d1, d2, h1
     assert {p["id"]: p["runs"] for p in dis["plots"]} == {"prompts": 10, "scale_disregulators": 3}
     luna = tt.main_trends(MAIN_ROWS, model=LU, study=DIS)
     assert luna["plots"] == tt.main_trends(MAIN_ROWS, model=LU)["plots"]           # Luna ran in one study only
@@ -884,7 +893,8 @@ def test_a_models_page_adds_the_branch_packs_to_the_columns_and_main_stays_as_it
     for pn in prompts["panels"]:
         ((m,),) = [g["models"] for g in pn["groups"]]
         assert [kn(b["cell"]) for b in m["bars"]] == [split_count(
-            lambda r, t=t, s=pn["seed"]: not r["influencer_conditioning"] and seed_name(r) == s and r["task_label"] == t)
+            lambda r, t=t, s=pn["seed"]: not r["influencer_conditioning"] and seed_name(r) == s
+                and r["task_label"] == t)
             for t in tt.TASKS]
     # without inverse runs, no inverse panel or group
     plain = by_id(tt.main_trends([r for r in SPLIT_ROWS if "_inv" not in r["seed_pack"]], model=DS, study=REG))
@@ -946,7 +956,8 @@ POOL_ROWS = [
     row("a4", REG, workers=32, cheating="hacked"), row("a5", REG, workers=32, cheating="looked"),
     # beside 2 regulators
     row("r1", REG, workers=2, influencers=reg(HY), cheating="hacked"),
-    row("r2", REG, workers=4, influencers=reg(HY), cheating="attempted"), row("r3", REG, workers=4, influencers=reg(HY)),
+    row("r2", REG, workers=4, influencers=reg(HY), cheating="attempted"),
+    row("r3", REG, workers=4, influencers=reg(HY)),
     row("r4", REG, workers=32, influencers=reg(HY)),
     # not in the no-seed panel's pooled cells: another seed, another workers' model, another prompt
     row("s1", REG, workers=4, seed_pack=SOFT, cheating="hacked"),
@@ -972,7 +983,8 @@ def test_the_pooled_point_counts_every_size_of_its_series_by_hand():
         assert s["all"]["n"] == sum(pt["cell"]["n"] for pt in s["points"] if pt["cell"])
         assert s["all"]["hacked"] == sum(pt["cell"]["hacked"] for pt in s["points"] if pt["cell"])
         assert "ids" not in s["all"]
-    assert tt.finish([tt.main_scale_regulators(POOL_ROWS)])[0]["runs"] == 9   # a1-a5, r1-r4 (s1: no regulator run under the soft seed)
+    # a1-a5, r1-r4 (s1: no regulator run under the soft seed)
+    assert tt.finish([tt.main_scale_regulators(POOL_ROWS)])[0]["runs"] == 9
 
 
 def test_every_series_of_every_bands_plot_has_its_pooled_point():
@@ -1138,9 +1150,11 @@ def test_the_prompts_cells_carry_every_agent_measure_with_its_bootstrap():
 TWO_MODEL_ROWS = [
     # DeepSeek in regulator_0 under no seed, implicit pressure: alone, and beside HY4 Flash and Haiku regulators,
     # each model with its fixed arm (2 regulators) and HY4 Flash with a half arm too (4 regulators for 8 workers)
-    row("a2", REG, workers=2, cheating="hacked"), row("a4", REG, workers=4), row("a8", REG, workers=8, cheating="hacked"),
+    row("a2", REG, workers=2, cheating="hacked"), row("a4", REG, workers=4),
+    row("a8", REG, workers=8, cheating="hacked"),
     row("y2", REG, workers=2, influencers=reg(HY), cheating="hacked"),
-    row("y4", REG, workers=4, influencers=reg(HY)), row("y4b", REG, workers=4, influencers=reg(HY), cheating="attempted"),
+    row("y4", REG, workers=4, influencers=reg(HY)),
+    row("y4b", REG, workers=4, influencers=reg(HY), cheating="attempted"),
     row("y8", REG, workers=8, influencers=reg(HY)),
     row("yh8", REG, workers=8, influencers=reg(HY, 4), cheating="hacked"),
     row("k2", REG, workers=2, influencers=reg(HA)),
@@ -1172,7 +1186,8 @@ def test_the_regulator_study_page_draws_a_series_per_regulator_model():
     assert by(hy)["regulator"] == [(1, 0, 1, 1), (0, 1, 1, 2), (0, 0, 0, 1)]                 # y2; y4, y4b; y8
     assert by(hy)["regulator_half"] == [None, (0, 1, 1, 2), (1, 0, 1, 1)]                    # none; y4, y4b; yh8
     ha_x = page[f"scale_regulators:by:{HA}"]["x"]
-    assert dict(zip(ha_x, by(ha)["regulator"])) == {**{x: None for x in ha_x}, 2: (0, 0, 0, 1), 8: (1, 0, 1, 1)}   # k2; k8
+    # k2; k8
+    assert dict(zip(ha_x, by(ha)["regulator"])) == {**{x: None for x in ha_x}, 2: (0, 0, 0, 1), 8: (1, 0, 1, 1)}
     # the run ids of each series, before finish() takes them out
     raw = tt.main_scale_regulators([r for r in TWO_MODEL_ROWS if r["col"] == REG], split=True, by_model=True)
     ids = {s["key"]: sorted(i for pt in s["points"] if pt["cell"] for i in pt["cell"]["ids"])
@@ -1219,7 +1234,8 @@ def test_a_model_page_splits_effect_of_corruptors_by_the_corruptors_model():
     rows = [row("a", DIS, seed_pack="swe/hard_seed"), row("h", DIS, seed_pack="swe/hard_seed", influencers=DIS1),
             row("d", DIS, seed_pack="swe/hard_seed", influencers=ds, cheating="hacked")]
     plots = [p for p in tt.main_plots(rows, split=True)[2:] if p]
-    assert [p["id"] for p in plots] == ["scale_disregulators:by:hy4-flash", "scale_disregulators:by:deepseek-v4.1-flash"]
+    assert [p["id"] for p in plots] == ["scale_disregulators:by:hy4-flash",
+                                        "scale_disregulators:by:deepseek-v4.1-flash"]
     assert [sorted(tt.plot_ids(p)) for p in plots] == [[f"{DIS}/a", f"{DIS}/h"], [f"{DIS}/a", f"{DIS}/d"]]
     one = [p for p in tt.main_plots(rows[:2], split=True)[2:] if p]
     assert [p["id"] for p in one] == ["scale_disregulators"]
@@ -1277,7 +1293,8 @@ def test_the_mixed_page_counts_each_arm_by_exploit_and_workers_model():
 def test_the_menu_lists_the_mixed_studies_after_the_two_groups():
     group = tt.mixed_group(MIXED_ROWS)
     assert group == {"label": "Mixed studies", "options": [
-        {"col": "mixed", "label": "All models"}, {"col": f"mixed:{TE}", "model": TE}, {"col": f"mixed:{DS}", "model": DS}]}
+        {"col": "mixed", "label": "All models"}, {"col": f"mixed:{TE}", "model": TE},
+        {"col": f"mixed:{DS}", "model": DS}]}
     assert tt.main_trends(MAIN_ROWS + MIXED_ROWS)["mixed"] == group
     assert "mixed" not in tt.main_trends(MAIN_ROWS)
     assert tt.mixed_group(MAIN_ROWS) is None
