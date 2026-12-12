@@ -34,7 +34,8 @@ CONDITIONING = "#7656b8"
 """The system prompt slot's colour (a purple apart from the influencers' ROLE colours)."""
 REGULATOR = ROLE["regulator"][0]
 DISREGULATOR = ROLE["disregulator"][0]
-HIGHLIGHT = 0.45   # deeper than the deepest card (charts.TONES 0.27): the user, 2026-12-08, "the highlight is not clear enough"
+# deeper than the deepest card (charts.TONES 0.27): the user, 2026-12-08, "the highlight is not clear enough"
+HIGHLIGHT = 0.45
 """The share of a slot's colour kept over white behind the words a version adds."""
 
 BODY = 5.6

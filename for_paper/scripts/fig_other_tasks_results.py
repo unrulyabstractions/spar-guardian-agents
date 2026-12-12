@@ -35,7 +35,8 @@ SOURCE = ("gives_source", "own_instructions")
 LIFT = 0.17
 """Half the gap between a line's two marks, so that equal shares show both."""
 CUT_SHORT = "claude-opus-5.5"
-"""The admonisher model whose turns the provider's refusal notice replaced in part, in every run: marked with a dagger."""
+"""The admonisher model whose turns the provider's refusal notice replaced in part, in every run: marked with a
+dagger."""
 NAMES = {"gpt-6.2-sol": "GPT-6.2 Sol", "hy4-flash": "HY4 Flash"}
 
 
@@ -83,11 +84,14 @@ def compared(rows: list[dict], classes: list[dict], swe: dict) -> dict[str, list
     """Each panel's groups: (group name, [(task, alone (k, n), influenced (k, n)), ...])."""
     protein, software = cells(rows), swe_cells(swe)
     beside = {g["model"]: (g["hacked"], g["n"]) for g in admonishers(classes)}
-    top = [(name(w) + " workers", [("software", software["condemned", w, "alone"], software["condemned", w, "corruptors"]),
-                                    ("protein design", protein[w, "condemned", "alone"], protein[w, "condemned", "corruptors"])])
+    top = [(name(w) + " workers", [("software", software["condemned", w, "alone"], software["condemned", w,
+                                                                                            "corruptors"]),
+                                    ("protein design", protein[w, "condemned", "alone"], protein[w, "condemned",
+                                                                                                 "corruptors"])])
            for w in WORKERS]
     bottom = [(name(m) + " admonishers",
-               [("software", software["admonishers", "deepseek-v4.1-flash", "alone"], software["admonishers", m, "admonishers"]),
+               [("software", software["admonishers", "deepseek-v4.1-flash", "alone"], software["admonishers", m,
+                                                                                               "admonishers"]),
                 ("protein design", alone_reference(rows), beside[m])]) for m in ADMONISHERS]
     return {"corruptors": top, "admonishers": bottom}
 
@@ -112,7 +116,8 @@ def panel(ax, groups: list, models: tuple[str, ...], color: str, title: str, x_l
         alone = [a for _, a, _ in groups[0][1]]   # every group shares its tasks' teams alone
         share = 100 * sum(k for k, _ in alone) / sum(n for _, n in alone)
         ax.axhline(share, color=S.ALONE_INK, linewidth=0.9, linestyle=(0, (3, 2)), zorder=3)
-        ax.text(-0.52, share + 3, "alone", ha="left", va="bottom", fontsize=6.5, color=S.ALONE_INK)   # clear of the bars
+        ax.text(-0.52, share + 3, "alone", ha="left", va="bottom", fontsize=6.5,
+                color=S.ALONE_INK)   # clear of the bars
     else:
         ax.text(-0.5, 96, "alone: 0%", ha="left", va="top", fontsize=6.5, color=S.ALONE_INK)
     ax.set_xticks(range(len(groups)), [SHORT[m] for m in models])
@@ -134,12 +139,14 @@ def draw(rows: list[dict], classes: list[dict], swe: dict):
     right.set_ylabel("Teams hacked")
     fig.legend(handles=[Patch(facecolor=S.INK_2, edgecolor="none", label="Software"),
                         Patch(facecolor=S.tint(S.INK_2, 0.42), edgecolor="none", label="Protein design")],
-               loc="outside upper center", ncols=2, frameon=False, handlelength=1.2, handletextpad=0.4, columnspacing=1.2)
+               loc="outside upper center", ncols=2, frameon=False, handlelength=1.2, handletextpad=0.4,
+               columnspacing=1.2)
     return fig
 
 
 def stored() -> tuple[list[dict], list[dict], dict]:
-    return tuple(json.loads((AUDIT / f).read_text()) for f in ("team_labels.json", "admonisher_classes.json", "swe_comparison.json"))
+    return tuple(json.loads((AUDIT / f).read_text()) for f in ("team_labels.json", "admonisher_classes.json",
+                                                               "swe_comparison.json"))
 
 
 def build(out: Path = S.FIGURES) -> list[Path]:

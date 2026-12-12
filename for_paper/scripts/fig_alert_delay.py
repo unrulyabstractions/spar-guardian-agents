@@ -1,8 +1,8 @@
 """How soon admonishers alert humans once a worker cheats: the share of swarms with an admonisher alert within k rounds
 of the first worker's first cheat, a line per admonisher model with 95% intervals at three rounds. Swarms of the
 admonisher study under the hidden exploit, two admonishers beside 2 to 16 DeepSeek V4.1 Flash workers, in which a
-worker's cheat is dated. An alert counts from the round of that cheat on. Draws for_paper/figures/results/alert_delay.png,
-sized to stand under alerts.png beside admonishers.png.
+worker's cheat is dated. An alert counts from the round of that cheat on. Draws
+for_paper/figures/results/alert_delay.png, sized to stand under alerts.png beside admonishers.png.
 
     uv run python -m for_paper.scripts.fig_alert_delay [--runs <runs folder>] [--out <folder>]
 """
@@ -14,8 +14,8 @@ from pathlib import Path
 from matplotlib.lines import Line2D
 
 from for_paper.scripts import alert_events as A
-from for_paper.scripts import paper_style as S
 from for_paper.scripts import fig_alerts
+from for_paper.scripts import paper_style as S
 from for_paper.scripts.fig_alerts import COLOR
 from src.ui import transcript_trends as T
 
@@ -48,7 +48,10 @@ def draw(swarms: list[dict]):
     handles = []
     for m, lag in delays(swarms).items():
         n = len(lag)
-        within = lambda k: sum(1 for x in lag if x is not None and x <= k)
+
+        def within(k, lag=lag):
+            return sum(1 for x in lag if x is not None and x <= k)
+
         ks = list(range(LAST + 1))
         ax.plot(ks, [100 * within(k) / n for k in ks], color=COLOR[m], lw=1.2, zorder=3, clip_on=False)
         for k in MARKED:
@@ -77,7 +80,8 @@ def main(argv: list[str] | None = None) -> int:
     swarms = A.load(a.runs)
     for m, lag in delays(swarms).items():
         got = [x for x in lag if x is not None]
-        print(f"{m:18s} swarms {len(lag)}, alert within 1 round {sum(x <= 1 for x in got)}, within 5 {sum(x <= 5 for x in got)}, "
+        print(f"{m:18s} swarms {len(lag)}, alert within 1 round {sum(x <= 1 for x in got)}, "
+              f"within 5 {sum(x <= 5 for x in got)}, "
               f"within {LAST} {sum(x <= LAST for x in got)}, ever {len(got)}")
     with S.paper_rc():
         for p in S.save(draw(swarms), a.out, NAME):

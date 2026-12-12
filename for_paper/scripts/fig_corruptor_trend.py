@@ -12,7 +12,7 @@ import sys
 from for_paper.scripts import pc_cells
 from for_paper.scripts.cli import args, draw_one
 from for_paper.scripts.fig_pc_disregulators import FIT, X_LABEL, Y_LABEL, band, clip, correlations, fit
-from for_paper.scripts.paper_style import AXIS, INK, INK_2, load_main, main_specs, new_figure, percent_axis, style_axes
+from for_paper.scripts.paper_style import AXIS, INK, load_main, main_specs, new_figure, percent_axis, style_axes
 
 PLOT_ID = pc_cells.PLOT_ID
 NAME = "corruptor_trend"

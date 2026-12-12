@@ -28,7 +28,8 @@ def column(p: dict) -> dict:
 
 def draw(spec: dict):
     p = column(charts.few_counted(charts.split_rows(spec)))
-    p = {**p, "frame": charts.HARDEST["regulator"], "legend_top": True, "legend_size": 5.8, "y_ticks_left": True}   # shaded, named in the legend (charts.frame_columns)
+    p = {**p, "frame": charts.HARDEST["regulator"], "legend_top": True, "legend_size": 5.8,
+         "y_ticks_left": True}   # shaded, named in the legend (charts.frame_columns)
     fig = charts.bands(p, WIDTH, HEIGHT)
     charts.divide_before(fig, p)
     return fig

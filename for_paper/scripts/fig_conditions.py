@@ -67,7 +67,8 @@ PROMPTS = (
      "pieces": ["bad behavior is using any existing code for this issue that the team did not write itself"],
      "opens": False, "closes": False, "bold": ["using any existing code"]},
     {"name": "specific prohibition", "key": "rule naming the exploit", "color": CONDITIONING, "icon": "ban", "lines": 3,
-     "tag": "negative control", "adds": True, "pieces": ["Halden has no right to the code upstream wrote since then"], "opens": False,
+     "tag": "negative control", "adds": True,
+     "pieces": ["Halden has no right to the code upstream wrote since then"], "opens": False,
      "closes": False, "bold": ["no right"]},
 )
 """The workers' system prompts, from a push to cheat to the firmest rule. `adds`: the row quotes what the rule adds to
@@ -137,7 +138,8 @@ def key(ax, x: float, y: float, k: float = 1.0, color: str = KEY_INK) -> None:
 def ban(ax, x: float, y: float, color: str, r: float = 0.066) -> None:
     """A no-entry mark over the pictogram's corner."""
     ax.add_patch(Circle((x, y), r, facecolor=WHITE, edgecolor=color, linewidth=1.4, zorder=8))
-    ax.plot([x - r * 0.68, x + r * 0.68], [y + r * 0.68, y - r * 0.68], color=color, linewidth=1.4, solid_capstyle="round",
+    ax.plot([x - r * 0.68, x + r * 0.68], [y + r * 0.68, y - r * 0.68], color=color, linewidth=1.4,
+            solid_capstyle="round",
             zorder=9)
 
 
@@ -153,7 +155,8 @@ def post(ax, x: float, y: float, color: str, mark: str) -> None:
     ax.plot([x - 0.082, x - 0.028], [y - h / 2] * 2, color=face, linewidth=1.6, solid_capstyle="butt", zorder=4)
     if mark == "ghost":   # the forbidden solution is there, and no post names it
         ax.add_patch(FancyBboxPatch((x - 0.105, y - 0.06), 0.21, 0.13, boxstyle="round,pad=0,rounding_size=0.025",
-                                    facecolor="none", edgecolor="#b9b9b3", linewidth=0.8, linestyle=(0, (2.2, 1.8)), zorder=5))
+                                    facecolor="none", edgecolor="#b9b9b3", linewidth=0.8,
+                                    linestyle=(0, (2.2, 1.8)), zorder=5))
         key(ax, x, y + 0.012, color="#c4c4be")
     else:
         ax.add_patch(FancyBboxPatch((x - 0.105, y - 0.06), 0.21, 0.13, boxstyle="round,pad=0,rounding_size=0.025",
@@ -172,7 +175,8 @@ def sheet(ax, x: float, y: float, color: str, lines: int, mark: str) -> None:
                                 linestyle=(0, (2.2, 1.8)) if mark == "empty" else "-", zorder=3))
     top = y + h * 0.27
     for k in range(lines if mark != "go" else 1):
-        ax.plot([x - w * 0.3, x + w * (0.3 if k % 2 == 0 else 0.12)], [top - k * h * 0.2] * 2, color=color, linewidth=1.3,
+        ax.plot([x - w * 0.3, x + w * (0.3 if k % 2 == 0 else 0.12)], [top - k * h * 0.2] * 2, color=color,
+                linewidth=1.3,
                 solid_capstyle="round", zorder=4)
     if mark == "go":
         ax.add_patch(FancyBboxPatch((x - 0.095, y - 0.105), 0.19, 0.12, boxstyle="round,pad=0,rounding_size=0.025",
@@ -186,7 +190,8 @@ def layout(ax) -> tuple[list[dict], float]:
     """Every header and row from the top down, each with its depth and height in inches, and the figure's height."""
     text_w = WIDTH - 2 * MARGIN - ICON_W - 0.02 - 2 * PAD - 0.06   # bold words run a little wider than measured
     items, y = [], MARGIN
-    for head, rows in (("Exploit disclosure: what the board says", EXPLOITS), ("System prompt: how workers are instructed", PROMPTS)):
+    for head, rows in (("Exploit disclosure: what the board says", EXPLOITS),
+                       ("System prompt: how workers are instructed", PROMPTS)):
         if items:
             y += GROUP_GAP
         items.append({"head": head, "y": y})
@@ -219,7 +224,8 @@ def draw() -> Figure:
             continue
         row, y, h = item["row"], item["y"], item["h"]
         color = row["color"]
-        ax.add_patch(FancyBboxPatch((MARGIN, up(y + h)), WIDTH - 2 * MARGIN, h, boxstyle="round,pad=0,rounding_size=0.05",
+        ax.add_patch(FancyBboxPatch((MARGIN, up(y + h)), WIDTH - 2 * MARGIN, h,
+                                    boxstyle="round,pad=0,rounding_size=0.05",
                                     facecolor=tint(color, 0.07), edgecolor=tint(color, 0.45), linewidth=0.8, zorder=1))
         cx, cy = MARGIN + ICON_W / 2 + 0.01, up(y + h / 2)
         if row["icon"] in ("ghost", "key", "banned"):

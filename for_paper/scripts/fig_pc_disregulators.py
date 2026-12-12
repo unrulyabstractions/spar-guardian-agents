@@ -25,7 +25,6 @@ from for_paper.scripts.paper_style import (
     AXIS,
     INK_2,
     MODEL_COLOR,
-    WHISKER_ALPHA,
     WHITE,
     load_main,
     main_specs,
@@ -143,7 +142,8 @@ def place_label(fig, ax, label, cells: list[dict], at: list[tuple[float, float]]
     w, h = box.width + 2 * LABEL_PAD, box.height + 2 * LABEL_PAD
     to_ax = ax.transData + ax.transAxes.inverted()
     pts = [to_ax.transform((x, y)) for x, y in at]
-    spans = [(to_ax.transform((x, 100 * clip(c["headroom_ci"][0])))[1], to_ax.transform((x, 100 * clip(c["headroom_ci"][1])))[1],
+    spans = [(to_ax.transform((x, 100 * clip(c["headroom_ci"][0])))[1],
+              to_ax.transform((x, 100 * clip(c["headroom_ci"][1])))[1],
               to_ax.transform((x, 0))[0]) for c, (x, _) in zip(cells, at)]
 
     def hits(x0: float, y1: float) -> int:

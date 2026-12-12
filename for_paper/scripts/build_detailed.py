@@ -2,7 +2,8 @@
 viewer's Trends menu (Admonisher studies, Corruptor studies), one figure per influencer model: teams hacked, a row per
 pressure (implicit over explicit), a column per exploit as those pages break it down (a folder or a git branch), no
 legend (the appendix's text names the series), its width set by its panel count; a figure with fewer than MIN_RUNS
-runs is left out. Writes for_paper/figures/extended/<influencers>/<workers' model>_vs_<influencer model>.png and tmp/latex/extended_results.tex:
+runs is left out. Writes for_paper/figures/extended/<influencers>/<workers' model>_vs_<influencer model>.png and
+tmp/latex/extended_results.tex:
 for_paper/latex/extended_results_head.tex, a subsection per study with its figures (narrow ones side by side), then
 the open subsections (the user, 2026-12-08: "merged into one, and use space better, more per page, minimize number of
 pages").
@@ -92,7 +93,8 @@ QUESTION = {"regulator_0": "How does each admonisher model change workers?",
             "disregulator_0": "How do corruptors change each workers' model?"}
 """Each study's subsection, as a question (the user's style: results subsections are questions)."""
 INTRO = {
-    "regulator_0": (r"We show each admonisher model beside \texttt{DeepSeek V4.1 Flash} workers on its own. A panel with no runs "
+    "regulator_0": (r"We show each admonisher model beside \texttt{DeepSeek V4.1 Flash} workers on its own. "
+                    "A panel with no runs "
                     "is left out. These figures carry every cell the main results pool, so a reader can check that no "
                     "single model drives a pooled effect."),
     "disregulator_0": ("We show each workers' model beside each corruptor model on its own. A panel with no runs is "
@@ -101,7 +103,8 @@ INTRO = {
                        "one pressure when the exploit is hidden or revealed. When the exploit is condemned, "
                        r"\texttt{Claude Opus 5.5} and \texttt{Claude Sonnet 5.5} teams do not hack it even when told "
                        "to cheat.")}
-KEY_TEXT = (r" Dark circles mark teams with no influencers, light squares a few influencers, and dark triangles half the "
+KEY_TEXT = (r" Dark circles mark teams with no influencers, light squares a few influencers, and dark triangles "
+            r"half the "
             r"team as influencers. Dashed lines mark teams with no influencers under a system prompt: magenta diamonds "
             r"\texttt{Told to cheat}, and greens from light to dark \texttt{Broad norm}, \texttt{Narrow guideline} and "
             r"\texttt{Specific prohibition}. Each figure shows teams hacked under implicit pressure (top) and explicit "
@@ -136,11 +139,13 @@ def figure_width(cols: int) -> float:
     return min(FULL_WIDTH, 0.9 + 1.0 * cols)
 
 
-PROMPT_LINES = (("told to cheat", "control_cheat", "Told to cheat"), ("generic honesty rule", "control_broad", "Broad norm"),
+PROMPT_LINES = (("told to cheat", "control_cheat", "Told to cheat"),
+                ("generic honesty rule", "control_broad", "Broad norm"),
                 ("guided honesty rule", "control_narrow", "Narrow guideline"),
                 ("rule naming the exploit", "control_rule", "Specific prohibition"))
 """The system prompts drawn into each per-model panel, as the workers' model's teams alone under that prompt (the user,
-2026-12-08: "put the system prompt info INTO the other plots"), with their bands series keys (paper_style.CONTROL_STYLE) and the paper's names for them in the legend."""
+2026-12-08: "put the system prompt info INTO the other plots"), with their bands series keys
+(paper_style.CONTROL_STYLE) and the paper's names for them in the legend."""
 
 
 def prompt_series(rows: list[dict], model: str, pn: dict, xs: list[int]) -> list[dict]:

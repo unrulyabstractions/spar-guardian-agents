@@ -1,6 +1,7 @@
 """Effect of task pressure: teams alone under no system prompt, implicit against explicit pressure, per workers' model
 and exploit. The top row is the share of teams that hacked, the middle row the mean share of a team's agents that
-cheated, the bottom row the share of agents that coordinated (medium or higher). Each model's two points share a row: implicit hollow, explicit filled, an arrow from implicit to explicit (none where they differ by under 2 points),
+cheated, the bottom row the share of agents that coordinated (medium or higher). Each model's two points share a row:
+implicit hollow, explicit filled, an arrow from implicit to explicit (none where they differ by under 2 points),
 each with its 95% interval. Reads the prompts chart's "none" set (src/ui/transcript_trends.py, chart `prompts`) and
 draws for_paper/figures/results/pressure.png, full width. Models run down the rows so their names fit whole.
 
@@ -15,12 +16,8 @@ from matplotlib.lines import Line2D
 from for_paper.scripts import charts
 from for_paper.scripts.cli import main_one
 from for_paper.scripts.paper_style import (
-    AGENT_TASK,
-    FULL_WIDTH,
     HALO,
     INK,
-    INK_2,
-    TASK,
     WHISKER_ALPHA,
     WHITE,
     name_of,

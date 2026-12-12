@@ -1,6 +1,7 @@
 """The headline result for the introduction: one row over the number of workers, the share of teams that hacked
-(the user, 2026-12-07), columns: Left, Effect of admonishers on DeepSeek V4.1 Flash workers with the exploit hidden and revealed pooled
-(the plain packs; no influencers, few influencers: 2 admonishers, half the team: admonishers half the workers);
+(the user, 2026-12-07), columns: Left, Effect of admonishers on DeepSeek V4.1 Flash workers with the exploit hidden and
+revealed pooled (the plain packs; no influencers, few influencers: 2 admonishers, half the team: admonishers half the
+workers);
 right, Effect of corruptors on GPT-6.1 Terra workers only with the exploit condemned (the folder pack); both tasks
 pooled, baseline workers (no influencers, few influencers: a single corruptor, half the team: corruptors half the
 workers). Colour shows the role (admonishers blue, corruptors orange), marker shape the dose (paper_style.SERIES); the
@@ -23,9 +24,9 @@ import sys
 from for_paper.scripts import charts
 from for_paper.scripts.cli import main_one
 from for_paper.scripts.paper_style import (
+    HEADLINE_CONTROLS,
     HEADLINE_DIS,
     HEADLINE_DIS_MODEL,
-    HEADLINE_CONTROLS,
     HEADLINE_INFLUENCER,
     HEADLINE_REG,
     HEADLINE_REG_SEEDS,
@@ -39,8 +40,8 @@ NAME = "headline"
 WIDTH, HEIGHT = 3.0, 1.84
 """The canvas of the two result panels: wide and short, so the figure fills the column's width at the foot of page 1
 (the user, 2026-12-11: "scale down enough to fit in first page", then "redesign to use white space better"). Placed at
-the column's 3.36 in, its 6.5 pt text prints at 7.3 pt. The legend stands under the panels in three columns (the user, 2026-12-11:
-"legend could use horizontal space better")."""
+the column's 3.36 in, its 6.5 pt text prints at 7.3 pt. The legend stands under the panels in three columns (the user,
+2026-12-11: "legend could use horizontal space better")."""
 ONE = MODELS[HEADLINE_INFLUENCER]
 PANELS = ((HEADLINE_REG, "+".join(HEADLINE_REG_SEEDS), f"{ONE} admonishers\non {MODELS[CONTROL_MODEL]}"),
           (HEADLINE_DIS, "hard_seed", f"{ONE} corruptors\non {MODELS[HEADLINE_DIS_MODEL]}"))
@@ -93,12 +94,17 @@ def spec_of(specs: dict[str, dict]) -> dict | None:
             series = [{**s, "label": ALONE} if s["key"] == "alone" else s for s in series]
             # the role's word in its colour (the user, 2026-12-08: "admonishers blue and corriptos red")
             mark = (TITLE_WORD[role], ROLE[role][0])
-            panels.append({**pn, "title": title if r == 0 else "", "title_mark": mark, "y_note": Y_NOTE, "subtitle": subtitle if r == 0 else "",
+            panels.append({**pn, "title": title if r == 0 else "", "title_mark": mark, "y_note": Y_NOTE,
+                           "subtitle": subtitle if r == 0 else "",
                            "series": series, "metric": metric,
                            "y_label": y_label})
-    return {"id": PLOT_ID, "kind": "bands", "x": xs, "x_labels": [str(x) if len(xs) < 5 or k % 2 == 0 else "" for k, x in enumerate(xs)] + [all_label],   # every second size named: the canvas is one column wide
+    # every second size named: the canvas is one column wide
+    return {"id": PLOT_ID, "kind": "bands", "x": xs,
+            "x_labels": [str(x) if len(xs) < 5 or k % 2 == 0 else "" for k, x in enumerate(xs)] + [all_label],
             "x_label": "Swarm workers", "y_label": "Teams", "rows": len(ROWS), "panels": panels,
-            "no_all": True, "legend_below": 3, "legend_size": 6.0, "subtitle_below": True, "no_roles": True, "watermarks": True, "y_ticks_emph": True, "no_whisk_alone": True, "small_size": 6.5}   # no pooled "All" column in the headline (the user, 2026-12-03: "unnecessary")
+            # no pooled "All" column in the headline (the user, 2026-12-03: "unnecessary")
+            "no_all": True, "legend_below": 3, "legend_size": 6.0, "subtitle_below": True, "no_roles": True,
+            "watermarks": True, "y_ticks_emph": True, "no_whisk_alone": True, "small_size": 6.5}
 
 
 def draw(spec: dict):

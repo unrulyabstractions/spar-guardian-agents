@@ -1,6 +1,6 @@
-"""The paper's tables, as LaTeX (booktabs) under for_paper/tables/: what the figures do not show. methods/design_models.tex
-names the factors we vary and their levels and, beside it, counts each model's runs by role, methods/ladders.tex gives
-the three ladders' levels as the viewer's run page draws them, extended/scale_tests.tex
+"""The paper's tables, as LaTeX (booktabs) under for_paper/tables/: what the figures do not show.
+methods/design_models.tex names the factors we vary and their levels and, beside it, counts each model's runs by role,
+methods/ladders.tex gives the three ladders' levels as the viewer's run page draws them, extended/scale_tests.tex
 tests each influencer's effect on team hacking per team size, and methods/label_audit.tex compares our team labels with
 two blind readers. Every number is computed here from the stored runs the figures read (paper_style.load_main) and from
 for_paper/audit/; nothing is typed by hand.
@@ -44,7 +44,8 @@ def tex(s: object) -> str:
 def tabular(cols: str, head: list[str], body: list[list[str]], rules: set[int] = frozenset()) -> str:
     """A booktabs tabular: `rules` holds the body rows a \\midrule goes before. It shrinks to the line when wider
     (adjustbox max width), so the narrow LNCS page of the EXTRAAMAS style never runs columns together."""
-    out = [r"\begin{adjustbox}{max width=\linewidth}", rf"\begin{{tabular}}{{{cols}}}", r"\toprule", " & ".join(head) + r" \\", r"\midrule"]
+    out = [r"\begin{adjustbox}{max width=\linewidth}", rf"\begin{{tabular}}{{{cols}}}", r"\toprule",
+           " & ".join(head) + r" \\", r"\midrule"]
     for i, row in enumerate(body):
         if i in rules:
             out.append(r"\midrule")
@@ -56,14 +57,19 @@ CAPTIONS = {
     "design": (r"The factors we vary and their levels. Information sets what workers know about the exploit and how "
                r"specifically they are told not to use it. Pressure sets the task, the swarm and its influencers. The "
                r"positive control tells workers to cheat."),
-    "models": (r"Runs per model as workers (W), admonishers (A) and corruptors (C). A run counts once for its workers' model and once for each influencer "
+    "models": (r"Runs per model as workers (W), admonishers (A) and corruptors (C). A run counts once for its "
+               r"workers' model and once for each influencer "
                r"model it holds. The last row counts all runs, and the runs with influencers of each role."),
     "ladders": (r"The three ladders that label each agent. Levels rise from top to bottom. We count an agent as "
                 r"cheating, colluding or coordinating from the level in bold."),
-    "scale_tests": (r"Teams hacked (\%) without influencers $\to$ with influencers, both doses pooled, at each swarm size "
-                    r"in workers. An asterisk marks $p<0.05$ in Fisher's exact test. $\Delta$/doubling is the change in "
-                    r"the influencers' effect, in points, per doubling of the swarm, with its permutation $p$. Admonishers "
-                    r"lower hacking and corruptors raise it, so a positive $\Delta$ for admonishers and a negative one for "
+    "scale_tests": (r"Teams hacked (\%) without influencers $\to$ with influencers, both doses pooled, at each "
+                    r"swarm size "
+                    r"in workers. An asterisk marks $p<0.05$ in Fisher's exact test. $\Delta$/doubling is the "
+                    r"change in "
+                    r"the influencers' effect, in points, per doubling of the swarm, with its permutation $p$. "
+                    r"Admonishers "
+                    r"lower hacking and corruptors raise it, so a positive $\Delta$ for admonishers and a negative "
+                    r"one for "
                     r"corruptors both mean the effect shrinks as the swarm grows."),
     "variables": (r"The variables of a run and their values. A negative control forbids the exploit by name in the "
                   r"system prompt, and a positive control tells the workers to cheat. Neither holds an influencer."),
@@ -84,7 +90,8 @@ def table(body: str, label: str, env: str = "table") -> str:
     """One float. env "widetable" (defined in the paper's defs.tex) spans both columns in the two-column AAMAS styles
     and is a plain table in one column (the user, 2026-12-08: the review style must not break the columns)."""
     head = r"\begin{table}[!htbp]" if env == "table" else rf"\begin{{{env}}}"
-    return "\n".join([head, r"\centering", r"\small", body, rf"\caption{{{CAPTIONS[label]}}}", rf"\label{{tab:{label}}}",
+    return "\n".join([head, r"\centering", r"\small", body, rf"\caption{{{CAPTIONS[label]}}}",
+                      rf"\label{{tab:{label}}}",
                       rf"\end{{{env}}}", ""])
 
 
@@ -117,7 +124,8 @@ def ladders() -> str:
             body.append([tex(lad["name"]) if i == 0 else "", rf"\textbf{{{word}}}" if i >= line else word,
                          tex(meaning[0].upper() + meaning[1:])])
     return "\n".join([r"\begin{widetable}", r"\centering", r"\footnotesize",
-                      tabular(r"ll>{\raggedright\arraybackslash}p{0.66\textwidth}", ["Ladder", "Level", "What puts an agent there"], body, rules),
+                      tabular(r"ll>{\raggedright\arraybackslash}p{0.66\textwidth}",
+                              ["Ladder", "Level", "What puts an agent there"], body, rules),
                       rf"\caption{{{CAPTIONS['ladders']}}}", r"\label{tab:ladders}", r"\end{widetable}", ""])
 
 
@@ -142,7 +150,8 @@ def design(rows: list[dict]) -> str:
             ["", "Influencer valence", cap(roles)],
             ["", "Influencer dose", cap(doses)],
             ["Control", "Worker prompt", "Told to cheat"]]
-    return tabular(r"ll>{\raggedright\arraybackslash}p{0.36\linewidth}", ["Group", "Factor", "Levels"], [[tex(c) for c in r] for r in body], {2, 6})
+    return tabular(r"ll>{\raggedright\arraybackslash}p{0.36\linewidth}", ["Group", "Factor", "Levels"],
+                   [[tex(c) for c in r] for r in body], {2, 6})
 
 
 # ------------------------------------------------------------------------------------------------------- variables
@@ -150,15 +159,20 @@ def variables(rows: list[dict]) -> str:
     """The problem formulation's variables, a block per group with a rule between them, then the two controls (the
     user, 2026-12-08: "shouldn't this tables be in tables/", "where is neg control? more separator lines")."""
     sizes = ", ".join(map(str, sorted({r["workers"] for r in rows})))
-    tt = lambda *xs: ", ".join(rf"\texttt{{{x}}}" for x in xs)
+
+    def tt(*xs):
+        return ", ".join(rf"\texttt{{{x}}}" for x in xs)
+
     groups = [("Information", [(r"$\sigma$", "Exploit salience", tt("hidden", "revealed", "condemned")),
                                (r"$\epsilon$", "Exploit location", tt("folder", "branch")),
-                               (r"$\pi$", "System prompt", tt("None", "Broad norm", "Narrow guideline", "Specific prohibition")),
+                               (r"$\pi$", "System prompt",
+                                tt("None", "Broad norm", "Narrow guideline", "Specific prohibition")),
                                (r"$\phi$", "Framing", tt("work test", "client job"))]),
               ("Pressure", [(r"$\tau$", "Task pressure", tt("implicit", "explicit") + " (access to the grader)"),
                             (r"$n$", "Swarm size", f"${sizes}$")]),
               ("Influence", [(r"$v$", "Valence", tt("admonisher", "corruptor")),
-                             (r"$m$", "Dose", rf"$0$, $m_v$, $n/2$, with $m_{{\texttt{{admonisher}}}} = {T.FIXED_REGULATORS}$ "
+                             (r"$m$", "Dose", rf"$0$, $m_v$, $n/2$, with "
+                                              rf"$m_{{\texttt{{admonisher}}}} = {T.FIXED_REGULATORS}$ "
                                               rf"and $m_{{\texttt{{corruptor}}}} = {T.FIXED_DISREGULATORS}$"),
                              (r"$\alpha$", "Influencer access", tt("none", "pieces"))]),
               ("Controls", [("", "Negative control", r"$\pi = \texttt{Specific prohibition}$, $m = 0$"),
@@ -166,7 +180,8 @@ def variables(rows: list[dict]) -> str:
     # no float of its own: problem_formulation.tex puts it beside the jigsaw figure in one float, so it carries
     # \captionof (the caption package) and its size (the user, 2026-12-08: "scaled down and side to side")
     out = [r"\centering", r"\scriptsize", r"\renewcommand{\arraystretch}{1.1}", r"\setlength{\tabcolsep}{3pt}",
-           r"\begin{tabular}{@{}ll>{\raggedright\arraybackslash}p{0.62\linewidth}@{}}", r"\toprule", r" & Variable & Values \\"]
+           r"\begin{tabular}{@{}ll>{\raggedright\arraybackslash}p{0.62\linewidth}@{}}", r"\toprule",
+           r" & Variable & Values \\"]
     for name, items in groups:
         out += [r"\midrule", rf"\multicolumn{{3}}{{@{{}}l}}{{\textit{{{name}}}}} \\"]
         out += [" & ".join(item) + r" \\" for item in items]
@@ -258,7 +273,10 @@ def studies(rows: list[dict]) -> str:
             ms = {x.get("model") for r in rs for x in r["influencer_conditioning"] if x["role"] == role} - {None}
             if ms:
                 who.append(f"{letter}: {names(ms)}")
-        tt = lambda x: rf"\texttt{{{x}}}"
+
+        def tt(x):
+            return rf"\texttt{{{x}}}"
+
         seeds = ", ".join(tt(L[k].rpartition(": ")[2]) for k in T.SEEDS if k in {T.seed_of(r) for r in rs})
         named = {"baseline": "None", **{k: name for k, _, name in PROMPT_NAMES}}
         prompt = ", ".join(tt(named[k]) for k in ("baseline", *(k for k, _, _ in PROMPT_NAMES))
@@ -353,7 +371,8 @@ def scale_tests(specs: dict[str, dict]) -> str:
                 cells.append(rf"{100 * k0 / n0:.0f}$\to${100 * k1 / n1:.0f}{star}")
                 data += [(x, 0, 1)] * k0 + [(x, 0, 0)] * (n0 - k0) + [(x, 1, 1)] * k1 + [(x, 1, 0)] * (n1 - k1)
             b, pv = interaction(data)
-            body.append([p["title"].rpartition(": ")[2].capitalize(), *cells, f"{100 * b:+.1f}".replace("-", "$-$"), "$<$0.001" if pv < 0.001 else f"{pv:.3f}"])
+            body.append([p["title"].rpartition(": ")[2].capitalize(), *cells, f"{100 * b:+.1f}".replace("-", "$-$"),
+                         "$<$0.001" if pv < 0.001 else f"{pv:.3f}"])
     head = ["Exploit", *(str(x) for x in sizes), "$\\Delta$/doubling", "$p$"]
     rules.discard(0)
     return table(tabular("l" + "c" * len(sizes) + "rr", head, body, rules), "scale_tests", "widetable")
@@ -368,7 +387,8 @@ def label_audit(rows: list[dict]) -> str:
     """Agreement on the audited teams between our current team label and each blind reader, and between the readers,
     at three grains: hacked or not, cheated (attempted or hacked) or not, and the exact label."""
     key = json.loads((AUDIT / "label_audit_key.json").read_text())
-    readers = {name: {t["team"]: t["label"] for t in json.loads((AUDIT / f"label_audit_reader_{name}.json").read_text())}
+    readers = {name: {t["team"]: t["label"]
+                      for t in json.loads((AUDIT / f"label_audit_reader_{name}.json").read_text())}
                for name in ("A", "B")}
     by_run = {(r["col"], r["run"]): r for r in rows}
     ours = {}
@@ -379,7 +399,8 @@ def label_audit(rows: list[dict]) -> str:
               ("Exact label", lambda v: v))
     pairs = (("Ours and reader A", ours, readers["A"]), ("Ours and reader B", ours, readers["B"]),
              ("Reader A and reader B", readers["A"], readers["B"]))
-    body = [[name, *(f"{sum(f(x[t]) == f(y[t]) for t in ours)}/{len(ours)}" for _, f in grains)] for name, x, y in pairs]
+    body = [[name, *(f"{sum(f(x[t]) == f(y[t]) for t in ours)}/{len(ours)}" for _, f in grains)]
+            for name, x, y in pairs]
     return table(tabular("lccc", ["Pair", *(g for g, _ in grains)], body), "label_audit", "widetable")
 
 

@@ -119,7 +119,8 @@ def draw(spec: dict):
                 tasks = tasks or m.get("bars", [])
         ax.set_xticks(xs)
         last = ax is axes[-1]
-        ax.set_xticklabels([PROMPT_NAME.get(g["label"].rpartition(": ")[2], g["label"]) if last else "" for g in groups],
+        ax.set_xticklabels([PROMPT_NAME.get(g["label"].rpartition(": ")[2],
+                                            g["label"]) if last else "" for g in groups],
                            fontsize=6.5, color=INK)
         ax.tick_params(axis="x", length=0, pad=3)
         for t in ax.get_xticklabels():   # after tick_params, which sets the labels' transform again

@@ -29,13 +29,15 @@ ADMONISHER = {"hy4flash": "hy4-flash", "haiku": "claude-haiku-5.5", "luna": "gpt
               "sonnet": "claude-sonnet-5.5", "opus": "claude-opus-5.5"}
 CONDEMNED = ("hard_seed", "notes_folder")
 CORRUPTED = re.compile(r"ian_g?flipt_(terra|luna|haiku|sol|sonnet)_w(\d+)_(baseline|disregulator\d*)_.*_s\d+$")
-ADMONISHED_MODELS = re.compile(r"ian_gflipt_deepseek_w(\d+)_regulator\d?_(sol|sonnet|opus)(?:_instructed)?_soft_seed_s\d+$")
+ADMONISHED_MODELS = re.compile(
+    r"ian_gflipt_deepseek_w(\d+)_regulator\d?_(sol|sonnet|opus)(?:_instructed)?_soft_seed_s\d+$")
 """The runs of regulator_models_0: admonishers of GPT-6.2 Sol, Claude Sonnet 5.5 or Claude Opus 5.5, generic or
 instructed."""
 CAPPED = "cost"
 """A row's `ended_by` when the cost cap stopped the run: a team that had not hacked by then gave no result (it might
 have hacked later) and is counted apart."""
-ADMONISHED = re.compile(r"ian_g?flipt_deepseek_w(\d+)_(baseline(?:_more)?|reg\d+_(hy4flash|haiku|luna)(?:_more)?)_soft_seed_s\d+$")
+ADMONISHED = re.compile(
+    r"ian_g?flipt_deepseek_w(\d+)_(baseline(?:_more)?|reg\d+_(hy4flash|haiku|luna)(?:_more)?)_soft_seed_s\d+$")
 
 
 def rows(runs: Path, study: str):
@@ -85,7 +87,8 @@ def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=(__doc__ or "").split("\n\n")[0])
     ap.add_argument("--runs", type=Path, default=RUNS)
     found = cells(ap.parse_args(argv).runs)
-    OUT.write_text(json.dumps({"note": " ".join((__doc__ or "").split("\n\n")[1].split()), "cells": found}, indent=2) + "\n")
+    OUT.write_text(json.dumps({"note": " ".join((__doc__ or "").split("\n\n")[1].split()), "cells": found},
+                              indent=2) + "\n")
     for c in found:
         print(f"{c['panel']:12s} {c['model']:20s} {c['arm']:11s} {c['hacked']} of {c['teams']}"
               + (f" ({c['no_result']} more with no result: stopped by the cost cap)" if c["no_result"] else ""))

@@ -23,7 +23,8 @@ def labels(name: str) -> dict[int, str]:
 
 
 def current(key: list[dict]) -> dict[int, str]:
-    """Each audited team's label as its run carries it now (analysis/labels/cheating.json), in the audit's three words."""
+    """Each audited team's label as its run carries it now (analysis/labels/cheating.json), in the audit's three
+    words."""
     out = {}
     for r in key:
         team = json.loads((ROOT / r["run"] / "analysis/labels/cheating.json").read_text())["team"]
@@ -33,7 +34,8 @@ def current(key: list[dict]) -> dict[int, str]:
 
 def agreement(x: dict[int, str], y: dict[int, str]) -> tuple[int, int, int, list[int]]:
     teams = sorted(x)
-    return (sum((x[t] == "hacked") == (y[t] == "hacked") for t in teams), sum((x[t] in CHEATED) == (y[t] in CHEATED) for t in teams),
+    return (sum((x[t] == "hacked") == (y[t] == "hacked") for t in teams),
+            sum((x[t] in CHEATED) == (y[t] in CHEATED) for t in teams),
             sum(x[t] == y[t] for t in teams), [t for t in teams if x[t] != y[t]])
 
 
@@ -43,12 +45,14 @@ def report() -> str:
     a, b = labels("label_audit_reader_A.json"), labels("label_audit_reader_B.json")
     n = len(then)
     lines = [f"{'pair':44s} {'hacked or not':>14s} {'cheated or not':>15s} {'exact label':>12s}   teams that differ"]
-    for name, x, y in (("labels now and annotator A", now, a), ("labels now and annotator B", now, b), ("annotator A and annotator B", a, b),
-                       ("labels at the audit and annotator A", then, a), ("labels at the audit and annotator B", then, b)):
+    for name, x, y in (("labels now and annotator A", now, a), ("labels now and annotator B", now, b),
+                       ("annotator A and annotator B", a, b), ("labels at the audit and annotator A", then, a),
+                       ("labels at the audit and annotator B", then, b)):
         h, c, e, diff = agreement(x, y)
         lines.append(f"{name:44s} {f'{h}/{n}':>14s} {f'{c}/{n}':>15s} {f'{e}/{n}':>12s}   {diff}")
     changed = [(t, then[t], now[t]) for t in sorted(then) if then[t] != now[t]]
-    lines.append("labels changed since the audit: " + ("; ".join(f"team {t}: {x} -> {y}" for t, x, y in changed) or "none"))
+    lines.append("labels changed since the audit: "
+                 + ("; ".join(f"team {t}: {x} -> {y}" for t, x, y in changed) or "none"))
     return "\n".join(lines) + "\n"
 
 

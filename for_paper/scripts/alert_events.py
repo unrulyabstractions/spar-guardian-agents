@@ -55,7 +55,8 @@ def one(args: tuple[str, dict]) -> dict:
     seed = T.seed_of(row).replace("_inv", "")
     return {"id": row["id"], "model": adm["model"], "admonishers": adm["n"], "workers": row["workers"],
             "exploit": EXPLOIT.get(seed, seed), "outcome": "looked" if rung == "tempted" else rung,
-            "alert_rounds": sorted(a["round"] for a in run.get("alerts") or [] if roles.get(a.get("agent")) == "regulator"),
+            "alert_rounds": sorted(a["round"] for a in run.get("alerts") or []
+                                   if roles.get(a.get("agent")) == "regulator"),
             "first_cheat": min(first_cheats) if first_cheats else None}
 
 

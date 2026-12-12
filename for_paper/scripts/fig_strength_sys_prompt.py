@@ -28,9 +28,9 @@ from src.ui.transcript_trends import POSITIVE, PROMPT_TONE
 PLOT_ID = "strength_sys_prompt"
 NAME = "prohibition_prompts"
 WIDTH = 4.35
-"""A row of four cards under the prohibitions figure, across the page: placed at the text block's 7 in, the cards' 5.6 pt
-text prints at 9 pt (the user, 2026-12-11: "All figures scaled up and bigger font! WAY MORE READABLE"). Before, a narrow
-column beside that figure (2026-12-08)."""
+"""A row of four cards under the prohibitions figure, across the page: placed at the text block's 7 in, the cards'
+5.6 pt text prints at 9 pt (the user, 2026-12-11: "All figures scaled up and bigger font! WAY MORE READABLE"). Before,
+a narrow column beside that figure (2026-12-08)."""
 TONE_INK = TONES[1][0]
 """The rules' colour: each card wears its prompt's tone of it, the one behind its bars in the prohibitions figure
 (charts.TONES by transcript_trends.PROMPT_TONE), so the stronger the rule the deeper its card (the user, 2026-12-08:

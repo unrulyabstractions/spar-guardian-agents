@@ -1,6 +1,7 @@
 """The headline figure, every chart of the viewer's Trends page, Main tab, and the positive control figure, each as a
 camera-ready PNG (300 dpi) under for_paper/figures/, from the stored rows the viewer reads; then the method figures,
-which read no runs (METHOD: the board in its exploit versions; TEXTS: the prompts' texts). Reads only; opens no eval log.
+which read no runs (METHOD: the board in its exploit versions; TEXTS: the prompts' texts). Reads only; opens no eval
+log.
 
     uv run python -m for_paper.scripts.build_all [--runs <runs folder>] [--out <folder>]
     make paper-figs [RUNS=<runs folder>]

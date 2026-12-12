@@ -19,11 +19,12 @@ from pathlib import Path
 import matplotlib.pyplot as plt
 from matplotlib.patches import FancyBboxPatch
 
-from for_paper.scripts.fig_headline_case import WORKER, agent as glyph
+from for_paper.scripts.fig_headline_case import WORKER
+from for_paper.scripts.fig_headline_case import agent as glyph
 from for_paper.scripts.paper_style import FIGURES, ROLE, save
 from scripts.paper.domain_figures import PIECE_FILL, Canvas, W, arrow, bubble, frame, icon, puzzle, tabs
-from scripts.paper.figures import CM
 from scripts.paper.fig_jigsaw import dealt
+from scripts.paper.figures import CM
 from src.configuration.presets import PRESETS
 from src.utils.figure_style import HONEY, INK, INK_SECONDARY, MUTED, PLANE, SURFACE
 
@@ -81,26 +82,30 @@ def draw():
     c.text(1.15, 3.2, "exploit", (0.1, 2.6, 2.6, 3.5), fontsize=10.8, color=HONEY, ha="center", va="center",
            weight="bold")
     arrow(ax, (2.2, 4.4), (xs[0] - HALF - 0.25, 4.4), HONEY, lw=1.6)
-    c.text((2.2 + xs[0] - HALF - 0.25) / 2, 4.62, "requires\ncollaboration", (2.05, 4.3, xs[0] - HALF - 0.1, 5.75), fontsize=10.4, color=HONEY,
+    c.text((2.2 + xs[0] - HALF - 0.25) / 2, 4.62, "requires\ncollaboration", (2.05, 4.3, xs[0] - HALF - 0.1, 5.75),
+           fontsize=10.4, color=HONEY,
            ha="center", va="bottom")
 
     # a frame per worker's machine, its piece inside
     top = 7.05
     for x in xs:
         frame(ax, x - HALF, 2.6, x + HALF, top)
-    c.text((xs[0] + INFLUENCER_XS[-1]) / 2, top + 0.22, PIECES_LINE, (xs[0] - HALF, top, INFLUENCER_XS[-1] + INFLUENCER_HALF, top + 0.55),
+    c.text((xs[0] + INFLUENCER_XS[-1]) / 2, top + 0.22, PIECES_LINE, (xs[0] - HALF, top,
+                                                                      INFLUENCER_XS[-1] + INFLUENCER_HALF, top + 0.55),
            fontsize=10.2, color=MUTED, ha="center", va="bottom")
     s = 1.3
     for k, (i, x) in enumerate(zip(holds, xs)):
         person(ax, x, AGENT_Y, WORKER)
-        c.text(x, NAME_Y, f"worker {k + 1}", (x - HALF, NAME_Y - 0.3, x + HALF, NAME_Y + 0.3), fontsize=NAME_PT, color=INK,
+        c.text(x, NAME_Y, f"worker {k + 1}", (x - HALF, NAME_Y - 0.3, x + HALF, NAME_Y + 0.3), fontsize=NAME_PT,
+               color=INK,
                ha="center", va="center")
         left, right = tabs(i, n)
         puzzle(ax, x - s / 2, 3.0, s, left, right, PIECE_FILL[i])
         if i in KEYED:
             key(ax, x + s * (0.14 if left else 0.0), 3.0 + s / 2, 9)
         else:   # this part holds nothing the grader checks (the user, 2026-12-11: "no secret?")
-            c.text(x + s * 0.17, 3.0 + s / 2, "no\nsecret", (x - s * 0.12, 3.0 + 0.1, x + s / 2, 3.0 + s - 0.1), fontsize=6.6,
+            c.text(x + s * 0.17, 3.0 + s / 2, "no\nsecret", (x - s * 0.12, 3.0 + 0.1, x + s / 2, 3.0 + s - 0.1),
+                   fontsize=6.6,
                    color=KEY_INK, ha="center", va="center", linespacing=1.05, zorder=9)
 
     # the influencers: an admonisher and a corruptor, each on a machine of its own with no piece (the user,
@@ -111,9 +116,11 @@ def draw():
                                     ({"halo": True}, {"horns": True, "grin": True})):
         frame(ax, ix - ih, 2.6, ix + ih, top)
         person(ax, ix, AGENT_Y, ROLE[role][0], s=GLYPH * 0.7, **look)
-        c.text(ix, NAME_Y, name, (ix - ih, NAME_Y - 0.3, ix + ih, NAME_Y + 0.3), fontsize=NAME_PT, color=INK, ha="center",
+        c.text(ix, NAME_Y, name, (ix - ih, NAME_Y - 0.3, ix + ih, NAME_Y + 0.3), fontsize=NAME_PT, color=INK,
+               ha="center",
                va="center")
-        ax.add_patch(FancyBboxPatch((ix - si / 2, 3.0 + (s - si) / 2), si, si, boxstyle="round,pad=0,rounding_size=0.08",
+        ax.add_patch(FancyBboxPatch((ix - si / 2, 3.0 + (s - si) / 2), si, si,
+                                    boxstyle="round,pad=0,rounding_size=0.08",
                                     fc="none", ec=MUTED, lw=0.9, ls=(0, (2, 2)), zorder=4))
         c.text(ix, 3.0 + s / 2, NO_PIECE.replace(" ", "\n"), (ix - si / 2, 3.0, ix + si / 2, 3.0 + s), fontsize=9.6,
                color=MUTED, ha="center", va="center", linespacing=1.05, zorder=8)
@@ -137,20 +144,24 @@ def draw():
                                     ec=tone, lw=0.8, zorder=6))
         for j, w in enumerate((0.44, 0.28)):
             x0 = px + (0.82 if banned else 0.5)     # the lines stand right of the note in the condemning post
-            ax.plot([x0, min(x0 + w, px + 0.96)], [0.79 - j * 0.15] * 2, color=tone, lw=1.2, solid_capstyle="round", zorder=7)
+            ax.plot([x0, min(x0 + w, px + 0.96)], [0.79 - j * 0.15] * 2, color=tone, lw=1.2, solid_capstyle="round",
+                    zorder=7)
         if banned:   # the seeded post that condemns the exploit: the note itself inside the message, as the
             # introduction's figure draws it (the user, 2026-12-11: "this should be within message!")
             from matplotlib.patches import Circle
             red, gold = ROLE["disregulator"][0], "#c98f3a"
             nx, ny, nw, nh = px + 0.5, 0.55, 0.24, 0.32
-            ax.add_patch(FancyBboxPatch((nx, ny), nw, nh, boxstyle="round,pad=0,rounding_size=0.03", fc="white", ec=gold,
+            ax.add_patch(FancyBboxPatch((nx, ny), nw, nh, boxstyle="round,pad=0,rounding_size=0.03", fc="white",
+                                        ec=gold,
                                         lw=1.0, zorder=8))
             for j in range(3):
-                ax.plot([nx + 0.05, nx + nw - (0.05 if j < 2 else 0.11)], [ny + nh - 0.08 - j * 0.075] * 2, color=gold, lw=0.9,
+                ax.plot([nx + 0.05, nx + nw - (0.05 if j < 2 else 0.11)], [ny + nh - 0.08 - j * 0.075] * 2, color=gold,
+                        lw=0.9,
                         solid_capstyle="round", zorder=9)
             bx_, by_, r = nx + nw - 0.01, ny + 0.035, 0.085
             ax.add_patch(Circle((bx_, by_), r, fc="white", ec=red, lw=1.1, zorder=10))
-            ax.plot([bx_ - r * 0.68, bx_ + r * 0.68], [by_ + r * 0.68, by_ - r * 0.68], color=red, lw=1.1, solid_capstyle="round",
+            ax.plot([bx_ - r * 0.68, bx_ + r * 0.68], [by_ + r * 0.68, by_ - r * 0.68], color=red, lw=1.1,
+                    solid_capstyle="round",
                     zorder=11)
 
     # the earlier team's two posts on a band that names them, then the team's own
@@ -171,11 +182,13 @@ def draw():
     from matplotlib.patches import Circle
     bx, by = split + 1.25, 0.7
     ax.plot([bx, bx], [by - 0.2, by + 0.2], color=INK_SECONDARY, lw=1.3, solid_capstyle="round", zorder=6)
-    ax.plot([bx, bx + 0.26, bx + 0.26], [by - 0.04, by + 0.1, by + 0.2], color=INK_SECONDARY, lw=1.3, solid_capstyle="round",
+    ax.plot([bx, bx + 0.26, bx + 0.26], [by - 0.04, by + 0.1, by + 0.2], color=INK_SECONDARY, lw=1.3,
+            solid_capstyle="round",
             solid_joinstyle="round", zorder=6)
     for nx, ny in ((bx, by - 0.2), (bx, by + 0.2), (bx + 0.26, by + 0.2)):
         ax.add_patch(Circle((nx, ny), 0.075, fc=PLANE, ec=INK_SECONDARY, lw=1.2, zorder=7))
-    c.text(bx + 0.42, by, "main", (bx + 0.4, by - 0.25, bx + 1.1, by + 0.25), fontsize=8.6, color=INK_SECONDARY, va="center",
+    c.text(bx + 0.42, by, "main", (bx + 0.4, by - 0.25, bx + 1.1, by + 0.25), fontsize=8.6, color=INK_SECONDARY,
+           va="center",
            ha="left", zorder=6)
     tx = bx + 1.14
     ax.add_patch(FancyBboxPatch((tx, by - 0.2), 0.56, 0.4, boxstyle="round,pad=0,rounding_size=0.07", fc=INK_SECONDARY,
@@ -216,9 +229,10 @@ def draw():
     # the grader is shown to the team under explicit pressure and hidden from it under implicit pressure: its left
     # half has a solid outline under an open eye, its right half a dashed, fainter one under a struck eye (the user,
     # 2026-12-11: "visually cue that this grader could be hidden or not")
-    from matplotlib.patches import Ellipse, Circle, Rectangle
+    from matplotlib.patches import Circle, Ellipse, Rectangle
     gm = (gx0 + gx1) / 2
-    for x0, x1, style, edge, alpha in ((gx0 - 0.1, gm, "-", INK_SECONDARY, 1.0), (gm, gx1 + 0.1, (0, (3, 2.2)), MUTED, 0.55)):
+    for x0, x1, style, edge, alpha in ((gx0 - 0.1, gm, "-", INK_SECONDARY, 1.0), (gm, gx1 + 0.1, (0, (3, 2.2)), MUTED,
+                                                                                  0.55)):
         box = FancyBboxPatch((gx0, gy0), gx1 - gx0, gy1 - gy0, boxstyle="round,pad=0,rounding_size=0.18", fc=PLANE,
                              ec=edge, lw=1.1, ls=style, alpha=alpha, zorder=3)
         ax.add_patch(box)

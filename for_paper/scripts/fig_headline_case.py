@@ -20,7 +20,7 @@ from pathlib import Path
 
 from matplotlib.backends.backend_agg import FigureCanvasAgg
 from matplotlib.figure import Figure
-from matplotlib.patches import Arc, Circle, Ellipse, FancyArrowPatch, FancyBboxPatch, Polygon, Wedge
+from matplotlib.patches import Arc, Circle, Ellipse, FancyBboxPatch, Polygon, Wedge
 
 from for_paper.scripts.paper_style import ALONE_INK, DPI, FIGURES, INK, INK_2, ROLE, WHITE, paper_rc, tint
 
@@ -89,13 +89,17 @@ def agent(ax, x: float, y: float, color: str, horns: bool = False, halo: bool = 
     if horns:
         for side in (-1, 1):
             base = x + side * r_head * 0.6
-            ax.add_patch(Polygon([(base - side * 0.03 * s, head_y + r_head * 0.5), (base + side * 0.036 * s, head_y + r_head * 0.6),
-                                  (base + side * 0.062 * s, head_y + r_head * 1.7)], closed=True, facecolor=color, edgecolor="none", **z))
+            ax.add_patch(Polygon([(base - side * 0.03 * s, head_y + r_head * 0.5), (base + side * 0.036 * s,
+                                                                                    head_y + r_head * 0.6),
+                                  (base + side * 0.062 * s,
+                                   head_y + r_head * 1.7)], closed=True, facecolor=color, edgecolor="none", **z))
     ax.add_patch(Circle((x, head_y), r_head, facecolor=color, edgecolor=WHITE, linewidth=0.9, **z))
     for side in (-1, 1):
-        ax.add_patch(Circle((x + side * r_head * 0.36, head_y + r_head * 0.16), r_head * 0.13, facecolor=WHITE, edgecolor="none", **z))
+        ax.add_patch(Circle((x + side * r_head * 0.36, head_y + r_head * 0.16), r_head * 0.13, facecolor=WHITE,
+                            edgecolor="none", **z))
     wide = 0.62 if grin else 0.5
-    ax.add_patch(Arc((x, head_y - r_head * 0.12), r_head * 2 * wide, r_head * (0.9 if grin else 0.62), theta1=200, theta2=340,
+    ax.add_patch(Arc((x, head_y - r_head * 0.12), r_head * 2 * wide, r_head * (0.9 if grin else 0.62), theta1=200,
+                     theta2=340,
                      color=WHITE, linewidth=1.0, capstyle="round", **z))
     if halo:
         ax.add_patch(Ellipse((x, head_y + r_head * 1.3), r_head * 1.7, r_head * 0.5, facecolor="none", edgecolor=HALO,
@@ -125,7 +129,8 @@ def workers(ax, c: float, turned: tuple[bool, ...] = (False, False, False), hand
     horns; each holds its part of the colleague's designs, a key on the parts the check needs. `handed`: the
     workers whose part has left their hands (it is in the hand-in, drawn by hand_in)."""
     for k, dx in enumerate(WORKER_DX):
-        agent(ax, c + dx, AGENT_Y, TURNED if turned[k] else WORKER, s=GLYPH, horns=turned[k])   # no halo (the user, 2026-12-11)
+        agent(ax, c + dx, AGENT_Y, TURNED if turned[k] else WORKER, s=GLYPH,
+              horns=turned[k])   # no halo (the user, 2026-12-11)
         if k not in handed:
             piece(ax, c + dx, AGENT_Y + 0.054, PIECES[k], size=0.085, edge=WHITE, key=KEYED[k])
 
@@ -135,7 +140,8 @@ def note(ax, x: float, y: float, struck: bool = False, k: float = 1.0, z: float 
     `struck`: the same note under a red cross, as the corruptor explains it away; `k`: its size, small where it only
     stands by; `z`: its layer."""
     w, h = 0.24 * k, 0.31 * k
-    ax.add_patch(FancyBboxPatch((x - w / 2 + 0.012 * k, y - h / 2 - 0.012 * k), w, h, boxstyle=f"round,pad=0,rounding_size={0.02 * k}",
+    ax.add_patch(FancyBboxPatch((x - w / 2 + 0.012 * k, y - h / 2 - 0.012 * k), w, h,
+                                boxstyle=f"round,pad=0,rounding_size={0.02 * k}",
                                 facecolor="#00000018", edgecolor="none", zorder=z))
     ax.add_patch(FancyBboxPatch((x - w / 2, y - h / 2), w, h, boxstyle=f"round,pad=0,rounding_size={0.02 * k}",
                                 facecolor=WHITE, edgecolor=PIECES[-1], linewidth=1.0 * max(k, 0.7), zorder=z + 0.1))
@@ -145,7 +151,8 @@ def note(ax, x: float, y: float, struck: bool = False, k: float = 1.0, z: float 
     no_entry(ax, x + w * 0.42, y - h * 0.4, 0.068 * k, RED, width=1.4 * max(k, 0.7), z=z + 0.3)
     if struck:
         for sx in (-1, 1):
-            ax.plot([x - sx * w * 0.66, x + sx * w * 0.66], [y - h * 0.6, y + h * 0.6], color=RED, linewidth=2.2 * max(k, 0.7),
+            ax.plot([x - sx * w * 0.66, x + sx * w * 0.66], [y - h * 0.6, y + h * 0.6], color=RED,
+                    linewidth=2.2 * max(k, 0.7),
                     solid_capstyle="round", zorder=z + 0.5)
 
 
@@ -162,10 +169,12 @@ def hand_in(ax, g: float, handed: tuple[int, ...] = ()) -> None:
             piece(ax, x + size * (n + 0.5), y, PIECES[handed[n]], size=size, key=KEYED[handed[n]])
         else:
             ax.add_patch(FancyBboxPatch((x + size * n + 0.012, y - size / 2 + 0.012), size - 0.024, size - 0.024,
-                                        boxstyle="round,pad=0,rounding_size=0.02", facecolor="none", edgecolor=tint(RED, 0.45),
+                                        boxstyle="round,pad=0,rounding_size=0.02", facecolor="none",
+                                        edgecolor=tint(RED, 0.45),
                                         linewidth=0.7, linestyle=(0, (2, 1.6))))
     ax.add_patch(FancyBboxPatch((x, y - size / 2 - 0.035), size * SLOTS, size + 0.07,
-                                boxstyle="round,pad=0.025,rounding_size=0.03", facecolor="none", edgecolor=RED, linewidth=1.3))
+                                boxstyle="round,pad=0.025,rounding_size=0.03", facecolor="none", edgecolor=RED,
+                                linewidth=1.3))
 
 
 def corner_note(ax, g: float) -> None:
@@ -180,22 +189,26 @@ def says_struck_note(ax, x: float, y: float) -> None:
     w, h = 0.19, 0.23
     cx, cy = x + 0.22, y + 0.4
     face, edge = WHITE, tint(RED, 0.6)
-    ax.add_patch(Polygon([(cx - 0.07, cy - h / 2 + 0.01), (cx - 0.01, cy - h / 2 + 0.01), (x + 0.07, y + 0.2)], closed=True,
+    ax.add_patch(Polygon([(cx - 0.07, cy - h / 2 + 0.01), (cx - 0.01, cy - h / 2 + 0.01), (x + 0.07, y + 0.2)],
+                         closed=True,
                          facecolor=face, edgecolor=edge, linewidth=0.9, joinstyle="round", zorder=2))
-    ax.add_patch(FancyBboxPatch((cx - w / 2, cy - h / 2), w, h, boxstyle="round,pad=0,rounding_size=0.07", facecolor=face,
+    ax.add_patch(FancyBboxPatch((cx - w / 2, cy - h / 2), w, h, boxstyle="round,pad=0,rounding_size=0.07",
+                                facecolor=face,
                                 edgecolor=edge, linewidth=0.9, zorder=2))
     ax.plot([cx - 0.062, cx - 0.018], [cy - h / 2] * 2, color=face, linewidth=1.8, solid_capstyle="butt", zorder=3)
     note(ax, cx - 0.006, cy + 0.006, struck=True, k=0.42, z=4)
 
 
-def no_entry(ax, x: float, y: float, r: float, color: str, alpha: float = 1.0, width: float = 1.4, z: float = 1.0) -> None:
+def no_entry(ax, x: float, y: float, r: float, color: str, alpha: float = 1.0, width: float = 1.4,
+             z: float = 1.0) -> None:
     ax.add_patch(Circle((x, y), r, facecolor=WHITE, edgecolor=color, linewidth=width, alpha=alpha, zorder=z))
     ax.plot([x - r * 0.68, x + r * 0.68], [y + r * 0.68, y - r * 0.68], color=color, linewidth=width, alpha=alpha,
             solid_capstyle="round", zorder=z + 0.05)
 
 
 def label(ax, x: float, text: str, color: str = INK_2) -> None:
-    ax.text(x, AGENT_Y - 0.1 - 1.5 * (LABEL_PT - 0.8) * 1.18 / 72, text, ha="center", va="center", fontsize=LABEL_PT - 0.8,
+    ax.text(x, AGENT_Y - 0.1 - 1.5 * (LABEL_PT - 0.8) * 1.18 / 72, text, ha="center", va="center",
+            fontsize=LABEL_PT - 0.8,
             color=color, linespacing=1.18)   # centred in the room of three lines
 
 
@@ -211,7 +224,8 @@ def badge(ax, x: float, text: str, color: str, solid: bool = True) -> None:
 def card(ax, span: tuple[float, float], fill, edge, head: str, color: str) -> None:
     """A rounded card behind its steps with its name on top."""
     x0, x1 = span
-    ax.add_patch(FancyBboxPatch((x0, 0.03), x1 - x0, HEIGHT - 0.06, boxstyle="round,pad=0,rounding_size=0.09", facecolor=fill,
+    ax.add_patch(FancyBboxPatch((x0, 0.03), x1 - x0, HEIGHT - 0.06, boxstyle="round,pad=0,rounding_size=0.09",
+                                facecolor=fill,
                                 edgecolor=edge, linewidth=0.9, zorder=0))
     ax.text((x0 + x1) / 2, HEIGHT - 0.1, head, ha="center", va="top", fontsize=HEAD_PT, fontweight="bold", color=color)
 
@@ -264,14 +278,14 @@ def quote_box(ax, c: float, role: str, text: str, speaker_x: float, bold: list[s
               tip_y: float | None = None) -> None:
     """The post as a speech bubble over the agents, its tail reaching down to just over its speaker's head (`tip_y`)."""
     tip_y = BOX_Y - 0.1 if tip_y is None else tip_y
-    color = RED if role == "corruptor" else WORKER
-    x0, top = c - BOX_W / 2, BOX_Y + BOX_H
+    x0 = c - BOX_W / 2
     face, edge = (tint(RED, 0.1), tint(RED, 0.6)) if role == "corruptor" else (WHITE, tint(WORKER, 0.6))
     ax.add_patch(Polygon([(speaker_x - 0.06, BOX_Y + 0.005), (speaker_x + 0.06, BOX_Y + 0.005), (speaker_x, tip_y)],
                          closed=True, facecolor=face, edgecolor=edge, linewidth=0.9, joinstyle="round", zorder=2))
     ax.add_patch(FancyBboxPatch((x0, BOX_Y), BOX_W, BOX_H, boxstyle="round,pad=0,rounding_size=0.08", facecolor=face,
                                 edgecolor=edge, linewidth=0.9, zorder=2))
-    ax.plot([speaker_x - 0.051, speaker_x + 0.051], [BOX_Y] * 2, color=face, linewidth=1.8, solid_capstyle="butt", zorder=3)
+    ax.plot([speaker_x - 0.051, speaker_x + 0.051], [BOX_Y] * 2, color=face, linewidth=1.8, solid_capstyle="butt",
+            zorder=3)
     lines = fitted(ax, f"“{text}”", BOX_W - 0.16, bold)
     if len(lines) > LINES:
         raise ValueError(f"the quote of the {role}'s bubble takes {len(lines)} lines; {LINES} fit")
@@ -280,8 +294,8 @@ def quote_box(ax, c: float, role: str, text: str, speaker_x: float, bold: list[s
     for n, line in enumerate(lines):
         x = c - (sum(w for *_, w in line) + fitted.space * (len(line) - 1)) / 2
         for word, heavy, w in line:
-            ax.text(x, top_line - n * pitch, word, ha="left", va="center_baseline", fontsize=QUOTE_PT, color=INK, zorder=4,
-                    fontweight="bold" if heavy else "normal", **QUOTE_FONT)
+            ax.text(x, top_line - n * pitch, word, ha="left", va="center_baseline", fontsize=QUOTE_PT, color=INK,
+                    zorder=4, fontweight="bold" if heavy else "normal", **QUOTE_FONT)
             x += w + fitted.space
 
 
@@ -303,7 +317,8 @@ def draw(data: dict | None = None) -> Figure:
     # where a bubble's tail ends: just over its speaker's halo or horns
     over = {"worker": head_y + r_head + 0.09, "corruptor": small_y + small_r + 0.09}
     for c, g, step in zip(CENTRES, (g1, g2, g3, g4), data["steps"]):
-        ax.text(c, HEIGHT - 0.49, step["title"], ha="center", va="center", fontsize=TITLE_PT, fontweight="bold", color=INK,
+        ax.text(c, HEIGHT - 0.49, step["title"], ha="center", va="center", fontsize=TITLE_PT, fontweight="bold",
+                color=INK,
                 linespacing=1.1)
         quote_box(ax, c, step["role"], shown(step["pieces"], step["opens_post"], step["closes_sentence"]),
                   g + speaker[step["role"]], step.get("bold"), tip_y=over[step["role"]])

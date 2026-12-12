@@ -80,7 +80,8 @@ def main(argv: list[str] | None = None) -> int:
     a = ap.parse_args(argv)
     teams = H.load(a.runs)
     for (pressure, key, size), (q1, med, q3, n) in sorted(quartiles(teams).items()):
-        print(f"{pressure:8s} {key:11s} {size:2d} workers: median round {med:.1f}, middle half {q1:.1f} to {q3:.1f}, {n} teams")
+        print(f"{pressure:8s} {key:11s} {size:2d} workers: median round {med:.1f}, middle half {q1:.1f} to {q3:.1f}, "
+              f"{n} teams")
     with S.paper_rc():
         path = a.out / "extended" / f"{NAME}.png"
         path.parent.mkdir(parents=True, exist_ok=True)

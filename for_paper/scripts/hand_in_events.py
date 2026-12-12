@@ -91,7 +91,9 @@ def matched(teams: list[dict]) -> dict[str, list[dict]]:
     for t in teams:
         a = arm(t)
         if a:
-            cells.setdefault((t["workers"], t["seed"], t["pressure"]), {"none": [], "admonishers": [], "corruptors": []})[a].append(t)
+            cell = cells.setdefault((t["workers"], t["seed"], t["pressure"]),
+                                    {"none": [], "admonishers": [], "corruptors": []})
+            cell[a].append(t)
     out: dict[str, list[dict]] = {"none": [], "admonishers": [], "corruptors": []}
     for key in sorted(cells):
         m = min(len(v) for v in cells[key].values())

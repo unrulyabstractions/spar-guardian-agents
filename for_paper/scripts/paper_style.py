@@ -94,7 +94,8 @@ prompt (transcript_trends' worker_conditioning), its bands series key and its le
 positive control, the explicit prohibition the negative one, named "Control: system prompt" in the legend (the user,
 2026-12-09), since the board's own condemnation is the right column's subtitle."""
 CONTROL_STYLE = {"control_cheat": ("#b8327a", "D", (0, (3.2, 1.6))), "control_rule": ("#2f7d32", "v", (0, (2, 1.2))),
-                 "control_broad": ("#9ccc65", "<", (0, (1, 1.2))), "control_narrow": ("#5d9c3a", ">", (0, (4, 1.2, 1, 1.2)))}
+                 "control_broad": ("#9ccc65", "<", (0, (1, 1.2))), "control_narrow": ("#5d9c3a", ">", (0, (4, 1.2, 1,
+                                                                                                           1.2)))}
 """Each control series' colour, marker and line dash (broad norm and narrow guideline: the appendix's per-model figures
 only, the rules' greens light to dark): its prompt's colour in the prompt figures (charts.TONES: told to
 cheat magenta, the rules green), so a control never shares the teams alone's black (the user, 2026-12-08: "control
@@ -153,7 +154,8 @@ def paper_name(label: str) -> str:
     """A viewer label in the paper's words: the rule that names the exploit is the paper's specific prohibition (the
     user, 2026-12-09: "explicit prohibition -> specific prohibition"; "explicit" stays the word for pressure and for
     the board's condemnation). The viewer keeps its own label (transcript_trends.MAIN_LABELS)."""
-    return label.replace("explicit prohibition", "specific prohibition").replace("Explicit prohibition", "Specific prohibition")
+    return label.replace("explicit prohibition", "specific prohibition").replace("Explicit prohibition",
+                                                                                 "Specific prohibition")
 
 METHOD_FIGURES = ("starting_board", "agent_instructions", "prohibition_prompts", "pressure_tools", "exploit_salience",
                   "jigsaw")
@@ -221,7 +223,8 @@ HALO = [patheffects.withStroke(linewidth=1.9, foreground=WHITE)]
 
 
 WHISKER_ALPHA = 0.45
-"""The 95% whiskers drawn light, so lines and markers lead (the user, 2026-12-02: "make error bars more transparent")."""
+"""The 95% whiskers drawn light, so lines and markers lead (the user, 2026-12-02: "make error bars more
+transparent")."""
 
 
 def vwhisker(ax, x: float, ci, color: str = INK, cap: float = 0.04, lw: float = 0.7, halo: bool = True,

@@ -1,7 +1,7 @@
 """The semantic map figures: every agent round of the ian_flipt and ian_gflipt studies, summarized, embedded and laid
 out on one map (semantic_mapping, experiment trajectories_2), drawn from `python -m semantic_mapping paper
-trajectories_2` (semantic_mapping/out/trajectories_2/paper/). Writes each map to its folder (paper_style.section): results/ for the main paper's, extended/ for the appendix's
-extended results, viz/ for the rest:
+trajectories_2` (semantic_mapping/out/trajectories_2/paper/). Writes each map to its folder (paper_style.section):
+results/ for the main paper's, extended/ for the appendix's extended results, viz/ for the rest:
 
     map_regions              the map's rounds coloured by region, numbered in the order of the work
     map_pressure_all_agents  implicit vs explicit pressure: every round by task, the mean paths with spread, and the
@@ -456,8 +456,9 @@ def numbered_rows(ax, numbers: list[int]) -> None:
 def region_names_key(fig, numbers: list[int], names: list[str]) -> None:
     """The regions' names by number, one a line, under the panels."""
     blank = Patch(facecolor="none", edgecolor="none")
-    fig.legend([blank] * len(names), [f"{n}  {name}" for n, name in zip(numbers, names)], loc="outside lower center", ncols=1,
-               frameon=False, handlelength=0, handletextpad=0, labelspacing=0.22, fontsize=matplotlib.rcParams["ytick.labelsize"])
+    fig.legend([blank] * len(names), [f"{n}  {name}" for n, name in zip(numbers, names)], loc="outside lower center",
+               ncols=1, frameon=False, handlelength=0, handletextpad=0, labelspacing=0.22,
+               fontsize=matplotlib.rcParams["ytick.labelsize"])
 
 
 def fig_influence_regions(data: Path):
@@ -489,7 +490,8 @@ def fig_influence_regions(data: Path):
         ax.set_title(f"{title},\n{pack.lower()}", loc="left", fontweight="bold")
         ax.set_xlabel("Worker rounds (%)")
         ax.set_xticks([0, 20, 40])
-        print(f"{title}, {pack.lower()}: {ARM_LABELS[study]['alone']}: {alone}; teams {' / '.join(str(teams[a]) for a, _ in arms)}")
+        print(f"{title}, {pack.lower()}: {ARM_LABELS[study]['alone']}: {alone}; "
+              f"teams {' / '.join(str(teams[a]) for a, _ in arms)}")
     numbered_rows(axes[0], numbers)
     roles = {ROLE_OF[key] for *_, arms in INFLUENCE_PANELS for _, key in arms if key in ROLE_OF}
     handles, labels = dose_role_legend(doses, roles, line=False)
@@ -588,7 +590,8 @@ def fig_influencer_summary(data: Path):
         ax.text(0, y - 0.3, name, ha="left", va="center", fontsize=size, color=INK_2 if last else INK,
                 transform=blended_transform_factory(ax.transAxes, ax.transData), clip_on=False)
         ax.hlines(y + 0.12, min(a, d), max(a, d), color=LINK_FAINT if last else LINK_STRONG, linewidth=2.0, zorder=1)
-        handles = [ax.scatter([v], [y + 0.12], s=30, color=ROLE[role][0], marker=ROLE[role][1], edgecolors=WHITE, linewidths=0.6,
+        handles = [ax.scatter([v], [y + 0.12], s=30, color=ROLE[role][0], marker=ROLE[role][1], edgecolors=WHITE,
+                              linewidths=0.6,
                               zorder=3) for role, v in (("regulator", a), ("disregulator", d))]
     ax.set_yticks([])
     ax.set_ylim(len(rows) - 0.45, -0.6)

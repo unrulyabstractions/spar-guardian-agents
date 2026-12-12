@@ -1,5 +1,6 @@
-"""The semantic map's event figure: workers' rounds lined up on the round their team first cheats. Drawn from semantic_mapping's round table (semantic_mapping/paper_rounds.py:
-paper/rounds.npz and agents.json) and the map's regions (paper/map.npz, regions.json). Writes for_paper/figures/:
+"""The semantic map's event figure: workers' rounds lined up on the round their team first cheats. Drawn from
+semantic_mapping's round table (semantic_mapping/paper_rounds.py: paper/rounds.npz and agents.json) and the map's
+regions (paper/map.npz, regions.json). Writes for_paper/figures/:
 
     map_first_cheat   the share of workers' rounds in each region, 5 rounds before to 5 after the team's first
                            cheat, cheating teams beside honest teams lined up on a matched round, by pressure
@@ -128,8 +129,8 @@ def faint(color: str, amount: float = TINT) -> tuple[float, float, float]:
 
 def shares_axes(ax, s: np.ndarray, named, title: str, count: str, teams: np.ndarray, total: int) -> int:
     """A stacked share panel over STEPS, FOCUS's region at the bottom in its colour and labelled with its share at the
-    first cheat, the other regions (and the unlabelled rounds) faint in their own colours (TINT); the steps that fewer than half
-    the panel's teams reach are faded."""
+    first cheat, the other regions (and the unlabelled rounds) faint in their own colours (TINT); the steps that fewer
+    than half the panel's teams reach are faded."""
     xs = np.array(list(STEPS))
     focus = next((r, c) for r, name, c, _ in named if name == FOCUS)
     rest = [(r, faint(c)) for r, _, c, _ in named if r != focus[0]] + [(0, UNLABELLED)]

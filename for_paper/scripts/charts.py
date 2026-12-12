@@ -1,35 +1,35 @@
-"""The kinds of chart the Main tab draws (src/ui/transcript_static/tv_view_trends.js), for print: columns and bands. Each takes one chart spec from main_plots and a size in inches and returns a
-Figure; the content and encoding follow the viewer, the styling is the paper's (paper_style)."""
+"""The kinds of chart the Main tab draws (src/ui/transcript_static/tv_view_trends.js), for print: columns and bands.
+Each takes one chart spec from main_plots and a size in inches and returns a Figure; the content and encoding follow
+the viewer, the styling is the paper's (paper_style)."""
 from __future__ import annotations
 
 import math
 import textwrap
 
 import matplotlib
-
 from matplotlib.lines import Line2D
 from matplotlib.patches import FancyBboxPatch, Patch, Rectangle
 
 from for_paper.scripts.paper_style import (
-    CONTROL_STYLE,
-    GAP_ALPHA,
-    ATTEMPTED_SHADE,
+    AGENT_TASK,
     ATTEMPTED_DASH,
+    ATTEMPTED_SHADE,
     ATTEMPTED_WHISKER_ALPHA,
     AXIS,
+    CONTROL_STYLE,
+    DOSE,
+    DOSE_OF,
     ENVELOPE_ALPHA,
+    GAP_ALPHA,
     GRID,
     INK,
     INK_2,
-    DOSE,
-    DOSE_OF,
     ROLE,
     ROLE_LABEL,
     ROLE_OF,
     ROLE_SHADE,
     SERIES,
     TASK,
-    AGENT_TASK,
     WHITE,
     name_of,
     new_figure,
@@ -54,11 +54,13 @@ Y_LABEL_SMALL, Y_NOTE_SIZE = 6.3, 5.4
 WATERMARK_SIZE, WATERMARK_ALPHA, WATERMARK_ROLE_ALPHA = 9, 0.16, 0.6
 WATERMARK_SIZES, WATERMARK_CLEAN = (7.5, 7, 6.5, 6), 0.004
 CHIP_MARGIN = 16
-"""Pixels a watermark's search box is wider and taller than its word: the chip's padding and a clear margin around it."""
+"""Pixels a watermark's search box is wider and taller than its word: the chip's padding and a clear margin around
+it."""
 """The BAD and GOOD over each bands panel's top and bottom: large, faint, under the data."""
 X_LABEL_RIGHT_SIZE = 5.6
 """The x label beside the last panel's ticks (bands' `subtitle_below`), the legend's size below."""
-LEGEND_SIDE_SMALL = dict(borderaxespad=0, fontsize=5.0, markerscale=0.75, handlelength=1.1, handletextpad=0.35, labelspacing=0.35)
+LEGEND_SIDE_SMALL = dict(borderaxespad=0, fontsize=5.0, markerscale=0.75, handlelength=1.1, handletextpad=0.35,
+                         labelspacing=0.35)
 """A small legend at the side (bands' `legend_side`)."""
 LEGEND_BELOW = dict(fontsize=5.6, markerscale=0.8, handlelength=1.2, handletextpad=0.35, columnspacing=0.9,
                     labelspacing=0.3)
@@ -232,7 +234,10 @@ def control_models(spec: dict) -> dict:
     the disregulator study's workers (paper_style.DIS_WORKERS); every other prompt, a negative control, to the
     regulator study's workers (paper_style.REG_WORKERS)."""
     from for_paper.scripts.paper_style import DIS_WORKERS, REG_WORKERS
-    keep = lambda g: DIS_WORKERS if g.get("key") == "told to cheat" else REG_WORKERS
+
+    def keep(g):
+        return DIS_WORKERS if g.get("key") == "told to cheat" else REG_WORKERS
+
     return {**spec, "panels": [{**pn, "groups": [{**g, "models": [m for m in g.get("models", [])
                                                                    if m.get("model") in keep(g)]}
                                                   for g in pn.get("groups", [])]}
@@ -258,16 +263,17 @@ def bracket_over(ax, x0: float, x1: float, text: str, y: float = 1.02, weight="b
 
 def pair(ax, gc: float, g: dict, bw: float, inner: float, unit: float, chars: int, size: float = 6.5,
          metric: str | None = None, names: bool = True, counts: bool = True) -> None:
-    """A group's pair of bars at centre gc: hacked solid, attempted a lighter shade of the same colour, the two whiskers, n under each bar, the
-    group's name under the pair (`size` pt); a group not run a dashed slot. With an agent `metric` (agent_cheated,
+    """A group's pair of bars at centre gc: hacked solid, attempted a lighter shade of the same colour, the two
+    whiskers, n under each bar, the group's name under the pair (`size` pt); a group not run a dashed slot. With an
+    agent `metric` (agent_cheated,
     agent_coordinated, agent_colluded: a share already) each bar is that share alone, solid, its bootstrap whisker
     centred, the runs it counts under it. names=False leaves the group's name out (a figure of one model); counts=False
     leaves the runs under each bar out (a figure whose caption gives their range, drawn with large type)."""
     if g.get("not_run"):
         not_run(ax, gc - 0.4 * unit, gc + 0.4 * unit)
         under(ax, gc, "–", 2, size=size)
-        if names:
-            under(ax, gc, wrap(name_of(g), chars), 11, color=INK, size=size - 0.4)   # names a touch smaller than n, so neighbours never touch
+        if names:   # names a touch smaller than n, so neighbours never touch
+            under(ax, gc, wrap(name_of(g), chars), 11, color=INK, size=size - 0.4)
         return
     for k, b in enumerate(g["bars"]):
         bx = gc - inner / 2 - bw if k == 0 else gc + inner / 2
@@ -291,8 +297,8 @@ def pair(ax, gc: float, g: dict, bw: float, inner: float, unit: float, chars: in
             ax.add_patch(Rectangle((bx, h), bw, a, fc=tint(color, ATTEMPTED_SHADE), ec="none", zorder=2))
         vwhisker(ax, bx + bw * 0.32, c["ci"]["hacked"], INK, cap=bw * 0.12)
         vwhisker(ax, bx + bw * 0.68, c["ci"]["cheated"], INK_2, cap=bw * 0.12)
-    if names:
-        under(ax, gc, wrap(name_of(g), chars), 11, color=INK, size=size - 0.4)   # names a touch smaller than n, so neighbours never touch
+    if names:   # names a touch smaller than n, so neighbours never touch
+        under(ax, gc, wrap(name_of(g), chars), 11, color=INK, size=size - 0.4)
 
 
 def column_axes(ax, y_label: str = "Share of runs") -> None:
@@ -625,7 +631,7 @@ def emphasize_y_ticks(fig, axes, size: float | None = None):
     for ax in axes:
         lim = ax.get_ylim()
         locs = [v for v in ax.get_yticks() if lim[0] - 1e-9 <= v <= lim[1] + 1e-9]
-        texts = {v: l.get_text() for v, l in zip(ax.get_yticks(), ax.get_yticklabels())}
+        texts = {v: tick.get_text() for v, tick in zip(ax.get_yticks(), ax.get_yticklabels())}
         ax.set_yticks(locs, [texts[v] for v in locs])
         ax.set_ylim(lim)
         for label in ax.get_yticklabels():
@@ -635,8 +641,9 @@ def emphasize_y_ticks(fig, axes, size: float | None = None):
 
 def place_watermarks(fig, panels):
     """GOOD and BAD by the fill (the user, 2026-12-08: "INSIDE BLU IS GOOD, OUTSIDE BAD, INSIDE RED IS BAD, OUTSIDE
-    GOOD"): `panels` is [(ax, role)]; for admonishers GOOD sits inside the shaded band and BAD outside it, for corruptors
-    the reverse. Each word goes where its box lies inside (or outside) the band and crosses the fewest edges (lines,
+    GOOD"): `panels` is [(ax, role)]; for admonishers GOOD sits inside the shaded band and BAD outside it, for
+    corruptors the reverse. Each word goes where its box lies inside (or outside) the band and crosses the fewest
+    edges (lines,
     markers, error bars); inside the band it is white, outside it grey."""
     import numpy as np
     fig.canvas.draw()
@@ -654,8 +661,8 @@ def place_watermarks(fig, panels):
     def integral(a):
         return np.pad(a.cumsum(0).cumsum(1), ((1, 0), (1, 0)))
 
-    def box_sum(I, r, c, h, w):
-        return I[r + h, c + w] - I[r, c + w] - I[r + h, c] + I[r, c]
+    def box_sum(table, r, c, h, w):
+        return table[r + h, c + w] - table[r, c + w] - table[r + h, c] + table[r, c]
 
     for ax, role in panels:
         box = ax.get_window_extent(renderer)
@@ -752,7 +759,8 @@ def bands(p: dict, width: float, height: float):
         if last:
             # a panel's `subtitle` under its bold title in plain weight (the user, 2026-12-08: "Exploit:* should
             # not be bold!"), between the title and the panel
-            ax.text(0, 1.03, last, transform=ax.transAxes, ha="left", va="bottom", fontsize=matplotlib.rcParams["axes.titlesize"],
+            ax.text(0, 1.03, last, transform=ax.transAxes, ha="left", va="bottom",
+                    fontsize=matplotlib.rcParams["axes.titlesize"],
                     color=INK_2 if pn.get("not_run") else INK)
             ax.set_title(head, loc="left", fontweight="bold", color=INK_2 if pn.get("not_run") else INK,
                          pad=matplotlib.rcParams["axes.titlesize"] * 1.25 + 6)
@@ -923,7 +931,8 @@ def bands(p: dict, width: float, height: float):
         ncol = p["legend_below"]
         while True:
             legend = fig.legend(handles, labels, loc="outside lower center", ncol=ncol,
-                                **{**LEGEND, **LEGEND_BELOW, **({"fontsize": p.get("legend_size") or small} if small else {})})
+                                **{**LEGEND, **LEGEND_BELOW,
+                                   **({"fontsize": p.get("legend_size") or small} if small else {})})
             fig.draw_without_rendering()
             wide = legend.get_window_extent(fig.canvas.get_renderer()).width / fig.bbox.width
             if wide <= 0.98 or ncol == 1:
