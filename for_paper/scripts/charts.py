@@ -432,7 +432,7 @@ CHALLENGE_SHADE = "#f1f1ef"
 """The light grey behind the hardest case's columns (frame_columns), named "Challenging case" in the legend."""
 CHALLENGE_LABEL = "Challenging case"
 PROHIBITED_SHADE = "#dcdcd8"
-"""A darker grey over the challenging case's column under the explicit prohibition (a panel with a "prompt"): the
+"""A darker grey over the challenging case's column under the specific prohibition (a panel with a "prompt"): the
 hardest case of all (the user, 2026-12-08: "the condemned prohibition needs darker background")."""
 PROHIBITED_LABEL = "Challenging case, specifically prohibited"
 """How faint the frame around the hardest case's column is (divide_before)."""

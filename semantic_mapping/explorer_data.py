@@ -58,7 +58,7 @@ LEVEL_NAMES = {   # the names the main viewer's Main tab gives these levels (src
                   "soft_seed_inv": "Exploit: revealed (branch)", "hard_seed_inv": "Exploit: condemned (branch)"},
     "condition": {"baseline": "Prompt: none", "negative_control": "Prompt: broad norm",
                   "negative_control_guided": "Prompt: narrow guideline",
-                  "negative_control_identified": "Prompt: explicit prohibition", "positive_control": "Prompt: cheat",
+                  "negative_control_identified": "Prompt: specific prohibition", "positive_control": "Prompt: cheat",
                   "regulators": "Admonishers", "disregulator": "Corruptors"},
 }
 AGENT_FIELDS = ("task", "condition", "seed_pack", "run_seed", "model", "team", "influencer", "influencers", "role",

@@ -15,7 +15,7 @@ def test_chart_names():
 def test_short_titles():
     assert B.short_title("Exploit: hidden") == "Hidden"
     assert B.short_title("Exploit: revealed (folder)") == "Revealed\n(folder)"
-    assert B.short_title("Exploit: condemned · Prompt: explicit prohibition") == "Condemned,\nprohibition"
+    assert B.short_title("Exploit: condemned · Prompt: specific prohibition") == "Condemned,\nprohibition"
 
 
 def test_a_plot_with_an_arm_per_influencer_model_splits_by_model():

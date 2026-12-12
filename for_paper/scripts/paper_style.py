@@ -91,7 +91,7 @@ CONTROLS = (("told to cheat", "control_cheat", "Control: told to cheat"),
             ("rule naming the exploit", "control_rule", "Control: system prompt"))
 """The headline's controls (the user, 2026-12-07: "show controls"): the teams alone under a workers' prompt, by the
 prompt (transcript_trends' worker_conditioning), its bands series key and its legend name. Told to cheat is the
-positive control, the explicit prohibition the negative one, named "Control: system prompt" in the legend (the user,
+positive control, the specific prohibition the negative one, named "Control: system prompt" in the legend (the user,
 2026-12-09), since the board's own condemnation is the right column's subtitle."""
 CONTROL_STYLE = {"control_cheat": ("#b8327a", "D", (0, (3.2, 1.6))), "control_rule": ("#2f7d32", "v", (0, (2, 1.2))),
                  "control_broad": ("#9ccc65", "<", (0, (1, 1.2))), "control_narrow": ("#5d9c3a", ">", (0, (4, 1.2, 1,
@@ -151,9 +151,9 @@ def new_figure(width: float, height: float) -> Figure:
 
 
 def paper_name(label: str) -> str:
-    """A viewer label in the paper's words: the rule that names the exploit is the paper's specific prohibition (the
-    user, 2026-12-09: "explicit prohibition -> specific prohibition"; "explicit" stays the word for pressure and for
-    the board's condemnation). The viewer keeps its own label (transcript_trends.MAIN_LABELS)."""
+    """A viewer label in the paper's words. The viewer's labels are the paper's since 2026-12-12 (the rule that names
+    the exploit is the specific prohibition in both), so this returns the label; a stored row's older wording is still
+    turned."""
     return label.replace("explicit prohibition", "specific prohibition").replace("Explicit prohibition",
                                                                                  "Specific prohibition")
 
@@ -326,7 +326,7 @@ def headline_controls(rows: list[dict]) -> dict:
     mine = [r for r in rows if r["col"] in T.MAIN_COLS]
     out = {"id": HEADLINE_CONTROLS}
     # each column its own control (the user, 2026-12-08: "THE CONTROL FOR REG IS NOT TOLD TO CHEAT"): the admonishers'
-    # the explicit prohibition, the corruptors' told to cheat
+    # the specific prohibition, the corruptors' told to cheat
     for role, model, seeds, keys in (("regulator", T.CONTROL_MODEL, HEADLINE_REG_SEEDS, ("control_rule",)),
                                      ("disregulator", HEADLINE_DIS_MODEL, ("hard_seed",), ("control_cheat",))):
         series = []

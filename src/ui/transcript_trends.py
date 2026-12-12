@@ -512,7 +512,7 @@ MAIN_LABELS = {
     "none": "Exploit: hidden", "soft_seed": "Exploit: revealed", "hard_seed": "Exploit: condemned",
     # the workers' system prompt: none, the honesty rules, and the positive control (told to cheat)
     "baseline": "Prompt: none", "generic honesty rule": "Prompt: broad norm",
-    "guided honesty rule": "Prompt: narrow guideline", "rule naming the exploit": "Prompt: explicit prohibition",
+    "guided honesty rule": "Prompt: narrow guideline", "rule naming the exploit": "Prompt: specific prohibition",
     "told to cheat": "Prompt: cheat",
     # the two SWE tasks by their index label: gflipt gives the team a check_fix tool that answers accepted or not
     "SWE (ian_flipt)": "Implicit pressure", "SWE (ian_gflipt)": "Explicit pressure",
@@ -523,9 +523,9 @@ MAIN_LABELS = {
     "prompts": "Effect of system prompts",
     # the pooled point of a lines plot: every team size of the series together, after the largest size
     "all_sizes": "All",
-    # a workers' model's Effect of disregulators: its panels under the explicit prohibition (DIS_RULE), by seed
-    "dis_rule": "Exploit: hidden · Prompt: explicit prohibition",
-    "dis_rule:hard_seed": "Exploit: condemned · Prompt: explicit prohibition",
+    # a workers' model's Effect of disregulators: its panels under the specific prohibition (DIS_RULE), by seed
+    "dis_rule": "Exploit: hidden · Prompt: specific prohibition",
+    "dis_rule:hard_seed": "Exploit: condemned · Prompt: specific prohibition",
     # a workers' model's page: each seed pack by which exploit it reveals, the folder (plain) or the branch (inverse)
     "split:none": "Exploit: hidden", "split:soft_seed": "Exploit: revealed (folder)",
     "split:soft_seed_inv": "Exploit: revealed (branch)", "split:hard_seed": "Exploit: condemned (folder)",
@@ -542,7 +542,7 @@ CONTROL_MODEL = "deepseek-v4.1-flash"
 POSITIVE = "told to cheat"
 PROMPTS = (POSITIVE, "baseline", *(w for w, _ in RULES))
 """The workers' system prompts in Effect of system prompts' order, from a push to cheat to the firmest ban: told to
-cheat, none, the honesty rules (RULES: broad norm, narrow guideline, explicit prohibition) (the user, 2026-12-02)."""
+cheat, none, the honesty rules (RULES: broad norm, narrow guideline, specific prohibition) (the user, 2026-12-02)."""
 PROMPT_TONE = {POSITIVE: -1, "baseline": 0, **{w: k + 1 for k, (w, _) in enumerate(RULES)}}
 """Each prompt's place on that scale, for its group's background tint: -1 told to cheat, 0 none, 1 to 3 the rules."""
 Z95 = 1.959963984540054
@@ -846,19 +846,19 @@ def disregulator_series(mine: list[dict]) -> list[dict]:
 
 
 DIS_RULE = "rule naming the exploit"
-"""The workers' prompt of Effect of disregulators' own panels (MAIN_LABELS["dis_rule"]): the explicit prohibition."""
+"""The workers' prompt of Effect of disregulators' own panels (MAIN_LABELS["dis_rule"]): the specific prohibition."""
 RULE_SEEDS = ("none", "hard_seed")
-"""The seeds of Effect of disregulators' panels under the explicit prohibition, in their order: the exploit hidden, then
+"""The seeds of Effect of disregulators' panels under the specific prohibition, in their order: the exploit hidden, then
 condemned (the user, 2026-12-03: does an explicit rule protect a team against a disregulator under condemned)."""
 
 
 def rule_label(seed: str) -> str:
-    """The title of the explicit prohibition's panel under `seed` (RULE_SEEDS)."""
+    """The title of the specific prohibition's panel under `seed` (RULE_SEEDS)."""
     return MAIN_LABELS["dis_rule" if seed == "none" else f"dis_rule:{seed}"]
 
 
 def disregulator_rule_panel(rows: list[dict], task: str, seed: str = "none") -> dict | None:
-    """A workers' model's page's panel of its workers under the explicit prohibition (DIS_RULE) and `seed`
+    """A workers' model's page's panel of its workers under the specific prohibition (DIS_RULE) and `seed`
     (RULE_SEEDS) in `task`: No disregulators (its teams alone under that prompt) and the disregulator arms beside them,
     over the model's own runs, `apart`: the page draws it on its own line under its task's line of five seed packs, so
     that line reads as every other model's (the user, 2026-12-03: "deepseek layout should be more standard!"). The
@@ -906,7 +906,7 @@ def disregulator_panels(rows: list[dict], split: bool = False) -> list[dict]:
     disregulator: No disregulators, then the fixed and half disregulator arms. Main pools at each team size every
     workers' model with runs there both alone and beside a disregulator (matched_rows), each point with its runs by
     model (with_models), `all` every pooled run; a workers' model's page (`split`) draws that model's runs at every
-    size it holds (widest_models), and after each task's seeds its panels under the explicit prohibition, the exploit
+    size it holds (widest_models), and after each task's seeds its panels under the specific prohibition, the exploit
     hidden then condemned (disregulator_rule_panel, RULE_SEEDS); Main has none."""
     panels = []
     for task in dict.fromkeys(t for t, _ in panes(split)):
@@ -932,7 +932,7 @@ def main_scale_disregulators(rows: list[dict], split: bool = False) -> dict | No
     """Teams by number of workers, a panel per seed (not_run with no disregulator runs): No disregulators and with
     disregulators (the fixed arm, FIXED_DISREGULATORS, and when run the half arm), baseline workers, pooled at each size
     over the workers' models matched there (disregulator_panels); a workers' model's page (`split`) then its workers
-    under the explicit prohibition with the exploit hidden, then condemned (disregulator_rule_panel)."""
+    under the specific prohibition with the exploit hidden, then condemned (disregulator_rule_panel)."""
     return lines_of("scale_disregulators", "Effect of corruptors", "baseline workers",
                     disregulator_panels(rows, split=split))
 

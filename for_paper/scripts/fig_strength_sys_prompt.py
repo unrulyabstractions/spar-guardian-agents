@@ -1,4 +1,4 @@
-"""The system prompts of the prohibitions experiment alone: none, broad norm, narrow guideline, explicit prohibition,
+"""The system prompts of the prohibitions experiment alone: none, broad norm, narrow guideline, specific prohibition,
 the cards of the prompts figure (fig_prompts_text) side by side, each rule's added words tinted (the user, 2026-12-08:
 "make a new figure of just this"). Drawn as for_paper/figures/methods/prohibition_prompts.png. Reads no runs.
 

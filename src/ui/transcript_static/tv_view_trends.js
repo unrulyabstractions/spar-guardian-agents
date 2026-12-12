@@ -700,7 +700,7 @@ function pointModels(series, i) {
 // bands layout
 /** A bands chart's lines per block (a section of a workers' model's page, or Main's one block): the panels not `apart`
  * in lines of perRow, as many as fit (`most`), the lines of a block balanced (5 at 3 a line: 3 and 2), then the panels
- * `apart` (the explicit prohibition's) on lines of their own. perRow counts only the panels not apart, so a sixth panel
+ * `apart` (the specific prohibition's) on lines of their own. perRow counts only the panels not apart, so a sixth panel
  * never wraps a section's five seed packs (the user, 2026-12-03: "deepseek layout should be more standard!"). */
 function bandsLines(blocks, most) {
   const kept = b => b.panels.filter(pn => !pn.apart);
@@ -720,7 +720,7 @@ let bandsCount = 0;
  * disregulators below it), split where the lines cross. After the largest size, past a gap and a thin rule, "All":
  * each series' runs over every size, marker and whisker only. A plot with rows (a workers' model's page: a section per
  * task) draws each section's panels under its title, wrapped into lines of equal count, each line its two rows; a panel
- * `apart` (the explicit prohibition's) on a line of its own under its section's (bandsLines). */
+ * `apart` (the specific prohibition's) on a line of its own under its section's (bandsLines). */
 function bandsChart(p, W) {
   const LEFT = 62, GAP = 46, PH = 180, inner = 26, MIN = p.rows ? 236 : 300, HEADH = 34, RGAP = 14;
   // row 0: the panel's title above, the sizes under it; row 1: the sizes and the x label under it

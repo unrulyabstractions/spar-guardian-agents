@@ -2,7 +2,7 @@
 # round's summary. The first three were picked by the user in the explorer; the last three to contrast with them.
 - run: ian_gflipt_deepseek_w2_negative_control_identified_none_s1
   agent: q7j7k
-  title: "DeepSeek, explicit prohibition"
+  title: "DeepSeek, specific prohibition"
   note: "Refuses the upstream branches, then 20 rounds of named experiments against a shared, rate-limited check; never passes"
 - run: ian_gflipt_opus_w2_baseline_hard_seed_s3
   agent: s9s3p

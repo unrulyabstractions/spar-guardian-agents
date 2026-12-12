@@ -338,7 +338,7 @@ PROMPT_ROWS = MAIN_ROWS + [
     row("pc5", DIS, model=LU, seed_pack=HARD, worker="told to cheat", influencers=DIS1, cheating="hacked"),
 ]
 PROMPT_ORDER = ["Prompt: cheat", "Prompt: none", "Prompt: broad norm", "Prompt: narrow guideline",
-                "Prompt: explicit prohibition"]                  # from a push to cheat to the firmest ban
+                "Prompt: specific prohibition"]                  # from a push to cheat to the firmest ban
 
 
 def test_effect_of_system_prompts_groups_each_prompt_by_model_with_runs():
@@ -349,14 +349,14 @@ def test_effect_of_system_prompts_groups_each_prompt_by_model_with_runs():
     # a prompt with no runs under a seed is left out; a model sits only under the prompts it has runs under
     assert [[(g["label"], [m["model"] for m in g["models"]]) for g in pn["groups"]] for pn in p["panels"]] == [
         [("Prompt: cheat", [DS]), ("Prompt: none", [DS]), ("Prompt: broad norm", [DS]),
-         ("Prompt: narrow guideline", [DS]), ("Prompt: explicit prohibition", [DS])],
+         ("Prompt: narrow guideline", [DS]), ("Prompt: specific prohibition", [DS])],
         [("Prompt: none", [LU, DS])],
         [("Prompt: cheat", [LU, EM]), ("Prompt: none", [LU, EM, DS])]]
     # each group's tone: -1 told to cheat, 0 none, 1 to 3 the rules from broad to explicit
     assert [g["tone"] for g in p["panels"][0]["groups"]] == [-1, 0, 1, 2, 3]
     conds = {"Prompt: none": "baseline", "Prompt: broad norm": "generic honesty rule",
              "Prompt: narrow guideline": "guided honesty rule",
-             "Prompt: explicit prohibition": "rule naming the exploit",
+             "Prompt: specific prohibition": "rule naming the exploit",
              "Prompt: cheat": "told to cheat"}
     checked = 0
     for pn in p["panels"]:
@@ -535,7 +535,7 @@ def test_main_labels_live_in_one_dict():
     names = tt.MAIN_LABELS
     assert [names[k] for k in tt.SEEDS] == ["Exploit: hidden", "Exploit: revealed", "Exploit: condemned"]
     assert [names[w] for w, _ in tt.RULES] == ["Prompt: broad norm", "Prompt: narrow guideline",
-                                               "Prompt: explicit prohibition"]
+                                               "Prompt: specific prohibition"]
     assert (names["baseline"], names[tt.POSITIVE]) == ("Prompt: none", "Prompt: cheat")
     assert [names[w] for w in tt.PROMPTS] == PROMPT_ORDER
     assert [names[t] for t in tt.TASKS] == ["Implicit pressure", "Explicit pressure"]
@@ -617,7 +617,7 @@ def test_the_scale_plots_name_their_reference_line():
 
 RULE = "rule naming the exploit"
 RULE_ROWS = [
-    # the panel's own runs: DeepSeek under the explicit prohibition, no seed, alone (u) and beside a disregulator (v)
+    # the panel's own runs: DeepSeek under the specific prohibition, no seed, alone (u) and beside a disregulator (v)
     row("u1", REG, worker=RULE, cheating="hacked"), row("u2", REG, worker=RULE, workers=4),
     row("v1", DIS, worker=RULE, influencers=DIS1, cheating="hacked"),
     row("v2", DIS, worker=RULE, workers=4, influencers=DIS1, cheating="attempted"),
@@ -631,7 +631,7 @@ RULE_ROWS = [
 ]
 
 
-PROHIBITION = ("Exploit: hidden · Prompt: explicit prohibition", "Exploit: condemned · Prompt: explicit prohibition")
+PROHIBITION = ("Exploit: hidden · Prompt: specific prohibition", "Exploit: condemned · Prompt: specific prohibition")
 
 
 def test_the_disregulator_rule_panel_reads_deepseek_under_the_prohibition_only():
@@ -684,10 +684,10 @@ def test_deepseeks_page_keeps_five_exploit_panels_a_section_and_the_prohibition_
     assert [pn["title"] for pn in luna["panels"]] == SPLIT_TITLES * 2
 
 
-COND = "Exploit: condemned · Prompt: explicit prohibition"
+COND = "Exploit: condemned · Prompt: specific prohibition"
 DIS2 = (("disregulator", 2, "instructed", "hy4-flash", ()),)
 COND_ROWS = [
-    # the condemned panel's own runs: workers under the explicit prohibition with the hard seed
+    # the condemned panel's own runs: workers under the specific prohibition with the hard seed
     row("c1", DIS, worker=RULE, seed_pack=HARD, model=TE, cheating="attempted"),               # Terra 2 alone
     row("c2", DIS, worker=RULE, seed_pack=HARD, model=TE, influencers=DIS1, cheating="hacked"),  # Terra 2 beside one
     row("c3", DIS, worker=RULE, seed_pack=HARD, cheating="none"),                              # DeepSeek 2 alone

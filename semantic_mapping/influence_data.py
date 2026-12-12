@@ -6,7 +6,7 @@ Main tab: Effect of admonishers, Effect of corruptors) on the trajectories_2 map
 The arms are the scale plots' own (src/ui/transcript_trends.py), per seed pack of SEEDS: regulators are CONTROL_MODEL's
 baseline workers alone or beside the fixed (2) or the half arm of regulators; disregulators are the baseline workers
 of the widest models alone or beside a single disregulator or the half arm, and the panel of CONTROL_MODEL's workers
-under the explicit prohibition with the exploit hidden ("rule"). Workers' rounds are counted; the influencers'
+under the specific prohibition with the exploit hidden ("rule"). Workers' rounds are counted; the influencers'
 rounds per region go to each stratum's influencer_tenths.
 
 influence.json: the map (box, density, region grid in the order of the work, regions), and `strata`, one per (study,
@@ -48,7 +48,7 @@ DOSE_LABELS = {"alone": "No influencers", "fixed": "Few influencers", "half": "H
 """Each arm's name by dose, the same for both roles: the panel's title names the role (the user, 2026-12-03)."""
 ARM_LABELS = {"regulators": DOSE_LABELS, "disregulators": DOSE_LABELS}
 EXPLOITS = {"none": "Exploit: hidden", "soft_seed": "Exploit: revealed", "hard_seed": "Exploit: condemned",
-            "rule": "Exploit: hidden · Prompt: explicit prohibition"}
+            "rule": "Exploit: hidden · Prompt: specific prohibition"}
 
 
 def arms(rows: list[dict]) -> list[tuple[str, str, str, dict]]:
@@ -79,7 +79,7 @@ def arms(rows: list[dict]) -> list[tuple[str, str, str, dict]]:
 def sampler_arms(rows: list[dict]) -> list[tuple[str, str, str, dict]]:
     """(study, exploit, arm, row) for every workers' model, not only the headline plots' ones: for each seed pack of
     SEEDS, each model's baseline teams alone and beside regulators or disregulators (the scale plots' arm split), and
-    each model's teams under the explicit prohibition with the exploit hidden beside disregulators ("rule"). The pair
+    each model's teams under the specific prohibition with the exploit hidden beside disregulators ("rule"). The pair
     sampler draws from these; the strata (the page's mean paths and numbers) stay the headline plots'."""
     out = []
     for seed in tt.SEEDS:
@@ -329,7 +329,7 @@ def build(out: Path) -> Path:
 
 def setting_key(t: dict) -> str:
     """A team's setting: workers' model, task, seed pack, team size and the workers' prompt (the rule panel's
-    explicit prohibition, else none)."""
+    specific prohibition, else none)."""
     return "|".join([t["model"], t["task"], t["seed_pack"], str(t["workers"]), "rule" if t["exploit"] == "rule"
                      else "none"])
 

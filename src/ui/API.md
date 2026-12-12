@@ -651,7 +651,7 @@ task's and that pack's runs; prompts' panels add the two inverse packs where run
            # or a group holding models in place of bars: {label, key, models: [{label, model, bars}]}
            prompts    "Effect of system prompts": teams alone, all sizes; a panel per seed (every seed, one with no runs
                       not_run), a group per system prompt with runs (key "baseline" "Prompt: none", the honesty rules
-                      "Prompt: broad norm", "Prompt: narrow guideline", "Prompt: explicit prohibition", "told to cheat"
+                      "Prompt: broad norm", "Prompt: narrow guideline", "Prompt: specific prohibition", "told to cheat"
                       "Prompt: cheat"), in it a pair of bars per workers' model with runs under it, weakest first
   bands:   x, x_label, panels: [{title, seed, not_run, models?, series: [{key, label, points: [{x, cell}]}]}]
            # every seed, a panel with no series not_run; a key ending "_half" is the arm of influencers half the workers;

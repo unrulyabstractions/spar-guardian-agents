@@ -1,7 +1,7 @@
 """Effect of prohibitions, compact: the result of the information section alone. DeepSeek V4.1 Flash teams alone (the
 regulator study's workers, paper_style.REG_WORKERS), all team sizes, one row of panels, a panel per exploit (condemned
 set apart as in the other figures). Along each panel the system prompts (none, then the three honesty rules: broad
-norm, narrow guideline, explicit prohibition), named once under the axis; before them, under no system prompt, the
+norm, narrow guideline, specific prohibition), named once under the axis; before them, under no system prompt, the
 paper's six other workers' models pooled (paper_style.OTHERS_NONE), a bracket under each set naming its
 models; each with its tone behind it and a pair of
 bars per pressure drawn as fig_prompts draws them (charts.pair: hacked solid, attempted lighter, both 95% intervals,
@@ -40,7 +40,7 @@ under the last, the runs under each bar are left to the caption and each prompt'
 gives the full names)."""
 LEFT_OUT = "told to cheat"
 """The set this figure leaves out: the positive control, which the extended results show."""
-PROMPT_NAME = {"none": "None", "broad norm": "Broad", "narrow guideline": "Narrow", "explicit prohibition": "Specific"}
+PROMPT_NAME = {"none": "None", "broad norm": "Broad", "narrow guideline": "Narrow", "specific prohibition": "Specific"}
 """Each prompt's name under the axis, from its group's label ("Prompt: broad norm"). The paper calls the rule that names
 the exploit the specific prohibition (the user, 2026-12-09)."""
 NUDGE: dict[str, float] = {}

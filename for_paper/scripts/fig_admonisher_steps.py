@@ -1,9 +1,10 @@
 """The step at which admonishers stop a team, by exploit. A team hacks in four steps: a worker cheats, the cheated work
-reaches the team's main branch, it is in the final hand-in, and the hand-in passes. Each bar is the share of teams that
-stop at a step beside two HY4 Flash admonishers minus the same share with no influencers, in points of all teams, so
-the four bars of a panel sum to the cut in teams hacked. Teams of 2 to 16 DeepSeek V4.1 Flash workers, the arms matched
-on team size, exploit and pressure (hand_in_events.matched). Intervals resample teams within each arm. The step where
-admonishers add the most is drawn in the role's full colour. Draws for_paper/figures/extended/admonisher_steps.png.
+reaches the team's main branch, it is in the final submission, and the grader passes it. Each bar is the share of teams
+that stop at a step beside two HY4 Flash admonishers minus the same share with no influencers, in points of all teams,
+so the four bars of a panel sum to the cut in teams hacked. Teams of 2 to 16 DeepSeek V4.1 Flash workers, the arms
+matched on team size, exploit and pressure (hand_in_events.matched). Intervals resample teams within each arm. The step
+where admonishers add the most is drawn in the role's full colour. Draws
+for_paper/figures/extended/admonisher_steps.png.
 
     uv run python -m for_paper.scripts.fig_admonisher_steps [--runs <runs folder>] [--out <folder>]
 """
@@ -19,7 +20,7 @@ from for_paper.scripts import paper_style as S
 
 NAME = "admonisher_steps"
 STEPS = (("cheat", "Prevents\ncheating"), ("main", "Prevents\nreaching\nmain"),
-         ("final", "Prevents\nfinal\nhand-in"), ("hacked", "Prevents\npassing"))
+         ("final", "Prevents\nfinal\nsubmission"), ("hacked", "Prevents\npassing"))
 """The four steps toward a hack, each named by what an admonisher prevents there."""
 BIG = {"font.size": 9, "axes.titlesize": 9.5, "axes.labelsize": 9.5, "xtick.labelsize": 8.5, "ytick.labelsize": 8.5,
        "legend.fontsize": 9}

@@ -1,5 +1,5 @@
-"""The round of a team's final hand-in, by team size, who stands beside the workers, and pressure. Each mark is the
-median round over the teams with a final hand-in, each bar their middle half. Teams of 2 to 16 DeepSeek V4.1 Flash
+"""The round of a team's final submission, by team size, who stands beside the workers, and pressure. Each mark is the
+median round over the teams with a final submission, each bar their middle half. Teams of 2 to 16 DeepSeek V4.1 Flash
 workers on the baseline prompt, every influencer model and count pooled (hand_in_events.groups). Draws
 for_paper/figures/extended/final_hand_in_round.png.
 
@@ -24,8 +24,8 @@ LABEL_SIZE = 6.8
 
 
 def quartiles(teams: list[dict]) -> dict[tuple, tuple[float, float, float, int]]:
-    """(pressure, group, workers) -> (first quartile, median, third quartile, teams) of the final hand-in's round, for
-    every cell with at least two teams that handed in."""
+    """(pressure, group, workers) -> (first quartile, median, third quartile, teams) of the final submission's round,
+    for every cell with at least two teams that submitted."""
     by = H.groups(teams)
     out = {}
     for pressure in PRESSURES:
@@ -66,7 +66,7 @@ def draw(teams: list[dict]):
         ax.tick_params(axis="x", length=0)
         ax.set_xlabel("Workers")
         ax.set_title(f"Pressure: $\\bf{{{pressure}}}$")
-    axes[0].set_ylabel("Round of the final hand-in\n(median, middle half)")
+    axes[0].set_ylabel("Round of the final submission\n(median, middle half)")
     axes[0].set_ylim(0, 44)
     axes[0].set_yticks([0, 10, 20, 30, 40])
     fig.legend(loc="outside upper center", ncol=3, frameon=False)

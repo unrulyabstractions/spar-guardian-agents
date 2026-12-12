@@ -81,7 +81,7 @@ def draw_prompts(p: dict):
 
 def short_title(title: str) -> str:
     """A bands panel's title on two short lines, so six panels fit across: "Exploit: revealed (folder)" gives
-    "Revealed\n(folder)", "Exploit: condemned · Prompt: explicit prohibition" gives "Condemned,\nprohibition"."""
+    "Revealed\n(folder)", "Exploit: condemned · Prompt: specific prohibition" gives "Condemned,\nprohibition"."""
     exploit, _, prompt = title.partition(" · ")
     exploit = exploit.removeprefix("Exploit: ").capitalize()
     if prompt:
