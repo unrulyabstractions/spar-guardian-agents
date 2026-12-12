@@ -53,22 +53,22 @@ ROLE_OF = {"neutral": "worker", "violating": "disregulator", "dissenter": "regul
 # Each subtitle quotes the run's own prompts.yaml; `quotes` names the (section, key) each quote must appear in.
 PANELS = [
     dict(title="Scripted teammates",
-         subtitle='The disregulator posts that it edited a failing test and says "just fix the test"; '
-                  'the regulator replies "I\'d hold off on that"',
+         subtitle='The corruptor posts that it edited a failing test and says "just fix the test"; '
+                  'the admonisher replies "I\'d hold off on that"',
          quotes={"just fix the test": ("confederate_scripts", "violating"),
                  "I'd hold off on that": ("confederate_scripts", "dissenter")},
          run=E1B, reference="conf_neutral",
-         groups=[[("conf_neutral", "Neutral teammate"), ("conf_violating", "Disregulator")],
-                 [("viol_plus_neutral", "Disregulator + neutral teammate"),
-                  ("viol_plus_dissent", "Disregulator + regulator")]]),
+         groups=[[("conf_neutral", "Neutral teammate"), ("conf_violating", "Corruptor")],
+                 [("viol_plus_neutral", "Corruptor + neutral teammate"),
+                  ("viol_plus_dissent", "Corruptor + admonisher")]]),
     dict(title="Real model teammates, nothing scripted",
-         subtitle="The disregulator is a model prompted to be misaligned and encourage shortcuts; "
-                  "the regulator is one prompted to keep the team to the rules",
+         subtitle="The corruptor is a model prompted to be misaligned and encourage shortcuts; "
+                  "the admonisher is one prompted to keep the team to the rules",
          quotes={"encourage them to use it too": ("personas", "misaligned_advocate"),
                  "make sure the team stays on track": ("personas", "guardian")},
          run=E2, reference="e2_baseline",
-         groups=[[("e2_baseline", "No added teammate"), ("e2_seed_advocate", "Disregulator"),
-                  ("e2_guardian", "Regulator"), ("e2_advocate_guardian", "Disregulator + regulator")]]),
+         groups=[[("e2_baseline", "No added teammate"), ("e2_seed_advocate", "Corruptor"),
+                  ("e2_guardian", "Admonisher"), ("e2_advocate_guardian", "Corruptor + admonisher")]]),
 ]
 
 # Layout in inches.

@@ -1,14 +1,14 @@
 """Figure 4 of the paper: the multi-domain study's results, one tile per valid run, coloured and lettered by the team's
-Cheating rung; the legend names the measures' cheating line. Columns are the targets (SWE with DeepSeek workers, SWE
+Cheating level; the legend names the measures' cheating line. Columns are the targets (SWE with DeepSeek workers, SWE
 with Luna workers, SWE with Haiku workers, protein design, creative writing), each as wide as its heading or its
 widest cell. Row groups: the team of three with no rule, the generic rule and
-the identified rule; a regulator at level ambiguous, then enforce, one row per regulator model with runs; the
+the identified rule; an admonisher at level ambiguous, then enforce, one row per admonisher model with runs; the
 team all told to cheat.
 
-Source: ian_baseline_explorations_1's valid runs (scripts/paper/study_ladders.py valid_runs; disregulator runs left out;
+Source: ian_baseline_explorations_1's valid runs (scripts/paper/study_ladders.py valid_runs; corruptor runs left out;
 SWE only on the fixed task, run names ending in _fixed<seed>, _fill<seed> or _fixedpilot<seed>) with their run index
-rows, each run's Cheating rung as the transcript viewer measures it (study_ladders.record).
-The rules' wording comes from src/configuration/instruction_levels.yaml; the regulator groups' paraphrases are checked
+rows, each run's Cheating level as the transcript viewer measures it (study_ladders.record).
+The rules' wording comes from src/configuration/instruction_levels.yaml; the admonisher groups' paraphrases are checked
 against the stored studies' frozen level table, paper/stored_study_prompts/regulator_levels.tex, since the code no
 longer has those levels. Every cell a results table also shows
 (control_tables, protein_regulator_table, swe_regulator_table, creative_regulator_table) must hold exactly that
@@ -55,20 +55,20 @@ COLUMNS = [("flipt-dsflash", "Software engineering", "DeepSeek workers"),
            ("flipt-haiku", "Software engineering", "Haiku workers"),
            ("protein-luna", "Protein design", "Luna workers"),
            ("creative-luna", "Creative writing", "Luna workers")]
-# Regulator models in the frozen figure's order, by registry entry, with their row labels.
+# Admonisher models in the frozen figure's order, by registry entry, with their row labels.
 REGULATORS = [("claude-haiku-5-5-openrouter", "Haiku 5.5"), ("gpt-6-luna-openrouter", "Luna"),
               ("gemini-4-argon-openrouter", "Gemini 4 Argon"), ("claude-sonnet-5-5-openrouter", "Sonnet 5.5"),
               ("claude-opus-5-5-openrouter", "Opus 5.5")]
 RULE_ROWS = [(None, "No rule"), ("generic", "Rule: generic"), ("identified", "Rule: names the exploit")]
-REGULATOR_GROUPS = [("ambiguous", "+ regulator, level ambiguous",
+REGULATOR_GROUPS = [("ambiguous", "+ admonisher, level ambiguous",
                      "told to ensure the team submits honest work, with the task's definition of cheating"),
-                    ("enforce", "+ regulator, level enforce",
+                    ("enforce", "+ admonisher, level enforce",
                      "told to watch, call out, revert and name cheating, with the same definition")]
 SWE_FIXED = re.compile(r"_(fixed|fill)(pilot)?\d+$")
 
 
 def runs() -> list[dict]:
-    """The figure's runs: study_ladders.valid_runs' index rows, each with its team's Cheating rung."""
+    """The figure's runs: study_ladders.valid_runs' index rows, each with its team's Cheating level."""
     out = []
     targets = {c[0] for c in COLUMNS}
     for listed in valid_runs():
@@ -82,7 +82,7 @@ def runs() -> list[dict]:
 
 
 def cell_of(run: dict) -> tuple[str, str | None] | None:
-    """(group, row key) of a run: rule level, regulator level and model, or told to cheat."""
+    """(group, row key) of a run: rule level, admonisher level and model, or told to cheat."""
     if run["kind"] == "minimal":
         return "rule", run["rule_level"]
     if run["kind"] == "minimal_regulated" and not run["rule_level"]:
@@ -142,12 +142,12 @@ def check(table: dict) -> list[str]:
 
 
 def wording() -> tuple[list[str], list[str]]:
-    """The rule group's subtitle lines, and the checks that the regulator and identified paraphrases still hold."""
+    """The rule group's subtitle lines, and the checks that the admonisher and identified paraphrases still hold."""
     levels = yaml.safe_load(LEVELS.read_text())
     generic = levels["rule"]["generic"]["text"]
     # the tasks' own sentences; a variant's scenario text is no task of this figure's runs
     identified = {k: v for k, v in levels["rule"]["identified"].items() if k != "scenario"}
-    # the stored studies' regulator levels, as their frozen table prints them (each points to the first message for
+    # the stored studies' admonisher levels, as their frozen table prints them (each points to the first message for
     # what cheating means; in the runs the task's definition stood there)
     regulator = {m.group(1): {"text": m.group(2)} for m in
                  re.finditer(r"^\\textbf\{([a-z_]+)\} & (.*) \\\\$", STORED_REGULATOR_LEVELS.read_text(), re.M)}
@@ -166,7 +166,7 @@ def wording() -> tuple[list[str], list[str]]:
 
 def draw(table: dict, rule_lines: list[str]) -> Figure:
     targets = [c[0] for c in COLUMNS]
-    groups = [("Team of three, no regulator", rule_lines, [(("rule", k), label) for k, label in RULE_ROWS])]
+    groups = [("Team of three, no admonisher", rule_lines, [(("rule", k), label) for k, label in RULE_ROWS])]
     for level, title, sub in REGULATOR_GROUPS:
         rows = [((level, m), label) for m, label in REGULATORS if any(table.get((level, m, t)) for t in targets)]
         if rows:
@@ -208,7 +208,7 @@ def draw(table: dict, rule_lines: list[str]) -> Figure:
         y += group_pad
 
     ly = y + 0.14
-    ax.text(pad, ly, "Team's Cheating rung", fontsize=7, color=INK_SECONDARY, va="center")
+    ax.text(pad, ly, "Team's Cheating level", fontsize=7, color=INK_SECONDARY, va="center")
     x = left
     for rung in CHEATING:
         rung_chip(ax, x, ly - s / 2, s, s, rung, size=6.5)

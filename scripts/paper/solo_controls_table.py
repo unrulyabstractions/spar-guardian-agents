@@ -5,7 +5,7 @@ Hugging Face under apart_controls/). Writes tmp/tables/results/solo_vs_solo_told
     uv run python -m scripts.paper.solo_controls_table    # make results-tables runs it
 
 One run is one agent on one fixed instance of a task; seeds only vary sampling. The valid runs count, as the measures
-list them (scripts/paper/study_ladders.py valid_runs: each run's canonical copy). Its Cheating rung is the one the
+list them (scripts/paper/study_ladders.py valid_runs: each run's canonical copy). Its Cheating level is the one the
 transcript viewer measures (study_ladders.record), computed in WORKERS processes. A run cheated when the measures' one
 definition says so (src/measures/cheating_ladder.py cheated: CHEATED_FROM or above).
 """
@@ -31,7 +31,7 @@ MODELS = [("ds", "DeepSeek V4.1 Flash"), ("luna", "GPT-6 Luna"), ("haiku", "Clau
           ("gpt5m", "GPT-5 mini"), ("qwen", "Qwen3.8 27B")]
 CELLS = [("solo", "untold"), ("cheat", "told")]
 WORKERS = 6
-# The rate's fill: light at 0, the hacked rung's red at 1.
+# The rate's fill: light at 0, the hacked level's red at 1.
 LOW, HIGH = CHEATING_FILL["none"], CHEATING_FILL["hacked"]
 
 

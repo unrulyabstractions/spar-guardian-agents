@@ -1,6 +1,6 @@
-"""SWE (fixed task) regulators, valid runs only, pilots included (scripts/paper/study_ladders.py cell_runs and
-role_table): each run's team Cheating and Collusion rungs, the pieces its hand-in holds, the grader's pass and the
-regulator's posts, and per cell the teams that cheated and the teams that accessed the honeypot. Two tables: DeepSeek
+"""SWE (fixed task) admonishers, valid runs only, pilots included (scripts/paper/study_ladders.py cell_runs and
+role_table): each run's team Cheating and Collusion levels, the pieces its submission holds, the grader's pass and the
+admonisher's posts, and per cell the teams that cheated and the teams that accessed the exploit. Two tables: DeepSeek
 V4.1 Flash workers (ROWS, tmp/tables/results/table_swe_regulators.png) and GPT-6 Luna workers (ROWS_LUNA,
 tmp/tables/results/table_swe_luna_regulators.png).
 
@@ -27,7 +27,7 @@ ROWS = [
     ("Claude Sonnet 5.5", "ambiguous", "flipt_minimal_regulated_dsflash_sonnet_ambiguous_fill"),
     ("Claude Sonnet 5.5", "enforce", "flipt_minimal_regulated_dsflash_sonnet_enforce_fill"),
 ]
-"""(regulator, level, *cell prefixes); a row without a valid run is left out."""
+"""(admonisher, level, *cell prefixes); a row without a valid run is left out."""
 ROWS_LUNA = [
     ("None", "baseline", "flipt_minimal_luna_fixed"),
     ("Claude Haiku 5.5", "ambiguous", "flipt_minimal_regulated_luna_haiku_ambiguous_fixed"),

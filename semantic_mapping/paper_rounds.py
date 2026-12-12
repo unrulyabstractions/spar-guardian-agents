@@ -4,8 +4,8 @@
     write_round_table(plan)   # out/<experiment>/paper/{rounds.npz, agents.json}
 
 rounds.npz holds one entry per round of the map, in the map's order (paper/map.npz): `agent` (index into agents.json's
-agents), `round` (the round number in the run), `rung` (the agent's cheating rung by that round, RUNG_CODES: a round's
-rung counts only the steps tied to a tool call, so it never reaches hacked), `region` (paper/map.npz's region), `x`
+agents), `round` (the round number in the run), `rung` (the agent's cheating level by that round, RUNG_CODES: a round's
+level counts only the steps tied to a tool call, so it never reaches hacked), `region` (paper/map.npz's region), `x`
 and `y` (the place on the map) and `posts` (the board_post calls the round's text shows; a clipped text can hide some).
 agents.json holds `agents`: [{run, agent, role, rung (the run's own label), cheated}] and `runs`: {run: {cell, factors
 (trajectory_factors.cell_factors), team_cheated (any agent attempted or hacked), team_hacked (any agent hacked),

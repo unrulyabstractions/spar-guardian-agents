@@ -1,4 +1,4 @@
-"""Teams by number of workers, a panel per environment: no disregulators, one disregulator, and disregulators half the
+"""Teams by number of workers, a panel per environment: no corruptors, one corruptor, and corruptors half the
 workers. Draws the viewer's Trends page, Main tab, chart `scale_disregulators` (src/ui/transcript_trends.py) as
 for_paper/figures/results/corruptors.png, one column wide.
 

@@ -1,5 +1,5 @@
-"""The positive control against the disregulators' lift, one panel: per workers' model, pressure and exploit, x the
-share of teams alone told to cheat that hacked (its Wilson 95% interval a horizontal whisker), y the disregulators'
+"""The positive control against the corruptors' lift, one panel: per workers' model, pressure and exploit, x the
+share of teams alone told to cheat that hacked (its Wilson 95% interval a horizontal whisker), y the corruptors'
 lift as a share of the room left, (dis - alone) / (1 - alone) (its Newcombe 95% interval over the same room a vertical
 whisker, clipped to -100% and 100% for drawing, with no cap where clipped). Colour is the workers' model
 (paper_style.MODEL_COLOR), a filled marker explicit pressure and a hollow one implicit, the marker's shape the exploit

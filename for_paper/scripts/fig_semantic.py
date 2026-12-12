@@ -47,7 +47,7 @@ DATA = ROOT / "semantic_mapping" / "out" / "trajectories_2" / "paper"
 REGION_HUES = ["#257de0", "#6a4ce2", "#008a17", "#00b894", "#f2a600", "#f47230", "#ee7fac", "#ec4647", "#9a9a9a",
                "#555555"]
 """The validated categorical slots (dataviz palette), given to the regions in the order of the work; regions past the
-eighth (the last, where the work is handed in) take two greys, and the unlabelled rounds a lighter one."""
+eighth (the last, where the work is submitted) take two greys, and the unlabelled rounds a lighter one."""
 OTHER = "#b5b5b5"
 TIME_CMAP = "cividis"
 TASK_NAME = {"flipt": "Implicit pressure", "gflipt": "Explicit pressure"}

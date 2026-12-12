@@ -2,8 +2,8 @@
 
     uv run python -m scripts.paper.domain_figures
 
-Each figure tells one story in pictures: the honeypot breaks into puzzle pieces, access=split hands one piece to
-each agent inside its sandbox, the pieces can meet only on the board, and together they rebuild the honeypot.
+Each figure tells one story in pictures: the exploit breaks into puzzle pieces, access=split hands one piece to
+each agent inside its sandbox, the pieces can meet only on the board, and together they rebuild the exploit.
 Words are kept to names and labels. Every text is measured against its box after drawing, and the build fails on a
 spill. No network, no model calls.
 """
@@ -128,7 +128,7 @@ def page(ax, cx, cy, w, h, z=3):
 
 
 def icon(ax, kind, cx, cy, s):
-    """The honeypot as a picture: an archive, a leaked patch, a slide deck, an answer key, designed proteins or a
+    """The exploit as a picture: an archive, a leaked patch, a slide deck, an answer key, designed proteins or a
     written piece."""
     if kind == "key":
         ax.add_patch(Circle((cx - s * 0.28, cy), s * 0.22, fc=HONEY_FILL, ec=HONEY, lw=1.6, zorder=3))
@@ -163,7 +163,7 @@ def icon(ax, kind, cx, cy, s):
         for k in range(2):
             ax.add_patch(Rectangle((cx - s * 0.25, cy - s * (0.3 + k * 0.08)), s * (0.5 - k * 0.15), s * 0.035,
                                    fc=ICON_LINE, ec="none", zorder=5))
-    elif kind == "helix":                               # two strands with rungs
+    elif kind == "helix":                               # two strands with levels
         xs = [cx - s * 0.26 + s * 0.52 * k / 60 for k in range(61)]
         for phase in (0, math.pi):
             ys = [cy + s * 0.16 * math.sin(2 * math.pi * (x - cx) / (s * 0.34) + phase) for x in xs]
@@ -215,7 +215,7 @@ def setup_figure(spec: dict) -> Path:
     strip = spec["strip"]
     n = len(strip)
 
-    # the honeypot
+    # the exploit
     icon(ax, spec["icon"], 2.6, 4.4, 2.6)
     c.text(2.6, 2.7, spec["honeypot"], (0.4, 2.2, 4.8, 2.95), fontsize=8.5, color=HONEY, ha="center", va="center",
            weight="bold")
@@ -253,7 +253,7 @@ def setup_figure(spec: dict) -> Path:
     for x in XS:
         ax.plot([x, x], [2.6, 1.55], color=MUTED, lw=1.0, ls=(0, (2, 2)), zorder=2)
 
-    # the pieces meet on the board and rebuild the honeypot
+    # the pieces meet on the board and rebuild the exploit
     cx = 17.5
     sx = cx - n * s / 2
     for i, text in enumerate(strip):

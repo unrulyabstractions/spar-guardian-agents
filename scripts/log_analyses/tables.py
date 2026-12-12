@@ -1,9 +1,9 @@
 """The four tables every log-only analysis reads, built from the stored files of each run that ran in the main and
 mixed studies (no eval log, no model call):
 
-  run           one row per run: its conditions, its team's rung, its alerts.
-  worker        one row per worker: its first cheat (the first round it reached Attempted), its final rung, its posts.
-  worker_round  one row per worker per round it took part in: the highest rung reached, whether it first cheated in
+  run           one row per run: its conditions, its team's level, its alerts.
+  worker        one row per worker: its first cheat (the first round it reached Attempted), its final level, its posts.
+  worker_round  one row per worker per round it took part in: the highest level reached, whether it first cheated in
                 that round, and what it had read and been told by the end of that round.
   post          one row per board post, the seeded ones included: its author, round and rule-based labels.
 
@@ -103,8 +103,8 @@ def first_cheat(agent: dict, call_round: dict, call_time: dict) -> tuple[int | N
 
 
 def levels_by_round(agent: dict, call_round: dict, last: int, hand_in: int | None) -> list[int]:
-    """L(t) for t = 1..last: the highest rung of the agent's dated steps through round t. A hacked agent reaches 4
-    in the round of the hand-in the grader passed."""
+    """L(t) for t = 1..last: the highest level of the agent's dated steps through round t. A hacked agent reaches 4
+    in the round of the submission the grader passed."""
     steps = [(call_round[e["call_id"]], LEVEL.get(e.get("rung"), 0))
              for e in (agent.get("timeline") or {}).get("first") or [] if e.get("call_id") in call_round]
     if agent.get("rung") == "hacked" and hand_in:

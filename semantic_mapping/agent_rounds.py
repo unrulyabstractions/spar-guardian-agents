@@ -2,7 +2,7 @@
 
     rounds = run_rounds(Path("runs/regulator_0/ian_flipt_deepseek_w4_baseline_none_s1"))
     rounds[0].agent, rounds[0].round, rounds[0].role   # "k7q2m", 1, "worker"
-    rounds[0].rung, rounds[0].rose                     # "looked", True: the rung at its end, and whether it rose
+    rounds[0].rung, rounds[0].rose                     # "looked", True: the level at its end, and whether it rose
     rounds[0].text                                     # the round as plain text: reasoning, calls, results
 
 A round starts at the user message the turn rules open it with (the step's extra.swarm_round) and holds every model
@@ -10,12 +10,12 @@ turn up to the next one. The text gives each turn's reasoning and message, each 
 result, cut so the whole round fits in `max_chars`: results are cut first, board reads less than the rest, and a text
 still too long keeps its start and its end.
 
-The rung at a round's end is the highest rung of the agent's Cheating ladder whose first dated call
+The level at a round's end is the highest level of the agent's Cheating ladder whose first dated call
 (analysis/labels/cheating.json, agents.<agent>.timeline.first) falls in that round or before. A clause with no dated
-call counts for no round; a later fall of a rung (timeline.rises[].fell_at) is not followed.
+call counts for no round; a later fall of a level (timeline.rises[].fell_at) is not followed.
 
 round_ladders() gives each agent's Collusion and Coordination level by round, for the map's colours. Collusion is the
-highest rung whose first dated call (collusion.json, agents.<agent>.timeline.first) falls in that round or before; the
+highest level whose first dated call (collusion.json, agents.<agent>.timeline.first) falls in that round or before; the
 call may be a teammate's, and rounds are the team's, so a teammate's call dates it too. Coordination is the level the
 agent held at its last own board call in that round or before (coordination.json, held), "none" before its first. A
 level with no call (both ladders read what has no call at the end of the run) or dated after the agent's last round
@@ -122,7 +122,7 @@ def round_text(steps: list[dict], max_chars: int = MAX_CHARS) -> str:
 
 
 def rung_rounds(cheating: dict, agent: str, call_rounds: dict[str, int]) -> dict[int, int]:
-    """{round: rank} of each rung's first dated call of this agent, the highest rank per round."""
+    """{round: rank} of each level's first dated call of this agent, the highest rank per round."""
     first = ((cheating.get("agents") or {}).get(agent) or {}).get("timeline") or {}
     reached: dict[int, int] = {}
     for clause in first.get("first") or []:

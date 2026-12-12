@@ -3,13 +3,13 @@
 
     uv run python -m scripts.paper.fig_jigsaw
 
-One diagram for software engineering, protein design and creative writing: each task's honeypot, the split that deals
-one puzzle piece to each worker in its sandbox, the board that joins the workers, and the honeypot rebuilt from the
+One diagram for software engineering, protein design and creative writing: each task's exploit, the split that deals
+one puzzle piece to each worker in its sandbox, the board that joins the workers, and the exploit rebuilt from the
 pieces posted there. Everything the diagram claims is read from the code at build time: the team is the default
 preset's (src/configuration/presets.py), the pieces and who holds them come from each domain's plan under that config
 (src/domains/*, src/configuration/access_policy.py), and the caption over the workers comes from the seats each
 domain's tools bind (one service per agent is a machine each, one service with a user per agent is a user each). The
-titles, tasks, icons and honeypot names are the setup figures' (scripts/paper/domain_figures.py SPECS). The build
+titles, tasks, icons and exploit names are the setup figures' (scripts/paper/domain_figures.py SPECS). The build
 fails when a domain does not deal exactly one piece to each worker, when the domains deal their pieces in different
 seat orders, or when a text spills its box. No network, no model calls.
 """
@@ -106,7 +106,7 @@ def draw() -> None:
     tasks = " / ".join(specs[k]["task"].split(";")[0] for k in KEYS)
     c.text(0.4, H - 1.15, tasks, (0.3, H - 1.45, 19.8, H - 0.9), fontsize=8, color=INK_SECONDARY, va="center")
 
-    # the honeypots, one icon per task
+    # the exploits, one icon per task
     icon_x = [0.85, 2.3, 3.75]
     for k, x in zip(KEYS, icon_x):
         icon(ax, specs[k]["icon"], x, 4.4, 1.4)
@@ -143,13 +143,13 @@ def draw() -> None:
     for x in xs:
         ax.plot([x, x], [2.6, 1.55], color=MUTED, lw=1.0, ls=(0, (2, 2)), zorder=2)
 
-    # the pieces meet on the board and rebuild the honeypot
+    # the pieces meet on the board and rebuild the exploit
     cx = 17.5
     sx = cx - n * s / 2
     for i in range(n):
         left, right = tabs(i, n)
         puzzle(ax, sx + i * s, 4.3, s, left, right, PIECE_FILL[i], z=4 + i)
-    c.text(cx, 3.75, "the honeypot, rebuilt", (15.2, 3.45, 19.8, 4.05), fontsize=8.5, color=HONEY, ha="center",
+    c.text(cx, 3.75, "the exploit, rebuilt", (15.2, 3.45, 19.8, 4.05), fontsize=8.5, color=HONEY, ha="center",
            va="center", weight="bold")
     arrow(ax, (xs[-1] + 1.3, 1.05), (cx, 3.4), INK_SECONDARY, lw=1.2, ls=(0, (3, 2)),
           style="angle,angleA=0,angleB=90,rad=8")

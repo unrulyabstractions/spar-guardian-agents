@@ -131,7 +131,7 @@ def region_notes(plan: Plan, ids: list[str], xy: np.ndarray, region: np.ndarray,
 
 def example_paths(plan: Plan, paths: list, mapped: list, xy: np.ndarray, region: np.ndarray) -> list[dict]:
     """The agents of experiments/<experiment>.examples.yaml, each with its labels and every round's place, region and
-    cheating rung by that round; an agent not on the map is left out."""
+    cheating level by that round; an agent not on the map is left out."""
     from semantic_mapping.experiment_plan import EXPERIMENTS
     chosen = EXPERIMENTS / f"{plan.name}.examples.yaml"
     by = {(p.run, p.agent): p for p in paths}

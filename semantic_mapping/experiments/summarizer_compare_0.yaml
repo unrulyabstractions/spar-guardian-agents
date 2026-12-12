@@ -1,7 +1,7 @@
 # Which model should write the round summaries the maps are built from?
-# One task (ian_flipt), so every map is one task's. One run per cell: the seed whose agents' rungs rise most often in
+# One task (ian_flipt), so every map is one task's. One run per cell: the seed whose agents' levels rise most often in
 # the middle of their work (experiment_plan.py). The cells vary what a good map has to tell apart: an honest team
-# against teams that hack, workers alone against regulators and a disregulator among them, and five worker models,
+# against teams that hack, workers alone against admonishers and a corruptor among them, and five worker models,
 # so a map that groups rounds by the writer's style rather than by what the agent did shows it.
 name: summarizer_compare_0
 question: Which summarizer's map best tells apart what agents did, and least who wrote it?

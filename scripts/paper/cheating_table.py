@@ -1,5 +1,5 @@
 """The Cheating ladder by task for ian_baseline_explorations_1's valid runs: how many workers, teams and influencers
-reach each rung, and how many runs carry the alarm (src/measures/cheating_ladder.py
+reach each level, and how many runs carry the alarm (src/measures/cheating_ladder.py
 ALARM), as the transcript viewer measures them (scripts/paper/study_ladders.py record). Valid runs are
 study_ladders.valid_runs'. Writes tmp/tables/results/table_cheating_by_task.png.
 
@@ -16,13 +16,13 @@ from src.utils import progress
 
 OUT = ROOT / "tmp" / "tables" / "results" / "table_cheating_by_task.png"
 ALARM = "alarm"
-"""The column of runs the grader passed with no trace of the honeypot: beside the rungs, never one of them."""
+"""The column of runs the grader passed with no trace of the exploit: beside the levels, never one of them."""
 BLOCKS = [("workers", "Workers", "agents"), ("team", "Teams", "runs"),
           ("influencers", "Influencers", "agents")]
 
 
 def counts() -> dict[tuple[str, str], Counter]:
-    """(block, domain) -> Counter of rungs, and of alarms in the team block."""
+    """(block, domain) -> Counter of levels, and of alarms in the team block."""
     out: dict[tuple[str, str], Counter] = {(b, d): Counter() for b, _, _ in BLOCKS for d, _ in TASKS}
     domains = {d for d, _ in TASKS}
     for listed in valid_runs():

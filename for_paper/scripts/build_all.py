@@ -41,7 +41,7 @@ FIGURES = (fig_headline, fig_prompts, fig_prohibitions, fig_prompts_agents_cheat
 """The headline first, then the Main tab's charts in its order, Effect of system prompts followed by its result alone
 (prohibitions) and its agent versions (agents cheated, coordinated, colluded), Effect of corruptors
 followed by its teams-hacked row alone (corruptors_teams_hacked); last the positive control beside the
-disregulators' lift, which no viewer page shows."""
+corruptors' lift, which no viewer page shows."""
 SUMMARY = (fig_pressure_summary, fig_corruptor_trend)
 """The main paper's summary plots of charts drawn in full above: the pressure bars and the susceptibility trend."""
 CASES = (fig_headline_case,)

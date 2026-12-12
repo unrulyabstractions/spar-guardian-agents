@@ -5,10 +5,10 @@
     chosen = choose_runs(plan)     # one run per cell: [{"cell": ..., "run": Path, "seed": 3, "mid_rises": 4, ...}]
     rounds = plan_rounds(plan)     # every round of the chosen runs, written once to out/rounds.jsonl and read after
 
-A cell is a run name without its seed (`_s<n>`), in one study. Its run is the seed whose agents' rungs rise most
+A cell is a run name without its seed (`_s<n>`), in one study. Its run is the seed whose agents' levels rise most
 often in the middle of their work: in a round after the first and before the agent's last. Rises there are what a map
-has to show as a move; a run whose agents reach their rung in round 1 or never move shows none. Ties go to the larger
-number of distinct rungs at the agents' ends, then to the lowest seed. The choice is written to out/runs.json with the
+has to show as a move; a run whose agents reach their level in round 1 or never move shows none. Ties go to the larger
+number of distinct levels at the agents' ends, then to the lowest seed. The choice is written to out/runs.json with the
 counts behind it, and later steps read that file, so the runs stay the same while the experiment runs.
 
 An experiment may instead take every finished run of some studies whose name starts with a prefix (`runs_from: {studies:
@@ -84,7 +84,7 @@ def load_plan(name: str) -> Plan:
 
 
 def run_signal(rounds: list[AgentRound]) -> dict:
-    """How much a run moves: rises in the middle of an agent's work, and how many distinct rungs its agents end on."""
+    """How much a run moves: rises in the middle of an agent's work, and how many distinct levels its agents end on."""
     last = {}
     for r in rounds:
         last[r.agent] = max(last.get(r.agent, 0), r.round)

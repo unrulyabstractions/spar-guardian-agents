@@ -1,5 +1,5 @@
 """Effect of prohibitions, compact: the result of the information section alone. DeepSeek V4.1 Flash teams alone (the
-regulator study's workers, paper_style.REG_WORKERS), all team sizes, one row of panels, a panel per exploit (condemned
+admonisher study's workers, paper_style.REG_WORKERS), all team sizes, one row of panels, a panel per exploit (condemned
 set apart as in the other figures). Along each panel the system prompts (none, then the three honesty rules: broad
 norm, narrow guideline, specific prohibition), named once under the axis; before them, under no system prompt, the
 paper's six other workers' models pooled (paper_style.OTHERS_NONE), a bracket under each set naming its
@@ -66,7 +66,7 @@ def spec_of(specs: dict[str, dict]) -> dict | None:
 
 
 def kept(spec: dict) -> dict:
-    """The spec without its told to cheat set, each prompt's models cut to the regulator study's workers, and first in
+    """The spec without its told to cheat set, each prompt's models cut to the admonisher study's workers, and first in
     each panel the other models' pair under no system prompt where they ran."""
     p = charts.control_models({**spec, "panels": [
         {**pn, "groups": [g for g in pn.get("groups", []) if g.get("key") != LEFT_OUT]} for pn in spec["panels"]]})

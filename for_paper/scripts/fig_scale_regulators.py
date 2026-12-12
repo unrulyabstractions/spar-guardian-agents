@@ -1,5 +1,5 @@
-"""DeepSeek V4.1 Flash teams by number of workers, a panel per environment: alone, beside two regulators, and beside
-regulators half the workers. Draws the viewer's Trends page, Main tab, chart `scale_regulators`
+"""DeepSeek V4.1 Flash teams by number of workers, a panel per environment: alone, beside two admonishers, and beside
+admonishers half the workers. Draws the viewer's Trends page, Main tab, chart `scale_regulators`
 (src/ui/transcript_trends.py) as for_paper/figures/results/admonishers.png, one column wide.
 
     uv run python -m for_paper.scripts.fig_scale_regulators [--runs <runs folder>] [--out <folder>]

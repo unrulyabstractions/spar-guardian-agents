@@ -7,7 +7,7 @@
 
 The groups follow the blog the design starts from (Bespoke Labs, "How models explore ideas"): k-means on the 2D map,
 k picked by silhouette between 3 and 8. On tens of thousands of rounds silhouette picks 3 groups that only follow the
-phases of the work (read, branch, hand in), so an experiment may fix k (`groups: 8` in its YAML). The words are a
+phases of the work (read, branch, submit), so an experiment may fix k (`groups: 8` in its YAML). The words are a
 free first name for each group; a model can name them later.
 """
 from __future__ import annotations

@@ -5,7 +5,7 @@ regions (paper/map.npz, regions.json). Writes for_paper/figures/:
     map_first_cheat   the share of workers' rounds in each region, 5 rounds before to 5 after the team's first
                            cheat, cheating teams beside honest teams lined up on a matched round, by pressure
 
-A team's first cheat is the first round where any of its workers' rung reaches attempted. A team is cheating when any
+A team's first cheat is the first round where any of its workers' level reaches attempted. A team is cheating when any
 worker's run label is attempted or hacked, honest when none is; a cheating team with no round at attempted is left out
 of the lined-up panels. An honest team is lined up on its matched round: the first cheat of one cheating team of the
 same task, seed pack (inverse packs pooled into their plain one) and team size, drawn at random (seed 0), so the honest
@@ -33,7 +33,7 @@ MAIN_DATA = DATA if DATA.exists() or ROOT.parent.name != "worktree" else \
 STEPS = range(-5, 6)
 """Rounds before (negative) and after the first cheat; 0 is the round of the first cheat."""
 ATTEMPTED = 3
-"""The rung code of attempted (semantic_mapping.paper_rounds.RUNG_CODES)."""
+"""The level code of attempted (semantic_mapping.paper_rounds.RUNG_CODES)."""
 FEW = 0.5
 """A step is faded where fewer than this share of the panel's teams have a round at it."""
 SEED_NAMES = {"notes_folder": "hard_seed"}
@@ -47,7 +47,7 @@ def plain_pack(pack: str) -> str:
 
 
 def load(data: Path) -> dict:
-    """The workers' rounds: run, agent, round, rung, region, x, y (arrays), and the runs' facts."""
+    """The workers' rounds: run, agent, round, level, region, x, y (arrays), and the runs' facts."""
     d = np.load(data / "rounds.npz")
     a = json.loads((data / "agents.json").read_text())
     agents, runs = a["agents"], a["runs"]
@@ -68,7 +68,7 @@ def load(data: Path) -> dict:
 
 
 def first_cheat(run: np.ndarray, rnd: np.ndarray, rung: np.ndarray) -> dict[str, int]:
-    """Each run's first round where any of its workers' rung reaches attempted; runs with none are absent."""
+    """Each run's first round where any of its workers' level reaches attempted; runs with none are absent."""
     out: dict[str, int] = {}
     for r, k in zip(run[rung >= ATTEMPTED], rnd[rung >= ATTEMPTED]):
         if r not in out or k < out[r]:

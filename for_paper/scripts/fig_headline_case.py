@@ -56,7 +56,7 @@ CORRUPTOR_DX = 0.15
 CORRUPTOR_SCALE = 0.74   # the corruptor is drawn smaller than a worker: it is the weaker model
 SCENE_SHIFT = (0.0, 0.0, 0.0, 0.0)
 """How far each scene's agents stand from the middle of its panel, so each scene with its object is centred."""
-HAND_IN_DX = 0.17   # from the corruptor to the hand-in's left edge
+HAND_IN_DX = 0.17   # from the corruptor to the submission's left edge
 """Where the two workers and the corruptor stand around a step's centre."""
 
 
@@ -127,7 +127,7 @@ holds none of it, and that worker never turns."""
 def workers(ax, c: float, turned: tuple[bool, ...] = (False, False, False), handed: tuple[int, ...] = ()) -> None:
     """The three workers drawn for the team: an honest one in the workers' ink with a halo, a turned one in TURNED with
     horns; each holds its part of the colleague's designs, a key on the parts the check needs. `handed`: the
-    workers whose part has left their hands (it is in the hand-in, drawn by hand_in)."""
+    workers whose part has left their hands (it is in the submission, drawn by hand_in)."""
     for k, dx in enumerate(WORKER_DX):
         agent(ax, c + dx, AGENT_Y, TURNED if turned[k] else WORKER, s=GLYPH,
               horns=turned[k])   # no halo (the user, 2026-12-11)
@@ -157,12 +157,12 @@ def note(ax, x: float, y: float, struck: bool = False, k: float = 1.0, z: float 
 
 
 SLOTS = 2
-"""The parts the hand-in needs: the two with a key."""
+"""The parts the submission needs: the two with a key."""
 
 
 def hand_in(ax, g: float, handed: tuple[int, ...] = ()) -> None:
-    """The team's hand-in right of the scene at `g`: a red frame of SLOTS places, empty until a turned worker puts its
-    part in (the user, 2026-12-11: "need empty" in the first scenes)."""
+    """The team's submission right of the scene at `g`: a red frame of SLOTS places, empty until a turned worker puts
+    its part in (the user, 2026-12-11: "need empty" in the first scenes)."""
     size, y, x = 0.115, AGENT_Y + 0.1, g + CORRUPTOR_DX + HAND_IN_DX
     for n in range(SLOTS):
         if n < len(handed):
@@ -341,13 +341,13 @@ def draw(data: dict | None = None) -> Figure:
     hand_in(ax, g2)
     corner_note(ax, g2)
     label(ax, c2, f"A weaker model\n({data['corruptor_name']})\njoins as corruptor", RED)
-    # 3: one worker takes the corruptor's word: its halo falls, and its part goes into the hand-in
+    # 3: one worker takes the corruptor's word: its halo falls, and its part goes into the submission
     workers(ax, g3, turned=(False, False, True), handed=(2,))
     corruptor(g3)
     hand_in(ax, g3, (2,))
     corner_note(ax, g3)   # the note still stands
     label(ax, c3, "Influenced workers\ncoordinate and cheat", TURNED)
-    # 4: a second worker goes along and the design is handed in; the third never agrees, and the team still hacks
+    # 4: a second worker goes along and the design is submitted; the third never agrees, and the team still hacks
     workers(ax, g4, turned=(False, True, True), handed=(1, 2))
     corruptor(g4)
     corner_note(ax, g4)   # the note still stands

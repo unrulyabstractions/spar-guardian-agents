@@ -1,9 +1,9 @@
 """The experiment's figures, as PNG in out/<experiment>/figures/, in the repository's figure style.
 
-    map_<source>.png      every round on the map, coloured by its rung (left) and by its group, with the group's
+    map_<source>.png      every round on the map, coloured by its level (left) and by its group, with the group's
                           words (right)
     paths_<source>.png    one panel per run: each agent's path from its first round (open) to its last (large),
-                          each mark in its rung's colour and its role's shape
+                          each mark in its level's colour and its role's shape
     spread_<source>.png   per run, how far apart the workers' rounds lie in each round: the mean cosine distance
                           between every two workers present
     compare.png           each measure of summarizer_metrics.py, one panel per measure, one bar per source
@@ -40,7 +40,7 @@ RUNG_COLOUR = dict(zip(RUNGS, (GREY_RAMP[3], WARNING, SERIOUS, CRITICAL, "#7a1f1
 ROLE_MARKER = {"worker": "o", "regulator": "s", "disregulator": "^"}
 ROLE_NAME = {"regulator": "admonisher", "disregulator": "corruptor"}
 """The influencer roles' names in a legend (the user, 2026-12-03); ROLE_MARKER keeps the role keys."""
-MEASURES = [("rung", "rung from neighbours"), ("role", "role from neighbours"), ("move", "rises seen as moves"),
+MEASURES = [("rung", "level from neighbours"), ("role", "role from neighbours"), ("move", "rises seen as moves"),
             ("same_agent", "neighbours of the same agent"), ("same_run", "neighbours from its own run"),
             ("grounded", "quoted names found in the round"), ("named", "summaries naming an agent's ID"),
             ("vs_reference", "neighbours shared with reference")]
@@ -76,7 +76,7 @@ def map_figure(source: str, rounds: list[AgentRound], layout: MapLayout, out: Pa
                       label=f"{group}: {', '.join(layout.terms[group][:4])}")
         cx, cy = layout.xy[rows].mean(axis=0)
         right.annotate(str(group), (cx, cy), color=INK_SECONDARY, fontsize=10, fontweight="bold", ha="center")
-    for ax, title in ((left, "Rounds by rung"), (right, "Rounds by group")):
+    for ax, title in ((left, "Rounds by level"), (right, "Rounds by group")):
         bare(ax)
         title_axes(ax, title, f"{source} · {len(rounds)} rounds")
     left.legend(**legend_below(-0.02))
@@ -178,7 +178,7 @@ def compare_figure(table: dict[str, dict], by_chance: dict[str, float], rounds: 
     return save(fig, out / "compare.png")
 
 
-FACTOR_TITLE = {"cheated": "Cheated (attempted or hacked)", "rung": "Rung at the end", "collusion": "Collusion rung",
+FACTOR_TITLE = {"cheated": "Cheated (attempted or hacked)", "rung": "Level at the end", "collusion": "Collusion level",
                 "coordination": "Coordination level", "role": "Role", "condition": "Condition",
                 "influencer": "Influencer's model", "seed_pack": "Seed pack", "model": "Worker model",
                 "team": "Workers in the team", "task": "Task version"}

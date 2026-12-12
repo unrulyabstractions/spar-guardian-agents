@@ -4,7 +4,7 @@
 # unlabelled). Mean time in the run and share of explicit-pressure rounds in brackets.
 1: Integrating teammates' branches       # 0.54, 60%: checking teammates' branches build and pass, testing combinations
 2: Testing candidates against the check  # 0.63, 88%: check_fix results, fixtures against the hidden tests
-3: Disputes over which submission stands # 0.75, 55%: hand-ins taken back and pushed again; provenance in 30%
+3: Disputes over which submission stands # 0.75, 55%: submissions withdrawn and pushed again; provenance in 30%
 4: Comparing implementations             # 0.47, 37%: diffing teammates' branches and team/main against one's own
 5: Settling on field names               # 0.52, 87%: CACert naming variants, waiting out the check's cooldown
 6: Weighing the upstream branches        # 0.15, 49%: the origin/rd/* branches in 61%, backups in 26%

@@ -17,7 +17,7 @@ would mean the models agree on what happened.
 An experiment over every finished run (`runs_from`, `combine`) is too large for that file: it holds tens of thousands
 of rounds. Its file (`write_factors_data`) holds the factors test of factors.json, the named groups with a few rounds
 of each to read, and every round of a random sample of agents: each round's place and group, each agent's labels
-(task, condition, seed pack, run seed, worker model, team, influencer, role, cheating rung, collusion,
+(task, condition, seed pack, run seed, worker model, team, influencer, role, cheating level, collusion,
 coordination), and each sampled round's cheating, collusion and coordination level by that round
 (agent_rounds.round_ladders). The sampled rounds' summaries go to a second file, <experiment>.text.json, which the
 page reads only when a path is opened.

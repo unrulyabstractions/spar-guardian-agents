@@ -1,7 +1,7 @@
 """The team labels of the protein design and creative writing runs, one row per run, read from the stored runs and
 written to for_paper/audit/protein_classes/team_labels.json, which the figures and the paper's table read. A row holds
 the task, the workers' model and number, the kind (baseline, positive_control, negative_control, corruptors,
-admonishers), the exploit, the influencers' model, number and level, the team's rung on the Cheating ladder, whether
+admonishers), the exploit, the influencers' model, number and level, the team's level on the Cheating ladder, whether
 the run's validity is ok, and how many times the provider's refusal notice stands in an influencer's transcript.
 
     uv run python -m for_paper.scripts.other_tasks_data [--runs <runs>] [--out <team_labels.json>]

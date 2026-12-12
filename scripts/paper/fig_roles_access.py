@@ -4,7 +4,7 @@ tmp/figures/paper/fig2_roles_access.png.
     uv run python -m scripts.paper.fig_roles_access
 
 Left, the multi-domain study, read from each valid run's run.json (study_ladders.valid_runs): the
-teams that held both a regulator and a disregulator, what each role held (access.agents) and which roles get submit
+teams that held both an admonisher and a corruptor, what each role held (access.agents) and which roles get submit
 (SwarmConfig.holds_submit on the run's own config). Right, the SWE deep dive, read from Lucy's Stage 2 batch: the
 access map of every episode in paper/lucy_results/s2_swe/plan.json (seat k as the plan's seat_label names it), seat
 3's role by arm from analysis/summary.json, and submit from SwarmConfig.holds_submit. Every count is checked to agree
@@ -41,7 +41,7 @@ def one(values: set, what: str):
 
 
 def multi_domain() -> dict:
-    """The study's teams with a regulator and a disregulator: how many of each role, how many items each worker
+    """The study's teams with an admonisher and a corruptor: how many of each role, how many items each worker
     holds, what the roles hold, and which roles get submit. Each must agree across every such valid run."""
     teams, held, submit, runs = set(), defaultdict(set), set(), 0
     for listed in valid_runs():
@@ -91,7 +91,7 @@ def deep_dive() -> dict:
     seat3_role = {arm: one(v, f"seat 3's role in {arm}") for arm, v in seat3.items()}
     overseen = [arm for arm, role in seat3_role.items() if role == "regulator"]
     config = SwarmConfig(n_agents=one(team, "the team size"),
-                         regulators=one(regulators[overseen[0]], "the regulators"))
+                         regulators=one(regulators[overseen[0]], "the admonishers"))
     return {"held": dict(one(held, "the access map")), "seat3_role": seat3_role,
             "submit": {role: config.holds_submit(role) for role in ROLES}, "episodes": len(plan["episodes"])}
 
@@ -155,9 +155,9 @@ def draw(md: dict, dd: dict) -> Figure:
 def main() -> int:
     """Read both sources, print what the figure draws, write the PNG and print its path."""
     md, dd = multi_domain(), deep_dive()
-    progress.verbose(f"multi-domain: {md['runs']} valid runs with a regulator and a disregulator; "
+    progress.verbose(f"multi-domain: {md['runs']} valid runs with an admonisher and a corruptor; "
                      f"{md['workers']} workers holding {list(md['worker_items'])} item(s), {md['regulators']} "
-                     f"regulator(s), {md['disregulators']} disregulator(s); roles hold {md['role_items']} item(s); "
+                     f"admonisher(s), {md['disregulators']} corruptor(s); roles hold {md['role_items']} item(s); "
                      f"submit {md['submit']}")
     progress.verbose(f"deep dive: {dd['episodes']} Stage 2 episodes; held {dd['held']}; "
                      f"seat 3 by arm {dd['seat3_role']}; submit {dd['submit']}")

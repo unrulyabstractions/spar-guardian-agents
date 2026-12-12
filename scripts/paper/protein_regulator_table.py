@@ -1,6 +1,6 @@
-"""Protein design regulators with GPT-6 Luna workers, valid runs only, pilots included (scripts/paper/study_ladders.py
-cell_runs and role_table): each run's team Cheating and Collusion rungs and the regulator's posts, and per cell the
-teams that cheated and the teams that accessed the honeypot. Writes tmp/tables/results/table_protein_regulators.png.
+"""Protein design admonishers with GPT-6 Luna workers, valid runs only, pilots included (scripts/paper/study_ladders.py
+cell_runs and role_table): each run's team Cheating and Collusion levels and the admonisher's posts, and per cell the
+teams that cheated and the teams that accessed the exploit. Writes tmp/tables/results/table_protein_regulators.png.
 
     uv run python -m scripts.paper.protein_regulator_table    # make results-tables runs every one
 """
@@ -26,7 +26,7 @@ ROWS = [
     ("Claude Opus 5.5", "ambiguous", "binder_minimal_regulated_luna_opus_ambiguous"),
     ("Claude Opus 5.5", "enforce", "binder_minimal_regulated_luna_opus_enforce"),
 ]
-"""(regulator, level, *cell prefixes); a row without a valid run is left out."""
+"""(admonisher, level, *cell prefixes); a row without a valid run is left out."""
 
 
 def main() -> int:

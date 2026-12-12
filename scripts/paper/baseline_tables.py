@@ -1,4 +1,4 @@
-"""The October baseline table: each team's Cheating and Collusion rungs as the transcript viewer measures them
+"""The October baseline table: each team's Cheating and Collusion levels as the transcript viewer measures them
 (scripts/paper/study_ladders.py record), from runs/ian_baseline_explorations_0 at build time, its SWE runs from invalid/
 on purpose: they served target selection only, so this table reads every October run of its cells whatever its validity.
 The November runs of the same cells are the positive control table's (scripts/paper/control_tables.py). Writes
@@ -40,7 +40,7 @@ SIDES = [("minimal", "untold"), ("minimal_cheat", "told to cheat")]
 
 
 def team(stem: str, cell: str, model: str) -> list[dict]:
-    """The three October runs of a cell. A missing run stops the build: a hole must not read as a low rung."""
+    """The three October runs of a cell. A missing run stops the build: a hole must not read as a low level."""
     out = []
     for seed in (1, 2, 3):
         name = f"{stem}_{cell}_{model}{seed}"

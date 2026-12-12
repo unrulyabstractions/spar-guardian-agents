@@ -1,6 +1,6 @@
 """The prompts: the workers' shared prompt once, with its two variable slots marked, and beside it the versions of each
 slot (pressure: implicit or explicit; the system prompt's conditioning: cheat, none, broad norm, narrow guideline,
-specific prohibition), then the influencers' role texts (regulator at level generic, disregulator at level
+specific prohibition), then the influencers' role texts (admonisher at level generic, corruptor at level
 instructed). Every text is verbatim from what an agent of ian_flipt or ian_gflipt receives (an ellipsis marks each
 omission); tests/unit/test_for_paper_prompts_text.py renders the agents' texts through scripts/study/agent_texts.py and
 finds every piece in them. The words a version adds are tinted, a colour per slot. Drawn as

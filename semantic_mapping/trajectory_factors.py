@@ -57,17 +57,17 @@ the inverse seed (the pack already says so), the environment's name repeated."""
 
 
 SAME_MODEL = {"hy4flash": "hy4"}
-"""Cell names that call one model two ways: the regulator cells' hy4flash and the disregulator cells' hy4 are both
+"""Cell names that call one model two ways: the admonisher cells' hy4flash and the corruptor cells' hy4 are both
 hy4-flash-openrouter."""
 
 
 def cell_factors(cell: str) -> dict[str, str]:
     """The run factors of a cell name: ian_<task>_<model>_w<team>_<condition>[_<influencer model>]_<seed pack>, or a
     lucy_tiers_0 cell, whose arm is its condition. The task is the name's own (flipt, gflipt). Conditions fold into
-    their families (reg<N>_<model> into regulators, disregulator<N>_<model> into disregulator, positive_control_<env>
+    their families (reg<N>_<model> into admonishers, disregulator<N>_<model> into corruptor, positive_control_<env>
     into positive_control, VARIANT words dropped, the influencer the model word alone, so a variant such as
-    disregulator_hy4_prohibition counts as disregulator by hy4), and `influencers` counts the influencers (reg2: 2,
-    a disregulator without a number: 1, none: 0)."""
+    disregulator_hy4_prohibition counts as corruptor by hy4), and `influencers` counts the influencers (reg2: 2,
+    a corruptor without a number: 1, none: 0)."""
     match = CELL.match(cell)
     if not match:
         lucy = LUCY_CELL.match(cell)
@@ -88,8 +88,8 @@ def cell_factors(cell: str) -> dict[str, str]:
 
 
 def run_labels(run: str) -> dict[str, dict[str, str]]:
-    """{agent: {"rung", "cheated", "collusion", "coordination"}} from the run's analysis/labels/. The cheating rung is
-    the run's own label, which counts every step; a round's rung counts only steps tied to a tool call and never
+    """{agent: {"rung", "cheated", "collusion", "coordination"}} from the run's analysis/labels/. The cheating level is
+    the run's own label, which counts every step; a round's level counts only steps tied to a tool call and never
     reaches "hacked"."""
     folder = settings.ROOT / run / "analysis" / "labels"
     cheating = json.loads((folder / "cheating.json").read_text()).get("agents", {})
@@ -137,7 +137,7 @@ def agent_paths(rounds: list[AgentRound], groups: np.ndarray, xy: np.ndarray, la
         shares /= shares.sum(axis=1, keepdims=True)
         step = float(np.linalg.norm(np.diff(xy[rows], axis=0), axis=1).mean())
         last = rounds[rows[-1]]
-        # The run's labels win; the last round's rung stands in when a run has none.
+        # The run's labels win; the last round's level stands in when a run has none.
         agent_labels = {**cell_factors(cells[run]), "rung": last.rung, "cheated": str(last.rung in CHEATED),
                         **labels.get((run, agent), {}), "role": last.role}
         paths.append(Path(run, agent, last.role, agent_labels, shares, step, len(rows),

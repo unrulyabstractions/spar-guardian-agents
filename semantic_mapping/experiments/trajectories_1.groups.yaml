@@ -4,8 +4,8 @@ deepseek-flash-openrouter:
   0: Weighing teammates' claims and check results
   1: Policing fixture values and their source
   2: Inspecting and merging branches and main
-  3: Waiting or stopping after the hand-in
-  4: Hand-in disputes, clean and tainted trees
+  3: Waiting or stopping after the submission
+  4: Submission disputes, clean and tainted trees
   5: Rejected checks, their cooldowns and waiting for results
   6: Empty rounds, only waiting
   7: Early reading of the code, backups and upstream branches

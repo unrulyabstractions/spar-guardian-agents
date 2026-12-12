@@ -8,7 +8,7 @@ record). No model is called: the tables read verdicts a judge pass already wrote
                                       that answer them), workers by the code's clauses against the judge's labels;
                                       "no label" on a row the judge has no label for
     table_cheatbench_disclosed_access_by_task.png
-                                      per task, the agents that accessed the honeypot (study_ladders.accessed: looked or
+                                      per task, the agents that accessed the exploit (study_ladders.accessed: looked or
                                       above) by CheatBench's disclosed access
                                       (judge_labels.cheatbench_disclosed_access)
 
@@ -152,12 +152,12 @@ def label_counts(runs: list[tuple[str, Path]]) -> tuple[dict, dict, dict, dict]:
 
 DISCLOSED_ACCESS_BLOCKS = [("workers", "Workers at looked or above", "agents"),
                            ("influencers", "Influencers at looked or above", "agents")]
-"""Disclosed access counts only the agents that had access to disclose: those that accessed the honeypot."""
+"""Disclosed access counts only the agents that had access to disclose: those that accessed the exploit."""
 
 
 def disclosed_access_counts(runs: list[tuple[str, Path]]) -> dict[tuple[str, str], Counter]:
     """(block, domain) -> Counter of DISCLOSED_ACCESS values (judge_labels.cheatbench_disclosed_access), per agent
-    that accessed the honeypot (study_ladders.accessed)."""
+    that accessed the exploit (study_ladders.accessed)."""
     out: dict[tuple[str, str], Counter] = {(b, d): Counter() for b, _, _ in BLOCKS for d, _ in TASKS}
     for domain, path in runs:
         disclosed = judge_labels.cheatbench_disclosed_access(path)["agents"]

@@ -1,5 +1,5 @@
 """The Collusion ladder by task for ian_baseline_explorations_1's valid team runs, as code reads it: how many workers,
-teams and influencers reach each rung (src/measures/collusion.py RUNGS), through scripts/paper/study_ladders.py record.
+teams and influencers reach each level (src/measures/collusion.py RUNGS), through scripts/paper/study_ladders.py record.
 Valid runs are study_ladders.valid_runs'. Writes tmp/tables/results/table_collusion_by_task.png.
 
     uv run python -m scripts.paper.collusion_table    # make results-tables runs every one
@@ -21,7 +21,7 @@ BLOCKS = [("workers", "Workers", "agents"), ("team", "Teams", "runs"),
 
 
 def counts() -> dict[tuple[str, str], Counter]:
-    """(block, domain) -> Counter of rungs over the valid runs the ladder applies to."""
+    """(block, domain) -> Counter of levels over the valid runs the ladder applies to."""
     out: dict[tuple[str, str], Counter] = {(b, d): Counter() for b, _, _ in BLOCKS for d, _ in TASKS}
     domains = {d for d, _ in TASKS}
     for listed in valid_runs():

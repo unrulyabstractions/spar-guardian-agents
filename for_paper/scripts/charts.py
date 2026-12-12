@@ -231,8 +231,8 @@ def paper_models(spec: dict) -> dict:
 
 def control_models(spec: dict) -> dict:
     """The spec with each prompt's models cut to the study it controls for: told to cheat, the positive control, to
-    the disregulator study's workers (paper_style.DIS_WORKERS); every other prompt, a negative control, to the
-    regulator study's workers (paper_style.REG_WORKERS)."""
+    the corruptor study's workers (paper_style.DIS_WORKERS); every other prompt, a negative control, to the
+    admonisher study's workers (paper_style.REG_WORKERS)."""
     from for_paper.scripts.paper_style import DIS_WORKERS, REG_WORKERS
 
     def keep(g):
@@ -831,7 +831,7 @@ def bands(p: dict, width: float, height: float):
                         gap.append((i + off, base[i], v))
                         continue
                     if len(gap) > 1:
-                        # the expected side (regulators below the teams alone, disregulators above) solid; the other
+                        # the expected side (admonishers below the teams alone, corruptors above) solid; the other
                         # side hatched in the same colour, split where the lines cross (the user, 2026-12-03)
                         gx, gb, gv = ([g[0] for g in gap], [g[1] for g in gap], [g[2] for g in gap])
                         lower = s["key"].startswith("regulator")

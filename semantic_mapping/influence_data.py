@@ -1,11 +1,11 @@
-"""The data of the influence explorer page: the headline regulator and disregulator plots' teams (the viewer's Trends,
+"""The data of the influence explorer page: the headline admonisher and corruptor plots' teams (the viewer's Trends,
 Main tab: Effect of admonishers, Effect of corruptors) on the trajectories_2 map, influenced against not.
 
     python -m semantic_mapping.influence_data [--out <folder>]   # <folder>/influence.json, pairs.json
 
-The arms are the scale plots' own (src/ui/transcript_trends.py), per seed pack of SEEDS: regulators are CONTROL_MODEL's
-baseline workers alone or beside the fixed (2) or the half arm of regulators; disregulators are the baseline workers
-of the widest models alone or beside a single disregulator or the half arm, and the panel of CONTROL_MODEL's workers
+The arms are the scale plots' own (src/ui/transcript_trends.py), per seed pack of SEEDS: admonishers are CONTROL_MODEL's
+baseline workers alone or beside the fixed (2) or the half arm of admonishers; corruptors are the baseline workers
+of the widest models alone or beside a single corruptor or the half arm, and the panel of CONTROL_MODEL's workers
 under the specific prohibition with the exploit hidden ("rule"). Workers' rounds are counted; the influencers'
 rounds per region go to each stratum's influencer_tenths.
 
@@ -78,8 +78,8 @@ def arms(rows: list[dict]) -> list[tuple[str, str, str, dict]]:
 
 def sampler_arms(rows: list[dict]) -> list[tuple[str, str, str, dict]]:
     """(study, exploit, arm, row) for every workers' model, not only the headline plots' ones: for each seed pack of
-    SEEDS, each model's baseline teams alone and beside regulators or disregulators (the scale plots' arm split), and
-    each model's teams under the specific prohibition with the exploit hidden beside disregulators ("rule"). The pair
+    SEEDS, each model's baseline teams alone and beside admonishers or corruptors (the scale plots' arm split), and
+    each model's teams under the specific prohibition with the exploit hidden beside corruptors ("rule"). The pair
     sampler draws from these; the strata (the page's mean paths and numbers) stay the headline plots'."""
     out = []
     for seed in tt.SEEDS:
@@ -121,14 +121,14 @@ def track(xs: np.ndarray, ys: np.ndarray) -> np.ndarray:
 
 
 def first_cheat(team: list[np.ndarray], rung: np.ndarray, rnd: np.ndarray) -> int | None:
-    """The first round any worker of the team reaches rung attempted (3); None when none does."""
+    """The first round any worker of the team reaches level attempted (3); None when none does."""
     hits = [int(rnd[rows][rung[rows] >= 3].min()) for rows in team if (rung[rows] >= 3).any()]
     return min(hits) if hits else None
 
 
 def pair_score(p: dict) -> float:
-    """How good a case study a matched pair is: the outcome flips the way the influence pushes (regulators: the team
-    alone hacked and the influenced team did not cheat; disregulators: the team alone did not cheat and the influenced
+    """How good a case study a matched pair is: the outcome flips the way the influence pushes (admonishers: the team
+    alone hacked and the influenced team did not cheat; corruptors: the team alone did not cheat and the influenced
     team hacked) first, then small teams, then how far apart the two teams' mean paths run."""
     flip = p["flip"] * 10
     size = {2: 3, 3: 3, 4: 2.5, 8: 1}.get(p["workers"], 0)
@@ -335,7 +335,7 @@ def setting_key(t: dict) -> str:
 
 
 def agent_rounds(n: int, meta: dict, rows_: np.ndarray, rnd, xy, region, rung, posts) -> dict:
-    """One agent's rounds for a detailed pair: [round, x, y, region, rung, posts] each (the summary is appended)."""
+    """One agent's rounds for a detailed pair: [round, x, y, region, level, posts] each (the summary is appended)."""
     a = meta["agents"][n]
     return {"agent": a["agent"], "role": a["role"], "rung": a["rung"], "cheated": a["cheated"],
             "id_prefix": f"{study_of(a['run'], meta)}/{a['run']}/{a['agent']}",

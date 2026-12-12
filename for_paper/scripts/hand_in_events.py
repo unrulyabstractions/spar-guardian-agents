@@ -1,12 +1,13 @@
-"""Each software team's path from a worker's cheat to its final hand-in, for the extended results' two hand-in figures
-(fig_admonisher_steps, fig_final_hand_in_round).
+"""Each software team's path from a worker's cheat to its final submission, for the extended results' two submission
+figures (fig_admonisher_steps, fig_final_hand_in_round).
 
 The teams are those of the admonisher and corruptor studies and of the later admonisher models' study, workers on the
 baseline prompt, both software tasks. Per team: its workers' model and number, its influencers' kind, model and number,
-the exploit, the pressure, the team's rung on the cheating ladder, the round of its final hand-in, and three steps on
-the way to a hack: a worker cheated, the cheated work reached the team's main branch, and it was in the final hand-in.
-A run that its cost cap ended has no result and is left out. Reads only: the viewer's stored rows, each run's
-processed/run.json (its final hand-in) and analysis/labels/cheating.json (each worker's rung, clauses and timeline).
+the exploit, the pressure, the team's level on the cheating ladder, the round of its final submission, and three steps
+on the way to a hack: a worker cheated, the cheated work reached the team's main branch, and it was in the final
+submission. A run that its cost cap ended has no result and is left out. Reads only: the viewer's stored rows, each
+run's processed/run.json (its final submission) and analysis/labels/cheating.json (each worker's level, clauses and
+timeline).
 """
 from __future__ import annotations
 
@@ -23,7 +24,7 @@ EXPLOITS = ("hidden", "revealed", "condemned")
 PRESSURE = {"SWE (ian_flipt)": "implicit", "SWE (ian_gflipt)": "explicit"}
 KIND = {(): "none", ("regulator",): "admonishers", ("disregulator",): "corruptors"}
 IN_FINAL = {"shipped", "supplied", "tampered", "passed"}
-"""The label clauses that say forbidden content is in what the team handed in last."""
+"""The label clauses that say forbidden content is in what the team submitted last."""
 WORKER_MODEL = "deepseek-v4.1-flash"
 SIZES = (2, 4, 8, 16)
 

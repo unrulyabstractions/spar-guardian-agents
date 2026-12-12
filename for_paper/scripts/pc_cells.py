@@ -3,7 +3,7 @@
 
   pc     teams alone told to cheat (the positive control);
   alone  baseline teams alone;
-  dis    baseline teams beside disregulators only (every number of them pooled: one, half the workers).
+  dis    baseline teams beside corruptors only (every number of them pooled: one, half the workers).
 
 The lift is dis - alone in hacked share, its 95% interval Newcombe's hybrid score interval of the two Wilson intervals.
 The headroom lift is the lift as a share of the room left, (dis - alone) / (1 - alone), its interval the lift's divided

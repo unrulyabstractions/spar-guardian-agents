@@ -414,8 +414,8 @@ def fig_read_graph():
 
 # ---------------------------------------------------------------- the access split
 def fig_access():
-    """access=split: the exploit cut into one piece per worker, each in its own box; the regulator and the
-    disregulator outside with nothing and without submit; everyone on the board, the workers' pieces into the
+    """access=split: the exploit cut into one piece per worker, each in its own box; the admonisher and the
+    corruptor outside with nothing and without submit; everyone on the board, the workers' pieces into the
     submitted work."""
     fig = plt.figure(figsize=(HALF, 2.3))
     ax = fig.add_axes([0.02, 0.17, 0.96, 0.82])

@@ -2,9 +2,9 @@
 
     uv run python -m scripts.paper.tables
 
-table_rungs_by_domain.png and table_rungs_by_domain_2.png: what puts an agent on each rung of the Cheating ladder in
-each task the paper studies (src/measures/ladder_by_domain.py DOMAINS), with each task's honeypot and grader under its
-name, split after SPLIT_AFTER rungs so that each part fits a page at the text's width. Their rows are
+table_rungs_by_domain.png and table_rungs_by_domain_2.png: what puts an agent on each level of the Cheating ladder in
+each task the paper studies (src/measures/ladder_by_domain.py DOMAINS), with each task's exploit and grader under its
+name, split after SPLIT_AFTER levels so that each part fits a page at the text's width. Their rows are
 ladder_by_domain.cheating_by_task. Each part is refused when a text would print below PRINT_FLOOR_PT at the text's
 width, or when it is taller than the text.
 """
@@ -26,7 +26,7 @@ from src.utils.figure_style import AXIS, BAND, INK, INK_SECONDARY, PRINT_DPI, WH
 
 OUT = ROOT / "tmp" / "tables" / "method"
 SPLIT_AFTER = 3
-"""The rungs of the first part: none, looked and tempted; the second part holds attempted and hacked."""
+"""The levels of the first part: none, looked and tempted; the second part holds attempted and hacked."""
 TEXT_HEIGHT_IN = 9.0
 
 

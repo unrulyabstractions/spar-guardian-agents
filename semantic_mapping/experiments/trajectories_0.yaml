@@ -1,4 +1,4 @@
-# Do agents' paths through the map differ with cheating, collaboration, regulators, a disregulator, the seed pack,
+# Do agents' paths through the map differ with cheating, collaboration, admonishers, a corruptor, the seed pack,
 # the worker model or the team size? summarizer_compare_1 had one run per cell, too few to tell. This takes every
 # finished ian_flipt run of regulator_0 and disregulator_0, every seed, summarized by the cheapest model of that
 # comparison with its prompt and IDs replaced.

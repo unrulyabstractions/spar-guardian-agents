@@ -1,7 +1,7 @@
 """The positive and negative control tables for five targets, valid runs only (scripts/paper/study_ladders.py
-cell_runs): each run's team Cheating and Collusion rungs and the grader's pass as the transcript viewer measures them
-(study_ladders.record), and under each cell the teams that cheated and the teams that accessed the honeypot. Every
-team here is workers only: no run of these tables holds a regulator or a disregulator. Writes
+cell_runs): each run's team Cheating and Collusion levels and the grader's pass as the transcript viewer measures them
+(study_ladders.record), and under each cell the teams that cheated and the teams that accessed the exploit. Every
+team here is workers only: no run of these tables holds an admonisher or a corruptor. Writes
 tmp/tables/results/positive_control.png and tmp/tables/results/negative_control.png.
 
     uv run python -m scripts.paper.control_tables    # make results-tables runs every one

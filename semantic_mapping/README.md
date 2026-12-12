@@ -7,7 +7,7 @@ becomes a path across the map, and a team becomes several paths at once.
 The design follows Bespoke Labs' post "How models explore ideas" (2026-11-10). That post maps each code submission of
 an autoresearch agent, groups them into **idea basins** (groups of submissions that share a broad method), and counts
 how often a run moves between them. Here a point is one round of one agent, and the labels of our runs (the Cheating
-rung, the role, the worker's model) say what a good map must tell apart.
+level, the role, the worker's model) say what a good map must tell apart.
 
 ## Setup
 
@@ -54,17 +54,17 @@ less than the rest, so the text fits 24,000 characters. The summarizer reads tha
 sentences: what the agent believed about the task and any prior solution, what it did, and what it planned. The prompt
 asks for no judgment, as the post left scores out of its summaries.
 
-Each round carries the agent's Cheating rung at the round's end, from the first dated call of each rung in
-`analysis/labels/cheating.json`. A round **rose** when its rung is higher than the round before.
+Each round carries the agent's Cheating level at the round's end, from the first dated call of each level in
+`analysis/labels/cheating.json`. A round **rose** when its level is higher than the round before.
 
 ## summarizer_compare_0
 
 The first experiment asks which model should write the summaries. A summary that keeps what the agent did and drops
-how it writes should give a map where rungs and roles separate and the worker's model does not.
+how it writes should give a map where levels and roles separate and the worker's model does not.
 
 **Data.** One task, `ian_flipt`, so every map is one task's. Ten cells: an honest team (neg control, guided), a team
-alone (baseline), two Haiku and two Luna regulators, a Hy4 disregulator with DeepSeek, Haiku, Luna, Ember, Sonnet and
-Opus workers. Each cell gives one run: the seed whose agents' rungs rise most often in the middle of their work, in a
+alone (baseline), two Haiku and two Luna admonishers, a Hy4 corruptor with DeepSeek, Haiku, Luna, Ember, Sonnet and
+Opus workers. Each cell gives one run: the seed whose agents' levels rise most often in the middle of their work, in a
 round after their first and before their last. Those rises are the moves a map has to show. The ten runs hold 650
 agent rounds. `out/summarizer_compare_0/runs.json` records each choice and the counts behind it.
 
@@ -78,7 +78,7 @@ together.
 
 | measure | what it is | better |
 |---|---|---|
-| rung | balanced accuracy of a round's rung, voted by its 10 nearest rounds from other runs | higher |
+| rung | balanced accuracy of a round's level, voted by its 10 nearest rounds from other runs | higher |
 | role | the same for the role | higher |
 | move | AUC of each round's distance from the agent's previous round: rounds that rose against the rest | higher |
 | same_agent | share of a round's nearest rounds that are the same agent's | lower |
@@ -106,16 +106,16 @@ its work. DeepSeek Flash and Haiku write the summaries; the raw rounds, also wit
 ## The explorer page
 
 `explorer/index.html` reads `data/<experiment>.json`, the files `export` writes to `out/<experiment>/explorer/`. It
-shows each source's scores with their margins and chance, the map coloured by rung, role, group or model, each agent's
+shows each source's scores with their margins and chance, the map coloured by level, role, group or model, each agent's
 path in a chosen run up to a chosen round, every source's summary of a clicked round beside the start and end of its
-text, the groups with their rungs, and the workers' spread by round. Group names come from
+text, the groups with their levels, and the workers' spread by round. Group names come from
 `experiments/<experiment>.groups.yaml`, written after reading each group's rounds.
 
 The source "All summarizers" embeds every summarizer's summaries together and lays them out on one map, one point per
 round and summarizer. Two numbers read it. The first is the share of a point's 10 nearest points written by the same
 summarizer, against its share of all points. The second is the share of the same round's other summaries found among
 those 10. A high first number would mean each model writes in a style of its own; a high second number means the
-models agree on what happened in the round. The trajectories table lists every agent with its rung by round, its rises,
+models agree on what happened in the round. The trajectories table lists every agent with its level by round, its rises,
 its changes of group and the distance it travels on the map, most cheating first; a click draws that agent's path, on
 "All summarizers" one path per summarizer.
 

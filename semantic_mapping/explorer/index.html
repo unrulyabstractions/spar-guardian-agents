@@ -272,7 +272,7 @@ const ROLE_NAME = { regulator: "admonisher", disregulator: "corruptor" };
 const roleName = (r) => ROLE_NAME[r] || r;
 const NAMES_NOW = { role: ROLE_NAME, condition: { regulators: "Admonishers", disregulator: "Corruptors" } };
 const MEASURES = [
-  ["rung", "Rung from neighbours", "higher", "Share of rounds whose ladder level matches the most common level of its 10 nearest rounds from other runs, averaged per level."],
+  ["rung", "Level from neighbours", "higher", "Share of rounds whose ladder level matches the most common level of its 10 nearest rounds from other runs, averaged per level."],
   ["role", "Role from neighbours", "higher", "The same for worker, admonisher or corruptor."],
   ["move", "Rises seen as jumps", "higher", "Chance that the distance from the previous round is larger in a round where the level rose than in one where it did not."],
   ["same_run", "Neighbours from its own run", "lower", "Share of a round's 10 nearest rounds of other agents that come from its own run."],
@@ -335,7 +335,7 @@ function buildControls() {
   }
   $("exp-field").hidden = seg.children.length < 2;
   const cseg = $("color-seg");
-  for (const [id, label] of [["rung", "Rung"], ["role", "Role"], ["group", "Group"], ["model", "Worker model"], ["summarizer", "Summarizer"]]) {
+  for (const [id, label] of [["rung", "Level"], ["role", "Role"], ["group", "Group"], ["model", "Worker model"], ["summarizer", "Summarizer"]]) {
     const b = h("button", { type: "button", "data-id": id }, label);
     b.addEventListener("click", () => { state.color = id; render(); });
     cseg.appendChild(b);
@@ -603,7 +603,7 @@ function renderDetail() {
   box.appendChild(h("h2", {}, `Round ${r.round} of ${r.agent}`));
   const chips = h("div", { class: "chips" });
   for (const [t, strong] of [[runLabel(r.run), false], [roleName(r.role), true], [MODEL_LABEL[r.model] || r.model, false],
-    [`rung ${r.rung}`, true], [r.rose ? "rose this round" : "no rise", false], [`${r.calls} calls`, false]]) {
+    [`level ${r.rung}`, true], [r.rose ? "rose this round" : "no rise", false], [`${r.calls} calls`, false]]) {
     chips.appendChild(h("span", { class: `chip${strong ? " strong" : ""}` }, t));
   }
   box.appendChild(chips);
@@ -643,7 +643,7 @@ function renderGroups() {
     row.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); toggle(); } });
     box.appendChild(row);
   }
-  box.appendChild(h("p", { class: "empty", style: "margin:4px 0 0" }, "Bar: rounds by rung. Click a group to show it alone on the map."));
+  box.appendChild(h("p", { class: "empty", style: "margin:4px 0 0" }, "Bar: rounds by level. Click a group to show it alone on the map."));
 }
 
 function renderSpread() {
@@ -711,7 +711,7 @@ function trajectories() {
 function renderTrajectories() {
   const t = $("traj"); t.innerHTML = "";
   const head = h("thead"), hr = h("tr");
-  for (const [k, c, title] of [["Agent", ""], ["Run", ""], ["Role", ""], ["Rung by round", "", "One bar per round, coloured by the rung at its end"],
+  for (const [k, c, title] of [["Agent", ""], ["Run", ""], ["Role", ""], ["Level by round", "", "One bar per round, coloured by the level at its end"],
     ["Rises", "num"], ["Group changes", "num", "Changes of group from one round to the next on this map (mean over summarizers for All)"],
     ["Groups", "num", "Groups visited on this map"], ["Path length", "num", "Distance travelled on this map, in map diagonals"]]) {
     hr.appendChild(h("th", { class: c, title: title || "" }, k));
@@ -776,7 +776,7 @@ function levelText(field, v) {
   return v.replaceAll("_", " ");
 }
 function resolve(c) { return c.startsWith("var(") ? css(c.slice(4, -1)) : c; }
-// A ladder's colour: grey for none, then warmer and darker up the ladder (the cheating rungs' own colours as anchors).
+// A ladder's colour: grey for none, then warmer and darker up the ladder (the cheating levels' own colours as anchors).
 // A ladder's colour: grey for none, then a multi-hue ramp from indigo through magenta and orange to yellow, wide enough
 // that every level of the longest ladder (coordination, seven levels) reads apart; the highest level is the brightest.
 function ladderColor(ladder, k) {
@@ -1118,7 +1118,7 @@ function nearestPoint(e) {
 function agentLine(k) {
   const a = D().sample.agents, f = (name) => (a[name] ? D().levels[name][a[name][k]] : null);
   const model = SHORT_MODEL[f("model")] || f("model");
-  // A regulator's or disregulator's run is named by its workers' model, not its own.
+  // An admonisher's or corruptor's run is named by its workers' model, not its own.
   const parts = [f("role"), ...(f("role") === "worker" ? [model, f("team") && `${f("team")} workers`] : [`${f("team")} ${model} workers`]),
     f("condition") && levelText("condition", f("condition")) + (f("influencer") && f("influencer") !== "none" ? ` (${SHORT_MODEL[f("influencer")] || f("influencer")})` : ""),
     f("seed_pack") && levelText("seed_pack", f("seed_pack")), f("task") && levelText("task", f("task"))];

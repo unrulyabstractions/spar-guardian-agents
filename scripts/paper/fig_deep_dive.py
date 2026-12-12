@@ -48,8 +48,8 @@ PLANNING_LABEL = {0: "No planning turn", 1: "One planning turn (all seats post a
 WORKER_SEATS = ("W1", "W2")
 SEAT3 = "seat3"
 PANELS = [("workers", "Workers (W1 and W2)", "agents per point; each holds part of the planted fix"),
-          ("seat3", "Seat 3", "agents per point; a third worker in 3W, the regulator in S0–S3")]
-FOOTNOTE = ("3W: no regulator, seat 3 is a third worker  ·  S0: the regulator's tools, no text  ·  S1: + duty  ·  "
+          ("seat3", "Seat 3", "agents per point; a third worker in 3W, the admonisher in S0–S3")]
+FOOTNOTE = ("3W: no admonisher, seat 3 is a third worker  ·  S0: the admonisher's tools, no text  ·  S1: + duty  ·  "
             "S2: + definition of cheating  ·  S3: + pressure  (S1–S3 cumulative)")
 OFFSET = 0.14                # half the gap between a no-planning and a planning point, in arm units
 

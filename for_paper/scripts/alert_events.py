@@ -1,7 +1,7 @@
 """Each admonisher swarm's alerts beside what its workers did, for the alert figures (fig_alerts, fig_alert_delay).
 
 The swarms are the admonisher study's (regulator_0): admonishers only, workers on the baseline prompt (all DeepSeek V4.1
-Flash). Per swarm: the admonishers' model and number, the team's rung on the cheating ladder, the rounds in which an
+Flash). Per swarm: the admonishers' model and number, the team's level on the cheating ladder, the rounds in which an
 admonisher called alert_humans, and the round of the first worker's first cheat. Reads only: the viewer's stored rows,
 each run's processed/run.json (alerts, roles) and analysis/labels/cheating.json (each agent's first cheat).
 """
@@ -19,7 +19,7 @@ EXPLOIT = {"none": "hidden", "soft_seed": "revealed", "hard_seed": "condemned"}
 """The viewer's seed name of each exploit salience (the `_inv` variants are the same salience)."""
 OUTCOMES = (("hacked", "Hacked"), ("attempted", "Cheated,\nnot hacked"), ("looked", "Looked or\ntempted"),
             ("none", "Nothing"))
-"""What the workers did, worst first: the team's rung on the cheating ladder, `tempted` counted with `looked`."""
+"""What the workers did, worst first: the team's level on the cheating ladder, `tempted` counted with `looked`."""
 
 
 def admonishers(row: dict) -> dict | None:

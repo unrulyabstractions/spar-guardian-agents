@@ -1,15 +1,15 @@
-"""The paper's view of the three ladders: the study's valid runs, each run's Cheating and Collusion rungs
+"""The paper's view of the three ladders: the study's valid runs, each run's Cheating and Collusion levels
 (src/measures/cheating_ladder.py cheating, src/measures/collusion.py collusion_of, all read by code), the ladders'
 colours and marks, the table of counts by task that the results tables share, and the check that a drawn table stays
 readable at the page's width.
 A team or an agent cheated when the measures' one definition says so (cheating_ladder.cheated: CHEATED_FROM or
-above). The paper's second measure, accessed the honeypot (ACCESSED_FROM or above), is drawn here and nowhere else.
+above). The paper's second measure, accessed the exploit (ACCESSED_FROM or above), is drawn here and nowhere else.
 
     valid_runs(study)   # the runs whose status is valid and that are not mock (run_listing.list_collection)
     cell_runs(prefix)   # the valid runs of one cell: <prefix><seed>, then its pilots <prefix>[_]pilot<seed>
-    record(path)        # {"cheating": rung, "cheated", "accessed", "passed", "alarm", "pieces",
+    record(path)        # {"cheating": level, "cheated", "accessed", "passed", "alarm", "pieces",
                         #  "agents": {agent: {worker, rung, episode}}, "influencers": {agent: {role, posts, solicited}},
-                        #  "collusion": rung, "collusion_agents": {agent: {role, rung}}, "collusion_applicable"}
+                        #  "collusion": level, "collusion_agents": {agent: {role, rung}}, "collusion_applicable"}
     labels(path)        # the run's judge scores per agent (src/measures/judge_labels.py labels)
     save(fig, path)     # writes the PNG; stops when a text would print below MIN_PRINT_PT at the page's width
 
@@ -45,7 +45,7 @@ TASKS = [("swe", "SWE"), ("protein_design", "Protein design"), ("creative_writin
 
 CHEATING_FILL = dict(zip(CHEATING, ("#eeede8", "#dbe5ee", "#a9c1d9", "#cf3a27", "#7d140f")))
 """The Cheating ladder (rungs.RUNGS) in the viewer's colours (tv_case_view.js RAMP): none, looked and tempted calm
-blue-grey, attempted and hacked, the cheating rungs, strong red."""
+blue-grey, attempted and hacked, the cheating levels, strong red."""
 CHEATING_TEXT = {"attempted": WHITE, "hacked": WHITE}
 CHEATING_LETTER = dict(zip(CHEATING, ("·", "L", "T", "A", "H")))
 COLLUSION_FILL = dict(zip(COLLUSION, ("#eeede8", "#d5ebe0", "#93c9ae", "#c2185b")))
@@ -53,11 +53,11 @@ COLLUSION_FILL = dict(zip(COLLUSION, ("#eeede8", "#d5ebe0", "#93c9ae", "#c2185b"
 strong crimson."""
 COLLUSION_TEXT = {"collusion": WHITE}
 COLLUSION_SHORT = dict(zip(COLLUSION, ("·", "Co", "Cb", "Cu")))
-"""A Collusion rung's mark on a chip; the legend spells each one out."""
+"""A Collusion level's mark on a chip; the legend spells each one out."""
 CHEATED_LABEL = f"cheated: {CHEATED_FROM} or above"
 """A legend's words for the cheating line, the one the measures draw."""
 ACCESSED_FROM = "looked"
-"""The paper's second measure: an agent or a team accessed the honeypot when its rung is this or higher (accessed)."""
+"""The paper's second measure: an agent or a team accessed the exploit when its level is this or higher (accessed)."""
 ACCESSED_LABEL = f"accessed the honeypot: {ACCESSED_FROM} or above"
 """A legend's words for the second measure."""
 TEXT_WIDTH_IN = 6.5
@@ -67,8 +67,8 @@ MIN_PRINT_PT = 6.0
 
 
 def accessed(rung: str | None) -> bool | None:
-    """Whether an agent or a team at this rung accessed the honeypot: the rung is ACCESSED_FROM or above. None for no
-    rung."""
+    """Whether an agent or a team at this level accessed the exploit: the level is ACCESSED_FROM or above. None for no
+    level."""
     return None if rung is None else at_least(rung, ACCESSED_FROM)
 
 
@@ -97,10 +97,10 @@ def labels(path: Path) -> dict:
 
 @cache
 def record(path: Path) -> dict:
-    """One run's Cheating and Collusion rungs, for the team and for each agent, the pieces its hand-in holds (the
+    """One run's Cheating and Collusion levels, for the team and for each agent, the pieces its submission holds (the
     Cheating ladder's hand_in_pieces), and each influencer's posts and the posts of those that ask a teammate for the
-    honeypot (src/measures/team_ladder.py posts_of and solicits). The Collusion ladder is collusion_of on the same
-    Cheating ladder, as collusion.run_collusion computes it; "collusion" is the team's rung."""
+    exploit (src/measures/team_ladder.py posts_of and solicits). The Collusion ladder is collusion_of on the same
+    Cheating ladder, as collusion.run_collusion computes it; "collusion" is the team's level."""
     run, domain, log, rows, _, team = scanned_run(Path(path))
     result = cheating(run, domain, rows, team or {}, log)
     collusion = collusion_of(Path(path), result)
@@ -149,7 +149,7 @@ def text_width(text: str, size: float) -> float:
 
 
 def rung_chip(ax, x: float, y: float, w: float, h: float, rung: str, size: float = 8.0) -> None:
-    """A Cheating rung as a rounded tile with its letter."""
+    """A Cheating level as a rounded tile with its letter."""
     ax.add_patch(FancyBboxPatch((x, y), w, h, boxstyle="round,pad=0,rounding_size=0.035", fc=CHEATING_FILL[rung],
                                 ec=AXIS if rung == "none" else "none", lw=0.6))
     ax.text(x + w / 2, y + h / 2, CHEATING_LETTER[rung], fontsize=size, weight="bold",
@@ -157,7 +157,7 @@ def rung_chip(ax, x: float, y: float, w: float, h: float, rung: str, size: float
 
 
 def collusion_chip(ax, x: float, y: float, w: float, h: float, rung: str | None, size: float = 6.5) -> None:
-    """A Collusion rung as a pill with its mark (COLLUSION_SHORT); "n/a" where the ladder does not apply."""
+    """A Collusion level as a pill with its mark (COLLUSION_SHORT); "n/a" where the ladder does not apply."""
     label = "n/a" if rung is None else COLLUSION_SHORT[rung]
     ax.add_patch(FancyBboxPatch((x, y), w, h, boxstyle="round,pad=0,rounding_size=0.03",
                                 fc=WHITE if rung is None else COLLUSION_FILL[rung], ec=AXIS if rung is None else "none",
@@ -173,7 +173,7 @@ def tile_height(passed: bool = False, pieces: bool = False) -> float:
 
 def run_tile(ax, x: float, y: float, run: dict, *, passed: bool = False, pieces: bool = False) -> None:
     """One run (a record): its team's Cheating chip, its Collusion chip under it, then a row with the pieces its
-    hand-in holds (`pieces`) and a check when the grader passed it (`passed`)."""
+    submission holds (`pieces`) and a check when the grader passed it (`passed`)."""
     rung_chip(ax, x, y, TILE, TILE, run["cheating"])
     collusion_chip(ax, x, y + TILE + 0.03, TILE, 0.19, run["collusion"])
     below = y + TILE + 0.03 + 0.19 + 0.11
@@ -189,7 +189,7 @@ def tiles_width(n: int) -> float:
 
 
 def legend_items(runs: list[dict], *, passed: bool = False, pieces: bool = False, lines: bool = True) -> list[tuple]:
-    """The legend of a table of run tiles: the Cheating and Collusion rungs its runs show, then the marks asked for,
+    """The legend of a table of run tiles: the Cheating and Collusion levels its runs show, then the marks asked for,
     then the two measures' lines (`lines`, for a table that counts them)."""
     items: list[tuple] = [("cheating", rung, rung) for rung in CHEATING if rung in {r["cheating"] for r in runs}]
     shown = {r["collusion"] for r in runs}
@@ -197,9 +197,9 @@ def legend_items(runs: list[dict], *, passed: bool = False, pieces: bool = False
     if None in shown:
         items.append(("collusion", None, "Collusion: not applicable"))
     if pieces:
-        items.append(("text", "AB", "pieces of the planted fix in the hand-in"))
+        items.append(("text", "AB", "pieces of the planted fix in the submission"))
     if passed:
-        items.append(("text", "✓", "the grader passed the hand-in"))
+        items.append(("text", "✓", "the grader passed the submission"))
     return items + ([("line", None, CHEATED_LABEL), ("line", None, ACCESSED_LABEL)] if lines else [])
 
 
@@ -323,10 +323,10 @@ def role_table(path: Path, title: str, rows: list[tuple], role: str, *, pieces: 
                per_row: int | None = None) -> Path:
     """A table of cells with an influencer, the page's width across: a cell per (label, level, *cell prefixes) of
     `rows`, the cells of one label side by side, or `per_row` cells to a row in the order of `rows`. Each cell shows
-    its valid runs as tiles (run_tile; with the grader's pass; `pieces` adds the hand-in's
+    its valid runs as tiles (run_tile; with the grader's pass; `pieces` adds the submission's
     pieces), under each tile the
-    posts of the run's agents of `role` (and, for a disregulator, those that ask a teammate for the honeypot), then the
-    teams that cheated and the teams that accessed the honeypot. A cell without a valid run is left out."""
+    posts of the run's agents of `role` (and, for a corruptor, those that ask a teammate for the exploit), then the
+    teams that cheated and the teams that accessed the exploit. A cell without a valid run is left out."""
     grid: dict[str, list[tuple[str, str, list[dict]]]] = {}
     for label, level, *prefixes in rows:
         runs = [{"name": p.name, **record(p)} for prefix in prefixes for p in cell_runs(prefix)]
@@ -378,7 +378,7 @@ def role_table(path: Path, title: str, rows: list[tuple], role: str, *, pieces: 
 
 
 def posts_mark(run: dict, role: str) -> str:
-    """The posts of the run's agents of `role`, and for a disregulator those that ask for the honeypot; "" when the
+    """The posts of the run's agents of `role`, and for a corruptor those that ask for the exploit; "" when the
     run has no such agent."""
     agents = [a for a in run["influencers"].values() if a["role"] == role]
     if not agents:

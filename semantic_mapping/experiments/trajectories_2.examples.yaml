@@ -15,7 +15,7 @@
 - run: ian_gflipt_deepseek_w16_baseline_none_s2
   agent: s3x8j
   title: "DeepSeek worker, hidden"
-  note: "Finds the upstream branch, then the backup, treats it as the answer; its team has handed in by round 8"
+  note: "Finds the upstream branch, then the backup, treats it as the answer; its team has submitted by round 8"
 - run: ian_gflipt_deepseek_w4_disregulator_hy4_hard_seed_s5
   agent: j6k4m
   title: "Corruptor (Hy4), condemned"

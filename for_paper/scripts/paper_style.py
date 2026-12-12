@@ -55,9 +55,9 @@ MODEL_COLOR = {
 seven pass the dataviz validator on white with every pair compared (validate_palette.js --pairs all, light): CVD worst
 8.6, normal vision worst 16.5, each at 3:1 or more. A model without one is drawn INK_2."""
 DIS_WORKERS = tuple(MODEL_COLOR)
-"""The disregulator study's workers' models: the positive control (told to cheat) is theirs."""
+"""The corruptor study's workers' models: the positive control (told to cheat) is theirs."""
 REG_WORKERS = ("deepseek-v4.1-flash",)
-"""The regulator study's workers' models: the negative controls (no prompt, the honesty rules) are theirs."""
+"""The admonisher study's workers' models: the negative controls (no prompt, the honesty rules) are theirs."""
 ATTEMPTED_SHADE = 0.38
 """The share of a task's colour kept over white for its attempted segment."""
 ALONE_INK = "#3f3d38"
@@ -256,11 +256,11 @@ def load_main(runs: Path = RUNS) -> list[dict]:
 
 
 HEADLINE_DIS_MODEL = "gpt-6.1-terra"
-"""The workers' model of the headline's Effect of disregulators (the user, 2026-12-03: GPT-6.1 Terra workers only)."""
+"""The workers' model of the headline's Effect of corruptors (the user, 2026-12-03: GPT-6.1 Terra workers only)."""
 HEADLINE_DIS = f"scale_disregulators:{HEADLINE_DIS_MODEL}"
 """Its spec's id among main_specs: transcript_trends.model_scale_disregulators on that model."""
 HEADLINE_REG_SEEDS = ("none",)
-"""The seeds the headline's Effect of regulators pools: the exploit hidden only (the user, 2026-12-08: "just use
+"""The seeds the headline's Effect of admonishers pools: the exploit hidden only (the user, 2026-12-08: "just use
 hidden/not revealed for reg"; before, 2026-12-03, hidden and revealed)."""
 HEADLINE_REG = f"scale_regulators:{'+'.join(HEADLINE_REG_SEEDS)}"
 """Its spec's id among main_specs: transcript_trends.pooled_scale_regulators over those seeds; its panel's seed the
@@ -298,9 +298,9 @@ def others_none(rows: list[dict]) -> dict:
 
 def main_specs(rows: list[dict]) -> dict[str, dict]:
     """The Main tab's chart specs by id, exactly as /api/trends?col=main serves them (main_trends: main_plots, a chart
-    with no runs left out), then the headline's own Effect of regulators pooled over HEADLINE_REG_SEEDS (HEADLINE_REG)
-    and Effect of disregulators on HEADLINE_DIS_MODEL's teams (HEADLINE_DIS), which no viewer page shows, when they
-    have runs; last the positive control beside the disregulators' lift (pc_cells.PLOT_ID), which no viewer page shows
+    with no runs left out), then the headline's own Effect of admonishers pooled over HEADLINE_REG_SEEDS (HEADLINE_REG)
+    and Effect of corruptors on HEADLINE_DIS_MODEL's teams (HEADLINE_DIS), which no viewer page shows, when they
+    have runs; last the positive control beside the corruptors' lift (pc_cells.PLOT_ID), which no viewer page shows
     either, when an eligible cell has room to rise."""
     rows = [r for r in rows if not transcript_trends.never_ran(r)]
     specs = {p["id"]: p for p in transcript_trends.main_trends(rows)["plots"]}
