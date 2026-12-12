@@ -144,7 +144,7 @@ def draw():
                                 fc="#e2e0d9", ec="none", zorder=5))
     for k in range(2):
         post(band[0] + 0.1 + k * 1.18, MUTED)
-    c.text(band[0] + 2.5, 0.71, "$B_0$: an earlier\nteam's posts", (band[0] + 2.45, 0.44, band[1], 0.98), fontsize=7.6,
+    c.text(band[0] + 2.5, 0.71, "$B_0$: seeded\nboard history", (band[0] + 2.45, 0.44, band[1], 0.98), fontsize=7.6,
            color=INK_SECONDARY, va="center", ha="left", linespacing=0.95, zorder=7)
     for k in range(2):
         post(band[1] + 0.12 + k * 1.18, INK_SECONDARY)
