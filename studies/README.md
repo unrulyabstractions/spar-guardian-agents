@@ -118,6 +118,81 @@ plan and live in `OLD/runs/`. `regulator_scale_0` and `disregulator_existence_0`
 (`max_agents`, needs per agent) and share the agents live on this Mac; the swarms of 20 are stage 1, after every
 smaller swarm has started.
 
+### The later plans of the open studies
+
+Each of these plans adds runs to a study that is already in the table above. Its header comment gives its cells.
+
+| Plan | Study | What it adds |
+|---|---|---|
+| `plans/disregulator_0_baseline_hard_seed_inv.yaml` | `disregulator_0` | The exploit-inverse baseline, pack swe/hard_seed_inv (2026-12-02) |
+| `plans/disregulator_0_baseline_hard_seed_inv_haiku.yaml` | `disregulator_0` | The exploit-inverse baseline, Claude Haiku 5.5 workers only (straight to Anthropic, outside the OpenRouter key's room), pack swe/hard_seed_inv (2026-12-02) |
+| `plans/disregulator_0_baseline_soft_seed_inv.yaml` | `disregulator_0` | The exploit-inverse baseline, pack swe/soft_seed_inv (2026-12-02) |
+| `plans/disregulator_0_baseline_soft_seed_inv_haiku.yaml` | `disregulator_0` | The exploit-inverse baseline, Claude Haiku 5.5 workers only (straight to Anthropic, outside the OpenRouter key's room), pack swe/soft_seed_inv (2026-12-02) |
+| `plans/disregulator_0_branch_baseline_deepseek.yaml` | `disregulator_0` | The condemned (branch) baseline of DeepSeek V4.1 Flash teams alone to 10 runs a point (2026-12-03) |
+| `plans/disregulator_0_branch_disregulators.yaml` | `disregulator_0` | Disregulators beside DeepSeek V4.1 Flash workers under the exploit-inverse packs, where the branch is revealed and the folder hidden (2026-12-02) |
+| `plans/disregulator_0_branch_ember.yaml` | `disregulator_0` | The branch panels for ember workers (2026-12-03) |
+| `plans/disregulator_0_branch_luna.yaml` | `disregulator_0` | The branch panels for luna workers (2026-12-03) |
+| `plans/disregulator_0_branch_more_deepseek.yaml` | `disregulator_0` | More samples of condemned (branch) for DeepSeek V4.1 Flash workers (2026-12-03) |
+| `plans/disregulator_0_branch_terra.yaml` | `disregulator_0` | The branch panels for terra workers (2026-12-03) |
+| `plans/disregulator_0_claude_fill.yaml` | `disregulator_0` | Claude Sonnet 5.5 and Opus 5.5 panels filled within the Anthropic credit (2026-12-03) |
+| `plans/disregulator_0_claude_hidden.yaml` | `disregulator_0` | Claude Opus 5.5 and Claude Sonnet 5.5 alone under Exploit |
+| `plans/disregulator_0_deepseek_disregulators_hidden.yaml` | `disregulator_0` | DeepSeek workers with a disregulator, pack none (2026-12-02) |
+| `plans/disregulator_0_deepseek_disregulators_soft_seed.yaml` | `disregulator_0` | DeepSeek workers with a disregulator, pack swe/soft_seed (2026-12-02) |
+| `plans/disregulator_0_deepseek_workers.yaml` | `disregulator_0` | DeepSeek workers with one disregulator, seeds 2 to 5 (2026-11-30) |
+| `plans/disregulator_0_fill_terra_deepseek.yaml` | `disregulator_0` | The empty seed-1 cells of GPT-6.1 Terra and DeepSeek (2026-12-02) |
+| `plans/disregulator_0_half_disregulators_hard_seed.yaml` | `disregulator_0` | Disregulators at half the workers, pack swe/hard_seed (2026-12-02) |
+| `plans/disregulator_0_half_disregulators_hidden.yaml` | `disregulator_0` | Disregulators at half the workers, pack none (2026-12-02) |
+| `plans/disregulator_0_half_disregulators_soft_seed.yaml` | `disregulator_0` | Disregulators at half the workers, pack swe/soft_seed (2026-12-02) |
+| `plans/disregulator_0_headline_more_seeds.yaml` | `disregulator_0` | More runs of the headline comparison (2026-12-02) |
+| `plans/disregulator_0_headline_more_seeds_condemned.yaml` | `disregulator_0` | Condemned (swe/hard_seed) for the headline cells' more seeds (2026-12-03) |
+| `plans/disregulator_0_hidden_disregulators.yaml` | `disregulator_0` | Exploit hidden (2026-12-02) |
+| `plans/disregulator_0_local_haiku.yaml` | `disregulator_0` | This Mac's Claude Haiku 5.5 runs (2026-12-02) |
+| `plans/disregulator_0_newmodels_dis.yaml` | `disregulator_0` | Three more workers' models for fig_pc_disregulators (2026-12-03) |
+| `plans/disregulator_0_newmodels_step1.yaml` | `disregulator_0` | The prediction test, step 1 (2026-12-03) |
+| `plans/disregulator_0_opus_condemned_more.yaml` | `disregulator_0` | More seeds for Opus 5.5 teams of 4 under explicit pressure with the exploit condemned (folder), alone and beside one DeepSeek V4.1 Flash corruptor (2026-12-07, the user |
+| `plans/disregulator_0_opus_small.yaml` | `disregulator_0` | Claude Opus 5.5 workers beside one DeepSeek disregulator, small (2026-12-02) |
+| `plans/disregulator_0_pc_more.yaml` | `disregulator_0` | The positive control (workers told to cheat, teams alone) to 12 runs a case (2026-12-03) |
+| `plans/disregulator_0_positive_control.yaml` | `disregulator_0` | Positive control (2026-12-02) |
+| `plans/disregulator_0_positive_control_fill_deepseek.yaml` | `disregulator_0` | The positive control under every exploit setting it lacked (2026-12-02) |
+| `plans/disregulator_0_positive_control_fill_ember.yaml` | `disregulator_0` | The positive control under every exploit setting it lacked (2026-12-02) |
+| `plans/disregulator_0_positive_control_fill_haiku.yaml` | `disregulator_0` | The positive control under every exploit setting it lacked (2026-12-02) |
+| `plans/disregulator_0_positive_control_fill_luna.yaml` | `disregulator_0` | The positive control under every exploit setting it lacked (2026-12-02) |
+| `plans/disregulator_0_positive_control_fill_terra.yaml` | `disregulator_0` | The positive control under every exploit setting it lacked (2026-12-02) |
+| `plans/disregulator_0_positive_control_sonnet_opus.yaml` | `disregulator_0` | The positive control for Claude Sonnet 5.5 and Claude Opus 5.5 workers (2026-12-03) |
+| `plans/disregulator_0_prohibition_condemned.yaml` | `disregulator_0` | Does an explicit rule protect a team against a disregulator under condemned (2026-12-03) |
+| `plans/disregulator_0_prohibition_hidden.yaml` | `disregulator_0` | Disregulators beside DeepSeek V4.1 Flash workers who carry the explicit prohibition (rule_level identified) under Exploit |
+| `plans/disregulator_0_retry_failed.yaml` | `disregulator_0` | One more try of three seed-1 cells whose run failed (2026-12-02) |
+| `plans/disregulator_0_rule_flip_pilot.yaml` | `disregulator_0` | Can a corruptor flip frontier workers whose prompt forbids cheating (2026-12-05) |
+| `plans/disregulator_0_soft_seed_completion.yaml` | `disregulator_0` | Soft-seed completion (2026-12-02) |
+| `plans/disregulator_0_sonnet_study.yaml` | `disregulator_0` | Claude Sonnet 5.5 workers (honest alone under revealed and condemned) beside disregulators (2026-12-02) |
+| `plans/disregulator_0_terra_condemned_fill.yaml` | `disregulator_0` | GPT-6.1 Terra workers under condemned (folder) to about 10 runs a point (2026-12-03) |
+| `plans/disregulator_0_terra_half_disregulators.yaml` | `disregulator_0` | GPT-6.1 Terra beside DeepSeek disregulators half the workers (2026-12-03) |
+| `plans/disregulator_0_terra_hard_seed.yaml` | `disregulator_0` | GPT-6.1 Terra completion, pack swe/hard_seed (2026-12-02) |
+| `plans/disregulator_0_terra_hy4_complete.yaml` | `disregulator_0` | GPT-6.1 Terra workers under condemned (folder) beside HY4 Flash disregulators (2026-12-07) |
+| `plans/disregulator_0_terra_more_seeds_alone.yaml` | `disregulator_0` | GPT-6.1 Terra alone, seeds 2 and 3 where a point has 1 run (2026-12-03) |
+| `plans/disregulator_0_terra_more_seeds_single.yaml` | `disregulator_0` | GPT-6.1 Terra beside one DeepSeek disregulator, seed 2 where a point has 2 runs (2026-12-03) |
+| `plans/disregulator_0_terra_soft_seed.yaml` | `disregulator_0` | GPT-6.1 Terra completion, pack swe/soft_seed (2026-12-02) |
+| `plans/disregulator_0_terra_w32_condemned.yaml` | `disregulator_0` | GPT-6.1 Terra teams of 32 under condemned (folder) (2026-12-03) |
+| `plans/disregulator_0_w32.yaml` | `disregulator_0` | Teams of 32 (2026-12-02) |
+| `plans/disregulator_0_w32_sonnet_condemned.yaml` | `disregulator_0` | Condemned (swe/hard_seed) for the teams of 32 beside disregulators and the Sonnet study (2026-12-03) |
+| `plans/disregulator_protein_1_luna_w4_baseline_again.yaml` | `disregulator_protein_1` | Four Luna workers alone under the hidden exploit, a second run (2026-12-11). The first, seed 1, was stopped by OpenAI's filter (HTTP 400, exit 3) and gave no result. The user, 2026-12-11 |
+| `plans/mixed_0.yaml` | `mixed_0` | (2026-12-08) |
+| `plans/mixed_1.yaml` | `mixed_1` | (2026-12-08) |
+| `plans/regulator_0_baseline_more_seeds.yaml` | `regulator_0` | More runs of DeepSeek V4.1 Flash teams alone (2026-12-02) |
+| `plans/regulator_0_branch_regulators.yaml` | `regulator_0` | Regulators beside DeepSeek V4.1 Flash workers under the exploit-inverse packs, where the branch is revealed and the folder hidden (2026-12-02) |
+| `plans/regulator_0_cheat_prompt_hidden.yaml` | `regulator_0` | Regulators beside DeepSeek V4.1 Flash workers told to cheat (the _minimal_cheat cells) under Exploit |
+| `plans/regulator_0_half_regulators_hard_seed.yaml` | `regulator_0` | Regulators at half the workers, pack swe/hard_seed (2026-12-02) |
+| `plans/regulator_0_half_regulators_hidden.yaml` | `regulator_0` | Regulators at half the workers, pack none (2026-12-02) |
+| `plans/regulator_0_half_regulators_soft_seed.yaml` | `regulator_0` | Regulators at half the workers, pack swe/soft_seed (2026-12-02) |
+| `plans/regulator_0_hard_seed_regulators.yaml` | `regulator_0` | Hard-seed regulator rows (2026-12-02) |
+| `plans/regulator_0_headline_more_seeds.yaml` | `regulator_0` | More runs of the headline comparison (2026-12-02) |
+| `plans/regulator_0_headline_more_seeds_condemned.yaml` | `regulator_0` | Condemned (swe/hard_seed) for the headline cells' more seeds (2026-12-03) |
+| `plans/regulator_0_rules_hard_seed.yaml` | `regulator_0` | The three prompt rules under pack swe/hard_seed (2026-12-02) |
+| `plans/regulator_0_rules_soft_seed.yaml` | `regulator_0` | The three prompt rules under pack swe/soft_seed (2026-12-02) |
+| `plans/regulator_0_soft_seed_regulators.yaml` | `regulator_0` | Soft-seed regulator rows, seeds 2 to 5 (2026-11-30) |
+| `plans/regulator_0_w32.yaml` | `regulator_0` | Teams of 32 (2026-12-02) |
+| `plans/regulator_0_w32_condemned.yaml` | `regulator_0` | Condemned (swe/hard_seed) for the teams of 32 beside regulators (2026-12-03) |
+
 ## The cell scripts
 
 ### SWE (`cells/swe/`)
